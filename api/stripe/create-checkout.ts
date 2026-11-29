@@ -521,13 +521,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 4) If we have a customerId, verify it still exists in Stripe
     if (customerId) {
       try {
-        await stripe.customers.retrieve(customerId);
-        // If no error, customer still exists, keep using it.
-      } catch (stripeErr: any) {
-        console.warn(
-          "Stored customer not found, will create new:",
-          stripeErr.message,
-        );
+        const customer = await stripe.customers.retrieve(customerId);
+        if (isDeletedStripeCustomer(customer)) {
+          customerId = null;
+          activeSubscriptionId = null;
+        }
+      } catch (stripeErr) {
+        if (!isConfirmedMissingStripeCustomerError(stripeErr)) {
+          throw stripeErr;
+        }
         customerId = null;
         activeSubscriptionId = null;
       }

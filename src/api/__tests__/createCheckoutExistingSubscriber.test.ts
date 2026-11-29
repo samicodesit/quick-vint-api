@@ -181,6 +181,62 @@ describe("create checkout", () => {
     expect(checkoutCreateMock.mock.calls[0][0]).not.toHaveProperty("discounts");
   });
 
+  it.each(["deleted", "missing", "temporarily unavailable"])(
+    "handles a %s stored customer in extension subscription checkout",
+    async (state) => {
+      selectResponse.data = {
+        id: "profile_123",
+        stripe_customer_id: "cus_stale",
+        stripe_subscription_id: null,
+        subscription_status: "free",
+        subscription_tier: "free",
+      };
+      if (state === "deleted") {
+        customerRetrieveMock.mockResolvedValueOnce({
+          id: "cus_stale",
+          deleted: true,
+        });
+      } else {
+        customerRetrieveMock.mockRejectedValueOnce(
+          state === "missing"
+            ? Object.assign(new Error("No such customer"), {
+                code: "resource_missing",
+              })
+            : new Error("Stripe unavailable"),
+        );
+      }
+
+      const { default: handler } =
+        await import("../../../api/stripe/create-checkout.js");
+      const res = createResponse();
+      await (handler as unknown as CheckoutHandler)(
+        {
+          method: "POST",
+          body: {
+            email: "customer@example.com",
+            tier: "starter",
+            source: "extension_paywall",
+          },
+        },
+        res,
+      );
+
+      expect(subscriptionListMock).not.toHaveBeenCalled();
+      if (state === "temporarily unavailable") {
+        expect(res.statusCode).toBe(500);
+        expect(customerListMock).not.toHaveBeenCalled();
+        expect(customerCreateMock).not.toHaveBeenCalled();
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+      } else {
+        expect(res.statusCode).toBe(200);
+        expect(customerCreateMock).toHaveBeenCalledTimes(1);
+        expect(checkoutCreateMock).toHaveBeenCalledWith(
+          expect.objectContaining({ customer: "cus_new" }),
+        );
+      }
+    },
+  );
+
   it("applies a valid pricing offer coupon to checkout", async () => {
     const offerToken = createPricingOfferToken({
       email: "customer@example.com",

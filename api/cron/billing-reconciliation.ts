@@ -137,6 +137,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const mismatches = [];
   let usageResets = 0;
   let usageResetErrors = 0;
+  let stripeLookupErrors = 0;
 
   // ponytail: sequential snapshots cap Stripe concurrency at two; add
   // cursor-based batches when measured cron duration approaches its limit.
@@ -157,10 +158,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       continue;
     }
 
-    const snapshot = await getStripeSnapshot(
-      profile.stripe_customer_id,
-      profile.stripe_subscription_id,
-    );
+    let snapshot: Awaited<ReturnType<typeof getStripeSnapshot>>;
+    try {
+      snapshot = await getStripeSnapshot(
+        profile.stripe_customer_id,
+        profile.stripe_subscription_id,
+      );
+    } catch (error) {
+      const stripeError = error as Partial<Stripe.errors.StripeError> | null;
+      const missingCustomer =
+        stripeError?.code === "resource_missing" &&
+        stripeError.param === "customer";
+      const staleFreeCustomer =
+        missingCustomer &&
+        profile.subscription_tier === "free" &&
+        profile.subscription_status === "free" &&
+        !profile.stripe_subscription_id;
+      const reasons = [
+        missingCustomer
+          ? "stripe_customer_not_found"
+          : "stripe_customer_lookup_failed",
+      ];
+      mismatches.push({ profile, reasons });
+      if (!staleFreeCustomer) stripeLookupErrors += 1;
+      await logBillingEvent({
+        user_id: profile.id,
+        user_email: profile.email,
+        source: "reconciliation",
+        event_type: "billing.reconciliation_mismatch",
+        stripe_customer_id: profile.stripe_customer_id,
+        stripe_subscription_id: profile.stripe_subscription_id,
+        drift_reasons: reasons,
+      });
+      continue;
+    }
 
     if (
       snapshot.latestPaidUsagePeriod &&
@@ -231,12 +262,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // Vercel does not retry failed cron invocations. Preserve a non-2xx status so
   // partial billing repair failures remain visible to monitoring.
-  return res.status(usageResetErrors ? 500 : 200).json({
-    ok: usageResetErrors === 0,
+  const ok = usageResetErrors === 0 && stripeLookupErrors === 0;
+  return res.status(ok ? 200 : 500).json({
+    ok,
     checked: profiles.length,
     mismatches: mismatches.length,
     usageResets,
     usageResetErrors,
+    stripeLookupErrors,
     mismatchDetails: mismatches.map((item) => ({
       user_id: item.profile.id,
       user_email: item.profile.email,

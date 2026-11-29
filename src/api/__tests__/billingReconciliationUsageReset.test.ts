@@ -7,6 +7,16 @@ const invoicesListMock = vi.fn();
 const rpcMock = vi.fn();
 const profileFilterMock = vi.fn();
 let profileStatus = "active";
+const staleProfile = {
+  id: "profile_stale",
+  email: "stale@example.test",
+  subscription_status: "free",
+  subscription_tier: "free",
+  stripe_customer_id: "cus_stale",
+  stripe_subscription_id: null as string | null,
+};
+let firstProfile: typeof staleProfile | undefined;
+const billingEventInsert = vi.fn(async () => ({ data: null, error: null }));
 
 vi.mock("stripe", () => {
   function StripeMock(this: any) {
@@ -26,6 +36,7 @@ vi.mock("../../../utils/supabaseClient", () => ({
           or: profileFilterMock.mockImplementation(() => query),
           limit: vi.fn(async () => ({
             data: [
+              ...(firstProfile ? [firstProfile] : []),
               {
                 id: "profile_123",
                 email: "seller@example.com",
@@ -42,7 +53,7 @@ vi.mock("../../../utils/supabaseClient", () => ({
       }
 
       return {
-        insert: vi.fn(async () => ({ data: null, error: null })),
+        insert: billingEventInsert,
       };
     }),
     rpc: rpcMock,
@@ -70,6 +81,7 @@ describe("billing reconciliation usage reset", () => {
     process.env.STRIPE_SECRET_KEY = "sk_test";
     process.env.CRON_SECRET = "cron_test";
     profileStatus = "active";
+    firstProfile = undefined;
     vi.clearAllMocks();
     subscriptionsListMock.mockResolvedValue({
       data: [
@@ -139,6 +151,96 @@ describe("billing reconciliation usage reset", () => {
       "stripe_customer_id.not.is.null,subscription_tier.neq.free,subscription_status.in.(active,trialing,past_due,unpaid,canceling)",
     );
   });
+
+  it("records a stale free customer and still repairs the following paid account", async () => {
+    firstProfile = staleProfile;
+    subscriptionsListMock.mockRejectedValueOnce(
+      Object.assign(new Error("No such customer"), {
+        code: "resource_missing",
+        param: "customer",
+      }),
+    );
+    const { default: handler } =
+      await import("../../../api/cron/billing-reconciliation.js");
+    const res = createResponse();
+
+    await (handler as unknown as Handler)(
+      { headers: { authorization: "Bearer cron_test" } },
+      res,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({
+      checked: 2,
+      mismatches: expect.any(Number),
+      usageResets: 1,
+      stripeLookupErrors: 0,
+      mismatchDetails: expect.arrayContaining([
+        expect.objectContaining({
+          user_id: "profile_stale",
+          reasons: ["stripe_customer_not_found"],
+        }),
+      ]),
+    });
+    expect(billingEventInsert).toHaveBeenCalledWith([
+      expect.objectContaining({
+        user_id: "profile_stale",
+        event_type: "billing.reconciliation_mismatch",
+      }),
+    ]);
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(rpcMock).toHaveBeenCalledWith(
+      "reset_monthly_usage_for_paid_invoice",
+      expect.objectContaining({ p_user_id: "profile_123" }),
+    );
+  });
+
+  it.each([
+    [
+      "missing customer on a paid profile",
+      "resource_missing",
+      "customer",
+      true,
+    ],
+    ["missing unrelated Stripe resource", "resource_missing", "price", false],
+    ["Stripe connection error", undefined, undefined, false],
+  ])(
+    "reports %s while continuing with other profiles",
+    async (_name, code, param, paid) => {
+      firstProfile = paid
+        ? {
+            ...staleProfile,
+            subscription_tier: "starter",
+            subscription_status: "active",
+            stripe_subscription_id: "sub_missing",
+          }
+        : staleProfile;
+      invoicesListMock.mockRejectedValueOnce(
+        Object.assign(new Error("Stripe lookup failed"), { code, param }),
+      );
+      const { default: handler } =
+        await import("../../../api/cron/billing-reconciliation.js");
+      const res = createResponse();
+
+      await (handler as unknown as Handler)(
+        { headers: { authorization: "Bearer cron_test" } },
+        res,
+      );
+
+      expect(res.statusCode).toBe(500);
+      expect(res.body).toMatchObject({
+        ok: false,
+        checked: 2,
+        usageResets: 1,
+        stripeLookupErrors: 1,
+      });
+      expect(rpcMock).toHaveBeenCalledTimes(1);
+      expect(rpcMock).toHaveBeenCalledWith(
+        "reset_monthly_usage_for_paid_invoice",
+        expect.objectContaining({ p_user_id: "profile_123" }),
+      );
+    },
+  );
 
   it("does not replay an older paid invoice while the current renewal is past due", async () => {
     profileStatus = "past_due";

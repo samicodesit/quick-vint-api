@@ -205,8 +205,9 @@ export class ApiLogger {
       typeof cutoffHours === "number" ? cutoffHours : cutoffDays * 24;
     const safeCutoffHours = Math.max(1, Math.floor(rawCutoffHours));
     const safeBatchSize = Math.max(1, Math.min(Math.floor(batchSize), 5000));
+    const now = Date.now();
     const cutoffIso = new Date(
-      Date.now() - safeCutoffHours * 60 * 60 * 1000,
+      now - safeCutoffHours * 60 * 60 * 1000,
     ).toISOString();
 
     const heavyFields = [
@@ -225,32 +226,26 @@ export class ApiLogger {
     // Customer feedback is support history, not disposable request evidence.
     const compactableEndpoints =
       "endpoint.is.null,endpoint.neq./event/listing_report_submitted";
-    // A short review window for bounded before/after copy. No permanent history.
-    const editCutoffIso = new Date(Date.now() - 7 * 86400000).toISOString();
     for (const field of heavyFields) {
       const remaining = safeBatchSize - ids.size;
       if (remaining <= 0) break;
 
-      let query = supabase
-        .from("api_logs")
-        .select("id")
-        .or(compactableEndpoints)
-        .lt("created_at", cutoffIso)
-        .not(field, "is", null)
-        .order("created_at", { ascending: true });
-      if (field === "full_request_body") {
-        // These SYSTEM rows have no other heavy fields. Leave the other eight scans unchanged.
-        query = query.or(
-          `endpoint.is.null,endpoint.neq./event/generation_output_edited,full_request_body->context->>textCaptureVersion.is.null,created_at.lt.${editCutoffIso}`,
-        );
-        const metricCutoff = new Date(Date.now() - 30 * 86400000).toISOString();
-        const reviewCutoff = new Date(Date.now() - 86400000).toISOString();
-        query = query.or(
-          `full_request_body->>analyticsOnly.is.null,created_at.lt.${metricCutoff},and(full_request_body->inputPhotoReview.not.is.null,created_at.lt.${reviewCutoff})`,
-        );
-      }
       const callStartedAt = Date.now();
-      const { data: rows, error: selectError } = await query.limit(remaining);
+      const { data: rows, error: selectError } =
+        field === "full_request_body"
+          ? await supabase.rpc("select_api_log_body_compaction_candidates", {
+              p_now: new Date(now).toISOString(),
+              p_cutoff: cutoffIso,
+              p_limit: remaining,
+            })
+          : await supabase
+              .from("api_logs")
+              .select("id")
+              .or(compactableEndpoints)
+              .lt("created_at", cutoffIso)
+              .not(field, "is", null)
+              .order("created_at", { ascending: true })
+              .limit(remaining);
 
       if (selectError) {
         throw {
@@ -263,8 +258,9 @@ export class ApiLogger {
         };
       }
 
-      (rows || [])
-        .map((row: { id: string }) => row.id)
+      const selectedRows: { id: string }[] = rows || [];
+      selectedRows
+        .map((row) => row.id)
         .filter(Boolean)
         .forEach((id) => ids.add(id));
     }

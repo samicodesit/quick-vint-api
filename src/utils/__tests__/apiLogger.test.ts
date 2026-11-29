@@ -8,6 +8,8 @@ const notCalls: Array<[string, string, any]> = [];
 const orderCalls: Array<[string, any]> = [];
 const limitCalls: number[] = [];
 const updateCalls: any[] = [];
+const bodySelectionCalls: unknown[] = [];
+let bodySelectionResponse: { data: { id: string }[]; error: any };
 const inCalls: Array<[string, string[]]> = [];
 const insertCalls: any[][] = [];
 let selectResponse: { data: any[]; error: any } = { data: [], error: null };
@@ -63,6 +65,10 @@ vi.mock("../../../utils/supabaseClient", () => ({
       return createBuilder();
     }),
     rpc: vi.fn(async (name: string, args: any) => {
+      if (name === "select_api_log_body_compaction_candidates") {
+        bodySelectionCalls.push(args);
+        return bodySelectionResponse;
+      }
       updateCalls.push({ name, args });
       return updateResponse;
     }),
@@ -85,6 +91,8 @@ describe("ApiLogger.detectSuspiciousActivity", () => {
     orderCalls.length = 0;
     limitCalls.length = 0;
     updateCalls.length = 0;
+    bodySelectionCalls.length = 0;
+    bodySelectionResponse = { data: [], error: null };
     inCalls.length = 0;
     insertCalls.length = 0;
     selectResponse = { data: [], error: null };
@@ -339,7 +347,7 @@ describe("ApiLogger.detectSuspiciousActivity", () => {
     const result = await ApiLogger.compactOldLogs();
 
     expect(result.compacted).toBe(0);
-    expect(fromCalls).toEqual(Array(9).fill("api_logs"));
+    expect(fromCalls).toEqual(Array(8).fill("api_logs"));
     expect(updateCalls).toHaveLength(0);
     expect(inCalls).toHaveLength(0);
   });
@@ -421,23 +429,27 @@ describe("ApiLogger.detectSuspiciousActivity", () => {
     }
   });
 
-  it("keeps bounded edit bodies eligible for review for seven days without changing other field scans", async () => {
+  it("uses the database retention selector for body-only rows and still compacts them", async () => {
     const { ApiLogger } = await import("../../../utils/apiLogger.js");
+    bodySelectionResponse = { data: [{ id: "body-only" }], error: null };
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-31T12:00:00Z"));
     try {
-      await ApiLogger.compactOldLogs({ cutoffHours: 6 });
-      const retentionFilters = orCalls.filter((value) =>
-        value.includes("generation_output_edited"),
-      );
-      expect(retentionFilters).toHaveLength(1);
-      expect(
-        retentionFilters.every(
-          (value) =>
-            value ===
-            "endpoint.is.null,endpoint.neq./event/generation_output_edited,full_request_body->context->>textCaptureVersion.is.null,created_at.lt.2026-10-24T12:00:00.000Z",
-        ),
-      ).toBe(true);
+      const result = await ApiLogger.compactOldLogs({ cutoffHours: 6 });
+      expect(bodySelectionCalls).toEqual([
+        {
+          p_now: "2026-10-31T12:00:00.000Z",
+          p_cutoff: "2026-10-31T06:00:00.000Z",
+          p_limit: 1000,
+        },
+      ]);
+      expect(result.compacted).toBe(1);
+      expect(updateCalls).toEqual([
+        {
+          name: "compact_api_logs_for_web_metrics",
+          args: { p_ids: ["body-only"] },
+        },
+      ]);
     } finally {
       vi.useRealTimers();
     }

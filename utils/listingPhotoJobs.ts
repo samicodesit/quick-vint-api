@@ -281,6 +281,24 @@ export async function processListingPhotoJob(user: string, id: string) {
     },
   });
 }
+function listingPhotoFingerprint(sources: string[], sourceKey?: string) {
+  // Released clients can capture an empty grid before host previews load.
+  // An unusable client identity must never merge different submitted photo sets.
+  if (typeof sourceKey === "string" && sourceKey.length <= 8192) {
+    try {
+      const keys: unknown = JSON.parse(sourceKey);
+      if (
+        Array.isArray(keys) &&
+        keys.length > 0 &&
+        keys.every((key) => typeof key === "string" && key.trim().length > 0)
+      )
+        return sourceFingerprint(["client-revision:" + sourceKey]);
+    } catch {
+      /* Fall back to the submitted sources. */
+    }
+  }
+  return sourceFingerprint(sources);
+}
 export async function startListingPhotos(
   user: string,
   generationId: string,
@@ -296,11 +314,7 @@ export async function startListingPhotos(
     )
       return undefined;
     if (!(await photoAccess(user))) return undefined;
-    const fingerprint = sourceFingerprint(
-      typeof sourceKey === "string" && sourceKey.length <= 8192
-        ? ["client-revision:" + sourceKey]
-        : sources,
-    );
+    const fingerprint = listingPhotoFingerprint(sources, sourceKey);
     const job = await photoMutate(user, "create", {
       generationId,
       fingerprint,
@@ -335,11 +349,7 @@ export async function admitPhotoOnly(
     .eq("id", user)
     .single();
   if (error || !profile) throw new Error("account_unavailable");
-  const fingerprint = sourceFingerprint(
-    typeof sourceKey === "string" && sourceKey.length <= 8192
-      ? ["client-revision:" + sourceKey]
-      : sources,
-  );
+  const fingerprint = listingPhotoFingerprint(sources, sourceKey);
   const job = await photoMutate(
     user,
     "admit",

@@ -4,15 +4,35 @@ import { isMobileWebEnabled } from "../../../utils/mobileWeb";
 
 describe("mobile web server rollout configuration", () => {
   it("covers both app documents and requires the exact mobile flag", () => {
-    const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
+    const vercel: {
+      headers: Array<{
+        source: string;
+        headers: Array<{ key: string; value: string }>;
+      }>;
+    } = JSON.parse(readFileSync("vercel.json", "utf8"));
 
-    for (const source of ["/app", "/app/(.*)", "/app/auth/callback/(.*)"]) {
-      const entry = vercel.headers?.find(
-        (candidate: { source?: string }) => candidate.source === source,
-      );
-      expect(entry?.headers).toContainEqual({
+    for (const pathname of [
+      "/app",
+      "/app/",
+      "/app/index.html",
+      "/app/auth/callback",
+      "/app/auth/callback/",
+      "/app/chatgpt",
+    ]) {
+      const headers = vercel.headers
+        .filter(
+          (entry) =>
+            ["/app", "/app/(.*)"].includes(entry.source) &&
+            new RegExp(`^${entry.source}$`).test(pathname),
+        )
+        .flatMap((entry) => entry.headers);
+      expect(headers, pathname).toContainEqual({
         key: "X-Robots-Tag",
         value: "noindex, nofollow",
+      });
+      expect(headers, pathname).toContainEqual({
+        key: "Content-Security-Policy",
+        value: "frame-ancestors 'none'",
       });
     }
 

@@ -7,6 +7,7 @@ import Cors from "cors";
 import {
   publicUploadSessionAllowed,
   retireUploadFiles,
+  REVIEW_PREFIX,
 } from "../utils/inputPhotoReview";
 import { getDirectUser } from "../utils/directUser";
 import { registerPhoneEvidenceOwner } from "../utils/incidents/phone";
@@ -434,9 +435,32 @@ function createStoredFileMetadata(
   };
 }
 
+async function snapshotFileWasRetired(
+  sessionId: string,
+  file: { name: string; id?: string | null },
+) {
+  if (!V2_SESSION_ID.test(sessionId) || !file.id) return false;
+  try {
+    const retired = await listSessionFiles(`${REVIEW_PREFIX}${sessionId}`);
+    return retired.some(
+      (entry) =>
+        entry.id === file.id &&
+        /^\d{13}-/.test(entry.name) &&
+        entry.name.slice(14) === file.name,
+    );
+  } catch {
+    // Failed enrichment must preserve the original storage failure.
+    return false;
+  }
+}
+
 async function createStoredFileResponses(
   sessionId: string,
-  files: { name: string; metadata?: Record<string, unknown> | null }[],
+  files: {
+    name: string;
+    id?: string | null;
+    metadata?: Record<string, unknown> | null;
+  }[],
   ttlSeconds: number,
 ): Promise<StoredFile[]> {
   const storedFiles = files.map((file) =>
@@ -452,15 +476,28 @@ async function createStoredFileResponses(
   if (error || !data) throw error || new Error("No signed URLs returned");
   const signedByPath = new Map(data.map((file) => [file.path, file]));
 
-  return storedFiles.map((file) => {
+  const result: StoredFile[] = [];
+  for (const [index, file] of storedFiles.entries()) {
     const signed = signedByPath.get(file.path);
     if (signed?.error || !signed?.signedUrl) {
+      // Cleanup can move a listed object before signing finishes. Require its
+      // exact immutable ID in our private retention folder before expiring it.
+      if (await snapshotFileWasRetired(sessionId, files[index])) {
+        const gone = new Error(
+          "Upload session ended during listing",
+        ) as Error & {
+          phoneSessionGone: boolean;
+        };
+        gone.phoneSessionGone = true;
+        throw gone;
+      }
       throw new Error(
         `Failed to create signed URL for ${file.path}: ${signed?.error || "No signed URL returned"}`,
       );
     }
-    return { ...file, url: signed.signedUrl };
-  });
+    result.push({ ...file, url: signed.signedUrl });
+  }
+  return result;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

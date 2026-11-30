@@ -71,6 +71,7 @@ describe("mobile web browser authentication", () => {
       "https://project.supabase.co",
       "anon-key",
       {
+        global: { fetch: expect.any(Function) },
         auth: {
           persistSession: true,
           autoRefreshToken: true,
@@ -161,6 +162,7 @@ describe("mobile web browser authentication", () => {
       "https://project.supabase.co",
       "anon-key",
       {
+        global: { fetch: expect.any(Function) },
         auth: {
           persistSession: true,
           autoRefreshToken: true,
@@ -196,7 +198,9 @@ describe("mobile web browser authentication", () => {
     await expect(getBrowserSession()).resolves.toEqual(mocks.session);
     await expect(refreshBrowserSession()).resolves.toEqual(mocks.session);
     await expect(signOutBrowser()).resolves.toBeUndefined();
-    expect(mocks.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.auth.signOut).toHaveBeenCalledExactlyOnceWith({
+      scope: "local",
+    });
   });
 });
 
@@ -285,6 +289,55 @@ describe("mobile web API transport", () => {
     });
     expect(mocks.auth.refreshSession).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the browser session if the API still refuses a renewed token", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { fetchMobileJson } = await import("../api.js");
+
+    await expect(fetchMobileJson("/api/user/usage")).rejects.toMatchObject({
+      status: 401,
+      code: "api_unauthorized_after_refresh",
+      retryable: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(mocks.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("preserves the session and the request when the refresh service is temporarily down", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    mocks.auth.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { name: "AuthRetryableFetchError", status: 503 },
+    });
+    const { fetchMobileJson } = await import("../api.js");
+
+    await expect(fetchMobileJson("/api/user/usage")).rejects.toMatchObject({
+      code: "network_error",
+      retryable: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("requires local sign-in when Supabase confirms the session is gone", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    mocks.auth.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { code: "refresh_token_not_found", status: 400 },
+    });
+    const { fetchMobileJson } = await import("../api.js");
+
+    await expect(fetchMobileJson("/api/user/usage")).rejects.toMatchObject({
+      code: "session_required",
+      status: 401,
+      retryable: false,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.auth.signOut).not.toHaveBeenCalled();
   });
 
   it("returns a typed error and does not repeat writes when retry is disabled", async () => {

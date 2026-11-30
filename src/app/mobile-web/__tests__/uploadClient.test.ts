@@ -459,7 +459,7 @@ describe("mobile V2 upload client", () => {
     expect(signOutBrowser).not.toHaveBeenCalled();
   });
 
-  it("signs out when the refreshed upload request is still unauthorized", async () => {
+  it("keeps the session when the refreshed upload request is still unauthorized", async () => {
     vi.mocked(refreshBrowserSession).mockResolvedValue({
       access_token: "still-invalid-token",
     } as never);
@@ -481,10 +481,14 @@ describe("mobile V2 upload client", () => {
         selectedFiles(1),
         new AbortController().signal,
       ),
-    ).rejects.toMatchObject({ status: 401 });
+    ).rejects.toMatchObject({
+      status: 401,
+      code: "api_unauthorized_after_refresh",
+      retryable: true,
+    });
 
     expect(openAttempts).toBe(2);
-    expect(signOutBrowser).toHaveBeenCalledTimes(1);
+    expect(signOutBrowser).not.toHaveBeenCalled();
   });
 
   it("uses ordinary cleanup only when explicitly asked after generation", async () => {

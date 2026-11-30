@@ -593,6 +593,10 @@ export function revokeMobileUploadedPreviews(
   photos.forEach((photo) => revokeMobilePreview(photo.previewUrl));
 }
 
+function requiresSignIn(code: string): boolean {
+  return code === "session_required" || code === "account_changed";
+}
+
 function errorDetails(error: unknown): {
   status: number;
   message: string;
@@ -911,6 +915,7 @@ function showState(
   setHidden(root, '[data-mobile-web="profile-menu-root"]', true);
   text(root, '[data-mobile-web="state-title"]', title);
   text(root, '[data-mobile-web="state-copy"]', copy);
+  setHidden(root, '[data-mobile-web="state-copy"]', !copy);
   const button = asElement<HTMLButtonElement>(
     root,
     '[data-mobile-web="state-action"]',
@@ -1162,7 +1167,7 @@ export function mountMobileWebApp(
       return usage;
     } catch (error) {
       if (disposed) return null;
-      if (errorDetails(error).status === 401) {
+      if (requiresSignIn(errorDetails(error).code)) {
         userModels.reset();
         session = null;
         activeController?.abort();
@@ -1375,7 +1380,7 @@ export function mountMobileWebApp(
     } catch (error) {
       const details = errorDetails(error);
       if (disposed) return;
-      if (details.status === 401) {
+      if (requiresSignIn(details.code)) {
         userModels.reset();
         session = null;
         await cleanupServerSession("cancelled");
@@ -1954,6 +1959,10 @@ export function mountMobileWebApp(
       });
   });
   bind(asElement(root, '[data-mobile-web="state-action"]'), "click", () => {
+    if (retrySessionRestore) {
+      void start();
+      return;
+    }
     if (session) {
       showApp(root);
       openDraftWorkspace();
@@ -2040,24 +2049,45 @@ export function mountMobileWebApp(
   applyGenerationState();
 
   initializeMobileTelemetry();
+  let retrySessionRestore = false;
+  let starting = false;
+  let eligibleForPhotoFirst: boolean | undefined;
   const start = async (): Promise<void> => {
+    if (disposed || starting) return;
+    starting = true;
     try {
-      captureMobileFirstTouch();
-      const eligible =
-        !checkoutReturnStatus &&
-        window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.draftsEnabled &&
-        photoFirstWindowOpen(photoFirstStartAt) &&
-        isPhotoFirstEntryEligible(new URL(window.location.href));
-      if (!eligible)
-        void trackMobileEvent("web_app_view", { target: "app_open" });
-      if (checkoutReturnStatus) clearCheckoutReturnParams();
-      session = await getBrowserSession();
+      if (eligibleForPhotoFirst === undefined) {
+        captureMobileFirstTouch();
+        eligibleForPhotoFirst = Boolean(
+          !checkoutReturnStatus &&
+          window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.draftsEnabled &&
+          photoFirstWindowOpen(photoFirstStartAt) &&
+          isPhotoFirstEntryEligible(new URL(window.location.href)),
+        );
+        if (!eligibleForPhotoFirst)
+          void trackMobileEvent("web_app_view", { target: "app_open" });
+        if (checkoutReturnStatus) clearCheckoutReturnParams();
+      }
+      try {
+        session = await getBrowserSession();
+        retrySessionRestore = false;
+      } catch {
+        if (disposed) return;
+        retrySessionRestore = true;
+        showState(
+          root,
+          uiText("Could not connect to AutoLister"),
+          "",
+          uiText("Try again"),
+        );
+        return;
+      }
       if (disposed) return;
       const arm =
-        eligible && !session
+        eligibleForPhotoFirst && !session
           ? assignPhotoFirst(getWebAnalyticsContext().analyticsClientId)
           : null;
-      if (eligible)
+      if (eligibleForPhotoFirst)
         void trackMobileEvent("web_app_view", {
           target: "app_open",
           ...(arm ? { method: `photo_first_v1_${arm}` } : {}),
@@ -2131,8 +2161,14 @@ export function mountMobileWebApp(
         uiText("Please sign in again to continue."),
         uiText("Sign in"),
       );
+    } finally {
+      starting = false;
     }
   };
+  if (typeof window.addEventListener === "function")
+    bind(window, "online", () => {
+      if (retrySessionRestore) void start();
+    });
   void start();
 
   const cleanup = (): void => {

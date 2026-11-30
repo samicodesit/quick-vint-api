@@ -1,6 +1,7 @@
 import { uiText } from "./ui";
 import {
   createClient,
+  type AuthError,
   type Session,
   type SupabaseClient,
 } from "@supabase/supabase-js";
@@ -51,6 +52,30 @@ function authError(code: string, cause?: unknown, message?: string): Error {
   return error;
 }
 
+async function fetchSupabase(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const response = await fetch(input, init);
+  if (![408, 429, 500].includes(response.status)) return response;
+
+  const url = new URL(
+    typeof input === "string" || input instanceof URL ? input : input.url,
+  );
+  if (
+    url.pathname === "/auth/v1/token" &&
+    url.searchParams.get("grant_type") === "refresh_token"
+  ) {
+    // The SDK removes its saved session on these HTTP codes. Let its existing
+    // transport retry handle them as temporary failures during renewal.
+    void response.body?.cancel().catch(() => undefined);
+    throw new Error(
+      `Temporary session refresh failure (HTTP ${response.status})`,
+    );
+  }
+  return response;
+}
+
 function createSupabaseClient(detectSessionInUrl: boolean): SupabaseClient {
   const config = getMobileWebBuildConfig(getPublicBuildEnv());
   if (!config.enabled || !config.supabaseUrl || !config.supabaseAnonKey) {
@@ -58,6 +83,7 @@ function createSupabaseClient(detectSessionInUrl: boolean): SupabaseClient {
   }
 
   return createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    global: { fetch: fetchSupabase },
     auth: {
       persistSession: true,
       autoRefreshToken: true,
@@ -208,20 +234,36 @@ export async function completeWebCallback(url: URL | string): Promise<Session> {
   }
 }
 
+function isRejectedSession(error: AuthError): boolean {
+  return (
+    error.name === "AuthSessionMissingError" ||
+    [
+      "refresh_token_not_found",
+      "refresh_token_already_used",
+      "session_not_found",
+      "session_expired",
+    ].includes(error.code || "")
+  );
+}
+
 export async function getBrowserSession(): Promise<Session | null> {
   const { data, error } = await createBrowserSupabaseClient().auth.getSession();
-  if (error) throw authError("session_read_failed", error);
+  if (error && !isRejectedSession(error))
+    throw authError("session_read_failed", error);
   return data.session;
 }
 
 export async function refreshBrowserSession(): Promise<Session | null> {
   const { data, error } =
     await createBrowserSupabaseClient().auth.refreshSession();
-  if (error) throw authError("session_refresh_failed", error);
+  if (error && !isRejectedSession(error))
+    throw authError("session_refresh_failed", error);
   return data.session;
 }
 
 export async function signOutBrowser(): Promise<void> {
-  const { error } = await createBrowserSupabaseClient().auth.signOut();
+  const { error } = await createBrowserSupabaseClient().auth.signOut({
+    scope: "local",
+  });
   if (error) throw authError("sign_out_failed", error);
 }

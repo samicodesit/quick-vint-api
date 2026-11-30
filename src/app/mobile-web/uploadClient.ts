@@ -4,7 +4,7 @@ import {
   revokeMobilePreview,
   type PreparedMobileImage,
 } from "./imagePreparation.js";
-import { refreshBrowserSession, signOutBrowser } from "./auth.js";
+import { refreshBrowserSession } from "./auth.js";
 
 const API_UPLOAD = "/api/phone-upload";
 const MAX_WORKERS = 3;
@@ -175,42 +175,46 @@ async function request(
   }
   const body = await readBody(response);
   if (!response.ok || rejectStatuses.includes(response.status)) {
-    if (response.status === 401 && retryOn401) {
-      let refreshed = null;
-      try {
-        refreshed = await refreshBrowserSession();
-      } catch {
-        refreshed = null;
-      }
-      if (
-        refreshed?.access_token &&
-        session.userId &&
-        refreshed.user.id !== session.userId
-      )
+    if (response.status === 401) {
+      const diagnostics: UploadDiagnostics = { stage: `photo_upload_${stage}` };
+      if (!retryOn401)
+        throw new MobileUploadError(
+          "api_unauthorized_after_refresh",
+          uiText("The request could not be completed."),
+          401,
+          true,
+          diagnostics,
+        );
+      ensureNotAborted(signal);
+      const refreshed = await refreshBrowserSession().catch(() => {
+        ensureNotAborted(signal);
+        throw new MobileUploadError(
+          "network_error",
+          uiText(
+            "We could not reach AutoLister. Check your connection and try again.",
+          ),
+          0,
+          true,
+          diagnostics,
+        );
+      });
+      ensureNotAborted(signal);
+      if (!refreshed?.access_token)
+        throw new MobileUploadError(
+          "session_required",
+          uiText("Please sign in again to continue."),
+          401,
+          false,
+          diagnostics,
+        );
+      if (session.userId && refreshed.user.id !== session.userId)
         throw new MobileUploadError(
           "account_changed",
           uiText("Sign in to the same account to continue this item."),
           401,
         );
-      if (
-        refreshed?.access_token &&
-        (!session.userId || refreshed.user.id === session.userId)
-      ) {
-        session.accessToken = refreshed.access_token;
-        ensureNotAborted(signal);
-        return request(
-          session,
-          stage,
-          url,
-          init,
-          signal,
-          false,
-          rejectStatuses,
-        );
-      }
-      await signOutBrowser().catch(() => undefined);
-    } else if (response.status === 401) {
-      await signOutBrowser().catch(() => undefined);
+      session.accessToken = refreshed.access_token;
+      return request(session, stage, url, init, signal, false, rejectStatuses);
     }
     const code =
       typeof body.code === "string" ? body.code : `http_${response.status}`;
@@ -295,6 +299,7 @@ async function requestWithRetry(
       if (
         !(error instanceof MobileUploadError) ||
         !error.retryable ||
+        error.status === 401 ||
         attempt === MAX_UPLOAD_ATTEMPTS - 1
       ) {
         throw error;

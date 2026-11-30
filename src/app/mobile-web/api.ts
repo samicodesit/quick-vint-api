@@ -1,9 +1,5 @@
 import { uiError, uiText } from "./ui";
-import {
-  getBrowserSession,
-  refreshBrowserSession,
-  signOutBrowser,
-} from "./auth";
+import { getBrowserSession, refreshBrowserSession } from "./auth";
 import type { MobileApiFetchOptions } from "./types";
 
 export class MobileApiError extends Error {
@@ -116,12 +112,26 @@ export async function fetchMobileJson<T = unknown>(
     });
   }
 
+  if (init.signal?.aborted) throw abortedError();
   const retryOn401 = options.retryOn401 !== false;
-  let session = await getBrowserSession().catch(() => null);
-  let didRefresh = false;
+  const sessionUnavailable = () => {
+    throw init.signal?.aborted ? abortedError() : networkError();
+  };
+  let session = await getBrowserSession().catch(sessionUnavailable);
+  const expectedUserId = options.expectedUserId || session?.user.id;
+
+  const signInRequired = () =>
+    new MobileApiError({
+      status: 401,
+      code: "session_required",
+      message: uiText("Please sign in again to continue."),
+      retryable: false,
+    });
 
   const request = async () => {
-    if (options.expectedUserId && session?.user.id !== options.expectedUserId)
+    if (init.signal?.aborted) throw abortedError();
+    if (expectedUserId && !session) throw signInRequired();
+    if (expectedUserId && session?.user.id !== expectedUserId)
       throw new MobileApiError({
         status: 401,
         code: "account_changed",
@@ -149,19 +159,22 @@ export async function fetchMobileJson<T = unknown>(
   };
 
   let result = await request();
-  if (result.response.status === 401 && retryOn401 && !didRefresh) {
-    didRefresh = true;
-    try {
-      session = await refreshBrowserSession();
-    } catch {
-      session = null;
-    }
+  if (result.response.status === 401 && retryOn401) {
+    if (!session) throw signInRequired();
+    if (init.signal?.aborted) throw abortedError();
+    session = await refreshBrowserSession().catch(sessionUnavailable);
+    if (init.signal?.aborted) throw abortedError();
+    if (!session) throw signInRequired();
     result = await request();
+    if (result.response.status === 401)
+      throw new MobileApiError({
+        status: 401,
+        code: "api_unauthorized_after_refresh",
+        message: uiText("The request could not be completed."),
+        retryable: true,
+      });
   }
 
-  if (result.response.status === 401 && didRefresh) {
-    await signOutBrowser().catch(() => undefined);
-  }
   if (!result.response.ok)
     throw errorFromResponse(result.response, result.body);
   return result.body as T;

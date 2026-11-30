@@ -39,11 +39,15 @@ const oldStyle = {
 beforeAll(async () => {
   if (!enabled) return;
   const { chromium, expect: browserExpect } = createRequire(
-    "/home/mests/projects/quick-vint/package.json",
+    join(
+      process.env.AUTOLISTER_EXTENSION_PATH ||
+        "/home/mests/projects/quick-vint",
+      "package.json",
+    ),
   )("@playwright/test");
   expect = browserExpect;
   browser = await chromium.launch({ headless: true });
-  const root = resolve("dist");
+  const root = resolve(process.env.AUTOLISTER_WEB_DIST || "dist");
   server = createServer(async (req, res) => {
     try {
       let path = join(
@@ -87,6 +91,9 @@ async function fixture(
   options: {
     existing?: boolean;
     authenticated?: boolean;
+    expired?: boolean;
+    rejectUsage?: boolean;
+    refreshStatus?: number;
     locale?: string;
   } = {},
 ) {
@@ -106,11 +113,13 @@ async function fixture(
   };
   const encode = (value: unknown) =>
     Buffer.from(JSON.stringify(value)).toString("base64url");
+  const expiration =
+    Math.floor(Date.now() / 1000) + (options.expired ? -60 : 36000);
   const session = {
-    access_token: `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: account, exp: Math.floor(Date.now() / 1000) + 36000, role: "authenticated" })}.fixture`,
+    access_token: `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: account, exp: expiration, role: "authenticated" })}.fixture`,
     refresh_token: "fixture-refresh",
     expires_in: 36000,
-    expires_at: Math.floor(Date.now() / 1000) + 36000,
+    expires_at: expiration,
     token_type: "bearer",
     user,
   };
@@ -140,6 +149,10 @@ async function fixture(
   const oauth: string[] = [],
     emails: any[] = [],
     errors: string[] = [];
+  let connectionRestored = false;
+  let logoutRequests = 0;
+  let usageRequests = 0;
+  let refreshRequests = 0;
   await context.route("**/*", async (route: any) => {
     const request = route.request(),
       url = new URL(request.url());
@@ -152,6 +165,30 @@ async function fixture(
         return route.fulfill({
           contentType: "text/html",
           body: `<script>location.replace(${JSON.stringify(destination)})</script>`,
+        });
+      }
+      if (url.pathname === "/auth/v1/logout") {
+        logoutRequests++;
+        return route.fulfill({ status: 204 });
+      }
+      if (url.pathname === "/auth/v1/token") {
+        refreshRequests++;
+        if (options.expired && !connectionRestored) {
+          if (options.refreshStatus) {
+            return route.fulfill({
+              status: options.refreshStatus,
+              json: { message: "Temporary fixture outage" },
+            });
+          }
+          return route.abort("internetdisconnected");
+        }
+        const exp = Math.floor(Date.now() / 1000) + 36000;
+        return route.fulfill({
+          json: {
+            ...session,
+            access_token: `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: account, exp, role: "authenticated" })}.fixture`,
+            expires_at: exp,
+          },
         });
       }
       if (url.pathname === "/auth/v1/user")
@@ -171,7 +208,10 @@ async function fixture(
       emails.push(request.postDataJSON());
       return route.fulfill({ json: { success: true } });
     }
-    if (url.pathname === "/api/user/usage")
+    if (url.pathname === "/api/user/usage") {
+      usageRequests++;
+      if (options.rejectUsage)
+        return route.fulfill({ status: 401, json: { error: "Unauthorized" } });
       return route.fulfill({
         json: {
           plan: { tier: "free", status: "active", isPaid: false },
@@ -179,6 +219,7 @@ async function fixture(
           remaining: { freeGenerations: 5, generations: 5, minute: 10 },
         },
       });
+    }
     if (url.pathname === "/api/drafts")
       return route.fulfill({
         json: { drafts: [], imports: [], nextCursor: null },
@@ -190,7 +231,20 @@ async function fixture(
   const page = await context.newPage();
   page.on("pageerror", (error: Error) => errors.push(error.message));
   await page.goto(base + "/app?ref=blog_description_formula");
-  return { context, page, oauth, emails, errors, session };
+  return {
+    context,
+    page,
+    oauth,
+    emails,
+    errors,
+    session,
+    restoreTransport: () => {
+      connectionRestored = true;
+    },
+    logoutRequests: () => logoutRequests,
+    usageRequests: () => usageRequests,
+    refreshRequests: () => refreshRequests,
+  };
 }
 
 async function continueToSignIn(page: any) {
@@ -553,4 +607,95 @@ it.skipIf(!enabled)(
     }
   },
   30000,
+);
+
+it.skipIf(!enabled).each([390, 1280])(
+  "restores an existing session after a connection failure at %i px",
+  async (width) => {
+    const { context, page, restoreTransport } = await fixture(width, 844, {
+      authenticated: true,
+      expired: true,
+    });
+    try {
+      await expect(page.locator('[data-mobile-web="state-card"]')).toBeVisible({
+        timeout: 45000,
+      });
+      await expect(page.locator('[data-mobile-web="state-title"]')).toHaveText(
+        "Could not connect to AutoLister",
+      );
+      const output = process.env.AUTH_RECOVERY_PREVIEW_DIR;
+      if (output) {
+        await mkdir(output, { recursive: true });
+        await page.screenshot({
+          path: join(
+            output,
+            `${process.env.AUTH_RECOVERY_PREVIEW_PHASE || "after"}-${width}.png`,
+          ),
+        });
+      }
+      await expect(page.locator('[data-mobile-web="state-action"]')).toHaveText(
+        "Try again",
+      );
+      restoreTransport();
+      if (width === 390)
+        await page.locator('[data-mobile-web="state-action"]').click();
+      else await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect(page.locator("[data-draft-workspace]")).toBeVisible();
+      await expect(page.locator('[data-mobile-web="auth-card"]')).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  },
+  60000,
+);
+
+it.skipIf(!enabled)(
+  "keeps the signed-in workspace when usage refuses a renewed token",
+  async () => {
+    const { context, page, usageRequests, logoutRequests } = await fixture(
+      390,
+      844,
+      {
+        authenticated: true,
+        rejectUsage: true,
+      },
+    );
+    try {
+      await expect.poll(usageRequests).toBe(2);
+      await expect(page.locator("[data-draft-workspace]")).toBeVisible();
+      await expect(page.locator('[data-mobile-web="auth-card"]')).toBeHidden();
+      expect(logoutRequests()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  },
+);
+
+it.skipIf(!enabled).each([408, 429, 500])(
+  "retries a temporary Supabase refresh response (%i) without losing the saved login",
+  async (refreshStatus) => {
+    const { context, page, restoreTransport, refreshRequests } = await fixture(
+      390,
+      844,
+      {
+        authenticated: true,
+        expired: true,
+        refreshStatus,
+      },
+    );
+    try {
+      await expect.poll(refreshRequests).toBeGreaterThanOrEqual(2);
+      expect(
+        await page.evaluate(() =>
+          Boolean(localStorage.getItem("sb-drafts-test-auth-token")),
+        ),
+      ).toBe(true);
+      restoreTransport();
+      await expect(page.locator("[data-draft-workspace]")).toBeVisible();
+      await expect(page.locator('[data-mobile-web="auth-card"]')).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  },
+  10000,
 );

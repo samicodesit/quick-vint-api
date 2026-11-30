@@ -58,10 +58,32 @@ async function getStripeSnapshot(
   const activeLikeSubscriptions = subscriptions.data.filter((subscription) =>
     ACTIVE_LIKE_SUBSCRIPTION_STATUSES.has(subscription.status),
   );
-  const collectibleInvoices = invoices.data.filter(
+  const openInvoices = invoices.data.filter(
     (invoice) =>
       invoice.status === "open" && Number(invoice.amount_remaining || 0) > 0,
   );
+  const canceledSubscriptionIds = new Set(
+    subscriptions.data
+      .filter((subscription) => subscription.status === "canceled")
+      .map((subscription) => subscription.id),
+  );
+  const collectibleInvoices: Stripe.Invoice[] = [];
+  const pausedOpenInvoices: Stripe.Invoice[] = [];
+  for (const invoice of openInvoices) {
+    const subscriptionId = getInvoiceSubscriptionId(invoice);
+    if (
+      invoices.has_more === false &&
+      subscriptions.has_more === false &&
+      invoice.auto_advance === false &&
+      invoice.next_payment_attempt === null &&
+      subscriptionId &&
+      canceledSubscriptionIds.has(subscriptionId)
+    ) {
+      pausedOpenInvoices.push(invoice);
+    } else {
+      collectibleInvoices.push(invoice);
+    }
+  }
   const currentSubscription = activeLikeSubscriptions.find(
     (subscription) => subscription.id === currentSubscriptionId,
   );
@@ -102,13 +124,20 @@ async function getStripeSnapshot(
       status: subscription.status,
       cancel_at_period_end: subscription.cancel_at_period_end,
     })),
-    invoices: collectibleInvoices.map((invoice) => ({
-      id: invoice.id,
-      status: invoice.status,
-      amount_remaining: invoice.amount_remaining,
-      currency: invoice.currency,
-      next_payment_attempt: invoice.next_payment_attempt || null,
-    })),
+    invoices: collectibleInvoices.map(summarizeOpenInvoice),
+    pausedOpenInvoices: pausedOpenInvoices.map(summarizeOpenInvoice),
+  };
+}
+
+function summarizeOpenInvoice(invoice: Stripe.Invoice) {
+  return {
+    id: invoice.id,
+    status: invoice.status,
+    subscription_id: getInvoiceSubscriptionId(invoice),
+    amount_remaining: invoice.amount_remaining,
+    currency: invoice.currency,
+    auto_advance: invoice.auto_advance,
+    next_payment_attempt: invoice.next_payment_attempt,
   };
 }
 
@@ -138,6 +167,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let usageResets = 0;
   let usageResetErrors = 0;
   let stripeLookupErrors = 0;
+  let pausedOpenInvoices = 0;
 
   // ponytail: sequential snapshots cap Stripe concurrency at two; add
   // cursor-based batches when measured cron duration approaches its limit.
@@ -237,6 +267,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
+    if (
+      (profile.subscription_tier === "free" ||
+        profile.subscription_status === "canceled") &&
+      snapshot.pausedOpenInvoices.length > 0
+    ) {
+      pausedOpenInvoices += snapshot.pausedOpenInvoices.length;
+      await logBillingEvent({
+        user_id: profile.id,
+        user_email: profile.email,
+        source: "reconciliation",
+        event_type: "billing.reconciliation_paused_open_invoices",
+        stripe_customer_id: profile.stripe_customer_id,
+        raw_event: { invoices: snapshot.pausedOpenInvoices },
+      });
+    }
+
     const reasons = getBillingDriftReasons({
       profile,
       stripe: snapshot,
@@ -270,6 +316,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     usageResets,
     usageResetErrors,
     stripeLookupErrors,
+    pausedOpenInvoices,
     mismatchDetails: mismatches.map((item) => ({
       user_id: item.profile.id,
       user_email: item.profile.email,

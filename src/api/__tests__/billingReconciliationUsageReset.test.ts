@@ -7,6 +7,7 @@ const invoicesListMock = vi.fn();
 const rpcMock = vi.fn();
 const profileFilterMock = vi.fn();
 let profileStatus = "active";
+let profileTier = "starter";
 const staleProfile = {
   id: "profile_stale",
   email: "stale@example.test",
@@ -16,7 +17,10 @@ const staleProfile = {
   stripe_subscription_id: null as string | null,
 };
 let firstProfile: typeof staleProfile | undefined;
-const billingEventInsert = vi.fn(async () => ({ data: null, error: null }));
+const billingEventInsert = vi.fn(async (_events: { event_type: string }[]) => ({
+  data: null,
+  error: null,
+}));
 
 vi.mock("stripe", () => {
   function StripeMock(this: any) {
@@ -41,7 +45,7 @@ vi.mock("../../../utils/supabaseClient", () => ({
                 id: "profile_123",
                 email: "seller@example.com",
                 subscription_status: profileStatus,
-                subscription_tier: "starter",
+                subscription_tier: profileTier,
                 stripe_customer_id: "cus_123",
                 stripe_subscription_id: "sub_current",
               },
@@ -81,6 +85,7 @@ describe("billing reconciliation usage reset", () => {
     process.env.STRIPE_SECRET_KEY = "sk_test";
     process.env.CRON_SECRET = "cron_test";
     profileStatus = "active";
+    profileTier = "starter";
     firstProfile = undefined;
     vi.clearAllMocks();
     subscriptionsListMock.mockResolvedValue({
@@ -364,5 +369,96 @@ describe("billing reconciliation usage reset", () => {
       ok: false,
       usageResetErrors: 1,
     });
+  });
+
+  it.each([
+    { case: "Stripe confirms collection is off", paused: true },
+    { case: "automatic collection is on", autoAdvance: true, paused: false },
+    { case: "a retry is scheduled", retry: 1796112000, paused: false },
+    {
+      case: "collection status is missing",
+      autoAdvance: undefined,
+      paused: false,
+    },
+    { case: "retry status is missing", retry: undefined, paused: false },
+    {
+      case: "subscription is unpaid rather than canceled",
+      status: "unpaid",
+      paused: false,
+    },
+    { case: "subscription is unknown", status: null, paused: false },
+    { case: "invoice list is incomplete", moreInvoices: true, paused: false },
+    {
+      case: "subscription list is incomplete",
+      moreSubscriptions: true,
+      paused: false,
+    },
+    {
+      case: "another bill may still be collected",
+      stillCollecting: true,
+      paused: true,
+    },
+  ])("reports an open invoice when $case", async (testCase) => {
+    const {
+      status,
+      autoAdvance,
+      retry,
+      moreInvoices,
+      moreSubscriptions,
+      stillCollecting,
+    } = {
+      status: "canceled",
+      autoAdvance: false,
+      retry: null,
+      moreInvoices: false,
+      moreSubscriptions: false,
+      stillCollecting: false,
+      ...testCase,
+    };
+    profileStatus = "canceled";
+    profileTier = "free";
+    subscriptionsListMock.mockResolvedValue({
+      has_more: moreSubscriptions,
+      data: status ? [{ id: "sub_current", status }] : [],
+    });
+    const invoice = {
+      id: "in_open",
+      status: "open",
+      amount_remaining: 399,
+      currency: "eur",
+      auto_advance: autoAdvance,
+      next_payment_attempt: retry,
+      parent: { subscription_details: { subscription: "sub_current" } },
+    };
+    invoicesListMock.mockResolvedValue({
+      has_more: moreInvoices,
+      data: stillCollecting
+        ? [invoice, { ...invoice, id: "in_collecting", auto_advance: true }]
+        : [invoice],
+    });
+
+    const { default: handler } =
+      await import("../../../api/cron/billing-reconciliation.js");
+    const res = createResponse();
+    await (handler as unknown as Handler)(
+      { headers: { authorization: "Bearer cron_test" } },
+      res,
+    );
+
+    const alert = !testCase.paused || stillCollecting;
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({
+      pausedOpenInvoices: testCase.paused ? 1 : 0,
+      mismatches: alert ? 1 : 0,
+    });
+    expect(
+      billingEventInsert.mock.calls.map(([events]) => events[0].event_type),
+    ).toEqual([
+      ...(testCase.paused
+        ? ["billing.reconciliation_paused_open_invoices"]
+        : []),
+      ...(alert ? ["billing.reconciliation_mismatch"] : []),
+    ]);
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });

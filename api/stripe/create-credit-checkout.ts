@@ -52,13 +52,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (isMobile) {
       profile = await resolveMobileBillingProfile(req);
     } else {
-      const email = body.email;
-      if (typeof email !== "string" || !email.includes("@"))
+      const email =
+        typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (!email.includes("@"))
         return res.status(400).json({ error: "A valid email is required." });
       const { data, error } = await supabase
         .from("profiles")
         .select("id, stripe_customer_id")
-        .ilike("email", email)
+        .eq("email", email)
         .single();
       if (error || !data)
         return res.status(404).json({ error: "User profile was not found." });
@@ -75,8 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           customerId = null;
         }
       } catch (error) {
-        if (isMobile && !isConfirmedMissingStripeCustomerError(error))
-          throw error;
+        if (!isConfirmedMissingStripeCustomerError(error)) throw error;
         replacementForCustomerId = customerId;
         customerId = null;
       }

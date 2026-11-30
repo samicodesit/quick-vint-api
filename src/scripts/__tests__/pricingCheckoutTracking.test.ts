@@ -98,6 +98,36 @@ it("sends the chosen one-time pack to checkout", async () => {
   });
 });
 
+it.each([true, false])(
+  "opens the verified billing link or falls back for an older extension (%s)",
+  async (supportsPortal) => {
+    const f = fixture();
+    const sessionUrl = "https://billing.stripe.com/p/session/fixture";
+    const sendMessage = vi.fn((_id, _message, reply) =>
+      reply(supportsPortal ? { url: sessionUrl } : null),
+    );
+    f.context.chrome = f.context.window.chrome = { runtime: { sendMessage } };
+    await f.context.pricingTest.portal();
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        type: "GET_BILLING_PORTAL",
+        email: "fixture@example.com",
+      }),
+      expect.any(Function),
+    );
+    if (supportsPortal) {
+      expect(f.fetch).not.toHaveBeenCalled();
+      expect(f.pending.location.href).toBe(sessionUrl);
+    } else {
+      expect(f.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/api/stripe/create-portal"),
+        { method: "POST" },
+      );
+    }
+  },
+);
+
 it.each(["subscription", "credits", "portal"])(
   "correlates %s completion without waiting for telemetry or repeating checkout",
   async (kind) => {

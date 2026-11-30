@@ -131,7 +131,10 @@ describe("mobile web CORS contracts", () => {
     );
   });
 
-  it("keeps checkout POST preflight and adds bearer mobile context headers", async () => {
+  it.each([
+    "https://autolister.app",
+    "chrome-extension://mommklhpammnlojjobejddmidmdcalcl",
+  ])("allows checkout POST with a bearer token from %s", async (origin) => {
     const { handleCheckoutCors } =
       await import("../../../utils/checkoutCors.js");
     const response = createResponse();
@@ -140,7 +143,7 @@ describe("mobile web CORS contracts", () => {
       {
         method: "OPTIONS",
         headers: preflightHeaders(
-          "https://autolister.app",
+          origin,
           "Authorization, Content-Type, X-Autolister-Client",
         ),
       } as any,
@@ -148,9 +151,7 @@ describe("mobile web CORS contracts", () => {
     );
 
     expect(response.statusCode).toBe(200);
-    expect(response.headers["access-control-allow-origin"]).toBe(
-      "https://autolister.app",
-    );
+    expect(response.headers["access-control-allow-origin"]).toBe(origin);
     expect(response.headers["access-control-allow-methods"]).toContain("POST");
     expect(response.headers["access-control-allow-methods"]).toContain(
       "OPTIONS",

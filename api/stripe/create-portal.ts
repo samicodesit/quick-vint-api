@@ -45,11 +45,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  if (!isMobileWebRequest(req)) {
+  res.setHeader("Cache-Control", "no-store");
+  const isMobile = isMobileWebRequest(req);
+  if (!isMobile && !req.headers?.authorization) {
     return res.status(200).json({ url: STRIPE_BILLING_PORTAL_LOGIN_URL });
   }
 
-  if (!isMobileWebEnabled()) {
+  if (isMobile && !isMobileWebEnabled()) {
     return res.status(404).json(MOBILE_WEB_DISABLED_RESPONSE);
   }
 
@@ -60,6 +62,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const profile = await resolveMobileBillingProfile(req);
+    if (!profile.hasVerifiedEmail) {
+      return res.status(200).json({ url: STRIPE_BILLING_PORTAL_LOGIN_URL });
+    }
     let customerId = profile.stripe_customer_id;
     let subscriptionId = profile.stripe_subscription_id;
     alertContext = { customerId, subscriptionId };
@@ -90,21 +95,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .json({ error: "No Stripe customer on file for this user." });
     }
 
+    let customer;
     try {
-      const customer = await stripe.customers.retrieve(customerId);
-      if (isDeletedStripeCustomer(customer)) {
-        customerId = null;
-        subscriptionId = null;
-      }
+      customer = await stripe.customers.retrieve(customerId);
     } catch (stripeErr: any) {
       if (!isConfirmedMissingStripeCustomerError(stripeErr)) {
         throw stripeErr;
       }
-      customerId = null;
-      subscriptionId = null;
     }
 
-    if (!customerId) {
+    if (!customer || isDeletedStripeCustomer(customer)) {
       return res
         .status(400)
         .json({ error: "No Stripe customer on file for this user." });
@@ -118,11 +118,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const portalSession = await createBillingPortalSessionForProfile({
       stripe,
+      profileId: profile.id,
       email: profile.email,
-      customerId,
+      customer,
       subscriptionId,
-      returnUrl: getMobilePortalReturnUrl(getRequestOrigin(req)),
-      context: "create_portal_mobile",
+      updateSubscription: isMobile,
+      returnUrl: isMobile
+        ? getMobilePortalReturnUrl(getRequestOrigin(req))
+        : process.env.STRIPE_PORTAL_RETURN_URL ||
+          "https://autolister.app/pricing",
+      context: "create_portal",
     });
 
     return res.status(200).json({ url: portalSession.url });

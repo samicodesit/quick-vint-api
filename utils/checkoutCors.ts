@@ -2,10 +2,14 @@ import Cors from "cors";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { isAllowedAppOrigin, isAllowedVintedOrigin } from "./allowedOrigins";
 
+const CHROME_EXTENSION_ORIGIN =
+  "chrome-extension://mommklhpammnlojjobejddmidmdcalcl";
+
 const checkoutCors = Cors({
   origin: (incomingOrigin, callback) => {
     if (!incomingOrigin) return callback(null, true);
     if (isAllowedAppOrigin(incomingOrigin)) return callback(null, true);
+    if (incomingOrigin === CHROME_EXTENSION_ORIGIN) return callback(null, true);
     if (isAllowedVintedOrigin(incomingOrigin)) return callback(null, true);
     return callback(new Error("CORS origin denied for checkout"), false);
   },

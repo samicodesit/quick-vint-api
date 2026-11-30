@@ -201,7 +201,7 @@ async function handlePaidSubscriptionInvoice(invoice: any) {
       const { data, error } = await supabase
         .from("profiles")
         .select("id,email")
-        .ilike("email", email)
+        .eq("email", email.trim().toLowerCase())
         .maybeSingle();
       if (error) throw error;
       profileRow = data as any;
@@ -608,7 +608,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             .select(
               "id, stripe_subscription_id, stripe_customer_id, subscription_status, subscription_tier, is_legacy_plan, current_period_end, last_usage_period_end, paid_access_expires_at",
             )
-            .ilike("email", email)
+            .eq("email", email?.trim().toLowerCase() || "")
             .maybeSingle();
           if (profileError) throw profileError;
 
@@ -777,7 +777,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             const { data, error } = await supabase
               .from("profiles")
               .select("id,email")
-              .ilike("email", email)
+              .eq("email", email.trim().toLowerCase())
               .maybeSingle();
             if (error) throw error;
             profileRow = data as any;

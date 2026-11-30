@@ -9,9 +9,11 @@ type StripeClient = Stripe;
 
 type CreatePortalInput = {
   stripe: StripeClient;
+  profileId: string;
   email: string;
-  customerId: string;
+  customer: Stripe.Customer | Stripe.DeletedCustomer;
   subscriptionId?: string | null;
+  updateSubscription?: boolean;
   returnUrl: string;
   context: string;
 };
@@ -38,15 +40,20 @@ function getCustomerEmail(customer: Stripe.Customer | Stripe.DeletedCustomer) {
   return customer.email || "";
 }
 
-async function persistResolvedCustomerId(email: string, customerId: string) {
+async function persistResolvedCustomerId(
+  profileId: string,
+  expectedCustomerId: string,
+  customerId: string,
+) {
   const { error } = await supabase
     .from("profiles")
     .update({ stripe_customer_id: customerId })
-    .ilike("email", email);
+    .eq("id", profileId)
+    .eq("stripe_customer_id", expectedCustomerId);
 
   if (error) {
     console.error("Failed to repair stripe_customer_id:", {
-      email,
+      profileId,
       customerId,
       error,
     });
@@ -165,68 +172,52 @@ export async function findManageableBillingByEmailStrict(
 
 export async function createBillingPortalSessionForProfile({
   stripe,
+  profileId,
   email,
-  customerId,
+  customer,
   subscriptionId,
+  updateSubscription,
   returnUrl,
   context,
 }: CreatePortalInput) {
-  let portalCustomerId = customerId;
-
-  const portalSessionConfig: Stripe.BillingPortal.SessionCreateParams = {
-    customer: portalCustomerId,
-    return_url: returnUrl,
-  };
-
-  if (!subscriptionId) {
-    return stripe.billingPortal.sessions.create(portalSessionConfig);
-  }
-
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-  const subscriptionCustomerId = getCustomerId(subscription.customer);
-
-  if (!subscriptionCustomerId) {
+  const subscription = subscriptionId
+    ? await stripe.subscriptions.retrieve(subscriptionId)
+    : null;
+  const portalCustomerId = subscription
+    ? getCustomerId(subscription.customer)
+    : customer.id;
+  if (!portalCustomerId) {
     throw new Error("Stripe subscription has no customer.");
   }
 
-  if (subscriptionCustomerId !== customerId) {
-    const subscriptionCustomer = await stripe.customers.retrieve(
-      subscriptionCustomerId,
-    );
-    const subscriptionCustomerEmail = getCustomerEmail(subscriptionCustomer);
-
-    if (normalizeEmail(subscriptionCustomerEmail) !== normalizeEmail(email)) {
-      console.error("Stripe customer/subscription mismatch:", {
-        context,
-        email,
-        storedCustomerId: customerId,
-        subscriptionId,
-        subscriptionCustomerId,
-        subscriptionCustomerEmail,
-      });
-      throw new Error(
-        "Your billing record is out of sync. Please contact support.",
-      );
-    }
-
-    console.warn("Repairing mismatched Stripe customer for subscription:", {
+  const portalCustomer =
+    portalCustomerId === customer.id
+      ? customer
+      : await stripe.customers.retrieve(portalCustomerId);
+  if (
+    normalizeEmail(getCustomerEmail(portalCustomer)) !== normalizeEmail(email)
+  ) {
+    console.warn("Stripe billing email requires verification:", {
       context,
-      email,
-      storedCustomerId: customerId,
-      subscriptionId,
-      subscriptionCustomerId,
+      profileId,
     });
-    portalCustomerId = subscriptionCustomerId;
-    portalSessionConfig.customer = portalCustomerId;
-    await persistResolvedCustomerId(email, portalCustomerId);
+    return { url: STRIPE_BILLING_PORTAL_LOGIN_URL };
   }
 
-  portalSessionConfig.flow_data = {
-    type: "subscription_update",
-    subscription_update: {
-      subscription: subscriptionId,
-    },
-  };
+  if (portalCustomerId !== customer.id) {
+    await persistResolvedCustomerId(profileId, customer.id, portalCustomerId);
+  }
 
-  return stripe.billingPortal.sessions.create(portalSessionConfig);
+  return stripe.billingPortal.sessions.create({
+    customer: portalCustomerId,
+    return_url: returnUrl,
+    ...(updateSubscription && subscriptionId
+      ? {
+          flow_data: {
+            type: "subscription_update",
+            subscription_update: { subscription: subscriptionId },
+          },
+        }
+      : {}),
+  });
 }

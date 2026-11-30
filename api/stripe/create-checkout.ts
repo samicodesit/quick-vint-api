@@ -264,6 +264,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       let customerId = profile.stripe_customer_id;
+      let existingCustomer: Stripe.Customer | Stripe.DeletedCustomer | null =
+        null;
       let replacementForCustomerId: string | null = null;
       let activeSubscriptionId: string | null = null;
       if (
@@ -296,8 +298,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (customerId) {
         try {
-          const customer = await stripe.customers.retrieve(customerId);
-          if (isDeletedStripeCustomer(customer)) {
+          existingCustomer = await stripe.customers.retrieve(customerId);
+          if (isDeletedStripeCustomer(existingCustomer)) {
             replacementForCustomerId = customerId;
             customerId = null;
             activeSubscriptionId = null;
@@ -324,15 +326,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      if (!creditPack && customerId && activeSubscriptionId) {
-        const portalSession = await createBillingPortalSessionForProfile({
-          stripe,
-          email: profile.email,
-          customerId,
-          subscriptionId: activeSubscriptionId,
-          returnUrl: getMobilePortalReturnUrl(getRequestOrigin(req)),
-          context: "create_checkout_mobile_active_subscriber_guard",
-        });
+      if (
+        !creditPack &&
+        customerId &&
+        existingCustomer &&
+        activeSubscriptionId
+      ) {
+        const portalSession = profile.hasVerifiedEmail
+          ? await createBillingPortalSessionForProfile({
+              stripe,
+              profileId: profile.id,
+              email: profile.email,
+              customer: existingCustomer,
+              subscriptionId: activeSubscriptionId,
+              updateSubscription: true,
+              returnUrl: getMobilePortalReturnUrl(getRequestOrigin(req)),
+              context: "create_checkout_mobile_active_subscriber_guard",
+            })
+          : { url: STRIPE_BILLING_PORTAL_LOGIN_URL };
 
         return res.status(200).json({
           url: portalSession.url,
@@ -490,31 +501,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 3) Look up existing stripe_customer_id in Supabase
     let customerId: string | null = null;
     let activeSubscriptionId: string | null = null;
-    {
-      const { data: profileRow, error: fetchErr } = await supabase
-        .from("profiles")
-        .select(
-          "id, stripe_customer_id, stripe_subscription_id, subscription_status, subscription_tier",
-        )
-        .ilike("email", email)
-        .single();
+    const { data: profileRow, error: profileLookupError } = await supabase
+      .from("profiles")
+      .select(
+        "id, stripe_customer_id, stripe_subscription_id, subscription_status, subscription_tier",
+      )
+      .eq("email", email)
+      .maybeSingle();
+    if (profileLookupError) throw profileLookupError;
 
-      if (fetchErr) {
-        console.error("Error fetching profile for checkout:", fetchErr);
-        // continue – we can create a new customer
-      } else if (profileRow) {
-        alertContext.userId = profileRow.id;
-        if (profileRow.stripe_customer_id) {
-          customerId = profileRow.stripe_customer_id;
-          if (
-            hasPaidEntitlementStatus(profileRow.subscription_status) &&
-            profileRow.subscription_tier &&
-            profileRow.subscription_tier !== "free" &&
-            profileRow.stripe_subscription_id
-          ) {
-            activeSubscriptionId = profileRow.stripe_subscription_id;
-          }
-        }
+    if (profileRow) {
+      alertContext.userId = profileRow.id;
+      customerId = profileRow.stripe_customer_id;
+      if (
+        customerId &&
+        hasPaidEntitlementStatus(profileRow.subscription_status) &&
+        profileRow.subscription_tier &&
+        profileRow.subscription_tier !== "free"
+      ) {
+        activeSubscriptionId = profileRow.stripe_subscription_id || null;
       }
     }
 
@@ -569,15 +574,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
       customerId = newCustomer.id;
 
-      // Persist stripe_customer_id back to Supabase
-      const { error: updateErr } = await supabase
-        .from("profiles")
-        .update({ stripe_customer_id: customerId })
-        .ilike("email", email);
-
-      if (updateErr) {
-        console.error("Error saving new stripe_customer_id:", updateErr);
-        // But we can proceed with the new customerId anyway.
+      if (profileRow?.id) {
+        const { error: updateErr } = await supabase
+          .from("profiles")
+          .update({ stripe_customer_id: customerId })
+          .eq("id", profileRow.id);
+        if (updateErr) throw updateErr;
       }
     }
 

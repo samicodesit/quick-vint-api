@@ -134,8 +134,10 @@ function sendExtensionMessage(
     const finish = (value) => {
       if (settled) return;
       settled = true;
+      clearTimeout(timeout);
       resolve(value || null);
     };
+    const timeout = setTimeout(() => finish(null), timeoutMs);
 
     try {
       chrome.runtime.sendMessage(EXTENSION_ID, message, (response) => {
@@ -149,8 +151,6 @@ function sendExtensionMessage(
       finish(null);
       return;
     }
-
-    setTimeout(() => finish(null), timeoutMs);
   });
 }
 
@@ -770,37 +770,45 @@ async function openCustomerPortal() {
 
   try {
     trackEvent("billing_portal_start", { context: checkoutContext });
-    const response = await fetch(`${API_BASE}/api/stripe/create-portal`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email: currentUser.email }),
-    });
-
-    const data = await response.json();
-
-    if (response.ok && data.url) {
-      showStatusMessage("Opening your Stripe customer portal.", "success");
-      trackEvent("billing_portal_opened", { context: checkoutContext });
-      sendExternalWindowToUrl(pendingWindow, data.url);
-    } else {
-      trackEvent("checkout_failed", {
-        context: {
-          ...checkoutContext,
-          stage: "checkout_requested",
-          errorCode: "CHECKOUT_RESPONSE_ERROR",
-          statusCode: response.status,
-        },
+    const verifiedPortal = hasExtension
+      ? await sendExtensionMessage(
+          {
+            type: "GET_BILLING_PORTAL",
+            email: currentUser?.email,
+            expectedUserId: currentUser?.id,
+          },
+          8500,
+        )
+      : null;
+    let url = verifiedPortal?.url;
+    if (!url) {
+      const response = await fetch(`${API_BASE}/api/stripe/create-portal`, {
+        method: "POST",
       });
-      closeExternalWindow(pendingWindow);
-      console.error("Portal error:", data);
-      showStatusMessage(
-        data.error ||
-          "Unable to open your subscription portal. Please try again.",
-        "error",
-      );
+      const data = await response.json();
+      if (!response.ok || !data.url) {
+        trackEvent("checkout_failed", {
+          context: {
+            ...checkoutContext,
+            stage: "checkout_requested",
+            errorCode: "CHECKOUT_RESPONSE_ERROR",
+            statusCode: response.status,
+          },
+        });
+        closeExternalWindow(pendingWindow);
+        console.error("Portal error:", data);
+        showStatusMessage(
+          data.error ||
+            "Unable to open your subscription portal. Please try again.",
+          "error",
+        );
+        return;
+      }
+      url = data.url;
     }
+    showStatusMessage("Opening your Stripe customer portal.", "success");
+    trackEvent("billing_portal_opened", { context: checkoutContext });
+    sendExternalWindowToUrl(pendingWindow, url);
   } catch (error) {
     trackEvent("checkout_failed", {
       context: {

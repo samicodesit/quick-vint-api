@@ -79,6 +79,7 @@ function createQueryBuilder() {
     eq: vi.fn(() => builder),
     ilike: vi.fn(() => builder),
     single: vi.fn(async () => profileResponse),
+    maybeSingle: vi.fn(async () => profileResponse),
     then: (
       resolve: (value: unknown) => unknown,
       reject: (error: unknown) => unknown,
@@ -305,11 +306,20 @@ describe("bearer-owned mobile Stripe billing", () => {
     profileResponse.error = null;
     profileUpdateResponse.error = null;
     authGetUserMock.mockResolvedValue({
-      data: { user: { id: "bearer-user" } },
+      data: {
+        user: {
+          id: "bearer-user",
+          email: "owner@example.com",
+          email_confirmed_at: "2026-06-01T00:00:00Z",
+        },
+      },
       error: null,
     });
     fromMock.mockImplementation(() => createQueryBuilder());
-    customerRetrieveMock.mockResolvedValue({ id: "cus_existing" });
+    customerRetrieveMock.mockImplementation(async (id) => ({
+      id,
+      email: "owner@example.com",
+    }));
     customerCreateMock.mockResolvedValue({ id: "cus_mobile" });
     customerListMock.mockResolvedValue({ data: [] });
     subscriptionListMock.mockResolvedValue({ data: [] });
@@ -468,6 +478,7 @@ describe("bearer-owned mobile Stripe billing", () => {
     expect(profile).toEqual({
       id: "bearer-user",
       email: "owner@example.com",
+      hasVerifiedEmail: true,
       stripe_customer_id: null,
       stripe_subscription_id: null,
       subscription_status: "free",
@@ -1069,6 +1080,99 @@ describe("bearer-owned mobile Stripe billing", () => {
       "attacker@example.com",
     );
   });
+
+  it("opens billing for a verified extension session even with mobile web disabled", async () => {
+    process.env.MOBILE_WEB_APP_ENABLED = "false";
+    profileResponse.data = {
+      id: "bearer-user",
+      email: "owner@example.com",
+      stripe_customer_id: "cus_owner",
+      stripe_subscription_id: "sub_owner",
+    };
+    const { default: handler } =
+      await import("../../../api/stripe/create-portal.js");
+    const response = createResponse();
+    await (handler as any)(
+      {
+        method: "POST",
+        headers: { authorization: "Bearer token" },
+        body: { email: "other@example.com" },
+      },
+      response,
+    );
+    expect(response.statusCode).toBe(200);
+    expect(authGetUserMock).toHaveBeenCalled();
+    expect(portalCreateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer: "cus_owner",
+        return_url: "https://autolister.app/pricing",
+      }),
+    );
+    expect(portalCreateMock.mock.calls[0][0]).not.toHaveProperty("flow_data");
+  });
+
+  it("uses Stripe sign-in when a stored customer belongs to a different billing email", async () => {
+    profileResponse.data = {
+      id: "bearer-user",
+      email: "owner@example.com",
+      stripe_customer_id: "cus_old",
+      stripe_subscription_id: null,
+    };
+    customerRetrieveMock.mockResolvedValue({
+      id: "cus_old",
+      email: "other@example.com",
+    });
+    const { default: handler } =
+      await import("../../../api/stripe/create-portal.js");
+    const response = createResponse();
+    await (handler as any)(
+      {
+        method: "POST",
+        headers: {
+          authorization: "Bearer token",
+          "x-autolister-client": "mobile_web",
+        },
+      },
+      response,
+    );
+    expect(response.body).toEqual({
+      url: "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00",
+    });
+    expect(portalCreateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([null, "other@example.com"])(
+    "requires a matching verified sign-in email for a private portal (%s)",
+    async (email) => {
+      authGetUserMock.mockResolvedValue({
+        data: {
+          user: {
+            id: "bearer-user",
+            email: email || "owner@example.com",
+            email_confirmed_at: email && "2026-06-01T00:00:00Z",
+          },
+        },
+        error: null,
+      });
+      profileResponse.data = {
+        id: "bearer-user",
+        email: "owner@example.com",
+        stripe_customer_id: "cus_owner",
+        stripe_subscription_id: "sub_owner",
+      };
+      const { default: handler } =
+        await import("../../../api/stripe/create-portal.js");
+      const response = createResponse();
+      await (handler as any)(
+        { method: "POST", headers: { authorization: "Bearer token" } },
+        response,
+      );
+      expect(response.body).toEqual({
+        url: "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00",
+      });
+      expect(portalCreateMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("fails closed on a transient portal customer lookup error", async () => {
     profileResponse.data = {

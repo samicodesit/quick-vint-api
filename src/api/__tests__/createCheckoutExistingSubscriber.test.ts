@@ -12,6 +12,7 @@ const promotionCodeListMock = vi.fn();
 const portalCreateMock = vi.fn();
 const checkoutCreateMock = vi.fn();
 const profileUpdateMock = vi.fn();
+const profileEqMock = vi.fn();
 const reportCriticalEndpointFailureMock = vi.fn();
 const selectResponse = {
   data: null as unknown,
@@ -25,9 +26,13 @@ function createQueryBuilder() {
       profileUpdateMock(values);
       return builder;
     },
-    eq: vi.fn(() => builder),
+    eq: (column: string, value: unknown) => {
+      profileEqMock(column, value);
+      return builder;
+    },
     ilike: vi.fn(() => builder),
     single: vi.fn(async () => selectResponse),
+    maybeSingle: vi.fn(async () => selectResponse),
   };
 
   return builder;
@@ -584,5 +589,40 @@ describe("create checkout", () => {
         errorName: "Error",
       },
     });
+  });
+
+  it("uses a literal normalized email lookup and links the new Stripe customer by profile ID", async () => {
+    selectResponse.data = { id: "profile_exact", stripe_customer_id: null };
+    customerCreateMock.mockResolvedValue({ id: "cus_new" });
+    const { default: handler } =
+      await import("../../../api/stripe/create-checkout.js");
+    const res = createResponse();
+    await (handler as unknown as CheckoutHandler)(
+      { method: "POST", body: { email: "Test_User@example.com", tier: "pro" } },
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(profileEqMock).toHaveBeenCalledWith(
+      "email",
+      "test_user@example.com",
+    );
+    expect(profileEqMock).toHaveBeenCalledWith("id", "profile_exact");
+    expect(profileUpdateMock).toHaveBeenCalledWith({
+      stripe_customer_id: "cus_new",
+    });
+  });
+
+  it("stops legacy checkout when the exact profile lookup fails", async () => {
+    selectResponse.error = { code: "57014", message: "lookup timed out" };
+    const { default: handler } =
+      await import("../../../api/stripe/create-checkout.js");
+    const res = createResponse();
+    await (handler as unknown as CheckoutHandler)(
+      { method: "POST", body: { email: "test_user@example.com", tier: "pro" } },
+      res,
+    );
+    expect(res.statusCode).toBe(500);
+    expect(customerCreateMock).not.toHaveBeenCalled();
+    expect(checkoutCreateMock).not.toHaveBeenCalled();
   });
 });

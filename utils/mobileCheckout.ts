@@ -10,6 +10,7 @@ const MOBILE_PROFILE_SELECT =
 export type MobileBillingProfile = {
   id: string;
   email: string;
+  hasVerifiedEmail: boolean;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   subscription_status: string;
@@ -139,9 +140,13 @@ export async function resolveMobileBillingProfile(
     );
   }
 
+  const email = normalizeRequiredEmail(data.email);
   return {
     id: data.id,
-    email: normalizeRequiredEmail(data.email),
+    email,
+    hasVerifiedEmail: Boolean(
+      user.email_confirmed_at && user.email?.trim().toLowerCase() === email,
+    ),
     stripe_customer_id: normalizeNullableString(data.stripe_customer_id),
     stripe_subscription_id: normalizeNullableString(
       data.stripe_subscription_id,

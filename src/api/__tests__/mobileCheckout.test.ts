@@ -998,7 +998,7 @@ describe("bearer-owned mobile Stripe billing", () => {
     ).not.toHaveProperty("ref");
   });
 
-  it("keeps extension portal behavior enabled when the mobile flag is disabled", async () => {
+  it("lets existing extension clients open Stripe sign-in without linking a billing account by email", async () => {
     process.env.MOBILE_WEB_APP_ENABLED = "false";
     profileResponse.data = {
       id: "extension-profile",
@@ -1022,9 +1022,12 @@ describe("bearer-owned mobile Stripe billing", () => {
     );
 
     expect(response.statusCode).toBe(200);
-    expect(portalCreateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ customer: "cus_existing" }),
-    );
+    expect(response.body).toEqual({
+      url: "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00",
+    });
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(authGetUserMock).not.toHaveBeenCalled();
+    expect(portalCreateMock).not.toHaveBeenCalled();
   });
 
   it("creates a bearer-owned portal session without trusting body email", async () => {

@@ -19,7 +19,7 @@ import {
   findManageableBillingByEmail,
   findManageableBillingByEmailStrict,
   findManageableSubscriptionForCustomer,
-  repairProfileStripeCustomerId,
+  STRIPE_BILLING_PORTAL_LOGIN_URL,
 } from "../../utils/stripeBillingPortal";
 import { reportCriticalEndpointFailure } from "../../utils/criticalEndpointAlert";
 import { LIMIT_FOLLOWUP_COUPON_CODE } from "../../utils/limitFollowupEligibility";
@@ -548,26 +548,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (existingBilling) {
         customerId = existingBilling.customerId;
         activeSubscriptionId = existingBilling.subscriptionId;
-        await repairProfileStripeCustomerId(email, customerId);
       }
     }
 
-    // Existing subscribers should update their current subscription in Stripe's
-    // customer portal. This prevents duplicate subscriptions if Supabase or the
-    // frontend has stale plan state. The helper verifies the subscription's real
-    // customer before creating the portal session.
+    // The legacy client supplies only an email. Stripe handles ownership
+    // verification for its public sign-in page.
     if (customerId && activeSubscriptionId) {
-      const portalSession = await createBillingPortalSessionForProfile({
-        stripe,
-        email,
-        customerId,
-        subscriptionId: activeSubscriptionId,
-        returnUrl: process.env.STRIPE_PORTAL_RETURN_URL!,
-        context: "create_checkout_active_subscriber_guard",
-      });
-
       return res.status(200).json({
-        url: portalSession.url,
+        url: STRIPE_BILLING_PORTAL_LOGIN_URL,
         mode: "portal",
         reason: "existing_active_subscription",
       });

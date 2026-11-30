@@ -11,6 +11,7 @@ const subscriptionListMock = vi.fn();
 const promotionCodeListMock = vi.fn();
 const portalCreateMock = vi.fn();
 const checkoutCreateMock = vi.fn();
+const profileUpdateMock = vi.fn();
 const reportCriticalEndpointFailureMock = vi.fn();
 const selectResponse = {
   data: null as unknown,
@@ -20,7 +21,10 @@ const selectResponse = {
 function createQueryBuilder() {
   const builder = {
     select: vi.fn(() => builder),
-    update: vi.fn(() => builder),
+    update: (values: unknown) => {
+      profileUpdateMock(values);
+      return builder;
+    },
     eq: vi.fn(() => builder),
     ilike: vi.fn(() => builder),
     single: vi.fn(async () => selectResponse),
@@ -391,7 +395,7 @@ describe("create checkout", () => {
     expect(checkoutCreateMock).not.toHaveBeenCalled();
   });
 
-  it("routes active paid subscribers to the customer portal instead of creating a second subscription", async () => {
+  it("sends legacy active subscribers to Stripe sign-in without creating a billing session", async () => {
     selectResponse.data = {
       stripe_customer_id: "cus_existing",
       stripe_subscription_id: "sub_existing",
@@ -425,20 +429,12 @@ describe("create checkout", () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
-      url: "https://billing.stripe.com/session/test",
+      url: "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00",
       mode: "portal",
       reason: "existing_active_subscription",
     });
-    expect(portalCreateMock).toHaveBeenCalledWith({
-      customer: "cus_existing",
-      return_url: "https://autolister.app/pricing",
-      flow_data: {
-        type: "subscription_update",
-        subscription_update: {
-          subscription: "sub_existing",
-        },
-      },
-    });
+    expect(portalCreateMock).not.toHaveBeenCalled();
+    expect(profileUpdateMock).not.toHaveBeenCalled();
     expect(checkoutCreateMock).not.toHaveBeenCalled();
   });
 
@@ -486,20 +482,12 @@ describe("create checkout", () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
-      url: "https://billing.stripe.com/session/test",
+      url: "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00",
       mode: "portal",
       reason: "existing_active_subscription",
     });
-    expect(portalCreateMock).toHaveBeenCalledWith({
-      customer: "cus_existing",
-      return_url: "https://autolister.app/pricing",
-      flow_data: {
-        type: "subscription_update",
-        subscription_update: {
-          subscription: "sub_live",
-        },
-      },
-    });
+    expect(portalCreateMock).not.toHaveBeenCalled();
+    expect(profileUpdateMock).not.toHaveBeenCalled();
     expect(checkoutCreateMock).not.toHaveBeenCalled();
   });
 
@@ -548,20 +536,12 @@ describe("create checkout", () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({
-      url: "https://billing.stripe.com/session/test",
+      url: "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00",
       mode: "portal",
       reason: "existing_active_subscription",
     });
-    expect(portalCreateMock).toHaveBeenCalledWith({
-      customer: "cus_found",
-      return_url: "https://autolister.app/pricing",
-      flow_data: {
-        type: "subscription_update",
-        subscription_update: {
-          subscription: "sub_found",
-        },
-      },
-    });
+    expect(portalCreateMock).not.toHaveBeenCalled();
+    expect(profileUpdateMock).not.toHaveBeenCalled();
     expect(checkoutCreateMock).not.toHaveBeenCalled();
   });
 

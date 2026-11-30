@@ -1,6 +1,10 @@
 import type Stripe from "stripe";
 import { supabase } from "./supabaseClient";
 
+// Stripe verifies email ownership before issuing a session from this public link.
+export const STRIPE_BILLING_PORTAL_LOGIN_URL =
+  "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00";
+
 type StripeClient = Stripe;
 
 type CreatePortalInput = {
@@ -157,13 +161,6 @@ export async function findManageableBillingByEmailStrict(
   }
 
   return matches[0] || null;
-}
-
-export async function repairProfileStripeCustomerId(
-  email: string,
-  customerId: string,
-) {
-  await persistResolvedCustomerId(email, customerId);
 }
 
 export async function createBillingPortalSessionForProfile({

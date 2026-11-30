@@ -78,6 +78,12 @@ import { deliverPendingNotifications } from "../../../utils/incidents/notificati
 let now: number;
 const owner = "123e4567-e89b-42d3-a456-426614174000";
 const migration = "migrations/2026-10-19_actionable_auth_email_policy.sql";
+const recoveryGrace = "migrations/2026-11-30_auth_warning_recovery_grace.sql";
+async function installPolicy() {
+  await db.exec(readFileSync(migration, "utf8"));
+  if (existsSync(recoveryGrace))
+    await db.exec(readFileSync(recoveryGrace, "utf8"));
+}
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(
@@ -97,7 +103,7 @@ beforeAll(async () => {
       "utf8",
     ).replace(/ CONCURRENTLY/g, ""),
   );
-  if (existsSync(migration)) await db.exec(readFileSync(migration, "utf8"));
+  await installPolicy();
 }, 30000);
 afterAll(async () => {
   await db?.close();
@@ -130,6 +136,7 @@ async function failure(
   account = owner,
   entryPoint = "scheduled_refresh",
   version = "1.4.21",
+  justReceived = false,
 ) {
   const operation = randomUUID();
   const value = normalizeIncidentEvent({
@@ -166,6 +173,12 @@ async function failure(
       [JSON.stringify(withLog), account],
     )
   ).rows[0].result;
+  if (!justReceived) {
+    await db.query(
+      "UPDATE incident_receipts SET created_at=now()-interval '2 minutes' WHERE id=$1",
+      [value.id],
+    );
+  }
   return {
     operation,
     client,
@@ -489,7 +502,7 @@ it("does not claim mail for a recovered real SQL queue snapshot, retaining all d
     "extension_background",
   );
   await outcome(first);
-  await db.exec(readFileSync(migration, "utf8"));
+  await installPolicy();
   expect(await claim()).toHaveLength(0);
   expect(await group()).toMatchObject({
     status: "open",
@@ -520,6 +533,43 @@ it("does not email an isolated burst without proven impact, but alerts when actu
   expect(await budget()).toBe(1);
 });
 
+it("waits for a same-browser recovery that arrives just after a persistent burst", async () => {
+  const first = await failure(9);
+  await failure(7);
+  await failure(0.4, "browser-a", owner, "scheduled_refresh", "1.4.21", true);
+  expect(await claim()).toHaveLength(0);
+  expect(await budget()).toBe(0);
+  await outcome(first, 0.2);
+  await db.exec("UPDATE incident_groups SET notification_next_at=now();");
+  expect(await claim()).toHaveLength(0);
+  expect(await group()).toMatchObject({
+    occurrences: 3,
+    notification_status: "quiet",
+  });
+});
+
+it("sends the persistent warning after the receipt grace if the browser still has not recovered", async () => {
+  await failure(9);
+  await failure(7);
+  const third = await failure(
+    0.4,
+    "browser-a",
+    owner,
+    "scheduled_refresh",
+    "1.4.21",
+    true,
+  );
+  expect(await claim()).toHaveLength(0);
+  await db.query(
+    "UPDATE incident_receipts SET created_at=now()-interval '61 seconds' WHERE id=$1",
+    [third.eventId],
+  );
+  await db.exec("UPDATE incident_groups SET notification_next_at=now();");
+  const rows = await claim();
+  expect(rows).toHaveLength(1);
+  expect(rows[0].notification_payload.authPolicy.reason).toBe("persistent");
+});
+
 it("does not mute an unrecovered persistent client because another client in the group recovered", async () => {
   const recovering = await failure(9, "browser-a");
   await failure(7, "browser-a");
@@ -541,7 +591,14 @@ it("does not mute an unrecovered persistent client because another client in the
 });
 
 it("keeps an actual blocked Generate alert even when the background session renewed", async () => {
-  const first = await failure(3);
+  const first = await failure(
+    3,
+    "browser-a",
+    owner,
+    "scheduled_refresh",
+    "1.4.21",
+    true,
+  );
   await failure(2);
   await failure(1);
   await outcome(first);
@@ -582,9 +639,9 @@ it("does not borrow a renewal from another authenticated owner", async () => {
 });
 
 it("alerts for failures across three browser clients without calling them three affected users", async () => {
-  await failure(3, "a");
-  await failure(2, "b");
-  await failure(1, "c");
+  await failure(3, "a", owner, "scheduled_refresh", "1.4.21", true);
+  await failure(2, "b", owner, "scheduled_refresh", "1.4.21", true);
+  await failure(1, "c", owner, "scheduled_refresh", "1.4.21", true);
   const rows = await claim();
   expect(rows).toHaveLength(1);
   expect(rows[0].notification_payload.authPolicy).toMatchObject({
@@ -629,7 +686,7 @@ it("sends one session-recovery update only after an actual prior alert, then per
   // Move only fixture history back to exercise a second real episode after
   // the verified renewal, without a wall-clock wait or borrowing old failures.
   await db.exec(
-    "UPDATE incident_receipts SET occurred_at=occurred_at-interval '10 minutes'; UPDATE api_logs SET full_request_body=jsonb_set(full_request_body,'{occurredAt}',to_jsonb((full_request_body->>'occurredAt')::timestamptz-interval '10 minutes')) WHERE endpoint='/event/auth_session_result'",
+    "UPDATE incident_groups SET notification_payload=jsonb_set(notification_payload,'{authPolicy,checkedAt}',to_jsonb(now()-interval '10 minutes')); UPDATE incident_receipts SET occurred_at=occurred_at-interval '10 minutes',created_at=created_at-interval '10 minutes'; UPDATE api_logs SET full_request_body=jsonb_set(full_request_body,'{occurredAt}',to_jsonb((full_request_body->>'occurredAt')::timestamptz-interval '10 minutes')) WHERE endpoint='/event/auth_session_result'",
   );
   await failure(8);
   await failure(6);

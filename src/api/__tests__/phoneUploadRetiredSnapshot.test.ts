@@ -40,7 +40,7 @@ const photo = {
 const retired = { ...photo, name: `${Date.now() + 86400000}-${photo.name}` };
 
 async function list(version?: "2", id = sessionId) {
-  const handler = (await import("../../../api/phone-upload.js")).default;
+  const handler = (await import("../../../api/phone-upload.js")).default as any;
   const response: any = {
     statusCode: 200,
     headers: {},

@@ -1667,7 +1667,10 @@ export function mountMobileWebApp(
     "click",
     (event) => {
       const button = event.currentTarget as HTMLButtonElement;
+      const label = button.textContent;
       button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.textContent = uiText("Opening billing…");
       void openMobilePortal()
         .then(({ url }) => window.location.assign(url))
         .catch(() => {
@@ -1681,7 +1684,11 @@ export function mountMobileWebApp(
             );
         })
         .finally(() => {
-          if (!disposed) button.disabled = false;
+          if (!disposed) {
+            button.textContent = label;
+            button.removeAttribute("aria-busy");
+            button.disabled = false;
+          }
         });
     },
   );

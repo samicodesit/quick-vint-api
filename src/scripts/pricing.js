@@ -16,12 +16,14 @@ const SIGN_IN_REFRESH_MAX_ATTEMPTS = 200;
 
 const PRICING_MESSAGES = {
   en: {
+    openingBilling: "Opening billing…",
     openingSignIn: "Opening AutoLister AI...",
     popupOpened: "Sign in, then return here.",
     manualSignIn: "Open AutoLister AI from Chrome, sign in, then return.",
     signedIn: "Signed in. Choose a plan.",
   },
   fr: {
+    openingBilling: "Ouverture de la facturation…",
     openingSignIn: "Ouverture d'AutoLister AI...",
     popupOpened: "Connectez-vous, puis revenez ici.",
     manualSignIn:
@@ -29,6 +31,7 @@ const PRICING_MESSAGES = {
     signedIn: "Connecté. Choisissez une offre.",
   },
   de: {
+    openingBilling: "Abrechnung wird geöffnet…",
     openingSignIn: "AutoLister AI wird geöffnet...",
     popupOpened: "Einloggen, dann hierher zurückkehren.",
     manualSignIn:
@@ -36,30 +39,35 @@ const PRICING_MESSAGES = {
     signedIn: "Eingeloggt. Wähle einen Plan.",
   },
   nl: {
+    openingBilling: "Facturering openen…",
     openingSignIn: "AutoLister AI openen...",
     popupOpened: "Log in en kom daarna hier terug.",
     manualSignIn: "Open AutoLister AI in Chrome, log in en kom terug.",
     signedIn: "Ingelogd. Kies een plan.",
   },
   pl: {
+    openingBilling: "Otwieranie rozliczeń…",
     openingSignIn: "Otwieranie AutoLister AI...",
     popupOpened: "Zaloguj się, potem wróć tutaj.",
     manualSignIn: "Otwórz AutoLister AI w Chrome, zaloguj się i wróć.",
     signedIn: "Zalogowano. Wybierz plan.",
   },
   es: {
+    openingBilling: "Abriendo la facturación…",
     openingSignIn: "Abriendo AutoLister AI...",
     popupOpened: "Inicia sesión y vuelve aquí.",
     manualSignIn: "Abre AutoLister AI en Chrome, inicia sesión y vuelve.",
     signedIn: "Sesión iniciada. Elige un plan.",
   },
   it: {
+    openingBilling: "Apertura della fatturazione…",
     openingSignIn: "Apertura di AutoLister AI...",
     popupOpened: "Accedi, poi torna qui.",
     manualSignIn: "Apri AutoLister AI in Chrome, accedi e torna qui.",
     signedIn: "Accesso effettuato. Scegli un piano.",
   },
   pt: {
+    openingBilling: "A abrir a faturação…",
     openingSignIn: "A abrir o AutoLister AI...",
     popupOpened: "Inicie sessão e volte aqui.",
     manualSignIn: "Abra o AutoLister AI no Chrome, inicie sessão e volte.",
@@ -189,9 +197,20 @@ function showStatusMessage(message, type = "info") {
   messageBox.style.color = palette.color;
 }
 
-function openExternalWindow() {
+function openExternalWindow(loadingLabel) {
   try {
-    return window.open("about:blank", "_blank");
+    const pendingWindow = window.open("about:blank", "_blank");
+    const page = loadingLabel ? pendingWindow?.document : null;
+    if (page?.body) {
+      page.title = loadingLabel;
+      page.body.style.cssText =
+        "margin:0; min-height:100vh; display:grid; place-items:center; font:500 1rem system-ui,sans-serif; color-scheme:light dark";
+      const message = page.createElement("p");
+      message.setAttribute("role", "status");
+      message.textContent = loadingLabel;
+      page.body.append(message);
+    }
+    return pendingWindow;
   } catch (error) {
     return null;
   }
@@ -765,7 +784,7 @@ async function handleCreditPackClick(
 
 // Open customer portal for existing subscribers
 async function openCustomerPortal() {
-  const pendingWindow = openExternalWindow();
+  const pendingWindow = openExternalWindow(pricingMessage("openingBilling"));
   const checkoutContext = createCheckoutContext("portal");
 
   try {

@@ -41,7 +41,17 @@ beforeAll(async () => {
 
 function fixture(outcome = "success") {
   const events: any[] = [];
-  const pending = { closed: false, location: { href: "" }, close: vi.fn() };
+  const message = { textContent: "", setAttribute: vi.fn() };
+  const pending = {
+    closed: false,
+    location: { href: "" },
+    close: vi.fn(),
+    document: {
+      title: "",
+      body: { style: {}, append: vi.fn() },
+      createElement: () => message,
+    },
+  };
   const label = { textContent: "Buy credits" };
   const button = { disabled: false, querySelector: () => label };
   const fetch = vi.fn(async (_url: string, _options: { body: string }) => {
@@ -86,7 +96,7 @@ function fixture(outcome = "success") {
   vm.createContext(context);
   vm.runInContext(bundled, context);
   context.pricingTest.signIn();
-  return { context, events, fetch, pending, button, label };
+  return { context, events, fetch, pending, message, button, label };
 }
 
 it("sends the chosen one-time pack to checkout", async () => {
@@ -96,6 +106,15 @@ it("sends the chosen one-time pack to checkout", async () => {
     packId: "credits_100",
     email: "fixture@example.com",
   });
+});
+
+it("shows a status in the new billing tab while waiting for Stripe", async () => {
+  const f = fixture();
+  const opening = f.context.pricingTest.portal();
+  expect(f.pending.document.body.append).toHaveBeenCalledWith(f.message);
+  expect(f.message.textContent).toBe("Opening billing…");
+  expect(f.message.setAttribute).toHaveBeenCalledWith("role", "status");
+  await opening;
 });
 
 it.each([true, false])(

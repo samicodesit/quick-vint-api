@@ -21,7 +21,6 @@ const queueRecord = () =>
     return key ? JSON.parse(sessionStorage.getItem(key)) : null;
   });
 try {
-  await page.locator("[data-style-finish]:visible").click();
   await flow.click("back");
   await flow.click("bulk");
   await flow.upload(2, true);
@@ -143,9 +142,12 @@ try {
     () => queueRecord().then((value) => value?.remaining.length === 1),
     "queue restored",
   );
-  if (await page.locator('[data-draft-action="close-import"]:visible').count())
+  const closeGrouping = page.locator('[data-draft-action="close-import"]:visible');
+  const currentItem = page.locator(`[data-focus-key="open-${orderB[0]}"]:visible`);
+  await closeGrouping.or(currentItem).first().waitFor();
+  if (await closeGrouping.count())
     await flow.click("close-import");
-  await page.locator(`[data-focus-key="open-${orderB[0]}"]:visible`).click();
+  await currentItem.click();
   await page.locator('[data-draft-field="title"]:visible').waitFor();
   assert.equal(
     await page.locator("[data-draft-position]").innerText(),

@@ -742,6 +742,14 @@ export function mountDraftWorkspace(
     draft.operation_state === "running" ||
     draft.operation_state === "pending" ||
     queue.active === draft.id;
+  const savedCurrentOperation = (draft: Draft) =>
+    draft.operation_state === "succeeded" &&
+    draft.operation_id === attempts.get(draft.id)?.operationId;
+  // The single-item queue can still be refreshing the allowance after the result is saved.
+  const reviewingSavedSingle = (draft: Draft) =>
+    generationCount === 1 &&
+    queue.active === draft.id &&
+    savedCurrentOperation(draft);
   const outputFailed = (draft: Draft) =>
     !generating(draft) &&
     !queue.remaining.includes(draft.id) &&
@@ -1829,10 +1837,12 @@ export function mountDraftWorkspace(
       [draft.title ? ` · ${draft.title}` : ""],
     );
     const locked = busy(draft);
-    const outputPreparing =
+    const textReady = reviewingSavedSingle(draft);
+    const generationPending =
       preparingGeneration ||
       generating(draft) ||
       queue.remaining.includes(draft.id);
+    const outputPreparing = generationPending && !textReady;
     const order = reviewOrder();
     const index = order.indexOf(draft.id);
     const editorTitle = outputPreparing
@@ -1888,11 +1898,11 @@ export function mountDraftWorkspace(
       const readable = find(`[data-draft-read="${name}"]`);
       readable.textContent = draft[name];
       readable.hidden = editing;
-      el.disabled = locked;
+      el.disabled = locked && !textReady;
       const variant = draft.textVariants?.[name];
       const toggle = action(`variant-${name}`);
       toggle.hidden = !variant || outputPreparing;
-      toggle.disabled = locked || conflict;
+      toggle.disabled = (locked && !textReady) || conflict;
       if (variant) {
         const variantLabel = variant.switched
           ? uiText("Undo")
@@ -1927,17 +1937,16 @@ export function mountDraftWorkspace(
       );
     }
     syncSettingsControls(root, "field", draft.settings, locked, settingsAccess);
+    const cannotAddPhotos =
+      generationPending || photoCount(draft) >= DRAFT_LIMITS.photos;
     root
       .querySelectorAll<HTMLInputElement>(
         '[data-draft-input="item"], [data-draft-input="camera"]',
       )
       .forEach((el) => {
-        el.disabled =
-          outputPreparing || photoCount(draft) >= DRAFT_LIMITS.photos;
+        el.disabled = cannotAddPhotos;
       });
     const photoSource = find<HTMLElement>(".draft-photo-source > summary");
-    const cannotAddPhotos =
-      outputPreparing || photoCount(draft) >= DRAFT_LIMITS.photos;
     photoSource.setAttribute("aria-disabled", String(cannotAddPhotos));
     photoSource.title = cannotAddPhotos
       ? uiText("Remove a photo to add another")
@@ -1973,6 +1982,14 @@ export function mountDraftWorkspace(
     action("generate").toggleAttribute("data-ready-glow", generationAvailable);
     action("regenerate").disabled = action("generate").disabled;
     action("regenerate").hidden = !hasText || draft.state === "done";
+    const addNext = action("add-next");
+    addNext.hidden =
+      !hasText ||
+      draft.state !== "draft" ||
+      draft.operation_state !== "succeeded" ||
+      batchReview ||
+      failedOutput;
+    addNext.disabled = locked || conflict;
     action("done").disabled = failedOutput
       ? action("generate").disabled
       : locked;
@@ -2740,9 +2757,7 @@ export function mountDraftWorkspace(
       generationCount === 1 &&
       draft &&
       (draft.id === queue.active || draft.id === startingGenerationId);
-    const resultIsSaved =
-      draft?.operation_state === "succeeded" &&
-      draft.operation_id === attempts.get(draft.id)?.operationId;
+    const resultIsSaved = draft && savedCurrentOperation(draft);
     hide(
       "[data-draft-queue]",
       (editorOwnsSingle &&
@@ -3090,6 +3105,7 @@ export function mountDraftWorkspace(
     "choose-bulk": () =>
       find<HTMLInputElement>('[data-draft-input="bulk"]').click(),
     "add-bulk-photos": () => handlers["choose-bulk"](),
+    "add-next": () => handlers.new(),
     new: async () => {
       const intent = beginNavigation();
       await flush();
@@ -3515,7 +3531,7 @@ export function mountDraftWorkspace(
     if (!selected || conflict) return;
     const draft = selected.value;
     const variant = draft.textVariants?.[field];
-    if (!variant || busy(draft)) return;
+    if (!variant || (busy(draft) && !reviewingSavedSingle(draft))) return;
     selected.edit({
       [field]: variant.text,
       textVariants: {
@@ -3576,7 +3592,7 @@ export function mountDraftWorkspace(
   async function copy(field: "title" | "description") {
     if (
       !selected ||
-      generating(selected.value) ||
+      (generating(selected.value) && !reviewingSavedSingle(selected.value)) ||
       queue.remaining.includes(selected.value.id)
     )
       return;

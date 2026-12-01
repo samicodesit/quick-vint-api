@@ -1595,7 +1595,7 @@ try {
   });
   await paymentDialog.waitFor();
   assert.equal(await paymentDialog.locator(".mobile-paywall-option").count(), 1);
-  assert.equal(await paymentDialog.locator(".paywall-compare").isVisible(), false);
+  assert.equal(await paymentDialog.getByRole("link", { name: "Compare plan features" }).isVisible(), false);
   await paymentDialog
     .getByRole("button", { name: "Update payment", exact: true })
     .click();
@@ -1773,15 +1773,17 @@ try {
       "Title copied.",
   );
   assert.equal(
-    await page.locator("dialog.mobile-extension-suggestion[open]").count(),
+    await page.locator(".mobile-extension-suggestion:visible").count(),
     0,
   );
   await page.setViewportSize({ width: 1200, height: 900 });
   await click("copy-description");
-  const suggestion = page.getByRole("dialog", {
+  const suggestion = page.getByRole("complementary", {
     name: "Prefer to work directly inside Vinted?",
   });
   await suggestion.waitFor();
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await click("copy-title");
   const install = suggestion.getByRole("link", {
     name: "Install Chrome extension",
   });
@@ -1835,11 +1837,12 @@ try {
   });
   await click("copy-title");
   await suggestion.waitFor();
+  await install.focus();
   await page.keyboard.press("Escape");
   assert.equal(await suggestion.count(), 0);
   assert.equal(await page.evaluate(() => document.body.style.overflow), "");
   checks.push(
-    "Desktop copy offers the real Chrome extension; phones and installed users are skipped; dismissal survives reload for seven days; Escape removes the backdrop immediately",
+    "Desktop Copy keeps the result usable beside the extension link. Dismissal survives reload, and eligible browsers respect installed status.",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await click("done");

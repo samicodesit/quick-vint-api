@@ -1781,21 +1781,39 @@ textarea:focus-visible {
   outline: 2px solid var(--mobile-brand);
   outline-offset: 3px;
 }
-.mobile-extension-suggestion a.mobile-primary-button {
-  gap: 8px;
-  color: white;
-  font-size: 16px;
-  min-height: 48px;
+.mobile-extension-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--mobile-border);
+  font-size: 13px;
 }
-.mobile-extension-later {
-  width: 100%;
-  margin-top: 8px;
+.mobile-extension-suggestion a,
+.mobile-extension-suggestion button {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  border-radius: 10px;
+}
+.mobile-extension-suggestion a {
+  color: var(--mobile-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mobile-extension-suggestion button {
   color: var(--mobile-muted);
   background: transparent;
+  border: 0;
   font: inherit;
   cursor: pointer;
+}
+@media (max-width: 767px) {
+  .mobile-extension-suggestion {
+    display: none;
+  }
 }
 
 /* Safari can show :focus-visible after touch-triggered focus restoration. */

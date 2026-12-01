@@ -79,6 +79,7 @@ try {
         return route.fulfill({
           json: {
             plan: { tier: "free", status: "free", isPaid: false },
+            hasCompletedDraft: true,
             canGenerate: false,
             limits: { freeLifetime: 5 },
             remaining: { freeLifetime: 0, packCredits: 0 },

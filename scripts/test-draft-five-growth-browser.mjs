@@ -21,6 +21,7 @@ await page.route("**/api/user/usage", (route) => {
   return route.fulfill({
     json: {
       plan: { tier: "free", status: "free", isPaid: false },
+      hasCompletedDraft: true,
       canGenerate: !exhausted,
       blockedReason: exhausted ? "free_lifetime_limit" : null,
       limits: { freeLifetime: 5 },
@@ -156,6 +157,7 @@ try {
       .getByRole("button", { name: "Close paid options" })
       .click();
     await offerButton.click();
+    await pro.click();
     await page.waitForURL(checkoutUrl);
     assert.equal(checkoutBody.tier, "pro");
     assert.equal(checkoutBody.offerToken, "fixture-token");

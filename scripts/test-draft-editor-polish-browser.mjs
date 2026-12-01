@@ -26,12 +26,14 @@ const result = {
     "Black wrap dress with puff sleeves and three waist buttons.",
 };
 const creditUsage = {
+  hasCompletedDraft: true,
   plan: { tier: "free", status: "free", isPaid: false },
   limits: { freeLifetime: 5 },
   remaining: { freeLifetime: 0, packCredits: 12, generations: 12, minute: 10 },
   canGenerate: true,
 };
 const subscriptionUsage = {
+  hasCompletedDraft: true,
   plan: { tier: "pro", status: "active", isPaid: true },
   limits: { daily: 25, monthly: 250 },
   remaining: {

@@ -33,6 +33,7 @@ export type UsagePlanStatus =
   | "payment_required";
 
 export interface UsageResponse {
+  hasCompletedDraft?: boolean;
   plan: {
     tier: string;
     status: UsagePlanStatus;
@@ -342,12 +343,25 @@ export async function getUsageForBearer(
     profile.account_status = "paused";
     profile.abuse_reason = pause.reason || null;
   }
-  const capacity = await RateLimiter.getGenerationCapacity(
-    profile.id as string,
-    profile,
-    undefined,
-    getFreeTrialIpKey(trustedTrialIp, user.email),
-  );
+  const [capacity, history] = await Promise.all([
+    RateLimiter.getGenerationCapacity(
+      profile.id as string,
+      profile,
+      undefined,
+      getFreeTrialIpKey(trustedTrialIp, user.email),
+    ),
+    // A credit can also be spent on photos alone. Only a successful text draft counts.
+    supabase
+      .from("api_logs")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("endpoint", "/api/generate")
+      .eq("response_status", 200)
+      .or(
+        "full_request_body->>generationCommitted.eq.true,and(generated_title.not.is.null,generated_description.not.is.null)",
+      )
+      .limit(1),
+  ]);
   const minuteValue = capacity.remaining.minute;
   let minuteRemaining: number | null;
 
@@ -364,5 +378,8 @@ export async function getUsageForBearer(
     }
   }
 
-  return buildUsageResponse(profile, capacity, minuteRemaining, new Date());
+  return {
+    ...buildUsageResponse(profile, capacity, minuteRemaining, new Date()),
+    hasCompletedDraft: Boolean(history.data?.length),
+  };
 }

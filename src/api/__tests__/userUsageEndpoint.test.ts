@@ -11,6 +11,9 @@ const getUserMock = vi.fn();
 const fromMock = vi.fn();
 const selectMock = vi.fn();
 const eqMock = vi.fn();
+const historyLimit = vi.fn();
+const historyEq = vi.fn();
+const historyOr = vi.fn();
 const singleMock = vi.fn();
 const upsertMock = vi.fn();
 const getGenerationCapacityMock = vi.fn();
@@ -94,14 +97,25 @@ function setupProfileQuery(
 ) {
   selectMock.mockReturnThis();
   eqMock.mockReturnThis();
+
   singleMock.mockResolvedValue({ data, error });
   upsertMock.mockResolvedValue({ data: null, error: null });
-  fromMock.mockReturnValue({
-    select: selectMock,
-    eq: eqMock,
-    single: singleMock,
-    upsert: upsertMock,
-  });
+  const historyQuery = {
+    select: vi.fn().mockReturnThis(),
+    eq: historyEq.mockReturnThis(),
+    or: historyOr.mockReturnThis(),
+    limit: historyLimit,
+  };
+  fromMock.mockImplementation((table: string) =>
+    table === "api_logs"
+      ? historyQuery
+      : {
+          select: selectMock,
+          eq: eqMock,
+          single: singleMock,
+          upsert: upsertMock,
+        },
+  );
 }
 
 async function loadProjection() {
@@ -137,6 +151,7 @@ describe("authenticated mobile usage endpoint", () => {
     });
     getGenerationCapacityMock.mockResolvedValue(freeCapacity);
     getGenerationMinuteRemainingMock.mockResolvedValue(2);
+    historyLimit.mockResolvedValue({ data: [], error: null });
     setupProfileQuery(freeProfile);
   });
 
@@ -207,6 +222,30 @@ describe("authenticated mobile usage endpoint", () => {
       }),
     );
   });
+  it.each([
+    { rows: [], expected: false },
+    { rows: [{ id: "successful-text-request" }], expected: true },
+    { rows: null, expected: false },
+  ])(
+    "returns draft history without affecting allowance ($expected)",
+    async ({ rows, expected }) => {
+      historyLimit.mockResolvedValue({
+        data: rows,
+        error: rows ? null : { message: "Unavailable" },
+      });
+      const response = await invokeHandler(freeProfile);
+      expect(response.statusCode).toBe(200);
+      expect(response.body).toHaveProperty("hasCompletedDraft", expected);
+      expect(historyEq).toHaveBeenCalledWith("user_id", "user-1");
+      expect(historyEq).toHaveBeenCalledWith("endpoint", "/api/generate");
+      expect(historyEq).toHaveBeenCalledWith("response_status", 200);
+      expect(historyOr).toHaveBeenCalledWith(
+        "full_request_body->>generationCommitted.eq.true,and(generated_title.not.is.null,generated_description.not.is.null)",
+      );
+      expect(historyLimit).toHaveBeenCalledWith(1);
+    },
+  );
+
   it("projects native generation capacity and UTC reset boundaries", async () => {
     const { buildUsageResponse } = await loadProjection();
     const response = buildUsageResponse(freeProfile, freeCapacity, 3, now);

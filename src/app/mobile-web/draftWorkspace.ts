@@ -782,7 +782,11 @@ export function mountDraftWorkspace(
         queue.remaining.includes(draft.id) ||
         uploads.some((p) => p.draftId === draft.id && p.state !== "error")),
     );
+  const isCompletedTextDraft = (draft: Draft) =>
+    draft.operation_state === "succeeded" &&
+    Boolean(draft.title && draft.description);
   const upsert = (draft: Draft) => {
+    if (isCompletedTextDraft(draft)) draftFiveOffer.rememberCompletedDraft();
     const index = library.drafts.findIndex((d) => d.id === draft.id);
     if (draft.state === tab) {
       if (index < 0) library.drafts.unshift(draft);
@@ -2347,6 +2351,8 @@ export function mountDraftWorkspace(
         }
       } else libraryPages++;
       if (disposed || request !== libraryLoad || requestedTab !== tab) return;
+      if (data.drafts.some(isCompletedTextDraft))
+        draftFiveOffer.rememberCompletedDraft();
       library = {
         ...data,
         drafts: more

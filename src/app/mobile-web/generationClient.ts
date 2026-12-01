@@ -34,6 +34,7 @@ export interface MobileGenerationResult extends ListingTextVariants {
 }
 
 export interface MobileUsage {
+  hasCompletedDraft?: boolean;
   blockedReason?: string | null;
   nextTier?: string | null;
   plan?: {

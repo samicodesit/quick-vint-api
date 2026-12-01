@@ -31,9 +31,26 @@ export function mountDraftFiveOffer(
       ? Math.max(0, value)
       : null;
 
+  const completedKey = `autolister.web.completed-draft.${userId}`;
+  let hasCompletedDraft = false;
+  try {
+    hasCompletedDraft = localStorage.getItem(completedKey) === "1";
+  } catch {}
+  function rememberCompletedDraft() {
+    if (hasCompletedDraft) return;
+    hasCompletedDraft = true;
+    try {
+      localStorage.setItem(completedKey, "1");
+    } catch {}
+  }
+
   function renderMeter(usage: MobileUsage) {
     if (!meter || !free || !label || !ticks || !credits || !creditsValue)
       return;
+    if (!hasCompletedDraft) {
+      meter.hidden = true;
+      return;
+    }
     const plan = usage.plan;
     const subscribed =
       (plan?.isPaid === true || Boolean(plan?.tier && plan.tier !== "free")) &&
@@ -169,11 +186,13 @@ export function mountDraftFiveOffer(
 
   return {
     getOffer,
+    rememberCompletedDraft,
     setResult(visible: boolean) {
       isResult = visible;
       render();
     },
     updateUsage(usage: MobileUsage) {
+      if (usage.hasCompletedDraft) rememberCompletedDraft();
       renderMeter(usage);
       if (!region) return;
       const canSeeOffer =

@@ -37,7 +37,10 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/app`);
   await action("back").waitFor();
+  const meter = page.locator("[data-draft-free-meter]");
+  assert.equal(await meter.isVisible(), false);
   await upload(2);
+  assert.equal(await meter.isVisible(), false);
   await click("generate");
   await page.waitForFunction(
     (expected) =>
@@ -72,6 +75,7 @@ try {
     () => !document.querySelector('[data-draft-action="done"]').disabled,
   );
   assert.equal(await field("title").inputValue(), edit);
+  await meter.waitFor();
 
   const firstItem = (await snapshot()).drafts[0].id;
   await action("add-next").focus();

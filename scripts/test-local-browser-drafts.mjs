@@ -160,6 +160,7 @@ await context.route(`${base}/api/**`, async (route) => {
   if (url.pathname === "/api/user/usage")
     return route.fulfill({
       json: {
+        hasCompletedDraft: Array.from(outcomes.values()).some((result) => result.state === "succeeded"),
         plan: {
           tier: quota ? quotaTier : "pro",
           status:

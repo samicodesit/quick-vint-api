@@ -301,7 +301,6 @@ alias("Wait for your settings and photos to finish saving.", [
 ]);
 alias("Keep my edits", ["Your style is still saved"]);
 alias("Item settings", ["Processing mode"]);
-alias("Review and copy", ["Write item"]);
 alias("Please sign in again to continue.", [
   "A different account is signed in. Use a private window for reviewer access.",
   "Check the reviewer password and try again.",

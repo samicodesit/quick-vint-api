@@ -183,7 +183,6 @@ export function mountDraftWorkspace(
   let settingsAccess = { tone: true, extras: true };
   let preparationDraftId: string | undefined;
   let selectionMode = false;
-  let writingDraftId: string | undefined;
   const chosen = new Set<string>();
   const chosenPhotos = new Set<string>();
   const uploads: Upload[] = [];
@@ -273,8 +272,7 @@ export function mountDraftWorkspace(
               (selected &&
                 !photoCount(selected.value) &&
                 !selected.value.title &&
-                !selected.value.description &&
-                writingDraftId !== selected.value.id))
+                !selected.value.description))
           ? "single"
           : null,
     );
@@ -1728,7 +1726,6 @@ export function mountDraftWorkspace(
         hide("[data-draft-editor-cover]", true);
         hide("[data-draft-upload-actions]", true);
         hide("[data-draft-entry-help]", true);
-        action("write").hidden = false;
         for (const selector of [
           "[data-draft-copy-fields]",
           "[data-draft-generation-actions]",
@@ -1783,23 +1780,16 @@ export function mountDraftWorkspace(
       queue.active === draft.id || startingGenerationId === draft.id;
     find("[data-draft-editor]").classList.toggle(
       "is-preparing",
-      hasPhotos &&
-        !hasText &&
-        writingDraftId !== draft.id &&
-        draft.state !== "done",
+      hasPhotos && !hasText && draft.state !== "done",
     );
     hide("[data-draft-entry-help]", true);
-    const editing = hasText || writingDraftId === draft.id;
     find("[data-draft-editor]").classList.toggle(
       "is-manual",
-      !hasPhotos && (hasText || writingDraftId === draft.id),
+      !hasPhotos && hasText,
     );
-    find("[data-draft-editor]").classList.toggle("is-editing", editing);
+    find("[data-draft-editor]").classList.toggle("is-editing", hasText);
     find("[data-draft-editor]").classList.toggle("has-text", hasText);
-    hide(
-      "[data-draft-upload-intro]",
-      hasPhotos || hasText || writingDraftId === draft.id,
-    );
+    hide("[data-draft-upload-intro]", hasPhotos || hasText);
     hide(
       "[data-draft-generation-actions]",
       (!hasPhotos || hasText || draft.state === "done") &&
@@ -1811,23 +1801,15 @@ export function mountDraftWorkspace(
       !hasPhotos || hasText || draft.state === "done" || preparingGeneration,
     );
     hide("[data-draft-editor-settings]", false);
-    hide(
-      ".draft-entry-mode",
-      hasPhotos ||
-        hasText ||
-        writingDraftId === draft.id ||
-        draft.state === "done",
-    );
+    hide(".draft-entry-mode", hasPhotos || hasText || draft.state === "done");
     hide("[data-draft-regenerate-notice]", !hasText);
-    hide("[data-draft-copy-fields]", !hasText && writingDraftId !== draft.id);
+    hide("[data-draft-copy-fields]", !hasText);
     hide("[data-draft-editor-footer]", !hasText && draft.state !== "done");
     draftFiveOffer.setResult(hasText && draft.operation_state === "succeeded");
-    action("write").hidden =
-      hasText || hasPhotos || writingDraftId === draft.id;
     hide(".draft-item-menu", false);
     find("[data-draft-editor]").classList.toggle(
       "is-empty",
-      !hasPhotos && !hasText && writingDraftId !== draft.id,
+      !hasPhotos && !hasText,
     );
     find("[data-draft-preparation-label]").textContent = draft.photos.length
       ? uiFormat("Photos · {0}", [draft.photos.length])
@@ -1853,13 +1835,11 @@ export function mountDraftWorkspace(
       ? uiText("Preparing item")
       : failedOutput
         ? uiText("Needs attention")
-        : writingDraftId === draft.id
-          ? uiText("Write item")
-          : hasText
-            ? uiText("Review and copy")
-            : draft.state === "done"
-              ? uiText("Listed item")
-              : uiText("Prepare item");
+        : hasText
+          ? uiText("Review and copy")
+          : draft.state === "done"
+            ? uiText("Listed item")
+            : uiText("Prepare item");
     statusLabel(find("#draft-editor-title"), editorTitle);
     find("#draft-editor-title").classList.remove("draft-sr-only");
     const cover = find<HTMLImageElement>("[data-draft-editor-cover]");
@@ -1895,13 +1875,13 @@ export function mountDraftWorkspace(
         `[data-draft-field="${name}"]`,
       );
       if (el.value !== draft[name]) el.value = draft[name];
-      el.hidden = !editing;
+      el.hidden = !hasText;
       if (name === "description" && !el.hidden) {
         resizeDescription();
       }
       const readable = find(`[data-draft-read="${name}"]`);
       readable.textContent = draft[name];
-      readable.hidden = editing;
+      readable.hidden = hasText;
       el.disabled = locked && !textReady;
       const variant = draft.textVariants?.[name];
       const toggle = action(`variant-${name}`);
@@ -1994,9 +1974,10 @@ export function mountDraftWorkspace(
       batchReview ||
       failedOutput;
     addNext.disabled = locked || conflict;
-    action("done").disabled = failedOutput
-      ? action("generate").disabled
-      : locked;
+    const done = action("done");
+    done.classList.toggle("draft-primary", addNext.hidden);
+    done.classList.toggle("draft-text-button", !addNext.hidden);
+    done.disabled = failedOutput ? action("generate").disabled : locked;
     action("done")
       .querySelector("svg")
       ?.replaceWith(icon(failedOutput ? "rotate" : "check"));
@@ -3119,7 +3100,6 @@ export function mountDraftWorkspace(
       if (!selected) scrollY = window.scrollY;
       rememberView();
       selected = null;
-      writingDraftId = undefined;
       newItemSettings = loadDefaults();
       bulk = false;
       composing = true;
@@ -3131,13 +3111,6 @@ export function mountDraftWorkspace(
       rememberView(true);
       find("#draft-editor-title").tabIndex = -1;
       find("#draft-editor-title").focus();
-    },
-    write: async () => {
-      if (!selected) await newDraft();
-      if (!selected) return;
-      writingDraftId = selected!.value.id;
-      renderEditor();
-      find<HTMLInputElement>("#draft-title").focus();
     },
     selection: () => {
       selectionMode = !selectionMode;

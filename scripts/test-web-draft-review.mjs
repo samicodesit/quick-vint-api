@@ -37,6 +37,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/app`);
   await action("back").waitFor();
+  assert.equal(await page.locator('[data-draft-action="write"]').count(), 0);
   const meter = page.locator("[data-draft-free-meter]");
   assert.equal(await meter.isVisible(), false);
   await upload(2);
@@ -77,6 +78,27 @@ try {
   assert.equal(await field("title").inputValue(), edit);
   await meter.waitFor();
 
+  const nextButton = action("add-next");
+  const listedButton = action("done");
+  assert.equal(
+    await nextButton.evaluate((button) =>
+      button.classList.contains("draft-primary"),
+    ),
+    true,
+  );
+  assert.equal(
+    await listedButton.evaluate((button) =>
+      button.classList.contains("draft-primary"),
+    ),
+    false,
+  );
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const left = await listedButton.boundingBox();
+    const right = await nextButton.boundingBox();
+    assert.ok(left.x + left.width <= right.x + 1);
+    assert.ok(right.height >= 44 && right.x + right.width <= width);
+  }
   const firstItem = (await snapshot()).drafts[0].id;
   await action("add-next").focus();
   await page.keyboard.press("Enter");

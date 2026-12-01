@@ -23,6 +23,7 @@
     "generationAttemptId",
     "generationRequestId",
     "operationId",
+    "workspaceItemId",
     "parentOperationId",
     "authRefreshOperationId",
     "batchId",

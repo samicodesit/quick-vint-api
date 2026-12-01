@@ -123,6 +123,9 @@ globalThis.AutoListerEventRegistry = {
   web_draft_text_variant: {
     kind: "business",
   },
+  web_draft_workspace_action: {
+    kind: "business",
+  },
   copy: {
     kind: "business",
   },
@@ -769,6 +772,7 @@ globalThis.AutoListerContextPolicy = {
     "generationAttemptId",
     "generationRequestId",
     "operationId",
+    "workspaceItemId",
     "parentOperationId",
     "authRefreshOperationId",
     "batchId",

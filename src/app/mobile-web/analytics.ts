@@ -1,3 +1,4 @@
+import { validDraftId } from "./draftContracts";
 import { fetchMobileJson } from "./api.js";
 import type { MobileWebSession } from "./types.js";
 import { getWebAnalyticsContext } from "../../scripts/webAnalyticsContext";
@@ -41,6 +42,7 @@ export const MOBILE_ANALYTICS_EVENTS = [
   "web_paywall_view",
   "copy",
   "web_draft_text_variant",
+  "web_draft_workspace_action",
   "vinted_click",
   "checkout_start",
   "checkout_opened",
@@ -68,6 +70,7 @@ const ALLOWED_CONTEXT_KEYS = new Set([
   "tier",
   "packId",
   "operationId",
+  "workspaceItemId",
   "elapsedMs",
   "generationAttemptId",
   "checkoutKind",
@@ -201,6 +204,11 @@ function sanitizeContext(
   const context: Record<string, string | number | boolean> = {};
   for (const [key, item] of Object.entries(source)) {
     if (!ALLOWED_CONTEXT_KEYS.has(key)) continue;
+    if (key === "workspaceItemId") {
+      if (event === "web_draft_workspace_action" && validDraftId(item))
+        context[key] = item;
+      continue;
+    }
     if (key === "elapsedMs") {
       if (
         typeof item === "number" &&

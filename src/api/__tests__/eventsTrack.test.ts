@@ -176,6 +176,93 @@ describe("events tracking endpoint", () => {
     return response;
   }
 
+  const reviewEvent = {
+    id: "87cf727d-c184-4b7f-9b83-9bf2823f0213",
+    occurredAt: new Date().toISOString(),
+    event: "web_draft_workspace_action",
+    source: "mobile_web",
+    accountId: USER_ID,
+  };
+  const draftId = "73bf727d-c184-4b7f-9b83-9bf2823f0213";
+  const operationId = "55cf727d-c184-4b7f-9b83-9bf2823f0213";
+  const reviewRow = () =>
+    rpcMock.mock.calls.find((call) => call[0] === "incident_ingest")?.[1]
+      ?.p_event.businessLog;
+  it.each([
+    ["add_next_shown", { workspaceItemId: draftId }],
+    ["add_next_item", { workspaceItemId: draftId, operationId }],
+    ["next_item_photos_saved", { workspaceItemId: draftId, operationId }],
+    ["mark_as_listed", { workspaceItemId: draftId }],
+    ["usage_meter_shown", {}],
+    ["usage_meter_get_more", {}],
+  ])("retains only the allowed fields for %s", async (target, fields) => {
+    await postEvent({
+      schemaVersion: 2,
+      events: [
+        {
+          ...reviewEvent,
+          context: {
+            target,
+            workspaceItemId: draftId,
+            operationId,
+            webSessionId: USER_ID,
+            analyticsClientId: "private identifier",
+            message: "private listing",
+            photoUrl: "private photo",
+          },
+        },
+      ],
+    });
+    expect(reviewRow()).toEqual({
+      endpoint: "/event/web_draft_workspace_action",
+      request_method: "SYSTEM",
+      response_status: 204,
+      full_request_body: {
+        analyticsOnly: true,
+        source: "mobile_web",
+        event: reviewEvent.event,
+        transportEventId: reviewEvent.id,
+        occurredAt: reviewEvent.occurredAt,
+        context: { target, ...fields, webSessionId: USER_ID },
+      },
+    });
+  });
+  it("drops unbound, unauthenticated, foreign and malformed workspace actions", async () => {
+    const event = {
+      ...reviewEvent,
+      context: {
+        target: "add_next_item",
+        workspaceItemId: draftId,
+        operationId,
+      },
+    };
+    for (const [candidate, authenticated] of [
+      [{ ...event, accountId: undefined }, false],
+      [{ ...event, accountId: undefined }, true],
+      [{ ...event, accountId: draftId }, true],
+      [{ ...event, source: "extension_content" }, true],
+      [
+        {
+          ...event,
+          context: { ...event.context, workspaceItemId: "private text" },
+        },
+        true,
+      ],
+      [
+        {
+          ...event,
+          context: { ...event.context, operationId: "private text" },
+        },
+        true,
+      ],
+      [{ ...event, context: { ...event.context, target: "arbitrary" } }, true],
+    ] as const) {
+      rpcMock.mockClear();
+      await postEvent({ schemaVersion: 2, events: [candidate] }, authenticated);
+      expect(reviewRow()).toBeFalsy();
+    }
+  });
+
   it.each([
     "model_button_viewed",
     "model_setup_viewed",

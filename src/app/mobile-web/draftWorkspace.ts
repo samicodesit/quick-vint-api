@@ -77,7 +77,10 @@ export function mountDraftWorkspace(
   const draftFiveOffer = mountDraftFiveOffer(
     root,
     options.userId,
-    options.onGetMoreDrafts,
+    () => {
+      trackWorkspaceAction("usage_meter_get_more");
+      options.onGetMoreDrafts?.();
+    },
     options.onProOffer,
   );
   const photoUI = () => (window as any).AutoListerPhotoUI;
@@ -186,9 +189,71 @@ export function mountDraftWorkspace(
   const chosen = new Set<string>();
   const chosenPhotos = new Set<string>();
   const uploads: Upload[] = [];
+  const nextPhotoActions = new Map<string, string>();
   const attempts = new Map<string, DraftAttempt>();
   const listeners: Array<() => void> = [];
   let descriptionSizeKey = "";
+  function trackWorkspaceAction(
+    target:
+      | "add_next_shown"
+      | "add_next_item"
+      | "next_item_photos_saved"
+      | "mark_as_listed"
+      | "usage_meter_shown"
+      | "usage_meter_get_more",
+    workspaceItemId?: string,
+    operationId?: string,
+  ) {
+    void trackMobileEvent(
+      "web_draft_workspace_action",
+      { target, workspaceItemId, operationId },
+      options.userId,
+    );
+  }
+  const meter = find("[data-draft-free-meter]");
+  const nextButton = action("add-next");
+  const inViewport = new Set<Element>();
+  const shownNextItems = new Set<string>();
+  let meterSeen = false;
+  function checkWorkspaceImpressions() {
+    if (disposed || document.hidden || document.querySelector("dialog[open]"))
+      return;
+    if (!meterSeen && inViewport.has(meter) && meter.getClientRects().length) {
+      meterSeen = true;
+      trackWorkspaceAction("usage_meter_shown");
+    }
+    const id = selected?.value.id;
+    if (
+      id &&
+      !nextButton.disabled &&
+      inViewport.has(nextButton) &&
+      nextButton.getClientRects().length &&
+      !shownNextItems.has(id)
+    ) {
+      shownNextItems.add(id);
+      trackWorkspaceAction("add_next_shown", id);
+    }
+  }
+  if (typeof IntersectionObserver !== "undefined") {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5)
+            inViewport.add(entry.target);
+          else inViewport.delete(entry.target);
+        }
+        checkWorkspaceImpressions();
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(meter);
+    observer.observe(nextButton);
+    document.addEventListener("close", checkWorkspaceImpressions, true);
+    listeners.push(() => {
+      document.removeEventListener("close", checkWorkspaceImpressions, true);
+      observer.disconnect();
+    });
+  }
   const resizeDescription = () => {
     const field = find<HTMLTextAreaElement>("#draft-description");
     if (!field.offsetParent) return;
@@ -569,7 +634,9 @@ export function mountDraftWorkspace(
     sheets.clear();
   });
   const activeActions = new Set<string>();
+  let nextItemAction: string | undefined;
   const beginNavigation = () => {
+    nextItemAction = undefined;
     restoringHistory = false;
     return ++selectionIntent;
   };
@@ -633,6 +700,7 @@ export function mountDraftWorkspace(
           owner: options.userId,
           draftId: selected?.value.id,
           composing,
+          ...(composing && nextItemAction ? { nextItemAction } : {}),
           bulk,
           tab,
           scrollY,
@@ -792,6 +860,7 @@ export function mountDraftWorkspace(
     } else if (index >= 0) library.drafts.splice(index, 1);
   };
   function forgetDeletedDraft(id: string) {
+    nextPhotoActions.delete(id);
     const inRun = queueReviewIds.includes(id);
     queue.remaining = queue.remaining.filter((item) => item !== id);
     queue.completed = queue.completed.filter((item) => item !== id);
@@ -1645,6 +1714,7 @@ export function mountDraftWorkspace(
     cancelAnimationFrame(editExposureFrame);
     editExposureFrame = requestAnimationFrame(() => {
       if (disposed) return;
+      checkWorkspaceImpressions();
       const draft = selected?.value;
       if (
         observedEditor &&
@@ -2478,6 +2548,12 @@ export function mountDraftWorkspace(
           : uiText("Choose up to 10 photos for one item."),
       );
     await flush();
+    const fromComposer = !bulkInput && composing;
+    const actionId = fromComposer ? nextItemAction : undefined;
+    if (actionId) {
+      nextItemAction = undefined;
+      rememberView();
+    }
     const draft = bulkInput ? undefined : selected?.value || (await newDraft());
     if (!bulkInput && !draft) return;
     const draftId = draft?.id;
@@ -2490,6 +2566,10 @@ export function mountDraftWorkspace(
           "One item can have up to 10 photos. Wait for uploads or choose fewer photos.",
         ),
       );
+    if (draftId && fromComposer) {
+      if (actionId) nextPhotoActions.set(draftId, actionId);
+      else nextPhotoActions.delete(draftId);
+    }
     const importId = crypto.randomUUID();
     for (const file of files)
       uploads.push({
@@ -2543,6 +2623,17 @@ export function mountDraftWorkspace(
           });
           result.completed++;
           saved = true;
+          if (upload.draftId && !disposed) {
+            const actionId = nextPhotoActions.get(upload.draftId);
+            if (actionId) {
+              nextPhotoActions.delete(upload.draftId);
+              trackWorkspaceAction(
+                "next_item_photos_saved",
+                upload.draftId,
+                actionId,
+              );
+            }
+          }
           removeUpload(upload);
           await reload();
           await reloadSelected();
@@ -3075,6 +3166,29 @@ export function mountDraftWorkspace(
       )
       ?.focus({ preventScroll: true });
   }
+  async function openNewItem(sourceItemId?: string) {
+    const intent = beginNavigation();
+    const actionId = sourceItemId ? crypto.randomUUID() : undefined;
+    if (sourceItemId)
+      trackWorkspaceAction("add_next_item", sourceItemId, actionId);
+    await flush();
+    if (disposed || intent !== selectionIntent) return;
+    if (!selected) scrollY = window.scrollY;
+    rememberView();
+    selected = null;
+    newItemSettings = loadDefaults();
+    bulk = false;
+    composing = true;
+    nextItemAction = actionId;
+    openedFromGrouping = false;
+    conflict = false;
+    tell("");
+    renderEditor();
+    renderPool();
+    rememberView(true);
+    find("#draft-editor-title").tabIndex = -1;
+    find("#draft-editor-title").focus();
+  }
   const handlers: Record<string, () => Promise<unknown> | void> = {
     "settings-item": () => {
       if (selected || batchSettingsItem)
@@ -3092,26 +3206,8 @@ export function mountDraftWorkspace(
     "choose-bulk": () =>
       find<HTMLInputElement>('[data-draft-input="bulk"]').click(),
     "add-bulk-photos": () => handlers["choose-bulk"](),
-    "add-next": () => handlers.new(),
-    new: async () => {
-      const intent = beginNavigation();
-      await flush();
-      if (disposed || intent !== selectionIntent) return;
-      if (!selected) scrollY = window.scrollY;
-      rememberView();
-      selected = null;
-      newItemSettings = loadDefaults();
-      bulk = false;
-      composing = true;
-      openedFromGrouping = false;
-      conflict = false;
-      tell("");
-      renderEditor();
-      renderPool();
-      rememberView(true);
-      find("#draft-editor-title").tabIndex = -1;
-      find("#draft-editor-title").focus();
-    },
+    "add-next": () => openNewItem(selected?.value.id),
+    new: () => openNewItem(),
     selection: () => {
       selectionMode = !selectionMode;
       if (!selectionMode) chosen.clear();
@@ -3442,6 +3538,8 @@ export function mountDraftWorkspace(
       selected.edit({ state: target });
       remember();
       await flush();
+      if (!disposed && target === "done" && snapshot.savedState === "done")
+        trackWorkspaceAction("mark_as_listed", snapshot.value.id);
       if (disposed || intent !== selectionIntent || selected !== snapshot)
         return;
       if (target === "done")
@@ -3913,6 +4011,7 @@ export function mountDraftWorkspace(
       owner?: string;
       draftId?: string;
       composing?: boolean;
+      nextItemAction?: string;
       bulk?: boolean;
       tab?: string;
       scrollY?: number;
@@ -3930,6 +4029,10 @@ export function mountDraftWorkspace(
       if (disposed || intent !== selectionIntent) return;
       selected = null;
       composing = value.composing === true;
+      nextItemAction =
+        composing && validDraftId(value.nextItemAction)
+          ? value.nextItemAction
+          : undefined;
       bulk = value.bulk === true;
       tab = value.tab === "done" ? "done" : "draft";
       libraryPages =

@@ -372,7 +372,7 @@ export const reviewJourney = { browser, context, page, click, upload, saved, sna
   holdNextGeneration() { hold = true; },
   finishGeneration() { release?.(); },
   loseNextResponse() { loseResponse = true; },
-  stats() { return { generations, uploadCount, errors, requests }; },
+  stats() { return { generations, uploadCount, errors, requests, telemetryEvents }; },
 };
 
 async function checkDeletedQueueItem() {

@@ -494,6 +494,57 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           },
         };
       }
+      if (raw.event === "web_draft_workspace_action") {
+        if (
+          !authenticatedUserId ||
+          raw.accountId !== authenticatedUserId ||
+          raw.source !== "mobile_web"
+        )
+          return null;
+        const {
+          target,
+          workspaceItemId,
+          operationId,
+          webSessionId,
+          analyticsClientId,
+        } = context;
+        const itemAction = [
+          "add_next_shown",
+          "add_next_item",
+          "next_item_photos_saved",
+          "mark_as_listed",
+        ].includes(target);
+        const linkAction =
+          target === "add_next_item" || target === "next_item_photos_saved";
+        if (
+          (!itemAction &&
+            target !== "usage_meter_shown" &&
+            target !== "usage_meter_get_more") ||
+          (itemAction && !isUuid(workspaceItemId)) ||
+          (linkAction && !isUuid(operationId))
+        )
+          return null;
+        // Already compact. These records age out with the existing 30-day summaries.
+        return {
+          endpoint: "/event/web_draft_workspace_action",
+          request_method: "SYSTEM",
+          response_status: 204,
+          full_request_body: {
+            analyticsOnly: true,
+            event: raw.event,
+            source: "mobile_web",
+            transportEventId: raw.id,
+            occurredAt: raw.occurredAt,
+            context: {
+              target,
+              ...(itemAction ? { workspaceItemId } : {}),
+              ...(linkAction ? { operationId } : {}),
+              ...(isUuid(webSessionId) ? { webSessionId } : {}),
+              ...(isUuid(analyticsClientId) ? { analyticsClientId } : {}),
+            },
+          },
+        };
+      }
       if (phoneUploadSummary) {
         // One bounded result per send. Session ownership was verified at ingest.
         return {

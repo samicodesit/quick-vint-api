@@ -466,6 +466,114 @@ describe("mobile web generation idempotency", () => {
     },
   );
 
+  it("limits the optional Long opener to its measured route and keeps the remaining provider request identical", async () => {
+    const generate = async (
+      seller: string,
+      enabled: boolean,
+      options: Record<string, unknown> = {},
+      pilot = "100",
+      headers: Record<string, string> = mobileHeaders,
+    ) => {
+      vi.stubEnv("OPENAI_DRAFT_PILOT_PERCENT", pilot);
+      vi.stubEnv("OPENAI_DRAFT_LONG_OPENER_TRIAL", String(enabled));
+      getUser.mockResolvedValue({
+        data: { user: { id: seller, email: "seller@example.com" } },
+        error: null,
+      });
+      const output = JSON.stringify({
+        title: "Coat",
+        shortTitle: "Coat",
+        description: "Coat.",
+        shortDescription: "Coat.",
+        longDescription: "Long coat.",
+      });
+      createResponseApi.mockReturnValue({
+        withResponse: async () => ({
+          data: {
+            status: "completed",
+            output: [
+              {
+                type: "message",
+                content: [{ type: "output_text", text: output }],
+              },
+            ],
+          },
+          response: { headers: {} },
+        }),
+      });
+      const response = await invoke(headers, {
+        ...body,
+        useBulletPoints: true,
+        descriptionLength: "long",
+        workspaceItemId: requestId,
+        draftLongOpenerArm: "forged",
+        ...options,
+      });
+      expect(response.statusCode).toBe(200);
+      await Promise.all(backgroundWork.splice(0));
+      const logged = logRequest.mock.calls.at(-1)![0];
+      return {
+        arm: logged.fullRequestBody.draftLongOpenerArm,
+        prompt: logged.rawPrompt,
+        provider:
+          pilot === "100"
+            ? createResponseApi.mock.calls.at(-1)![1].body
+            : undefined,
+      };
+    };
+    try {
+      const current = await generate("user-2", false);
+      const control = await generate("user-1", true);
+      const treatment = await generate("user-2", true, {
+        useBulletPoints: "true",
+      });
+      expect(current.arm).toBeUndefined();
+      expect(control.arm).toBe("control");
+      expect(control.provider).toEqual(current.provider);
+      expect(treatment.arm).toBe("optional_opener");
+      const expected = structuredClone(current.provider);
+      expected.input[1].content[0].text = expected.input[1].content[0].text
+        .replace(
+          "- Start with a plain factual sentence naming the item, color, brand, and exact visible size or sizes when known.",
+          "- For shortDescription, start with a plain factual sentence naming the item, color, brand and exact visible size or sizes when known. For longDescription, make the item and its strongest identifiers clear near the start.",
+        )
+        .replace(
+          "Use one natural opening sentence before the bullets. It can be fuller when useful and should mention a realistic wearing occasion when the item clearly suggests one, without guessing. Then only add the useful bullet points the photos support. Usually 3-5",
+          "Start with a bullet or a short opening sentence. If you use an opening sentence, use the bullets for additional supported facts. Usually 3-5",
+        );
+      expect(treatment.provider).toEqual(expected);
+      expect(treatment.prompt).toContain(
+        "Start with a bullet or a short opening sentence.",
+      );
+      expect((await generate("user-2", true)).provider).toEqual(expected);
+      for (const settings of [
+        { descriptionLength: "short" },
+        { useBulletPoints: false },
+        { generationMode: "batch" },
+        { tone: "friendly" },
+        { workspaceItemId: "" },
+      ]) {
+        expect((await generate("user-2", true, settings)).arm).toBeUndefined();
+      }
+      expect((await generate("user-2", true, {}, "0")).arm).toBeUndefined();
+      expect(
+        (await generate("user-2", true, {}, "100", extensionHeaders)).arm,
+      ).toBeUndefined();
+      profileSingle.mockResolvedValueOnce({
+        data: {
+          subscription_status: "active",
+          subscription_tier: "pro",
+          last_api_call_reset: "2026-07-17",
+          ai_instructions: "Keep my description concise.",
+        },
+        error: null,
+      });
+      expect((await generate("user-2", true)).arm).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   async function invokeWithoutBody(
     headers: Record<string, string> = mobileHeaders,
   ) {

@@ -142,6 +142,7 @@ export function mountDraftWorkspace(
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let scrollY = 0;
   let generationCount = 0;
+  let requestedAt: number | undefined;
   let editExposureFrame = 0;
   let observedEditor: { id: string; operationId: string | null } | undefined;
   let startingGenerationId: string | null = null;
@@ -2639,6 +2640,7 @@ export function mountDraftWorkspace(
         attempt = {
           operationId: crypto.randomUUID(),
           inputVersion: current.input_version,
+          requestedAt,
         };
         attempts.set(id, attempt);
         renderQueue();
@@ -2939,6 +2941,7 @@ export function mountDraftWorkspace(
     }
   } catch {}
   async function startGeneration(ids: string[]) {
+    const clickedAt = Date.now();
     if (processing)
       throw new Error(
         uiText("Wait for your settings and photos to finish saving."),
@@ -3003,6 +3006,7 @@ export function mountDraftWorkspace(
       )
     )
       return;
+    requestedAt = clickedAt;
     generationCount = ids.length;
     void trackMobileEvent("web_generation_run", {
       method: ids.length > 1 ? "batch" : "single",
@@ -3529,6 +3533,9 @@ export function mountDraftWorkspace(
       "web_draft_text_variant",
       {
         field,
+        ...(draft.operation_state === "succeeded" && {
+          operationId: draft.operation_id,
+        }),
         method: variant.switched
           ? "undo"
           : variant.longer
@@ -3576,8 +3583,10 @@ export function mountDraftWorkspace(
     const el = find<HTMLInputElement | HTMLTextAreaElement>(
       `[data-draft-field="${field}"]`,
     );
-    if (await copyListingField(field, el.value)) {
-      void trackMobileEvent("copy", { field, target: "draft_workspace" });
+    const draft = selected.value;
+    const copied = el.value;
+    if (await copyListingField(field, copied)) {
+      void client.trackCopy(draft, field, copied);
       label(`copy-${field}`, uiText("Copied"));
       action(`copy-${field}`).querySelector("svg")!.replaceWith(icon("check"));
       find("[data-draft-copy-status]").textContent = uiFormat("{0} copied.", [

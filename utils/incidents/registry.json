@@ -39,6 +39,7 @@
   "free_limit_view_tabs_v1": { "kind": "business" },
   "free_limit_view_combined_v1": { "kind": "business" },
   "web_paywall_view": { "kind": "business" },
+  "web_draft_text_variant": { "kind": "business" },
   "copy": { "kind": "business" },
   "vinted_click": { "kind": "business" },
   "checkout_return": { "kind": "business" },

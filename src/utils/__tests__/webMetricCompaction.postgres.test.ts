@@ -27,6 +27,9 @@ describe("web metric compaction in PostgreSQL", () => {
       await db.exec(
         readFileSync("migrations/2026-11-02_input_photo_review.sql", "utf8"),
       );
+      await db.exec(
+        readFileSync("migrations/2026-12-01_long_opener_trial.sql", "utf8"),
+      );
       const bodies = [
         [
           "/api/generate",
@@ -36,6 +39,7 @@ describe("web metric compaction in PostgreSQL", () => {
             analyticsClientId: "00000000-0000-4000-8000-000000000001",
             imageCount: 2,
             openaiImageCount: 2,
+            draftLongOpenerArm: "optional_opener",
             imageUrls: ["private-photo"],
             descriptionFooter: "private-note",
           },
@@ -50,6 +54,8 @@ describe("web metric compaction in PostgreSQL", () => {
               analyticsClientId: "browser-1",
               webSessionId: "session-1",
               field: "description",
+              elapsedMs: 6320,
+              resultStatus: "alternate",
               description: "private-text",
               imageUrl: "private-url",
             },
@@ -84,6 +90,7 @@ describe("web metric compaction in PostgreSQL", () => {
         analyticsOnly: true,
         client: "mobile_web",
         requestId: "request-1",
+        draftLongOpenerArm: "optional_opener",
         analyticsClientId: "00000000-0000-4000-8000-000000000001",
         imageCount: 2,
         openaiImageCount: 2,
@@ -102,6 +109,8 @@ describe("web metric compaction in PostgreSQL", () => {
           analyticsClientId: "browser-1",
           webSessionId: "session-1",
           field: "description",
+          elapsedMs: 6320,
+          resultStatus: "alternate",
         },
       });
       expect(

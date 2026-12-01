@@ -37,6 +37,7 @@ import {
 } from "../utils/generationOffers";
 import {
   selectDraftModel,
+  longOpenerTrialArm,
   getOpenAIChatTemperatureParam,
   getOpenAIChatTokenLimitParam,
 } from "../utils/openaiModelExperiment";
@@ -301,6 +302,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             redactedRequestBody as Record<string, unknown>;
           return {
             ...safeBody,
+            workspaceItemId: isValidMobileRequestId(safeBody.workspaceItemId)
+              ? safeBody.workspaceItemId
+              : undefined,
             analyticsClientId:
               typeof safeBody.analyticsClientId === "string" &&
               /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
@@ -327,6 +331,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // This evidence is server-authored only, including on legacy/error paths.
   if (logData.fullRequestBody && typeof logData.fullRequestBody === "object") {
     delete logData.fullRequestBody.inputPhotoReview;
+    delete logData.fullRequestBody.draftLongOpenerArm;
   }
   if (isMobileWebRequest || client === "extension") {
     // Reuse authoritative headers and the existing reporting write for both
@@ -712,21 +717,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     " Put one empty line before the first bullet and one empty line after the final bullet before any hashtags.";
   const bulletOpeningInstruction =
     "Use one natural opening sentence before the bullets. It can be fuller when useful and should mention a realistic wearing occasion when the item clearly suggests one, without guessing.";
-  const descriptionFormat = (length: "short" | "long") =>
-    useBulletPoints === true || useBulletPoints === "true"
-      ? length === "short"
-        ? `${bulletOpeningInstruction} Then only add the useful bullet points the photos support. Usually 2-4 bullets; fewer is fine. Keep each bullet very short, around 4-6 words and one visible or readable fact. Each bullet starts with '- '.${bulletSpacingInstruction}${bulletEmojiInstruction}`
-        : `${bulletOpeningInstruction} Then only add the useful bullet points the photos support. Usually 3-5 bullets; fewer is fine for simple items. Each bullet starts with '- ' and should be fuller seller-style detail, usually around 8-14 words when real evidence exists. Combine closely related visible or readable facts, without adding assumptions or padding.${bulletSpacingInstruction}${bulletEmojiInstruction}`
-      : length === "short"
-        ? `Use 1 short paragraph, or 2 only when the photos support enough facts. Keep sentences short and direct.${paragraphEmojiInstruction}`
-        : `Use 1-2 paragraphs. Write fuller natural seller-style sentences only when supported by visible or readable details.${paragraphEmojiInstruction}`;
   const aiInstructionsValidation = validateAiInstructions(
     userProfile.ai_instructions,
   );
   const customAiInstructions = aiInstructionsValidation.ok
     ? aiInstructionsValidation.text || ""
     : "";
+  const bulletsEnabled = useBulletPoints === true || useBulletPoints === "true";
+  const openerArm =
+    process.env.OPENAI_DRAFT_LONG_OPENER_TRIAL === "true" &&
+    isMobileWebRequest &&
+    isValidMobileRequestId(logData.fullRequestBody?.workspaceItemId) &&
+    selectedModel === "gpt-6.1-sol" &&
+    normalizedGenerationMode !== "batch" &&
+    normalizedDescriptionLength === "long" &&
+    bulletsEnabled &&
+    (!tierAllowsExtras || !tone || tone === "standard") &&
+    !customAiInstructions
+      ? longOpenerTrialArm(user.id)
+      : undefined;
+  const optionalLongOpener = openerArm === "optional_opener";
+  const longBulletOpening = optionalLongOpener
+    ? "Start with a bullet or a short opening sentence. If you use an opening sentence, use the bullets for additional supported facts."
+    : `${bulletOpeningInstruction} Then only add the useful bullet points the photos support.`;
+  const descriptionFormat = (length: "short" | "long") =>
+    bulletsEnabled
+      ? length === "short"
+        ? `${bulletOpeningInstruction} Then only add the useful bullet points the photos support. Usually 2-4 bullets; fewer is fine. Keep each bullet very short, around 4-6 words and one visible or readable fact. Each bullet starts with '- '.${bulletSpacingInstruction}${bulletEmojiInstruction}`
+        : `${longBulletOpening} Usually 3-5 bullets; fewer is fine for simple items. Each bullet starts with '- ' and should be fuller seller-style detail, usually around 8-14 words when real evidence exists. Combine closely related visible or readable facts, without adding assumptions or padding.${bulletSpacingInstruction}${bulletEmojiInstruction}`
+      : length === "short"
+        ? `Use 1 short paragraph, or 2 only when the photos support enough facts. Keep sentences short and direct.${paragraphEmojiInstruction}`
+        : `Use 1-2 paragraphs. Write fuller natural seller-style sentences only when supported by visible or readable details.${paragraphEmojiInstruction}`;
   mergeLogRequestBody(logData, {
+    draftLongOpenerArm: openerArm,
     hasCustomAiInstructions: Boolean(customAiInstructions),
     customAiInstructionsLength: customAiInstructions.length,
   });
@@ -1090,7 +1113,11 @@ Title:
 
 Description:
 - Write only the description in ${descriptionLanguage}.
-- Start with a plain factual sentence naming the item, color, brand, and exact visible size or sizes when known.
+- ${
+    optionalLongOpener
+      ? "For shortDescription, start with a plain factual sentence naming the item, color, brand and exact visible size or sizes when known. For longDescription, make the item and its strongest identifiers clear near the start."
+      : "Start with a plain factual sentence naming the item, color, brand, and exact visible size or sizes when known."
+  }
 - Add useful visible or readable details, then stop when the evidence runs out.
 - ${hashtagInstruction}
 

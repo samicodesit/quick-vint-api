@@ -30,6 +30,7 @@ import {
 export interface DraftAttempt {
   operationId: string;
   inputVersion: number;
+  requestedAt?: number;
 }
 type Recovery = {
   state:
@@ -423,6 +424,7 @@ export function createDraftClient(userId: string) {
       const settings = permittedDraftSettings(current.settings, access);
       saved.input = {
         imageUrls,
+        workspaceItemId: current.id,
         modelPhotoSourceKey: sourcePhotoSignature(current.photos),
         modelPhotosEligible: !(
           current.modelPhotos?.attached &&
@@ -490,6 +492,21 @@ export function createDraftClient(userId: string) {
   }
   return {
     observeDraft: edits.observe,
+    trackCopy: async (
+      draft: Draft,
+      field: "title" | "description",
+      text: string,
+    ) => {
+      const evidence = await store
+        .copyContext(draft, field, text)
+        .catch(() => ({ resultStatus: "unknown" }));
+      if (!disposed)
+        await trackMobileEvent(
+          "copy",
+          { field, target: "draft_workspace", ...evidence },
+          userId,
+        );
+    },
     flushDraftEdits: edits.leave,
     draftAction: async <T = Draft>(
       action: string,

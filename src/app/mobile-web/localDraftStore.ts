@@ -21,7 +21,9 @@ import type {
 type EditEvidence = {
   operationId: string;
   generatedAt: number;
+  requestedAt?: number;
   original: { title: string; description: string };
+  alternatives?: Partial<Record<"title" | "description", string>>;
   previous: { title: string; description: string };
   sequence: number;
   exposed: boolean;
@@ -31,6 +33,13 @@ type Row = Omit<Draft, "photos"> & {
   created_at: string;
   editEvidence?: EditEvidence;
 };
+function sinceGenerate(requestedAt: number | undefined, at: number) {
+  const ms = requestedAt === undefined ? NaN : at - requestedAt;
+  return Number.isSafeInteger(ms) && ms >= 0 && ms <= 7 * 86400000
+    ? { elapsedMs: ms }
+    : {};
+}
+
 function validateLocalTextVariants(
   action: string,
   value: unknown,
@@ -60,6 +69,7 @@ export interface LocalDraftAttempt {
   batch: boolean;
   createdAt: number;
   sentAt?: number;
+  requestedAt?: number;
   input?: MobileGenerationInput;
   upload?: { sessionId: string; uploaderId: string };
 }
@@ -802,7 +812,10 @@ export class LocalDraftStore {
   }
   async beginAttempt(
     draftId: string,
-    attempt: { operationId: string; inputVersion: number },
+    attempt: Pick<
+      LocalDraftAttempt,
+      "operationId" | "inputVersion" | "requestedAt"
+    >,
     batch: boolean,
   ) {
     return this.transact(
@@ -932,6 +945,11 @@ export class LocalDraftStore {
             row.editEvidence = {
               operationId,
               generatedAt: Date.now(),
+              requestedAt: data.attempts.get(draftId)?.requestedAt,
+              alternatives: {
+                title: variants.title?.text,
+                description: variants.description?.text,
+              },
               original: {
                 title: result.title,
                 description: result.description,
@@ -975,11 +993,48 @@ export class LocalDraftStore {
       { draftIds: [draftId], noPhotos: true },
     );
   }
+  async copyContext(
+    draft: Draft,
+    field: "title" | "description",
+    text: string,
+  ) {
+    const copiedAt = Date.now();
+    return this.transact(
+      "readonly",
+      (data) => {
+        const row = data.drafts.get(draft.id);
+        const evidence = row?.editEvidence;
+        if (
+          !evidence ||
+          draft.operation_state !== "succeeded" ||
+          evidence.operationId !== draft.operation_id ||
+          Date.now() - evidence.generatedAt > 7 * 86400000
+        )
+          return { resultStatus: "unknown" };
+        const alternate = evidence.alternatives?.[field];
+        const resultStatus =
+          text === evidence.original[field]
+            ? "generated"
+            : text === alternate
+              ? "alternate"
+              : !evidence.alternatives && draft.textVariants?.[field]
+                ? "unknown"
+                : "edited";
+        return {
+          operationId: evidence.operationId,
+          resultStatus,
+          ...sinceGenerate(evidence.requestedAt, copiedAt),
+        };
+      },
+      { draftIds: [draft.id], noPhotos: true },
+    );
+  }
   /** Atomic across tabs/reopens. Claims are best effort, never retried with private text. */
   async claimEditObservation(
     draftId: string,
     kind: "visible" | "idle" | "leave",
   ) {
+    const observedAt = Date.now();
     return this.transact(
       "readwrite",
       (data) => {
@@ -1006,6 +1061,10 @@ export class LocalDraftStore {
         if (kind === "visible") {
           if (evidence.exposed) return null;
           evidence.exposed = true;
+          Object.assign(
+            context,
+            sinceGenerate(evidence.requestedAt, observedAt),
+          );
         } else {
           // Variant switches have their own event. Compare edits in the original text slots.
           const current = {

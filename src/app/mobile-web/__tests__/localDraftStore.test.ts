@@ -102,6 +102,42 @@ it("attaches a generated pair atomically before ten originals and never reattach
     (await first.action("detail", { draftId: draft.id })).photos,
   ).toHaveLength(11);
 });
+it("reports the exact copied variant and time without returning any draft text", async () => {
+  let draft = await create();
+  await photo(draft.id);
+  draft = await first.action("detail", { draftId: draft.id });
+  const operationId = id(),
+    requestedAt = Date.now() - 4000;
+  await first.beginAttempt(
+    draft.id,
+    { operationId, inputVersion: draft.input_version, requestedAt },
+    false,
+  );
+  await first.finishAttempt(draft.id, operationId, "succeeded", {
+    title: "Blue coat",
+    shortTitle: "Coat",
+    description: "Blue belted coat.",
+    shortDescription: "Blue coat.",
+    longDescription: "Blue belted coat.",
+  } as any);
+  draft = await first.action("detail", { draftId: draft.id });
+  const visible = await first.claimEditObservation(draft.id, "visible");
+  expect(visible?.elapsedMs).toBeGreaterThanOrEqual(4000);
+  for (const [text, resultStatus] of [
+    ["Blue belted coat.", "generated"],
+    ["Blue coat.", "alternate"],
+    ["My own copy", "edited"],
+  ]) {
+    expect(await first.copyContext(draft, "description", text)).toEqual({
+      operationId,
+      resultStatus,
+      elapsedMs: expect.any(Number),
+    });
+  }
+  expect(
+    await first.copyContext({ ...draft, operation_id: id() }, "title", "Coat"),
+  ).toEqual({ resultStatus: "unknown" });
+});
 it("attaches slots independently across tabs without resurrecting seller deletions", async () => {
   let draft = await create();
   await photo(draft.id);

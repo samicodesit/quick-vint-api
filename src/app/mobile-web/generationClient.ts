@@ -9,6 +9,7 @@ import { getWebAnalyticsContext } from "../../scripts/webAnalyticsContext";
 export interface MobileGenerationInput {
   imageUrls: string[];
   modelPhotoSourceKey?: string;
+  workspaceItemId?: string;
   modelPhotosEligible?: boolean;
   titleLanguageCode: string;
   descriptionLanguageCode: string;
@@ -116,6 +117,9 @@ export async function generateListing(
   const body = {
     analyticsClientId: getWebAnalyticsContext().analyticsClientId,
     imageUrls: input.imageUrls,
+    ...(input.workspaceItemId
+      ? { workspaceItemId: input.workspaceItemId }
+      : {}),
     ...(input.modelPhotosEligible === false
       ? { modelPhotosEligible: false }
       : {}),

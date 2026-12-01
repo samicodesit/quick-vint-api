@@ -44,6 +44,16 @@ export function selectDraftModel(
   };
 }
 
+/** Stable within the existing Sol cohort, with an independent seller split. */
+export function longOpenerTrialArm(
+  userId: string,
+): "control" | "optional_opener" {
+  const byte = createHash("sha256")
+    .update(`web-long-opener-v1:${userId}`)
+    .digest()[0];
+  return byte < 128 ? "optional_opener" : "control";
+}
+
 export const OPENAI_MODEL_PRICING_USD_PER_MILLION: Record<
   string,
   OpenAIModelPricing

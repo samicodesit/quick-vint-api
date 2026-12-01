@@ -68,6 +68,7 @@ const ALLOWED_CONTEXT_KEYS = new Set([
   "tier",
   "packId",
   "operationId",
+  "elapsedMs",
   "generationAttemptId",
   "checkoutKind",
   "stage",
@@ -200,6 +201,16 @@ function sanitizeContext(
   const context: Record<string, string | number | boolean> = {};
   for (const [key, item] of Object.entries(source)) {
     if (!ALLOWED_CONTEXT_KEYS.has(key)) continue;
+    if (key === "elapsedMs") {
+      if (
+        typeof item === "number" &&
+        Number.isSafeInteger(item) &&
+        item >= 0 &&
+        item <= 7 * 86400000
+      )
+        context[key] = item;
+      continue;
+    }
     if (key === "status" && event === "checkout_return") {
       const status = stringValue(item);
       if (status && CHECKOUT_RETURN_STATUSES.has(status)) context[key] = status;

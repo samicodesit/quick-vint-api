@@ -12,7 +12,7 @@ const API_BASE = window.location.origin;
 const EXTENSION_ID = "mommklhpammnlojjobejddmidmdcalcl";
 const EXTENSION_MESSAGE_TIMEOUT_MS = 900;
 const SIGN_IN_REFRESH_INTERVAL_MS = 1500;
-const SIGN_IN_REFRESH_MAX_ATTEMPTS = 200;
+const SIGN_IN_REFRESH_TIMEOUT_MS = 5 * 60 * 1000;
 
 const PRICING_MESSAGES = {
   en: {
@@ -84,6 +84,8 @@ let pricingActionsBound = false;
 let currentPricingOffer = null;
 let currentPricingOfferToken = null;
 let signInRefreshTimer = null;
+let pendingPricingSignIn = null;
+let resumingCheckout = false;
 
 // Plan configuration
 const PLAN_CONFIG = {
@@ -176,9 +178,9 @@ function showStatusMessage(message, type = "info") {
     messageBox.style.textAlign = "center";
     messageBox.style.boxShadow = "0 10px 24px rgba(15, 23, 42, 0.08)";
 
-    const pricingGrid = document.querySelector(".grid");
-    if (pricingGrid?.parentNode) {
-      pricingGrid.parentNode.insertBefore(messageBox, pricingGrid);
+    const monthlyPanel = document.getElementById("billing-monthly");
+    if (monthlyPanel) {
+      monthlyPanel.before(messageBox);
     } else {
       document.body.prepend(messageBox);
     }
@@ -251,41 +253,81 @@ async function openExtensionSignInPopup() {
   return response?.ok === true;
 }
 
-function stopSignInRefreshPolling() {
-  if (!signInRefreshTimer) return;
-  window.clearInterval(signInRefreshTimer);
+function clearPendingPricingSignIn() {
+  pendingPricingSignIn = null;
+  if (signInRefreshTimer !== null) window.clearInterval(signInRefreshTimer);
   signInRefreshTimer = null;
 }
 
 async function refreshUserFromExtension() {
-  if (!hasExtension) return false;
   const userData = await getUserFromExtension();
-  if (!userData) return false;
+  const pending = pendingPricingSignIn;
+  if (pending && Date.now() >= pending.expiresAt) clearPendingPricingSignIn();
+  if (!userData) return;
 
-  const wasSignedOut = !currentUser;
-  applyExtensionUserData(userData);
-  updateButtonStates();
+  const userChanged =
+    currentUser?.id !== userData.user?.id ||
+    currentUser?.email !== userData.user?.email;
+  const profileChanged =
+    JSON.stringify(currentProfile) !== JSON.stringify(userData.profile);
+  if (userChanged || profileChanged) {
+    applyExtensionUserData(userData);
+    updateButtonStates();
+  }
 
-  return wasSignedOut && Boolean(currentUser?.email);
+  if (
+    !pendingPricingSignIn ||
+    signInRefreshTimer === null ||
+    !currentUser?.email ||
+    ((pendingPricingSignIn.plan || pendingPricingSignIn.packId) &&
+      !currentProfile)
+  )
+    return;
+
+  const { plan, packId } = pendingPricingSignIn;
+  clearPendingPricingSignIn();
+  if (
+    !packId &&
+    (!plan || getPricingPlanAction(currentProfile, plan) !== "checkout")
+  ) {
+    showStatusMessage(pricingMessage("signedIn"), "success");
+    return;
+  }
+
+  resumingCheckout = true;
+  try {
+    if (packId) {
+      await handleCreditPackSelection(packId, { sameWindow: true });
+    } else {
+      await handlePaidPlanSelection(plan, { sameWindow: true });
+    }
+  } finally {
+    resumingCheckout = false;
+  }
 }
 
-function startSignInRefreshPolling() {
-  stopSignInRefreshPolling();
-
-  let attempts = 0;
-  signInRefreshTimer = window.setInterval(async () => {
-    attempts += 1;
-
-    if (await refreshUserFromExtension()) {
-      stopSignInRefreshPolling();
-      showStatusMessage(pricingMessage("signedIn"), "success");
-      return;
-    }
-
-    if (attempts >= SIGN_IN_REFRESH_MAX_ATTEMPTS) {
-      stopSignInRefreshPolling();
-    }
-  }, SIGN_IN_REFRESH_INTERVAL_MS);
+async function requestPricingSignIn(plan, packId = null) {
+  clearPendingPricingSignIn();
+  const pending = {
+    plan: normalizeCheckoutPlan(plan),
+    packId,
+    expiresAt: Date.now() + SIGN_IN_REFRESH_TIMEOUT_MS,
+  };
+  pendingPricingSignIn = pending;
+  showStatusMessage(pricingMessage("openingSignIn"), "info");
+  trackEvent("pricing_signin_required", { plan });
+  const popupOpened = await openExtensionSignInPopup();
+  if (pendingPricingSignIn !== pending) return;
+  showStatusMessage(
+    popupOpened
+      ? pricingMessage("popupOpened")
+      : pricingMessage("manualSignIn"),
+    "info",
+  );
+  signInRefreshTimer = window.setInterval(
+    refreshUserFromExtension,
+    SIGN_IN_REFRESH_INTERVAL_MS,
+  );
 }
 
 // Utility functions for token handling
@@ -480,6 +522,8 @@ function bindPricingActions() {
 
 // Handle button clicks
 async function handlePlanClick(planName) {
+  if (resumingCheckout) return;
+  if (currentUser?.email) clearPendingPricingSignIn();
   trackEvent("pricing_plan_click", {
     plan: planName,
     context: hasExtension
@@ -492,6 +536,7 @@ async function handlePlanClick(planName) {
   const button = document.getElementById(`btn-${planName}`);
   const textSpan = button.querySelector(".btn-text");
   const originalText = textSpan.textContent;
+  const signedInAtClick = Boolean(currentUser?.email);
 
   // Show loading state
   button.disabled = true;
@@ -514,17 +559,8 @@ async function handlePlanClick(planName) {
       return;
     }
 
-    if (!currentUser) {
-      showStatusMessage(pricingMessage("openingSignIn"), "info");
-      trackEvent("pricing_signin_required", { plan: planName });
-      const popupOpened = await openExtensionSignInPopup();
-      showStatusMessage(
-        popupOpened
-          ? pricingMessage("popupOpened")
-          : pricingMessage("manualSignIn"),
-        "info",
-      );
-      startSignInRefreshPolling();
+    if (!signedInAtClick) {
+      await requestPricingSignIn(planName);
       return;
     }
 
@@ -568,7 +604,9 @@ async function handlePlanClick(planName) {
   } finally {
     // Reset button state
     button.disabled = false;
-    textSpan.textContent = originalText;
+    if (signedInAtClick === Boolean(currentUser?.email)) {
+      textSpan.textContent = originalText;
+    }
   }
 }
 
@@ -666,6 +704,8 @@ async function handleCreditPackClick(
   packId = "credits_20",
   triggerButton = null,
 ) {
+  if (resumingCheckout) return;
+  if (currentUser?.email) clearPendingPricingSignIn();
   trackEvent("credit_pack_click", {
     context: hasExtension
       ? currentUser
@@ -681,9 +721,6 @@ async function handleCreditPackClick(
   if (button) button.disabled = true;
   if (textSpan) textSpan.textContent = "Loading...";
 
-  let pendingWindow = null;
-  let checkoutContext = null;
-
   try {
     if (!hasExtension) {
       showStatusMessage(
@@ -696,21 +733,21 @@ async function handleCreditPackClick(
     }
 
     if (!currentUser?.email) {
-      showStatusMessage(pricingMessage("openingSignIn"), "info");
-      trackEvent("pricing_signin_required", { plan: "credit_pack" });
-      const popupOpened = await openExtensionSignInPopup();
-      showStatusMessage(
-        popupOpened
-          ? pricingMessage("popupOpened")
-          : pricingMessage("manualSignIn"),
-        "info",
-      );
-      startSignInRefreshPolling();
+      await requestPricingSignIn("credit_pack", packId);
       return;
     }
 
-    pendingWindow = openExternalWindow();
-    checkoutContext = createCheckoutContext("credits");
+    await handleCreditPackSelection(packId);
+  } finally {
+    if (button) button.disabled = false;
+    if (textSpan) textSpan.textContent = originalText;
+  }
+}
+
+async function handleCreditPackSelection(packId, { sameWindow = false } = {}) {
+  const pendingWindow = sameWindow ? null : openExternalWindow();
+  const checkoutContext = createCheckoutContext("credits");
+  try {
     trackEvent("checkout_start", {
       plan: "credit_pack",
       context: checkoutContext,
@@ -759,26 +796,22 @@ async function handleCreditPackClick(
       );
     }
   } catch (error) {
-    if (checkoutContext)
-      trackEvent("checkout_failed", {
-        plan: "credit_pack",
-        context: {
-          ...checkoutContext,
-          stage: "checkout_requested",
-          errorCode: "CHECKOUT_REQUEST_ERROR",
-          errorName: error?.name,
-          message: error?.message,
-        },
-      });
+    trackEvent("checkout_failed", {
+      plan: "credit_pack",
+      context: {
+        ...checkoutContext,
+        stage: "checkout_requested",
+        errorCode: "CHECKOUT_REQUEST_ERROR",
+        errorName: error?.name,
+        message: error?.message,
+      },
+    });
     closeExternalWindow(pendingWindow);
     console.error("Credit checkout error:", error);
     showStatusMessage(
       "Connection issue while opening checkout. Please try again.",
       "error",
     );
-  } finally {
-    if (button) button.disabled = false;
-    if (textSpan) textSpan.textContent = originalText;
   }
 }
 
@@ -995,16 +1028,5 @@ window.addEventListener("focus", async () => {
     updateButtonStates();
   }
 
-  const userData = await getUserFromExtension();
-  if (userData) {
-    const userChanged = currentUser?.id !== userData.user?.id;
-    const profileChanged =
-      JSON.stringify(currentProfile) !== JSON.stringify(userData.profile);
-
-    if (userChanged || profileChanged) {
-      currentUser = userData.user;
-      currentProfile = userData.profile;
-      updateButtonStates();
-    }
-  }
+  await refreshUserFromExtension();
 });

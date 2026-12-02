@@ -39,8 +39,35 @@ beforeAll(async () => {
   bundled = outputFiles[0].text;
 });
 
-function fixture(outcome = "success") {
+function fixture(outcome = "success", signedOut = false) {
   const events: any[] = [];
+  const handlers: Record<string, () => Promise<void>> = {};
+  const selectPlan: Record<string, () => Promise<void>> = {};
+  const selectPack: Record<string, () => Promise<void>> = {};
+  const plans = new Map(
+    ["free", "starter", "pro", "business"].map((plan) => {
+      const label = { textContent: "Choose" };
+      return [
+        `btn-${plan}`,
+        {
+          dataset: { loggedOutLabel: "Choose" },
+          disabled: false,
+          classList: { add() {}, remove() {} },
+          addEventListener(_type: string, handler: () => Promise<void>) {
+            selectPlan[plan] = handler;
+          },
+          querySelector(selector: string) {
+            return selector === ".btn-text" ? label : { textContent: "" };
+          },
+        },
+      ];
+    }),
+  );
+  let poll: () => Promise<void>;
+  let userData: { user: object | null; profile: object | null } = {
+    user: null,
+    profile: null,
+  };
   const message = { textContent: "", setAttribute: vi.fn() };
   const pending = {
     closed: false,
@@ -54,6 +81,13 @@ function fixture(outcome = "success") {
   };
   const label = { textContent: "Buy credits" };
   const button = { disabled: false, querySelector: () => label };
+  const packs = ["credits_20", "credits_50", "credits_100"].map((packId) => ({
+    ...button,
+    dataset: { creditPack: packId },
+    addEventListener(_type: string, handler: () => Promise<void>) {
+      selectPack[packId] = handler;
+    },
+  }));
   const fetch = vi.fn(async (_url: string, _options: { body: string }) => {
     if (outcome === "network") throw new TypeError("Failed to fetch");
     return {
@@ -83,21 +117,141 @@ function fixture(outcome = "success") {
       getElementById(id: string) {
         return id === "btn-credit-pack"
           ? button
-          : { textContent: "", style: {} };
+          : plans.get(id) || { textContent: "", style: {} };
       },
-      querySelectorAll: () => [],
+      querySelectorAll: (selector: string) =>
+        selector === "[data-credit-pack]" ? packs : [],
     },
     window: {
       location: new URL("https://autolister.app/pricing"),
       open: () => pending,
-      addEventListener() {},
+      addEventListener(type: string, handler: () => Promise<void>) {
+        handlers[type] = handler;
+      },
+      setInterval(handler: () => Promise<void>) {
+        poll = handler;
+        return 1;
+      },
+      clearInterval() {},
     },
   };
   vm.createContext(context);
   vm.runInContext(bundled, context);
-  context.pricingTest.signIn();
-  return { context, events, fetch, pending, message, button, label };
+  if (signedOut) {
+    context.chrome = context.window.chrome = {
+      runtime: {
+        sendMessage(
+          _id: string,
+          request: { type: string },
+          reply: (payload: unknown) => void,
+        ) {
+          if (request.type === "PING") return reply({ installed: true });
+          if (request.type === "OPEN_SIGNIN_POPUP") return reply({ ok: true });
+          if (request.type === "GET_USER_PROFILE") return reply(userData);
+          throw new Error(`Unexpected extension message ${request.type}`);
+        },
+      },
+    };
+  } else {
+    context.pricingTest.signIn();
+  }
+  return {
+    context,
+    events,
+    fetch,
+    pending,
+    message,
+    button,
+    label,
+    handlers,
+    selectPlan,
+    selectPack,
+    poll: () => poll(),
+    finishSignIn(tier = "free") {
+      userData = {
+        user: { id: "fixture-user", email: "fixture@example.com" },
+        profile: {
+          subscription_tier: tier,
+          subscription_status: tier === "free" ? "free" : "active",
+        },
+      };
+    },
+  };
 }
+
+it.each(["focus", "poll"] as const)(
+  "opens the latest paid plan once when sign-in is detected by %s",
+  async (source) => {
+    const f = fixture("success", true);
+    await f.handlers.DOMContentLoaded();
+    await f.selectPlan.starter();
+    await f.selectPlan.pro();
+    await f.poll();
+    expect(f.fetch).not.toHaveBeenCalled();
+
+    f.finishSignIn();
+    const other = source === "focus" ? "poll" : "focus";
+    const refresh = { focus: f.handlers.focus, poll: f.poll };
+    await Promise.all([refresh[source](), refresh[other]()]);
+    await f.handlers.focus();
+
+    expect(f.fetch).toHaveBeenCalledTimes(1);
+    expect(f.fetch.mock.calls[0][0]).toBe(
+      "https://autolister.app/api/stripe/create-checkout",
+    );
+    expect(JSON.parse(f.fetch.mock.calls[0][1].body)).toMatchObject({
+      tier: "pro",
+      email: "fixture@example.com",
+    });
+    expect(f.context.window.location.href).toBe(
+      "https://checkout.stripe.com/fixture",
+    );
+    expect(
+      f.events.filter(({ event }) => event === "pricing_plan_click"),
+    ).toHaveLength(2);
+  },
+);
+
+it("keeps an existing subscriber on pricing after sign-in", async () => {
+  const f = fixture("success", true);
+  await f.handlers.DOMContentLoaded();
+  await f.selectPlan.pro();
+  f.finishSignIn("starter");
+  await f.handlers.focus();
+  await f.poll();
+  expect(f.fetch).not.toHaveBeenCalled();
+  expect(f.context.window.location.pathname).toBe("/pricing");
+});
+
+it("opens the latest credit pack once after an existing subscriber signs in", async () => {
+  const f = fixture("success", true);
+  await f.handlers.DOMContentLoaded();
+  await f.selectPlan.pro();
+  await f.selectPack.credits_20();
+  await f.selectPack.credits_100();
+  await f.poll();
+  expect(f.fetch).not.toHaveBeenCalled();
+
+  f.finishSignIn("starter");
+  await Promise.all([f.handlers.focus(), f.poll()]);
+  await f.handlers.focus();
+
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  expect(f.fetch.mock.calls[0][0]).toBe(
+    "https://autolister.app/api/stripe/create-credit-checkout",
+  );
+  expect(JSON.parse(f.fetch.mock.calls[0][1].body)).toMatchObject({
+    packId: "credits_100",
+    email: "fixture@example.com",
+  });
+  expect(f.context.window.location.href).toBe(
+    "https://checkout.stripe.com/fixture",
+  );
+  expect(f.pending.location.href).toBe("");
+  expect(
+    f.events.filter(({ event }) => event === "credit_pack_click"),
+  ).toHaveLength(2);
+});
 
 it("sends the chosen one-time pack to checkout", async () => {
   const f = fixture();

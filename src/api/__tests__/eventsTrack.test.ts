@@ -1424,6 +1424,44 @@ describe("events tracking endpoint", () => {
           .rows,
       ).toHaveLength(0);
       expect(JSON.stringify(rows)).not.toContain("private");
+      const gate = {
+        ...visit,
+        event: "photo_first_auth_gate",
+        id: "c423926a-35a6-4bf5-8027-8ab335c72226",
+        context: {
+          ...visit.context,
+          analyticsClientId: "123e4567-e89b-42d3-a456-426614174008",
+          webSessionId: "123e4567-e89b-42d3-a456-426614174001",
+          entryPoint: "generate_draft",
+          email: "private@example.test",
+        },
+      };
+      expect(
+        (await postEvent({ schemaVersion: 2, events: [gate] }, false)).body,
+      ).toMatchObject({ acknowledgedIds: [gate.id] });
+      expect(
+        (await postEvent({ schemaVersion: 2, events: [gate] }, false)).body,
+      ).toMatchObject({ duplicateIds: [gate.id] });
+      const handoffs = (
+        await db.query<any>(
+          "SELECT user_id, ip_address, user_agent, full_request_body FROM api_logs WHERE endpoint='/event/photo_first_auth_gate'",
+        )
+      ).rows;
+      expect(handoffs).toEqual([
+        {
+          user_id: null,
+          ip_address: null,
+          user_agent: null,
+          full_request_body: expect.objectContaining({
+            transportEventId: gate.id,
+            context: {
+              analyticsClientId: gate.context.analyticsClientId,
+              webSessionId: gate.context.webSessionId,
+              entryPoint: "generate_draft",
+            },
+          }),
+        },
+      ]);
       for (const [index, event] of [
         "home_hero_exposure",
         "chrome_store_click",

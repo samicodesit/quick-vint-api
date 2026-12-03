@@ -494,6 +494,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           },
         };
       }
+      if (raw.event === "photo_first_auth_gate") {
+        const { entryPoint, analyticsClientId, webSessionId } = context;
+        if (raw.source !== "mobile_web" || entryPoint !== "generate_draft")
+          return null;
+        // Count guest handoffs without retaining photos, credentials, or request metadata.
+        return {
+          endpoint: "/event/photo_first_auth_gate",
+          request_method: "SYSTEM",
+          response_status: 204,
+          full_request_body: {
+            analyticsOnly: true,
+            event: raw.event,
+            source: "mobile_web",
+            transportEventId: raw.id,
+            occurredAt: raw.occurredAt,
+            context: {
+              entryPoint,
+              ...(isUuid(analyticsClientId) ? { analyticsClientId } : {}),
+              ...(isUuid(webSessionId) ? { webSessionId } : {}),
+            },
+          },
+        };
+      }
       if (raw.event === "web_draft_workspace_action") {
         if (
           !authenticatedUserId ||

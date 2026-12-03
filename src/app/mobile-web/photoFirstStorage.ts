@@ -59,6 +59,22 @@ async function updatePending(
 
 export const pendingPhotoFirst = () => updatePending();
 
+export async function pendingPhotoFirstAuthPhotos() {
+  const id = photoFirstPendingHint();
+  if (!id || !photoFirstIntentInTab()) return [];
+  const item = await pendingPhotoFirst();
+  if (
+    !item ||
+    item.id !== id ||
+    !item.armed ||
+    item.owner ||
+    photoFirstPendingHint() !== id ||
+    !photoFirstIntentInTab()
+  )
+    return [];
+  return item.photos;
+}
+
 export async function addPendingPhotos(photos: PendingPhoto[]) {
   return (await updatePending((current) => {
     const item = current?.owner ? null : current;

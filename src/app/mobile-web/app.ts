@@ -1,11 +1,7 @@
-import { getWebAnalyticsContext } from "../../scripts/webAnalyticsContext";
 import {
-  assignPhotoFirst,
   isPhotoFirstEntryEligible,
-  markPhotoFirstAccountSeen,
   photoFirstIntentInTab,
   photoFirstPendingHint,
-  photoFirstWindowOpen,
 } from "./photoFirstFlags";
 import { initializeUiLocale, uiFormat, uiText } from "./ui";
 import { trackResultEdits, sendResultEdit } from "./resultEditTracking";
@@ -146,13 +142,29 @@ export function renderMobileAuthStep(
   root: ParentNode,
   email: string | null,
 ): void {
+  const draftSignIn = Boolean(
+    asElement(root, '[data-mobile-web="auth-card"][data-photo-first-auth]'),
+  );
   setHidden(root, '[data-mobile-web="auth-choices"]', email !== null);
+  setHidden(root, '[data-mobile-web="auth-trust"]', email !== null);
   setHidden(root, '[data-mobile-web="otp-form"]', email === null);
   setHidden(root, '[data-mobile-web="auth-legal"]', email !== null);
   text(
     root,
     "#mobile-auth-title",
-    email === null ? uiText("Sign in") : uiText("Check your email"),
+    email === null
+      ? uiText(draftSignIn ? "Sign in to create your draft" : "Sign in")
+      : uiText("Check your email"),
+  );
+  text(
+    root,
+    '[data-mobile-web="email-form"] button',
+    uiText(draftSignIn ? "Continue with email" : "Continue"),
+  );
+  text(
+    root,
+    ".mobile-auth-divider span",
+    uiText(draftSignIn ? "or" : "or use email"),
   );
   text(root, '[data-mobile-web="auth-email"]', email || "");
 }
@@ -995,18 +1007,52 @@ export function mountMobileWebApp(
   listeners.push(() => closeMobileProfileMenu(root, false));
   let copiedTitle = false;
   let copiedDescription = false;
-  const photoFirstStartAt =
-    window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.photoFirstExperimentStartAt;
   let disposePhotoFirst: (() => void) | undefined;
-  const showPhotoFirstSignIn = () => {
+  let disposeAuthPreview: (() => void) | undefined;
+  let authScreen = 0;
+  const clearAuthPreview = () => {
+    authScreen++;
+    disposeAuthPreview?.();
+    disposeAuthPreview = undefined;
+    asElement(root, '[data-mobile-web="auth-card"]')?.removeAttribute(
+      "data-photo-first-auth",
+    );
+  };
+  const openAuth = (preview = false) => {
+    clearAuthPreview();
+    const draftSignIn = preview && photoFirstIntentInTab();
+    if (draftSignIn)
+      asElement(root, '[data-mobile-web="auth-card"]')?.setAttribute(
+        "data-photo-first-auth",
+        "",
+      );
+    showAuth(root);
+    if (!draftSignIn) return;
+    const screen = authScreen;
+    void import("./photoFirstAuthPreview.js")
+      .then(({ mountPhotoFirstAuthPreview }) => {
+        if (!disposed && screen === authScreen)
+          disposeAuthPreview = mountPhotoFirstAuthPreview(root);
+      })
+      .catch(() => undefined);
+  };
+  const openApp = () => {
+    clearAuthPreview();
+    showApp(root);
+  };
+  const showPhotoFirstSignIn = (source: "header" | "generate") => {
     disposePhotoFirst?.();
     disposePhotoFirst = undefined;
-    showAuth(root);
+    openAuth(source === "generate");
+    if (source === "generate")
+      void trackMobileEvent("photo_first_auth_gate", {
+        entryPoint: "generate_draft",
+      });
     const title = asElement<HTMLElement>(root, "#mobile-auth-title");
     title?.setAttribute("tabindex", "-1");
     title?.focus();
   };
-  listeners.push(() => disposePhotoFirst?.());
+  listeners.push(() => disposePhotoFirst?.(), clearAuthPreview);
   const preparePhotoFirstAuth = async (
     kind: "email" | "google",
     email?: string,
@@ -1175,7 +1221,7 @@ export function mountMobileWebApp(
         clearPreviews();
         draftWorkspace?.dispose();
         draftWorkspace = undefined;
-        showAuth(root);
+        openAuth();
       } else {
         clearMobileUsage(root);
         setBillingControls(root, null);
@@ -1386,7 +1432,7 @@ export function mountMobileWebApp(
         await cleanupServerSession("cancelled");
         clearPreviews();
         state = { status: "idle" };
-        showAuth(root);
+        openAuth();
         return;
       }
       const cancelled = cancellationRequested || details.code === "aborted";
@@ -1893,13 +1939,12 @@ export function mountMobileWebApp(
           } catch {}
         }
         if (disposed) return;
-        if (photoFirstStartAt) markPhotoFirstAccountSeen();
         if (session?.user.id !== nextSession?.user.id)
           resultEdits?.close("account_changed");
         session = nextSession;
         void claimFirstTouchAfterAuth(session);
         void trackMobileAuthComplete(session.user.id, "email");
-        showApp(root);
+        openApp();
         openDraftWorkspace();
         void refreshUsage();
       })
@@ -1955,7 +2000,7 @@ export function mountMobileWebApp(
         session = null;
         void cleanupServerSession("cancelled");
         clearPreviews();
-        showAuth(root);
+        openAuth();
       })
       .catch(() => {
         if (!disposed && status)
@@ -1971,9 +2016,9 @@ export function mountMobileWebApp(
       return;
     }
     if (session) {
-      showApp(root);
+      openApp();
       openDraftWorkspace();
-    } else showAuth(root);
+    } else openAuth();
   });
 
   const listingControls = asElement<HTMLElement>(
@@ -2068,11 +2113,9 @@ export function mountMobileWebApp(
         eligibleForPhotoFirst = Boolean(
           !checkoutReturnStatus &&
           window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.draftsEnabled &&
-          photoFirstWindowOpen(photoFirstStartAt) &&
           isPhotoFirstEntryEligible(new URL(window.location.href)),
         );
-        if (!eligibleForPhotoFirst)
-          void trackMobileEvent("web_app_view", { target: "app_open" });
+        void trackMobileEvent("web_app_view", { target: "app_open" });
         if (checkoutReturnStatus) clearCheckoutReturnParams();
       }
       try {
@@ -2090,15 +2133,6 @@ export function mountMobileWebApp(
         return;
       }
       if (disposed) return;
-      const arm =
-        eligibleForPhotoFirst && !session
-          ? assignPhotoFirst(getWebAnalyticsContext().analyticsClientId)
-          : null;
-      if (eligibleForPhotoFirst)
-        void trackMobileEvent("web_app_view", {
-          target: "app_open",
-          ...(arm ? { method: `photo_first_v1_${arm}` } : {}),
-        });
       if (!session) {
         const authCard = asElement<HTMLElement>(
           root,
@@ -2109,7 +2143,7 @@ export function mountMobileWebApp(
           '[data-mobile-web="direct-sign-in"]',
         );
         if (
-          arm === "photo_first" &&
+          eligibleForPhotoFirst &&
           authCard &&
           headerSignIn &&
           !photoFirstIntentInTab()
@@ -2130,13 +2164,12 @@ export function mountMobileWebApp(
             if (disposed) return;
           }
         }
-        showAuth(root);
+        openAuth(eligibleForPhotoFirst);
         return;
       }
-      if (photoFirstStartAt) markPhotoFirstAccountSeen();
       void claimFirstTouchAfterAuth(session);
       void trackMobileSessionRestored(session.user.id);
-      showApp(root);
+      openApp();
       if (checkoutReturnStatus) restoreMobileBillingReturn(session.user.id);
       openDraftWorkspace();
       if (checkoutReturnStatus && !checkoutReturnHandled) {

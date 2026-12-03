@@ -1,11 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { assignPhotoFirst, photoFirstWindowOpen } from "../photoFirstFlags";
+import { isPhotoFirstEntryEligible } from "../photoFirstFlags";
 import {
   addPendingPhotos,
   beginPhotoFirstSignIn,
   claimPhotoFirstSignIn,
   importPhotoFirstDraft,
   pendingPhotoFirst,
+  pendingPhotoFirstAuthPhotos,
   setPhotoFirstAuth,
 } from "../photoFirstStorage";
 import { DEFAULT_DRAFT_SETTINGS } from "../draftContracts";
@@ -31,18 +32,42 @@ beforeEach(async () => {
   vi.stubGlobal("sessionStorage", makeStore());
 });
 
-it("splits a stable set of browser IDs 50/50 and closes enrollment after seven days", () => {
-  const start = "2026-11-24T12:00:00Z";
-  const at = Date.parse(start);
-  expect(photoFirstWindowOpen(start, at - 1)).toBe(false);
-  expect(photoFirstWindowOpen(start, at)).toBe(true);
-  expect(photoFirstWindowOpen(start, at + 7 * 86400000)).toBe(false);
-  const arms = [..."0123456789abcdef"].map((n) =>
-    assignPhotoFirst(`123e4567-e89b-42d3-a456-42661417400${n}`),
+it("starts ordinary visits with photos even in a previously used browser", () => {
+  vi.stubGlobal("window", { opener: null });
+  localStorage.setItem("autolister:photo-first:known-account:v1", "1");
+  const eligible = (suffix = "") =>
+    isPhotoFirstEntryEligible(new URL("https://autolister.app/app" + suffix));
+  expect(eligible()).toBe(true);
+  for (const suffix of [
+    "?signin=1",
+    "?plans=1",
+    "?checkout=1",
+    "#import-chatgpt-item",
+  ])
+    expect(eligible(suffix)).toBe(false);
+  sessionStorage.setItem("autolister.session-restored.v1", "1");
+  expect(eligible()).toBe(false);
+  vi.unstubAllGlobals();
+});
+
+it("only recaps the armed, unclaimed item in its originating tab", async () => {
+  const shot = jpeg();
+  const item = await addPendingPhotos([shot]);
+  expect(await pendingPhotoFirstAuthPhotos()).toEqual([]);
+  await beginPhotoFirstSignIn(item.id);
+  expect((await pendingPhotoFirstAuthPhotos()).map(({ id }) => id)).toEqual([
+    shot.id,
+  ]);
+  const ownSession = sessionStorage;
+  vi.stubGlobal("sessionStorage", { getItem: () => null });
+  expect(await pendingPhotoFirstAuthPhotos()).toEqual([]);
+  vi.stubGlobal("sessionStorage", ownSession);
+  await setPhotoFirstAuth("email", "mine@example.test");
+  await claimPhotoFirstSignIn(
+    { id: "mine", email: "mine@example.test" },
+    "email",
   );
-  expect(arms.filter((value) => value === "photo_first")).toHaveLength(8);
-  expect(arms.filter((value) => value === "control")).toHaveLength(8);
-  expect(assignPhotoFirst("")).toBe(null);
+  expect(await pendingPhotoFirstAuthPhotos()).toEqual([]);
 });
 
 it("binds an email handoff to the verified email and imports only once for that account", async () => {

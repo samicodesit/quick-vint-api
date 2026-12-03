@@ -8,6 +8,7 @@ it("code entry shows its destination and hides the sign-in choices until Change 
   const elements = new Map<string, FakeElement>();
   for (const key of [
     "auth-choices",
+    "auth-trust",
     "otp-form",
     "auth-email",
     "auth-status",
@@ -20,6 +21,7 @@ it("code entry shows its destination and hides the sign-in choices until Change 
   } as unknown as ParentNode;
   mobileWebApp.renderMobileAuthStep(root, "seller@example.test");
   expect(elements.get('[data-mobile-web="auth-choices"]')!.hidden).toBe(true);
+  expect(elements.get('[data-mobile-web="auth-trust"]')!.hidden).toBe(true);
   expect(elements.get('[data-mobile-web="otp-form"]')!.hidden).toBe(false);
   expect(elements.get('[data-mobile-web="auth-legal"]')!.hidden).toBe(true);
   expect(elements.get('[data-mobile-web="auth-email"]')!.textContent).toBe(
@@ -30,6 +32,7 @@ it("code entry shows its destination and hides the sign-in choices until Change 
   );
   mobileWebApp.renderMobileAuthStep(root, null);
   expect(elements.get('[data-mobile-web="auth-choices"]')!.hidden).toBe(false);
+  expect(elements.get('[data-mobile-web="auth-trust"]')!.hidden).toBe(false);
   expect(elements.get('[data-mobile-web="otp-form"]')!.hidden).toBe(true);
   expect(elements.get('[data-mobile-web="auth-legal"]')!.hidden).toBe(false);
   expect(elements.get('[data-mobile-web="auth-email"]')!.textContent).toBe("");
@@ -85,6 +88,8 @@ class FakeElement {
   }
 
   setAttribute(): void {}
+
+  removeAttribute(): void {}
 
   closest(): null {
     return null;

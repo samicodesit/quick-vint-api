@@ -30,6 +30,7 @@
   "home_hero_exposure": { "kind": "business" },
   "web_app_view": { "kind": "business" },
   "web_style_setup": { "kind": "business" },
+  "photo_first_auth_gate": { "kind": "business" },
   "auth_complete": { "kind": "business" },
   "session_restored": { "kind": "business" },
   "upload_complete": { "kind": "business" },

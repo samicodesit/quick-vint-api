@@ -30,6 +30,7 @@ export const MOBILE_ANALYTICS_EVENTS = [
   "model_photos_attached",
   "web_app_view",
   "web_style_setup",
+  "photo_first_auth_gate",
   "auth_complete",
   "session_restored",
   "upload_complete",

@@ -83,7 +83,7 @@ try {
     ["tablet", 768, 1024],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto(`${base}/app`);
+    await page.goto(`${base}/app?signin=1`);
     await page.locator('[data-mobile-web="auth-card"]:visible').waitFor();
     await page.evaluate(() => document.fonts.ready);
     await h.bounds(`sign-in ${width}`);
@@ -385,7 +385,7 @@ try {
   await page.evaluate(() =>
     localStorage.removeItem("sb-drafts-test-auth-token"),
   );
-  await page.goto(`${base}/app`);
+  await page.goto(`${base}/app?signin=1`);
   const oauth = page.waitForRequest((request) =>
     request.url().includes("/auth/v1/authorize"),
   );

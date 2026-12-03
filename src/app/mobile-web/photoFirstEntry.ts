@@ -12,7 +12,7 @@ import {
 export async function mountPhotoFirstEntry(
   before: HTMLElement,
   signInButton: HTMLButtonElement,
-  signIn: () => void,
+  signIn: (source: "header" | "generate") => void,
 ) {
   const saved = await pendingPhotoFirst();
   const section = document.createElement("section");
@@ -78,7 +78,10 @@ export async function mountPhotoFirstEntry(
       const remove = document.createElement("button");
       remove.type = "button";
       remove.setAttribute("aria-label", uiText("Remove photo"));
-      remove.textContent = "×";
+      const mark = document.createElement("span");
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = "×";
+      remove.append(mark);
       remove.disabled = busy;
       remove.addEventListener("click", () => {
         void run(async () => {
@@ -132,12 +135,13 @@ export async function mountPhotoFirstEntry(
       });
     });
   }
-  signInButton.addEventListener("click", signIn);
+  const openFromHeader = () => signIn("header");
+  signInButton.addEventListener("click", openFromHeader);
   generate.addEventListener("click", () => {
     void run(async () => {
       if (!item) return;
       await beginPhotoFirstSignIn(item.id);
-      if (!disposed) signIn();
+      if (!disposed) signIn("generate");
     });
   });
   render();
@@ -146,7 +150,7 @@ export async function mountPhotoFirstEntry(
     disposed = true;
     signInButton.hidden = true;
     signInButton.disabled = false;
-    signInButton.removeEventListener("click", signIn);
+    signInButton.removeEventListener("click", openFromHeader);
     clearPreviews();
     section.remove();
   };

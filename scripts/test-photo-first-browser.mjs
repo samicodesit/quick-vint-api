@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const scenario = process.env.PHOTO_FIRST_CASE || "email";
+const maxPhotos = scenario === "max";
+const selectedCount = maxPhotos ? 10 : 2;
 const control = scenario === "control" || scenario === "baseline";
 process.env.DRAFT_BROWSER_SIGNED_OUT = "1";
 process.env.DRAFT_BROWSER_HARNESS_ONLY = "1";
@@ -130,7 +132,9 @@ try {
       const resources = [];
       target.on("request", (req) => resources.push(req.url()));
       const started = performance.now();
-      await target.goto(base + "/app", { waitUntil: "domcontentloaded" });
+      await target.goto(base + "/app?signin=1", {
+        waitUntil: "domcontentloaded",
+      });
       await auth(target).waitFor();
       samples.push(Math.round(performance.now() - started));
       const scripts = await target.evaluate(() =>
@@ -157,31 +161,16 @@ try {
       if (i > 0) await target.close();
     }
     await capture(page, "control-" + (desktop ? "desktop" : "mobile"));
-    if (scenario === "control") {
-      const start = Date.now();
-      while (
-        !events.some(
-          ({ event, context }) =>
-            event === "web_app_view" &&
-            context.method === "photo_first_v1_control",
-        ) &&
-        Date.now() - start < 5000
-      )
-        await page.waitForTimeout(50);
-      assert.ok(
-        events.some(
-          ({ event, context }) =>
-            event === "web_app_view" &&
-            context.method === "photo_first_v1_control",
-        ),
-      );
-    }
     console.log(JSON.stringify({ scenario, samples, scriptBytes }));
   } else {
-    // The explicit sign-in link remains available to anyone in either arm.
+    // The explicit sign-in link remains available without exposing pending photos.
     await page.goto(base + "/app?signin=1");
     await auth().waitFor();
     assert.equal(await guest().count(), 0);
+    assert.equal(
+      await page.locator("[data-photo-first-recap]").isVisible(),
+      false,
+    );
     await page.goto(base + "/app");
     await guest().waitFor();
     const headerSignIn = page
@@ -232,13 +221,46 @@ try {
     await choose.click();
     const picker = await libraryChooser;
     assert.equal(picker.isMultiple(), true);
-    await picker.setFiles([
+    const selected = [
       { name: "front.png", mimeType: "image/png", buffer: image },
       { name: "detail.png", mimeType: "image/png", buffer: detail },
-    ]);
-    await guest().locator("img").nth(1).waitFor();
+    ];
+    if (maxPhotos) {
+      // Tiny valid PNGs keep the 10/11-photo control test fast.
+      const png = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        const drawing = canvas.getContext("2d");
+        drawing.fillStyle = "#324b76";
+        drawing.fillRect(0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/png").split(",")[1];
+      });
+      const tiny = Buffer.from(png, "base64");
+      for (let i = 3; i <= 10; i++)
+        selected.push({
+          name: `photo-${i}.png`,
+          mimeType: "image/png",
+          buffer: tiny,
+        });
+      await picker.setFiles([
+        ...selected,
+        { ...selected[9], name: "extra.png" },
+      ]);
+      await page
+        .getByText("Choose up to 10 photos for one item.", { exact: true })
+        .waitFor();
+      assert.equal(await guest().locator("img").count(), 0);
+    }
+    await choose.setInputFiles(selected);
+    await guest()
+      .locator("img")
+      .nth(selectedCount - 1)
+      .waitFor();
     await page.reload();
-    await guest().locator("img").nth(1).waitFor();
+    await guest()
+      .locator("img")
+      .nth(selectedCount - 1)
+      .waitFor();
     assert.equal(await generate.isEnabled(), true);
     if (hasTouch) {
       await guest()
@@ -254,14 +276,87 @@ try {
         mimeType: "image/png",
         buffer: detail,
       });
-      await guest().locator("img").nth(1).waitFor();
+      await guest()
+        .locator("img")
+        .nth(selectedCount - 1)
+        .waitFor();
     }
     assert.equal(generationRequests().length, 0);
     await capture(page, "photo-first-" + (desktop ? "desktop" : "mobile"));
+    const remove = guest()
+      .getByRole("button", { name: "Remove photo" })
+      .first();
+    const affordance = await remove.evaluate((el) => ({
+      hit: el.getBoundingClientRect().width,
+      visible: parseFloat(getComputedStyle(el, "::before").width),
+    }));
+    assert.ok(affordance.hit >= 44 && affordance.visible <= 26);
     await generate.click();
     await auth().waitFor();
+    const recap = page.locator("[data-photo-first-recap]");
+    await recap.locator("img").nth(1).waitFor();
+    assert.equal(await recap.locator("img").count(), 2);
+    await auth()
+      .getByRole("heading", {
+        name: "Sign in to create your draft",
+        exact: true,
+      })
+      .waitFor({ timeout: 5000 });
+    assert.equal(
+      await auth()
+        .getByText("No Vinted account needed.", { exact: true })
+        .isVisible(),
+      true,
+    );
+    assert.equal(
+      await auth()
+        .getByRole("button", { name: "Continue with email", exact: true })
+        .isVisible(),
+      true,
+    );
+    assert.equal(
+      await recap
+        .getByText(`${selectedCount} photos added`, { exact: true })
+        .isVisible(),
+      true,
+    );
+    assert.equal(
+      await recap.getByText("+8", { exact: true }).count(),
+      maxPhotos ? 1 : 0,
+    );
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      false,
+    );
+    assert.equal(
+      await page.evaluate(() => {
+        const submit = document.querySelector(
+          '[data-mobile-web="email-form"] button',
+        );
+        return submit.getBoundingClientRect().bottom <= innerHeight;
+      }),
+      true,
+    );
+    await capture(
+      page,
+      "sign-in-with-photos-" + (desktop ? "desktop" : "mobile"),
+    );
     await page.reload();
     await auth().waitFor();
+    await recap.locator("img").nth(1).waitFor();
+    const standalone = await context.newPage();
+    await standalone.goto(base + "/app?signin=1");
+    await auth(standalone).waitFor();
+    assert.equal(
+      await standalone.locator("[data-photo-first-recap]").isVisible(),
+      false,
+    );
+    await auth(standalone)
+      .getByRole("heading", { name: "Sign in", exact: true })
+      .waitFor();
+    await standalone.close();
     assert.equal(await guest().count(), 0);
     fixture.holdNextGeneration();
     let resultPage = page;
@@ -308,18 +403,23 @@ try {
     assert.equal(stats().generations, 1);
     const state = await snapshot();
     assert.equal(state.drafts.length, 1);
-    assert.equal(state.drafts[0].photos?.length ?? state.photos.length, 2);
+    assert.equal(
+      state.drafts[0].photos?.length ?? state.photos.length,
+      selectedCount,
+    );
     const timeout = Date.now() + 5000;
     while (
       !events.some(({ event }) => event === "generation_success") &&
       Date.now() < timeout
     )
       await page.waitForTimeout(50);
-    const expose = events.find(
-      ({ event, context }) =>
-        event === "web_app_view" &&
-        context.method === "photo_first_v1_photo_first",
+    const expose = events.find(({ event }) => event === "web_app_view");
+    const handoff = events.filter(
+      ({ event }) => event === "photo_first_auth_gate",
     );
+    assert.equal(new Set(handoff.map(({ id }) => id)).size, 1);
+    assert.equal(handoff[0].context.analyticsClientId, browserId);
+    assert.equal(handoff[0].context.entryPoint, "generate_draft");
     const generated = events.find(
       ({ event }) => event === "generation_success",
     );

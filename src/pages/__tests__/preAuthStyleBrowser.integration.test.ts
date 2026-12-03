@@ -230,7 +230,7 @@ async function fixture(
   });
   const page = await context.newPage();
   page.on("pageerror", (error: Error) => errors.push(error.message));
-  await page.goto(base + "/app?ref=blog_description_formula");
+  await page.goto(base + "/app?signin=1&ref=blog_description_formula");
   return {
     context,
     page,
@@ -360,7 +360,7 @@ it.skipIf(!enabled).each(["google", "email-code", "email-link"])(
 );
 
 it.skipIf(!enabled)(
-  "opens sign-in on normal and direct visits without changing saved choices",
+  "opens photos first on normal visits without changing saved choices",
   async () => {
     const { context, page, errors } = await fixture(390, 844, {
       existing: true,
@@ -372,7 +372,11 @@ it.skipIf(!enabled)(
       );
       for (const route of ["/app", "/app?signin=1"]) {
         await page.goto(base + route);
-        await continueToSignIn(page);
+        if (route === "/app")
+          await expect(
+            page.getByRole("heading", { name: "Add photos", exact: true }),
+          ).toBeVisible();
+        else await continueToSignIn(page);
         expect(
           await page.evaluate(() =>
             localStorage.getItem("autolister:pre-auth-style:v1"),
@@ -419,7 +423,7 @@ it.skipIf(!enabled)(
 );
 
 it.skipIf(!enabled)(
-  "keeps sign-in above the illustrative estimates on phones and fits every interface locale",
+  "shows trust copy and fits direct sign-in in every interface locale",
   async () => {
     for (const locale of UI_LOCALES) {
       for (const width of [320, 390, 768, 1440]) {
@@ -431,16 +435,12 @@ it.skipIf(!enabled)(
         try {
           const auth = page.locator(".auth-entry-form");
           await expect(auth).toBeVisible();
-          await expect(page.locator("[data-entry-metric]")).toHaveCount(4);
-          await expect(page.locator("[data-entry-metric] svg")).toHaveCount(4);
+          await expect(page.locator("[data-entry-metric]")).toHaveCount(0);
+          const trust = page.locator(".auth-entry-offer");
+          await expect(trust).toBeVisible();
+          await expect(page.locator("[data-photo-first-recap]")).toBeHidden();
           await page.evaluate(() => document.fonts.ready);
           const bounds = await page.evaluate(() => {
-            const form = document
-              .querySelector(".auth-entry-form")!
-              .getBoundingClientRect();
-            const example = document
-              .querySelector(".auth-estimates")!
-              .getBoundingClientRect();
             const google = document
               .querySelector('[data-mobile-web="google-sign-in"]')!
               .getBoundingClientRect();
@@ -449,8 +449,6 @@ it.skipIf(!enabled)(
               .getBoundingClientRect();
             return {
               overflow: document.documentElement.scrollWidth > innerWidth,
-              formTop: form.top,
-              exampleTop: example.top,
               googleBottom: google.bottom,
               submitBottom: submit.bottom,
               height: innerHeight,
@@ -461,18 +459,13 @@ it.skipIf(!enabled)(
             bounds.height,
           );
           if (width < 960) {
-            expect(bounds.formTop).toBeLessThan(bounds.exampleTop);
             expect(bounds.submitBottom, `${locale} ${width}`).toBeLessThan(
               bounds.height,
             );
           }
-          await expect(
-            page.locator("[data-entry-estimate-note]"),
-          ).toBeVisible();
           if (locale !== "en")
-            await expect(page.locator(".auth-estimates h2")).not.toHaveText(
-              "Spend less time writing.",
-            );
+            await expect(trust).not.toHaveText("No Vinted account needed.");
+          else await expect(trust).toHaveText("No Vinted account needed.");
           if (
             outputPath() &&
             ["en", "nl", "de", "fr"].includes(locale) &&

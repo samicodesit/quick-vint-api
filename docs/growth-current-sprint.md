@@ -782,3 +782,9 @@ Local Chromium checks covered both variants on all eight routes, treatment width
 The treatment replaces the features block at its existing anchor. It uses the site's black wrap-dress sample for the phone transfer illustration and editable listing preview. The preview runs in the browser, with independent length, tone, bullet or paragraph format, emoji and seller-note controls. The 50/50 experiment is still off by default.
 
 Local Chromium checks exercised all 32 combinations in all eight locales, including immediate updates with reduced motion, and confirmed the control kept its original features section. Layout checks covered 320, 390, 800, 801, 1024 and 1280 px. Phone and desktop interaction recordings cover the text reflow, note insertion, keyboard selection and quick reversals. This example does not initiate a phone upload or generate a seller draft.
+
+### Homepage ending, blog and footer
+
+The treatment shows “Starting from 3,99” once in the introductory pricing copy. The two cards open the appropriate tab on each localized pricing page. The homepage retains its existing listing guides and footer destinations. Visitors already assigned to B see the editorial palette in the blog. Opening a blog article directly does not enroll a new visitor.
+
+Both builds produced 146 pages. Chromium checks covered both variants, all eight home locales, six viewport widths from 320 to 1280 px, both pricing destinations, footer destinations and the index, category and article paths in all four existing blog languages. The public experiment remains disabled. No checkout or deployment was performed.

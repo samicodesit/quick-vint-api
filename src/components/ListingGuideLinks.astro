@@ -14,7 +14,7 @@ const copy = LISTING_GUIDE_COPY[locale];
 const slugs = LISTING_GUIDE_SLUGS.filter((slug) => slug !== currentSlug);
 ---
 
-<section class="border-t border-slate-200 bg-slate-50 py-14 sm:py-20" aria-labelledby="listing-resources-heading">
+<section class="listing-resources border-t border-slate-200 bg-slate-50 py-14 sm:py-20" aria-labelledby="listing-resources-heading">
   <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
     <h2 id="listing-resources-heading" class="max-w-3xl text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
       {currentSlug ? copy.ui.related : copy.ui.resources}

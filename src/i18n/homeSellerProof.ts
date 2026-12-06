@@ -7,7 +7,6 @@ type SellerProofCopy = {
   views: string;
   favourites: string;
   sold: string;
-  price: string;
   before: string;
   after: string;
   beforeCounts: string;
@@ -22,7 +21,6 @@ export const HOME_SELLER_PROOF = {
     views: "more views",
     favourites: "favourites",
     sold: "Sold",
-    price: "at €6.50",
     before: "Item photo only",
     after: "With AI fit preview",
     beforeCounts: "5 views · 0 favourites",
@@ -35,7 +33,6 @@ export const HOME_SELLER_PROOF = {
     views: "zoveel weergaven",
     favourites: "favorieten",
     sold: "Verkocht",
-    price: "voor € 6,50",
     before: "Alleen de productfoto",
     after: "Met AI-aanfoto",
     beforeCounts: "5 weergaven · 0 favorieten",
@@ -48,7 +45,6 @@ export const HOME_SELLER_PROOF = {
     views: "plus de vues",
     favourites: "favoris",
     sold: "Vendue",
-    price: "à 6,50 €",
     before: "Photo de la robe seule",
     after: "Avec la photo portée par IA",
     beforeCounts: "5 vues · 0 favori",
@@ -61,7 +57,6 @@ export const HOME_SELLER_PROOF = {
     views: "so viele Aufrufe",
     favourites: "Favoriten",
     sold: "Verkauft",
-    price: "für 6,50 €",
     before: "Nur das Artikelfoto",
     after: "Mit KI-Tragefoto",
     beforeCounts: "5 Aufrufe · 0 Favoriten",
@@ -74,7 +69,6 @@ export const HOME_SELLER_PROOF = {
     views: "más visitas",
     favourites: "favoritos",
     sold: "Vendido",
-    price: "por 6,50 €",
     before: "Solo la foto del vestido",
     after: "Con la foto de modelo por IA",
     beforeCounts: "5 visitas · 0 favoritos",
@@ -87,7 +81,6 @@ export const HOME_SELLER_PROOF = {
     views: "più visualizzazioni",
     favourites: "preferiti",
     sold: "Venduto",
-    price: "a 6,50 €",
     before: "Solo la foto del vestito",
     after: "Con la foto del vestito indossato (IA)",
     beforeCounts: "5 visualizzazioni · 0 preferiti",
@@ -100,7 +93,6 @@ export const HOME_SELLER_PROOF = {
     views: "więcej wyświetleń",
     favourites: "polubienia",
     sold: "Sprzedana",
-    price: "za 6,50 €",
     before: "Tylko zdjęcie sukienki",
     after: "Ze zdjęciem na modelce (AI)",
     beforeCounts: "5 wyświetleń · 0 polubień",
@@ -113,7 +105,6 @@ export const HOME_SELLER_PROOF = {
     views: "mais visualizações",
     favourites: "favoritos",
     sold: "Vendido",
-    price: "por 6,50 €",
     before: "Só a fotografia do vestido",
     after: "Com a fotografia do vestido no corpo (IA)",
     beforeCounts: "5 visualizações · 0 favoritos",

@@ -1,7 +1,14 @@
 ---
+import appearanceCss from "../../public/site-appearance.css?raw";
 import { includeHomepageRedesign } from "../scripts/homepageRedesignBuild.mts";
+interface Props { homepage?: boolean }
+const { homepage = false } = Astro.props;
 ---
 {includeHomepageRedesign && <>
-  <link rel="stylesheet" href="/site-appearance.css" />
-  <script is:inline src="/site-appearance.js"></script>
+  {homepage && <script is:inline>
+    document.documentElement.dataset.autolisterAppearance =
+      document.documentElement.dataset.homeRedesign === "b" ? "b" : "a";
+  </script>}
+  {homepage ? <style is:inline set:html={appearanceCss} /> : <link rel="stylesheet" href="/site-appearance.css" />}
+  <script is:inline defer={homepage} src="/site-appearance.js"></script>
 </>}

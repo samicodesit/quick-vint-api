@@ -124,7 +124,7 @@ const chromeHref =
         document.head.appendChild(font);
       }
     </script>}
-    <SiteAppearance />
+    <SiteAppearance homepage={isHomepage} />
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -156,7 +156,7 @@ const chromeHref =
     <meta name="twitter:image:alt" content={ogImageAlt} />
     <slot name="head" />
 
-    <script is:inline src="/purchase-measurement.js"></script>
+    <script is:inline defer={isHomepage} src="/purchase-measurement.js"></script>
 
     <script type="application/ld+json">
       {

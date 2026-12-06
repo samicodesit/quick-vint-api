@@ -7,6 +7,7 @@ import ListingFields from "./ListingFields.astro";
 import { heroImageSizes, homeItemMedia } from "../scripts/home-item-media";
 import { itemPhotos } from "../scripts/home-item-photos";
 import "../styles/listing-showcase.css";
+import "../styles/home-hero-preview.css";
 
 interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
@@ -44,7 +45,7 @@ const appHref = "/app?ref=home_hero";
       </div>
       <div class="demo" data-item="knitwear">
         <div class="scene-shelf">
-          <div class="item-scene">
+          <div class="item-scene" data-first-preview>
             <picture><source type="image/avif" srcset={media.main.avifSrcset} sizes={heroImageSizes} /><img class="item-photo" src={media.main.src} srcset={media.main.srcset} sizes={heroImageSizes} width={media.main.width} height={media.main.height} alt={first.alt} fetchpriority="high" /></picture>
             <figure class="patch">
               <picture><source type="image/avif" srcset={media.detail.avifSrcset} sizes={detailSizes} /><img class="patch-photo" src={media.detail.src} srcset={media.detail.srcset} sizes={detailSizes} width={media.detail.width} height={media.detail.height} alt={first.detailAlt} style={`object-position:center ${itemPhotos[0].detailY}`} /></picture>
@@ -55,7 +56,9 @@ const appHref = "/app?ref=home_hero";
             )}</div>
           </div>
         </div>
-        <article class="card"><div class="draft-fields"><ListingFields copy={copy} listing={first} mode="hero" /></div></article>
+        <article class="card">
+          <div class="draft-stage"><div class="draft-fields"><ListingFields copy={copy} listing={first} mode="hero" /></div></div>
+        </article>
       </div>
     </section>
   </div>

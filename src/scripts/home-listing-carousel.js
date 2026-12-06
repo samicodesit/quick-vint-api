@@ -1,5 +1,5 @@
 import { itemPhotos } from "./home-item-photos";
-import { homeItemMedia } from "./home-item-media";
+import { heroImageSizes, homeItemMedia } from "./home-item-media";
 import { startSectionMotion } from "./home-section-motion";
 
 const ease = "cubic-bezier(.22, 1, .36, 1)";
@@ -35,7 +35,12 @@ export function startListingCarousel(scope) {
   let current = 0;
   let wanted = 0;
   let revision = 0;
-  let scene = shelf.firstElementChild;
+  const initialScene = shelf.firstElementChild;
+  let scene = initialScene;
+  let initialMainSettled = false;
+  let staged;
+  let previousFields;
+  let nextAuto = 1;
   let clock;
   let scrollFrame;
   let scrollRange = 0;
@@ -60,6 +65,9 @@ export function startListingCarousel(scope) {
   function scrollDraft() {
     if (clock.playState !== "running" || reduced.matches) return;
     const t = clock.currentTime / 1000;
+    // Give the next visible example a head start after the first reading pass.
+    if (t >= 5.9 && !staged && !navigator.connection?.saveData)
+      stageItem(nextAuto);
     // Leave time to read at each end, then retrace the same text.
     if (t >= 1.1 && t <= 4.8) {
       body.scrollTop = scrollRange * smooth((t - 1.1) / 3.7);
@@ -106,7 +114,13 @@ export function startListingCarousel(scope) {
 
   function syncMotion() {
     cancelAnimationFrame(scrollFrame);
-    if (playing && demoVisible && !document.hidden && wanted === current) {
+    if (
+      playing &&
+      demoVisible &&
+      !document.hidden &&
+      wanted === current &&
+      (scene !== initialScene || initialMainSettled)
+    ) {
       clock.play();
       if (!reduced.matches) scrollFrame = requestAnimationFrame(scrollDraft);
     } else {
@@ -124,7 +138,7 @@ export function startListingCarousel(scope) {
       });
     clock.pause();
     clock.onfinish = () => {
-      if (playing) showItem((current + 1) % itemPhotos.length);
+      if (playing) showItem(nextAuto, true);
     };
   }
 
@@ -145,7 +159,7 @@ export function startListingCarousel(scope) {
   }
 
   function setPhoto(image, media, alt) {
-    image.previousElementSibling.srcset = media.avifSrcset ?? "";
+    image.previousElementSibling.srcset = media.avifSrcset;
     image.removeAttribute("fetchpriority");
     image.decoding = "async";
     image.width = media.width;
@@ -155,23 +169,51 @@ export function startListingCarousel(scope) {
     image.src = media.src;
   }
 
-  async function showItem(index) {
-    wanted = index;
-    const ticket = ++revision;
-    fields.getAnimations().forEach((a) => a.cancel());
-    buttons.forEach((b, i) =>
-      b.setAttribute("aria-pressed", String(i === index)),
-    );
-    syncMotion();
-    if (index === current) return;
+  async function decodePhoto(image) {
+    try {
+      await image.decode();
+    } catch {
+      if (!image.isConnected) return false;
+      if (!image.naturalWidth) {
+        // A failed AVIF response does not trigger native <picture> fallback.
+        image.previousElementSibling.removeAttribute("srcset");
+        await Promise.resolve();
+        try {
+          await image.decode();
+        } catch {
+          return false;
+        }
+      }
+    }
+    return image.complete && image.naturalWidth > 0;
+  }
+
+  function discardStaged() {
+    staged?.scene.remove();
+    staged = undefined;
+  }
+
+  function stageItem(index) {
+    if (staged?.index === index) return staged;
+    discardStaged();
     const item = itemPhotos[index];
     const listing = copy.items[item.id];
     const media = homeItemMedia(item.id);
     const next = scene.cloneNode(true);
-    next.removeAttribute("aria-hidden");
+    next.setAttribute("aria-hidden", "true");
+    next.setAttribute("data-staging", "");
+    next.removeAttribute("data-first-preview");
+    next.removeAttribute("data-main-ready");
+    next.removeAttribute("data-detail-ready");
     next.classList.toggle("book-example", item.id === "book");
     const main = next.querySelector(".item-photo");
     const detail = next.querySelector(".patch-photo");
+    const mainSizes =
+      item.id === "book"
+        ? "(max-width: 767px) min(249px, calc(52vw - 20.8px)), (max-width: 900px) calc(23.92vw - 12.44px), min(249px, calc(23.92vw - 20.09px))"
+        : heroImageSizes;
+    main.sizes = mainSizes;
+    main.previousElementSibling.sizes = mainSizes;
     setPhoto(main, media.main, listing.alt);
     setPhoto(detail, media.detail, listing.detailAlt);
     detail.style.objectPosition = `center ${item.detailY}`;
@@ -189,56 +231,111 @@ export function startListingCarousel(scope) {
         return pin;
       }),
     );
-    // Keep the readable example in place while the requested image decodes.
-    await Promise.allSettled([main.decode(), detail.decode()]);
-    if (ticket !== revision) return;
-    if (!reduced.matches) {
-      const fadeText = fields.animate(
-        [
-          { opacity: 1, transform: "none" },
-          { opacity: 0, transform: "translateY(-3px)" },
-        ],
-        { duration: 110, easing: "ease-in", fill: "forwards" },
-      );
-      await fadeText.finished.catch(() => {});
-      fadeText.cancel();
-    }
-    if (ticket !== revision) return;
-    const outgoing = scene;
-    outgoing.setAttribute("aria-hidden", "true");
+    // Decode the same connected <picture> that will become visible. A detached
+    // image can select another candidate when the browser first lays it out.
     shelf.append(next);
-    scene = next;
-    if (!reduced.matches) {
-      const fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 430,
-        easing: ease,
+    staged = {
+      index,
+      scene: next,
+      ready: Promise.resolve().then(async () => {
+        const loaded = await Promise.all([
+          decodePhoto(main),
+          decodePhoto(detail),
+        ]);
+        return loaded.every(Boolean);
+      }),
+    };
+    return staged;
+  }
+
+  function snapshotFields() {
+    previousFields?.remove();
+    const snapshot = fields.cloneNode(true);
+    snapshot.className = "draft-previous";
+    snapshot.setAttribute("aria-hidden", "true");
+    snapshot.inert = true;
+    for (const node of snapshot.querySelectorAll("[id]"))
+      node.removeAttribute("id");
+    fields.after(snapshot);
+    snapshot.querySelector(".body").scrollTop = body.scrollTop;
+    previousFields = snapshot;
+    return snapshot;
+  }
+
+  function select(index) {
+    buttons.forEach((button, i) =>
+      button.setAttribute("aria-pressed", String(i === index)),
+    );
+  }
+
+  async function showItem(index, automatic = false) {
+    const ticket = ++revision;
+    wanted = index;
+    select(index);
+    syncMotion();
+    if (index === current) {
+      discardStaged();
+      return;
+    }
+    const candidate = stageItem(index);
+    const ready = await candidate.ready;
+    if (ticket !== revision) return;
+    if (
+      !ready ||
+      (automatic && (!playing || !demoVisible || document.hidden))
+    ) {
+      discardStaged();
+      wanted = current;
+      select(current);
+      if (!ready) {
+        nextAuto = (index + 1) % itemPhotos.length;
+        if (nextAuto === current) nextAuto = (current + 1) % itemPhotos.length;
+      }
+      resetClock();
+      syncMotion();
+      return;
+    }
+    const item = itemPhotos[index];
+    const listing = copy.items[item.id];
+    const outgoing = scene;
+    const animate = !reduced.matches && demoVisible && !document.hidden;
+    const snapshot = animate ? snapshotFields() : undefined;
+    staged = undefined;
+    scene = candidate.scene;
+    scene.removeAttribute("data-staging");
+    scene.removeAttribute("aria-hidden");
+    outgoing.setAttribute("aria-hidden", "true");
+    if (animate) {
+      const fade = scene.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 540,
+        easing: "cubic-bezier(.42, 0, .28, 1)",
       });
       fade.finished.then(
         () => outgoing.remove(),
         () => outgoing.remove(),
       );
-      main.animate([{ scale: 1.025 }, { scale: 1 }], {
-        duration: 580,
-        easing: ease,
-      });
+      snapshot
+        .animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 270,
+          easing: "ease-in-out",
+          fill: "both",
+        })
+        .finished.then(
+          () => snapshot.remove(),
+          () => snapshot.remove(),
+        );
     } else {
       outgoing.remove();
+      previousFields?.remove();
     }
     current = index;
+    nextAuto = (index + 1) % itemPhotos.length;
     demo.dataset.item = item.id;
     find("#basic-title").textContent = listing.basic;
     find("#draft-title").innerHTML = listing.title;
     body.innerHTML = `<p>${listing.intro}</p><p>- ${listing.bullets.join("<br>- ")}</p><p class="tags">${listing.hashtags.join(" ")}</p>`;
     body.scrollTop = 0;
     manualTarget = null;
-    if (!reduced.matches)
-      fields.animate(
-        [
-          { opacity: 0, transform: "translateY(5px)" },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 340, easing: ease },
-      );
     measure();
     resetClock();
     syncMotion();
@@ -313,6 +410,18 @@ export function startListingCarousel(scope) {
     syncMotion();
     scheduleProof();
   });
+  for (const [selector, ready] of [
+    [".item-photo", "data-main-ready"],
+    [".patch-photo", "data-detail-ready"],
+  ]) {
+    decodePhoto(initialScene.querySelector(selector)).then((decoded) => {
+      if (decoded) initialScene.setAttribute(ready, "");
+      if (selector === ".item-photo") {
+        initialMainSettled = true;
+        syncMotion();
+      }
+    });
+  }
   new ResizeObserver(measure).observe(body);
   document.fonts.ready.then(measure);
   measure();

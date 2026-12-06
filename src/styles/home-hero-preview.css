@@ -1,0 +1,7 @@
+/* A tiny preview shares the final image's geometry while the full photo downloads. */
+html[data-home-redesign="b"] .item-scene[data-first-preview] .item-photo {
+  background: url("../assets/homepage/cardigan-preview.webp?inline") center / 100% 100% no-repeat;
+}
+html[data-home-redesign="b"] .item-scene[data-first-preview] .patch-photo {
+  background: url("../assets/homepage/neck-label-preview.webp?inline") center 45% / cover no-repeat;
+}

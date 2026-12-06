@@ -9,9 +9,15 @@ const { copy, listing, mode } = Astro.props;
 const hero = mode === "hero";
 const manual = mode === "manual";
 ---
-{hero && <div class="basic"><s id="basic-title">{listing.basic}</s></div>}
+{hero && <div class="basic field-stack">
+  <s id="basic-title">{listing.basic}</s>
+  {Object.values(copy.items).map(item => <s class="field-sizer" aria-hidden="true">{item.basic}</s>)}
+</div>}
 <div class="field">{copy.ui.title}</div>
-<div class="title" id={hero ? "draft-title" : undefined} set:html={manual ? listing.basic : listing.title} />
+{hero ? <div class="title field-stack">
+  <span id="draft-title" set:html={listing.title} />
+  {Object.values(copy.items).map(item => <span class="field-sizer" aria-hidden="true" set:html={item.title} />)}
+</div> : <div class="title" set:html={manual ? listing.basic : listing.title} />}
 <div class="description">
   <div class="description-bar">
     <div class="field">{copy.ui.description}</div>

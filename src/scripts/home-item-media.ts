@@ -1,7 +1,7 @@
 type ItemId = "knitwear" | "jeans" | "dress" | "book";
 
 export const heroImageSizes =
-  "(max-width: 640px) calc(100vw - 40px), (max-width: 1000px) 48vw, 480px";
+  "(max-width: 767px) min(480px, calc(100vw - 40px)), (max-width: 900px) calc(46vw - 23.92px), min(480px, calc(46vw - 38.64px))";
 
 function imageSource(
   name: string,
@@ -26,7 +26,7 @@ export function homeItemMedia(id: ItemId) {
   return {
     main: imageSource(
       id,
-      book ? [160, 360, 540, 765] : [160, 360, 540, 768],
+      book ? [160, 360, 540, 765] : [160, 360, 540, 704, 768],
       book ? 765 : 768,
       book ? 1179 : 1024,
     ),

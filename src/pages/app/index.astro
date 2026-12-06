@@ -1,4 +1,5 @@
 ---
+import SiteAppearance from "../../components/SiteAppearance.astro";
 import "@fontsource-variable/newsreader";
 import headingFont from "@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url";
 import "../../styles/mobile-web-app.css";
@@ -54,6 +55,7 @@ const contentSecurityPolicy = [
     {buildConfig.enabled && <AppInstallHead />}
     <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="preload" href="/fonts/geist-latin-wght-normal-19f9c925.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+      <SiteAppearance />
   </head>
   <body>
     <script is:inline>

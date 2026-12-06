@@ -18,7 +18,7 @@ const termsPricing = getPricingTermsCopy(
       margin: 0;
       padding: 0;
       color: #333;
-      background-color: #f9fafb;
+      background-color: var(--autolister-arch-canvas, #f9fafb);
       line-height: 1.6;
     }
 
@@ -36,7 +36,7 @@ const termsPricing = getPricingTermsCopy(
     h1 {
       font-size: 2rem;
       font-weight: 650;
-      color: #4f46e5;
+      color: var(--autolister-arch-action, #4f46e5);
       text-align: center;
       margin-bottom: 10px;
     }
@@ -51,14 +51,14 @@ const termsPricing = getPricingTermsCopy(
       font-size: 1.375rem;
       font-weight: 600;
       margin-top: 28px;
-      color: #374151;
-      border-bottom: 2px solid #e5e7eb;
+      color: var(--autolister-arch-ink, #374151);
+      border-bottom: 2px solid var(--autolister-arch-line, #e5e7eb);
       padding-bottom: 5px;
     }
 
     h3 { font-size: 1.125rem; font-weight: 600; margin: 20px 0 10px; }
     p { margin: 12px 0; }
-    a { color: #4338ca; text-decoration: underline; text-underline-offset: 3px; }
+    a { color: var(--autolister-arch-hover, #4338ca); text-decoration: underline; text-underline-offset: 3px; }
     section, h2 { scroll-margin-top: 100px; }
     @media (max-width: 600px) {
       .terms-container { margin: 100px 16px 40px; padding: 24px 20px; }

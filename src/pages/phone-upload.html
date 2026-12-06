@@ -9,13 +9,13 @@
     <title>QuickVint Upload</title>
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
-            --bg: #f8fafc;
+            --primary: var(--autolister-arch-action, #4f46e5);
+            --primary-hover: var(--autolister-arch-hover, #4338ca);
+            --bg: var(--autolister-arch-canvas, #f8fafc);
             --surface: #ffffff;
-            --text: #0f172a;
-            --text-sub: #64748b;
-            --border: #e2e8f0;
+            --text: var(--autolister-arch-ink, #0f172a);
+            --text-sub: var(--autolister-arch-muted, #64748b);
+            --border: var(--autolister-arch-line, #e2e8f0);
             --radius: 24px;
             --radius-sm: 12px;
             --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
@@ -80,7 +80,7 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);
+            box-shadow: 0 10px 25px -5px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.4);
         }
 
         .upload-btn:active {
@@ -90,8 +90,8 @@
 
         .upload-btn.secondary {
             margin-top: 12px;
-            background: #0f172a;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.24);
+            background: var(--autolister-arch-ink, #0f172a);
+            box-shadow: 0 10px 25px -5px rgba(var(--autolister-arch-ink-rgb, 15, 23, 42), 0.24);
         }
 
         .upload-btn:disabled {
@@ -127,7 +127,7 @@
             align-items: center;
             gap: 14px;
             padding: 10px;
-            background: #f8fafc;
+            background: var(--autolister-arch-canvas, #f8fafc);
             border: 1px solid var(--border);
             border-radius: var(--radius-sm);
             animation: slideIn 0.3s ease-out;
@@ -137,7 +137,7 @@
             width: 24px;
             height: 24px;
             border-radius: 999px;
-            background: #eef2ff;
+            background: var(--autolister-arch-tint, #eef2ff);
             color: var(--primary);
             display: none;
             align-items: center;
@@ -196,7 +196,7 @@
             height: 48px;
             border-radius: 10px;
             object-fit: cover;
-            background: #e2e8f0;
+            background: var(--autolister-arch-line, #e2e8f0);
             flex-shrink: 0;
         }
 
@@ -217,7 +217,7 @@
 
         .progress-bar {
             height: 4px;
-            background: #e2e8f0;
+            background: var(--autolister-arch-line, #e2e8f0);
             border-radius: 4px;
             overflow: hidden;
             width: 100%;
@@ -238,7 +238,7 @@
         }
 
         .status-done {
-            color: #10b981;
+            color: var(--autolister-arch-positive, #10b981);
         }
 
         .status-error {
@@ -250,7 +250,7 @@
             padding-top: 20px;
             border-top: 1px solid var(--border);
             font-size: 12px;
-            color: #cbd5e1;
+            color: var(--autolister-arch-line, #cbd5e1);
             display: flex;
             justify-content: center;
             gap: 6px;
@@ -267,7 +267,7 @@
             bottom: 24px;
             left: 50%;
             transform: translateX(-50%) translateY(20px);
-            background: #1e293b;
+            background: var(--autolister-arch-action, #1e293b);
             color: white;
             padding: 12px 20px;
             border-radius: 50px;
@@ -289,7 +289,7 @@
         .batch-progress {
             border: 1px solid var(--border);
             border-radius: var(--radius-sm);
-            background: #f8fafc;
+            background: var(--autolister-arch-canvas, #f8fafc);
             padding: 16px;
         }
 
@@ -348,7 +348,7 @@
             margin: 0;
             padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
             transform: translateX(-50%);
-            background: rgba(248, 250, 252, 0.97);
+            background: rgba(var(--autolister-arch-canvas-rgb, 248, 250, 252), 0.97);
             border-top: 1px solid var(--border);
             backdrop-filter: blur(10px);
         }
@@ -364,7 +364,7 @@
         }
 
         body.v2-mode #pageCopy.is-ready {
-            color: #047857;
+            color: var(--autolister-arch-positive, #047857);
             font-weight: 650;
         }
 
@@ -380,8 +380,8 @@
 
         .remove-photo.upload-complete {
             border-color: #a7f3d0;
-            background: #ecfdf5;
-            color: #059669;
+            background: var(--autolister-arch-tint, #ecfdf5);
+            color: var(--autolister-arch-positive, #059669);
             opacity: 1;
         }
 
@@ -392,14 +392,14 @@
             display: grid;
             place-items: center;
             flex-shrink: 0;
-            color: #94a3b8;
+            color: var(--autolister-arch-action, #94a3b8);
             font-size: 17px;
             font-weight: 900;
         }
 
         .upload-state.upload-complete {
-            background: #dcfce7;
-            color: #15803d;
+            background: var(--autolister-arch-tint, #dcfce7);
+            color: var(--autolister-arch-positive, #15803d);
         }
 
         .raw-file-dialog {
@@ -411,11 +411,11 @@
             background: #fff;
             color: var(--text);
             text-align: left;
-            box-shadow: 0 32px 90px rgba(20, 18, 45, 0.32);
+            box-shadow: 0 32px 90px rgba(var(--autolister-arch-action-rgb, 20, 18, 45), 0.32);
         }
 
         .raw-file-dialog::backdrop {
-            background: rgba(20, 18, 45, 0.58);
+            background: rgba(var(--autolister-arch-action-rgb, 20, 18, 45), 0.58);
             backdrop-filter: blur(7px);
         }
 
@@ -426,7 +426,7 @@
             place-items: center;
             background:
                 radial-gradient(circle at 18% 16%, rgba(189, 244, 220, 0.28), transparent 28%),
-                linear-gradient(135deg, #282260 0%, #5648d8 58%, #7769f7 100%);
+                linear-gradient(135deg, var(--autolister-arch-action, #282260) 0%, var(--autolister-arch-action, #5648d8) 58%, var(--autolister-arch-action, #7769f7) 100%);
         }
 
         .raw-file-sheet {
@@ -435,7 +435,7 @@
             height: 88px;
             border-radius: 14px;
             background: #fff;
-            box-shadow: 0 18px 38px rgba(15, 12, 48, 0.28);
+            box-shadow: 0 18px 38px rgba(var(--autolister-arch-action-rgb, 15, 12, 48), 0.28);
         }
 
         .raw-file-sheet::before {
@@ -443,7 +443,7 @@
             position: absolute;
             left: 14px;
             bottom: 15px;
-            color: #5548d5;
+            color: var(--autolister-arch-action, #5548d5);
             font-size: 13px;
             font-weight: 800;
             letter-spacing: 0.04em;
@@ -513,7 +513,7 @@
             margin-top: 22px;
             border: 0;
             border-radius: 14px;
-            background: #29235c;
+            background: var(--autolister-arch-action, #29235c);
             color: #fff;
             font: inherit;
             font-size: 16px;
@@ -521,7 +521,7 @@
         }
 
         .raw-file-dialog :is(button):focus-visible {
-            outline: 3px solid rgba(110, 97, 238, 0.35);
+            outline: 3px solid rgba(var(--autolister-arch-action-rgb, 110, 97, 238), 0.35);
             outline-offset: 3px;
         }
 
@@ -544,8 +544,8 @@
             border-radius: 999px;
             display: grid;
             place-items: center;
-            background: #dcfce7;
-            color: #15803d;
+            background: var(--autolister-arch-tint, #dcfce7);
+            color: var(--autolister-arch-positive, #15803d);
             font-size: 32px;
             font-weight: 900;
         }
@@ -555,8 +555,8 @@
         }
 
         @keyframes upload-cta-glow {
-            0%, 100% { box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.35); }
-            50% { box-shadow: 0 0 0 6px rgba(79, 70, 229, 0.18), 0 12px 30px -4px rgba(79, 70, 229, 0.65); }
+            0%, 100% { box-shadow: 0 10px 25px -5px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.35); }
+            50% { box-shadow: 0 0 0 6px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.18), 0 12px 30px -4px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.65); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -565,7 +565,9 @@
             }
         }
     </style>
-</head>
+    <link rel="stylesheet" href="/site-appearance.css" />
+    <script src="/site-appearance.js"></script>
+  </head>
 
 <body>
 

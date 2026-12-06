@@ -1,4 +1,5 @@
 ---
+import SiteAppearance from "../../../components/SiteAppearance.astro";
 import { getMobileWebBuildConfig } from "../../../app/mobile-web/config";
 import AppInstallHead from "../../../components/mobile-web/AppInstallHead.astro";
 
@@ -48,6 +49,7 @@ const contentSecurityPolicy = [
       [data-state="error"] p { color: #a33d52; }
       @media (prefers-color-scheme: dark) { :root, body { background: #17162b; color: #f6f5ff; } .card { border-color: #302d4c; background: #211f3b; box-shadow: none; } p { color: #b9b6d0; } }
     </style>
+      <SiteAppearance />
   </head>
   <body>
     <main data-mobile-web="auth-callback">

@@ -9,8 +9,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
   <style>
     body {
       font-family: var(--autolister-font-ui, system-ui, sans-serif);
-      background-color: #f9fafb;
-      color: #111827;
+      background-color: var(--autolister-arch-canvas, #f9fafb);
+      color: var(--autolister-arch-ink, #111827);
       margin: 0;
       padding: 0;
       line-height: 1.6;
@@ -19,7 +19,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     h1,
     h2,
     h3 {
-      color: #4f46e5;
+      color: var(--autolister-arch-action, #4f46e5);
       margin-top: 1.5em;
       margin-bottom: 0.5em;
     }
@@ -42,9 +42,9 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     }
 
     a {
-      color: #3b82f6;
+      color: var(--autolister-arch-action, #3b82f6);
       text-decoration: none;
-      border-bottom: 1px solid #3b82f6;
+      border-bottom: 1px solid var(--autolister-arch-action, #3b82f6);
     }
 
     a:hover {
@@ -58,7 +58,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     footer {
       margin-top: 3em;
       font-size: 0.9rem;
-      color: #6b7280;
+      color: var(--autolister-arch-muted, #6b7280);
       text-align: center;
     }
 

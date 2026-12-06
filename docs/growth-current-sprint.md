@@ -795,3 +795,9 @@ Both builds produced 146 pages. Chromium checks covered both variants, all eight
 The Arch mark appears in the treatment navigation and footer, homepage favicon, web app installation artwork and the separate local extension build. Treatment B uses the new type scale, device-routed hero and final actions, keyword reveal, case-study counters and QR flow. The case study uses the two photographs from the original listing comparison with localized captions. The pricing introduction retains “Starting from 3,99”. Monthly allowances reset on renewal.
 
 Both site configurations built 146 pages. Local Chromium checks covered phone, tablet and desktop widths from 320 to 1280 px, all eight treatment language routes, control visibility, device routing and reduced motion. Desktop and phone recordings include a full four-item cycle. The extension loaded offline and its six icon sizes matched the manifest. The experiment is disabled by default.
+
+### Product surfaces in the homepage experiment
+
+Assigned visitors keep their homepage appearance on public pages and in the web app. Product pages read the existing assignment and do not enroll visitors. The extension's existing first-party website permission carries only the appearance choice into local extension storage. The toolbar, settings and popup respond to changes in open tabs. The store listing and default extension icon use the control identity.
+
+Desktop and phone checks exercised pricing tabs, the localized pricing route, support, phone transfer and the web app sign-in screen. An isolated Chromium fixture verified a control to treatment to control round trip in the actual extension, including the Generate button and an unaffected marketplace title field. Public enrollment remains off. The review deployment serves the marketing and pricing pages, and its web app and extension captures use test data. Checkout, live generation and store publication were outside this visual review.

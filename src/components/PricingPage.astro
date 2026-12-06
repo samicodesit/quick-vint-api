@@ -463,29 +463,29 @@ const featureIconClass: Record<FeatureState, string> = {
 
 <style>
   button.state-download {
-    background-color: #059669 !important;
+    background-color: var(--autolister-arch-positive, #059669) !important;
     color: white !important;
-    border-color: #059669 !important;
+    border-color: var(--autolister-arch-positive, #059669) !important;
   }
   button.state-download:hover {
-    background-color: #047857 !important;
-    border-color: #047857 !important;
+    background-color: var(--autolister-arch-positive, #047857) !important;
+    border-color: var(--autolister-arch-positive, #047857) !important;
   }
 
   button.state-signin {
-    background-color: #7c3aed !important;
+    background-color: var(--autolister-arch-action, #7c3aed) !important;
     color: white !important;
-    border-color: #7c3aed !important;
+    border-color: var(--autolister-arch-action, #7c3aed) !important;
   }
   button.state-signin:hover {
-    background-color: #6d28d9 !important;
-    border-color: #6d28d9 !important;
+    background-color: var(--autolister-arch-hover, #6d28d9) !important;
+    border-color: var(--autolister-arch-hover, #6d28d9) !important;
   }
 
   button.state-current {
-    background-color: #10b981 !important;
+    background-color: var(--autolister-arch-positive, #10b981) !important;
     color: white !important;
-    border-color: #10b981 !important;
+    border-color: var(--autolister-arch-positive, #10b981) !important;
     cursor: default;
     pointer-events: none;
   }
@@ -507,7 +507,7 @@ const featureIconClass: Record<FeatureState, string> = {
 <style>
   [data-billing-panel][hidden] { display: none !important; }
   .billing-toggle button { min-height: 44px; padding: 8px 20px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .billing-toggle button[aria-selected="true"] { background: #4f46e5; color: white; }
-  .billing-toggle button:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+  .billing-toggle button[aria-selected="true"] { background: var(--autolister-arch-action, #4f46e5); color: white; }
+  .billing-toggle button:focus-visible { outline: 2px solid var(--autolister-arch-action, #4f46e5); outline-offset: 2px; }
   @media (max-width: 380px) { .billing-toggle button { padding-inline: 12px; } }
 </style>

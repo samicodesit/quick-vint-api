@@ -48,7 +48,7 @@
 .style-note-edit { flex: 0 0 44px; height: 44px; border-radius: 7px; background: #f1f2ee; color: var(--mobile-muted); }
 .style-footer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
 .style-primary { min-height: 48px; padding: 10px 14px; border-radius: 8px; background: var(--mobile-brand); color: white; font-size: 14px; font-weight: 600; cursor: pointer; }
-.style-primary[data-style-finish] { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(105deg, #2639c8, #2848cf); box-shadow: 0 0 0 3px #7596ff66, 0 0 18px #3458dfa6, 0 6px 24px #2639c866; }
+.style-primary[data-style-finish] { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(105deg, var(--autolister-arch-action, #2639c8), var(--autolister-arch-action, #2848cf)); box-shadow: 0 0 0 3px #7596ff66, 0 0 18px #3458dfa6, 0 6px 24px #2639c866; }
 .style-primary[data-style-finish] > span { position: relative; z-index: 1; }
 .style-primary[data-style-finish]::after { content: ""; position: absolute; z-index: 0; top: 0; bottom: 0; left: 0; width: 50%; pointer-events: none; background: linear-gradient(110deg, transparent, #ffffff33, transparent); transform: translateX(-150%) skewX(-15deg); animation: style-cta-shimmer 4.2s ease-in-out infinite; }
 @keyframes style-cta-shimmer { 0% { transform: translateX(-150%) skewX(-15deg); } 43%, 100% { transform: translateX(350%) skewX(-15deg); } }

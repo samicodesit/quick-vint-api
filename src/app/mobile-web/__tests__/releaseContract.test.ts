@@ -141,7 +141,9 @@ describe("mobile web launch contract", () => {
     expect(photoRail).toContain(".photo-empty-icon circle");
     expect(photoRail).toContain("fill: #ffffff");
     expect(stylesheet).toContain(".mobile-format-summary-icon");
-    expect(stylesheet).toContain("color: #4a50a2");
+    expect(stylesheet).toContain(
+      "color: var(--autolister-arch-action, #4a50a2)",
+    );
   });
 
   it("reuses the extension paragraph icon markup in the description-style summary", () => {

@@ -1,3 +1,6 @@
+---
+import SiteAppearance from "../components/SiteAppearance.astro";
+---
 <!doctype html>
 <html lang="en">
   <head>
@@ -15,7 +18,7 @@
 
       body {
         font-family: var(--autolister-font-ui, system-ui, sans-serif);
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(135deg, var(--autolister-arch-action, #667eea) 0%, var(--autolister-arch-hover, #764ba2) 100%);
         min-height: 100vh;
         display: flex;
         align-items: center;
@@ -37,7 +40,7 @@
         width: 64px;
         height: 64px;
         margin: 0 auto 24px;
-        background: #10b981;
+        background: var(--autolister-arch-positive, #10b981);
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -51,13 +54,13 @@
 
       h1 {
         font-size: 28px;
-        color: #1f2937;
+        color: var(--autolister-arch-ink, #1f2937);
         margin-bottom: 16px;
       }
 
       p {
         font-size: 16px;
-        color: #6b7280;
+        color: var(--autolister-arch-muted, #6b7280);
         line-height: 1.6;
         margin-bottom: 12px;
       }
@@ -66,7 +69,7 @@
         display: inline-block;
         margin-top: 24px;
         padding: 12px 32px;
-        background: #667eea;
+        background: var(--autolister-arch-action, #667eea);
         color: white;
         text-decoration: none;
         border-radius: 8px;
@@ -75,9 +78,10 @@
       }
 
       .btn:hover {
-        background: #5568d3;
+        background: var(--autolister-arch-action, #5568d3);
       }
     </style>
+      <SiteAppearance />
   </head>
   <body>
     <div class="container" id="content">

@@ -9,12 +9,12 @@
   --mobile-subtle: #686b65;
   --mobile-border: #e1e2db;
   --mobile-border-strong: #b9bdb3;
-  --mobile-brand: #3458df;
-  --mobile-brand-strong: #2639c8;
-  --mobile-brand-soft: #eef2ff;
+  --mobile-brand: var(--autolister-arch-action, #3458df);
+  --mobile-brand-strong: var(--autolister-arch-action, #2639c8);
+  --mobile-brand-soft: var(--autolister-arch-tint, #eef2ff);
   --mobile-danger: #b33d41;
   --mobile-success: #237052;
-  --mobile-shadow: 0 12px 32px rgba(24, 32, 42, 0.1);
+  --mobile-shadow: 0 12px 32px rgba(var(--autolister-arch-action-rgb, 24, 32, 42), 0.1);
   --mobile-radius-lg: 12px;
   --mobile-control-height: 44px;
   --app-space-1: 4px;
@@ -145,8 +145,8 @@ textarea:focus-visible {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #eff0fb;
-  color: #686aa0;
+  background: var(--autolister-arch-tint, #eff0fb);
+  color: var(--autolister-arch-action, #686aa0);
 }
 
 .mobile-profile-avatar svg {
@@ -170,7 +170,7 @@ textarea:focus-visible {
   border: 1px solid var(--mobile-border);
   border-radius: 14px;
   background: var(--mobile-surface);
-  box-shadow: 0 16px 36px rgba(23, 26, 82, 0.15);
+  box-shadow: 0 16px 36px rgba(var(--autolister-arch-action-rgb, 23, 26, 82), 0.15);
 }
 
 .mobile-profile-menu-item {
@@ -447,7 +447,7 @@ textarea:focus-visible {
   border: 1px solid #747775;
 }
 .mobile-auth-card .mobile-google-button:hover {
-  background: #f7f8fa;
+  background: var(--autolister-arch-canvas, #f7f8fa);
 }
 .mobile-google-mark {
   object-fit: contain;
@@ -663,7 +663,7 @@ textarea:focus-visible {
   margin-top: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: #ececf5;
+  background: var(--autolister-arch-tint, #ececf5);
 }
 
 .mobile-usage-track > span {
@@ -672,7 +672,7 @@ textarea:focus-visible {
   height: 100%;
   border-radius: inherit;
   min-width: 6px;
-  background: #bdc5ff;
+  background: var(--autolister-arch-line, #bdc5ff);
   transition: width 180ms ease;
 }
 
@@ -760,7 +760,7 @@ textarea:focus-visible {
 .mobile-secondary-button:hover,
 .mobile-language-trigger:hover,
 .mobile-format-summary:hover {
-  border-color: #aaa5dc;
+  border-color: var(--autolister-arch-focus, #aaa5dc);
   background: var(--mobile-surface-soft);
 }
 
@@ -801,8 +801,8 @@ textarea:focus-visible {
 }
 
 .photo-tile {
-  background: #f1f0fa;
-  box-shadow: 0 1px 0 rgba(35, 28, 91, 0.04);
+  background: var(--autolister-arch-tint, #f1f0fa);
+  box-shadow: 0 1px 0 rgba(var(--autolister-arch-action-rgb, 35, 28, 91), 0.04);
 }
 
 .photo-tile img {
@@ -822,11 +822,11 @@ textarea:focus-visible {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid #e8e6f4;
+  border: 1px solid var(--autolister-arch-tint, #e8e6f4);
   border-radius: 999px;
   background: #fff;
-  color: #2c275f;
-  box-shadow: 0 4px 14px rgba(28, 22, 74, 0.13);
+  color: var(--autolister-arch-action, #2c275f);
+  box-shadow: 0 4px 14px rgba(var(--autolister-arch-action-rgb, 28, 22, 74), 0.13);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -841,7 +841,7 @@ textarea:focus-visible {
 }
 
 .photo-remove:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.28);
+  outline: 3px solid rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.28);
   outline-offset: 2px;
 }
 
@@ -932,8 +932,8 @@ textarea:focus-visible {
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: #f1f2ff;
-  color: #676a9f;
+  background: var(--autolister-arch-canvas, #f1f2ff);
+  color: var(--autolister-arch-action, #676a9f);
 }
 
 .mobile-language-globe svg {
@@ -947,7 +947,7 @@ textarea:focus-visible {
   height: 15px;
   border-radius: 2px;
   object-fit: cover;
-  box-shadow: 0 0 0 1px rgba(34, 31, 82, 0.08);
+  box-shadow: 0 0 0 1px rgba(var(--autolister-arch-action-rgb, 34, 31, 82), 0.08);
 }
 
 .mobile-language-chevron {
@@ -969,7 +969,7 @@ textarea:focus-visible {
   border: 1px solid var(--mobile-border);
   border-radius: 14px;
   background: var(--mobile-surface);
-  box-shadow: 0 18px 38px rgba(34, 28, 95, 0.16);
+  box-shadow: 0 18px 38px rgba(var(--autolister-arch-action-rgb, 34, 28, 95), 0.16);
 }
 
 .mobile-language-option {
@@ -1013,8 +1013,8 @@ textarea:focus-visible {
   height: 38px;
   padding: 9px;
   border-radius: 11px;
-  background: #f1f2ff;
-  color: #4a50a2;
+  background: var(--autolister-arch-canvas, #f1f2ff);
+  color: var(--autolister-arch-action, #4a50a2);
 }
 
 .mobile-format-summary-icon > .format-icon-para {
@@ -1056,8 +1056,8 @@ textarea:focus-visible {
   border-radius: 22px 22px 0 0;
   background: var(--mobile-surface);
   box-shadow:
-    0 -20px 50px rgba(34, 28, 95, 0.16),
-    0 0 0 100vmax rgba(22, 19, 62, 0.32);
+    0 -20px 50px rgba(var(--autolister-arch-action-rgb, 34, 28, 95), 0.16),
+    0 0 0 100vmax rgba(var(--autolister-arch-action-rgb, 22, 19, 62), 0.32);
 }
 
 .mobile-format-sheet-handle {
@@ -1110,7 +1110,7 @@ textarea:focus-visible {
 .mobile-format-option.is-selected {
   background: var(--mobile-surface);
   color: var(--mobile-brand-strong);
-  box-shadow: 0 2px 8px rgba(46, 38, 125, 0.1);
+  box-shadow: 0 2px 8px rgba(var(--autolister-arch-action-rgb, 46, 38, 125), 0.1);
 }
 
 .format-icon {
@@ -1184,8 +1184,8 @@ textarea:focus-visible {
 }
 
 .mobile-generate-button:disabled {
-  background: #d9daed;
-  color: #7e81ab;
+  background: var(--autolister-arch-line, #d9daed);
+  color: var(--autolister-arch-action, #7e81ab);
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -1196,7 +1196,7 @@ textarea:focus-visible {
   gap: 11px;
   min-height: 56px;
   padding: 10px 12px;
-  border: 1px solid #dedbfb;
+  border: 1px solid var(--autolister-arch-line, #dedbfb);
   border-radius: 16px;
   background: var(--mobile-brand-soft);
 }
@@ -1224,7 +1224,7 @@ textarea:focus-visible {
   flex: 0 0 28px;
   width: 28px;
   height: 28px;
-  border: 2px solid #c6c1fa;
+  border: 2px solid var(--autolister-arch-line, #c6c1fa);
   border-top-color: var(--mobile-brand);
   border-radius: 50%;
   animation: mobile-spin 800ms linear infinite;
@@ -1623,8 +1623,8 @@ textarea:focus-visible {
   padding: 20px;
   border: 1px solid #4f46e524;
   border-radius: 18px;
-  color: #111827;
-  background: linear-gradient(180deg, #fff, #fbfcff);
+  color: var(--autolister-arch-ink, #111827);
+  background: linear-gradient(180deg, #fff, var(--autolister-arch-canvas, #fbfcff));
   box-shadow:
     0 24px 80px #1118272b,
     0 8px 24px #4f46e515;
@@ -1634,7 +1634,7 @@ textarea:focus-visible {
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: linear-gradient(90deg, #10b981, #38bdf8, #4f46e5);
+  background: linear-gradient(90deg, var(--autolister-arch-positive, #10b981), #38bdf8, var(--autolister-arch-action, #4f46e5));
 }
 .mobile-paywall[open] {
   display: flex;
@@ -1705,10 +1705,10 @@ textarea:focus-visible {
   gap: 10px;
   padding: 12px;
   min-height: 64px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--autolister-arch-line, #e5e7eb);
   border-radius: 12px;
   background: white;
-  color: #111827;
+  color: var(--autolister-arch-ink, #111827);
   font: inherit;
   font-size: 16px;
   cursor: pointer;
@@ -1754,8 +1754,8 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 .mobile-paywall-option:hover:not(:disabled) {
-  border-color: #a5a0ef;
-  background: #fafaff;
+  border-color: var(--autolister-arch-focus, #a5a0ef);
+  background: var(--autolister-arch-canvas, #fafaff);
 }
 .mobile-paywall-option:disabled {
   opacity: 0.65;
@@ -1845,10 +1845,10 @@ html[data-mobile-web-focus="pointer"] .draft-choice input:focus-visible + span {
   display: none;
 }
 .combined-pricing .credit-packs .mobile-paywall-option {
-  background: #f8f9fc;
+  background: var(--autolister-arch-canvas, #f8f9fc);
 }
 .combined-pricing .credit-packs .mobile-paywall-option:hover:not(:disabled) {
-  background: #f0f1fc;
+  background: var(--autolister-arch-tint, #f0f1fc);
 }
 .combined-pricing .price-group {
   min-width: 0;
@@ -1884,13 +1884,13 @@ html[data-mobile-web-focus="pointer"] .draft-choice input:focus-visible + span {
   text-align: right;
   margin-top: 12px;
   padding-top: 4px;
-  border-top: 1px solid #e2e5ed;
+  border-top: 1px solid var(--autolister-arch-line, #e2e5ed);
 }
 .combined-pricing .paywall-compare {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  color: #4046a6;
+  color: var(--autolister-arch-action, #4046a6);
   text-decoration: underline;
   text-underline-offset: 3px;
   font-size: 13px;

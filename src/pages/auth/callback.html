@@ -13,23 +13,23 @@
         display: grid;
         place-items: center;
         font-family: var(--autolister-font-ui, system-ui, sans-serif);
-        background: #f8fafc;
-        color: #111827;
+        background: var(--autolister-arch-canvas, #f8fafc);
+        color: var(--autolister-arch-ink, #111827);
       }
       main {
         box-sizing: border-box;
         width: min(92vw, 522px);
         padding: 30px;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--autolister-arch-line, #e5e7eb);
         border-radius: 20px;
         background: white;
-        box-shadow: 0 24px 70px rgba(15, 23, 42, 0.14);
+        box-shadow: 0 24px 70px rgba(var(--autolister-arch-ink-rgb, 15, 23, 42), 0.14);
         transition:
           border-color 200ms ease,
           transform 200ms ease;
       }
       main[data-state="success"] {
-        border-color: #bbf7d0;
+        border-color: var(--autolister-arch-tint, #bbf7d0);
         transform: translateY(-2px);
       }
       main[data-state="error"] {
@@ -42,13 +42,13 @@
       }
       p {
         margin: 0;
-        color: #64748b;
+        color: var(--autolister-arch-muted, #64748b);
         line-height: 1.6;
       }
       .status {
         margin: 0;
         font-weight: 700;
-        color: #4f46e5;
+        color: var(--autolister-arch-action, #4f46e5);
       }
       .status-row {
         display: flex;
@@ -63,7 +63,7 @@
         border-radius: 999px;
         display: grid;
         place-items: center;
-        background: #eef2ff;
+        background: var(--autolister-arch-tint, #eef2ff);
         transition:
           background 200ms ease,
           transform 200ms ease;
@@ -72,23 +72,23 @@
         content: "";
         width: 10px;
         height: 18px;
-        border: solid #4f46e5;
+        border: solid var(--autolister-arch-action, #4f46e5);
         border-width: 0 3px 3px 0;
         transform: rotate(45deg) translateY(-1px);
       }
       main[data-state="success"] .mark {
-        background: #dcfce7;
+        background: var(--autolister-arch-tint, #dcfce7);
         transform: scale(1.04);
       }
       main[data-state="pending"] .mark::before {
         width: 10px;
         height: 10px;
-        border: 3px solid #4f46e5;
+        border: 3px solid var(--autolister-arch-action, #4f46e5);
         border-radius: 50%;
         transform: none;
       }
       main[data-state="success"] .mark::before {
-        border-color: #16a34a;
+        border-color: var(--autolister-arch-positive, #16a34a);
       }
       main[data-state="error"] .mark {
         background: #fee2e2;
@@ -106,8 +106,8 @@
         min-width: 86px;
         padding: 8px 10px;
         border-radius: 999px;
-        background: #f1f5f9;
-        color: #334155;
+        background: var(--autolister-arch-stone, #f1f5f9);
+        color: var(--autolister-arch-ink, #334155);
         font-size: 13px;
         font-weight: 700;
         text-align: center;
@@ -122,7 +122,7 @@
         margin-top: 22px;
         overflow: hidden;
         border-radius: 999px;
-        background: #e5e7eb;
+        background: var(--autolister-arch-line, #e5e7eb);
       }
       .progress span {
         display: block;
@@ -159,6 +159,8 @@
         }
       }
     </style>
+      <link rel="stylesheet" href="/site-appearance.css" />
+    <script src="/site-appearance.js"></script>
   </head>
   <body>
     <main id="authCallbackCard">

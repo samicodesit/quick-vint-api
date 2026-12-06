@@ -1,0 +1,143 @@
+/* Opt-in palette. Keep component dimensions, type sizes, and feedback states. */
+@font-face {
+  font-family: "Arch Heading";
+  src: url("/home-listings/jakarta.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 600;
+}
+html[data-autolister-appearance="b"] {
+  --autolister-arch-action: #111315;
+  --autolister-arch-action-rgb: 17, 19, 21;
+  --autolister-arch-hover: #26292e;
+  --autolister-arch-positive: #1b4d3e;
+  --autolister-arch-positive-rgb: 27, 77, 62;
+  --autolister-arch-tint: #ebf3ee;
+  --autolister-arch-tint-rgb: 235, 243, 238;
+  --autolister-arch-line: #e5e4df;
+  --autolister-arch-line-rgb: 229, 228, 223;
+  --autolister-arch-focus: #527761;
+  --autolister-arch-stone: #f3f2ee;
+  --autolister-arch-canvas: #fbfbf9;
+  --autolister-arch-canvas-rgb: 251, 251, 249;
+  --autolister-arch-ink: #111315;
+  --autolister-arch-ink-rgb: 17, 19, 21;
+  --autolister-arch-muted: #5c5f66;
+  --color-brand-50: #f3f2ee;
+  --color-brand-100: #ebf3ee;
+  --color-brand-200: #d3ded7;
+  --color-brand-250: #c6d6cb;
+  --color-brand-300: #a4b9aa;
+  --color-brand-400: #638373;
+  --color-brand-500: #385e4d;
+  --color-brand-600: #111315;
+  --color-brand-700: #26292e;
+  --color-brand-800: #24352e;
+  --color-brand-900: #182b21;
+  --color-slate-50: #fbfbf9;
+  --color-slate-100: #f3f2ee;
+  --color-slate-200: #e5e4df;
+  --color-slate-300: #c8c9c4;
+  --color-slate-500: #5c5f66;
+  --color-slate-600: #51555a;
+  --color-slate-700: #383b40;
+  --color-slate-800: #26292e;
+  --color-slate-900: #191b1d;
+  --color-slate-950: #111315;
+  --color-emerald-50: #ebf3ee;
+  --color-emerald-100: #dae8df;
+  --color-emerald-200: #c2d5c9;
+  --color-emerald-600: #32614e;
+  --color-emerald-700: #1b4d3e;
+  --color-emerald-800: #193f33;
+  --color-emerald-900: #14342a;
+  --color-indigo-50: var(--color-brand-50);
+  --color-indigo-100: var(--color-brand-100);
+  --color-indigo-200: var(--color-brand-200);
+  --color-indigo-300: var(--color-brand-300);
+  --color-indigo-400: var(--color-brand-400);
+  --color-indigo-500: var(--color-brand-500);
+  --color-indigo-600: var(--color-brand-600);
+  --color-indigo-700: var(--color-brand-700);
+  --color-indigo-800: var(--color-brand-800);
+  --color-indigo-900: var(--color-brand-900);
+  --color-violet-50: var(--color-brand-50);
+  --color-violet-100: var(--color-brand-100);
+  --color-violet-200: var(--color-brand-200);
+  --color-violet-300: var(--color-brand-300);
+  --color-violet-400: var(--color-brand-400);
+  --color-violet-500: var(--color-brand-500);
+  --color-violet-600: var(--color-brand-600);
+  --color-violet-700: var(--color-brand-700);
+  --color-violet-800: var(--color-brand-800);
+  --color-violet-900: var(--color-brand-900);
+  --color-purple-50: var(--color-brand-50);
+  --color-purple-100: var(--color-brand-100);
+  --color-purple-200: var(--color-brand-200);
+  --color-purple-300: var(--color-brand-300);
+  --color-purple-400: var(--color-brand-400);
+  --color-purple-500: var(--color-brand-500);
+  --color-purple-600: var(--color-brand-600);
+  --color-purple-700: var(--color-brand-700);
+  --color-purple-800: var(--color-brand-800);
+  --color-purple-900: var(--color-brand-900);
+  --color-blue-50: var(--color-brand-50);
+  --color-blue-100: var(--color-brand-100);
+  --color-blue-200: var(--color-brand-200);
+  --color-blue-300: var(--color-brand-300);
+  --color-blue-400: var(--color-brand-400);
+  --color-blue-500: var(--color-brand-500);
+  --color-blue-600: var(--color-brand-600);
+  --color-blue-700: var(--color-brand-700);
+  --color-blue-800: var(--color-brand-800);
+  --color-blue-900: var(--color-brand-900);
+  --color-gray-50: var(--color-slate-50);
+  --color-gray-100: var(--color-slate-100);
+  --color-gray-200: var(--color-slate-200);
+  --color-gray-300: var(--color-slate-300);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-gray-700: var(--color-slate-700);
+  --color-gray-800: var(--color-slate-800);
+  --color-gray-900: var(--color-slate-900);
+  --color-gray-950: var(--color-slate-950);
+  --mobile-bg: #fbfbf9;
+  --mobile-surface-soft: #f3f2ee;
+  --mobile-ink: #111315;
+  --mobile-muted: #5c5f66;
+  --mobile-subtle: #5c5f66;
+  --mobile-border: #e5e4df;
+  --mobile-border-strong: #acafa9;
+  --mobile-brand: #111315;
+  --mobile-brand-strong: #26292e;
+  --mobile-brand-soft: #ebf3ee;
+  --mobile-success: #1b4d3e;
+  --app-display-font: "Arch Heading", var(--autolister-font-ui, sans-serif);
+  --primary: #111315;
+  --primary-hover: #26292e;
+  --bg: #fbfbf9;
+  --text: #111315;
+  --text-sub: #5c5f66;
+  --border: #e5e4df;
+}
+html[data-autolister-appearance="b"]:not([data-home-redesign]) body:has(#navbar) :is(h1,h2,h3) {
+  font-family: "Arch Heading", var(--autolister-font-ui, sans-serif);
+  font-weight: 600;
+}
+html[data-autolister-appearance="b"] .gradient-text {
+  background-image: linear-gradient(#111315, #111315);
+}
+html[data-autolister-appearance="b"] [data-photo-first-auth] .auth-entry-hero {
+  background: #f3f2ee;
+  border-color: #e5e4df;
+}
+html[data-autolister-appearance="b"] [data-photo-first-auth] .auth-entry-offer,
+html[data-autolister-appearance="b"] [data-photo-first-auth] .auth-entry-offer svg { color: #1b4d3e; }
+
+html[data-autolister-appearance="b"] .style-primary[data-style-finish] {
+  background: linear-gradient(105deg, #111315, #26292e);
+  box-shadow: 0 0 0 3px #8da59766, 0 0 18px #3e5745a6, 0 6px 24px #26292e66;
+}
+
+html[data-autolister-appearance="b"] .mp-preview-reopen { color: #1b4d3e; }
+html[data-autolister-appearance="b"] .mp-preview-panel .mp-preview-actions button { background: #111315; }
+html[data-autolister-appearance="b"] .mp-preview-panel .mp-preview-actions button:hover { background: #26292e; }

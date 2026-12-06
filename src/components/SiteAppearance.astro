@@ -1,0 +1,7 @@
+---
+import { includeHomepageRedesign } from "../scripts/homepageRedesignBuild.mts";
+---
+{includeHomepageRedesign && <>
+  <link rel="stylesheet" href="/site-appearance.css" />
+  <script is:inline src="/site-appearance.js"></script>
+</>}

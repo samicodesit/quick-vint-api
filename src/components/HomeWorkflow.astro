@@ -1,5 +1,5 @@
 ---
-import { ArrowRight, QrCode, ShieldCheck, Smile, StickyNote } from "@lucide/astro";
+import { QrCode, ShieldCheck, Smile, StickyNote } from "@lucide/astro";
 import { getTranslation } from "../app/mobile-web/styleTranslations";
 import { HOME_WORKFLOW } from "../i18n/homeWorkflow";
 import type { SiteLocale } from "../i18n/site";
@@ -31,9 +31,8 @@ const switches = [
             <div class="phone-screen"><img src={photo} alt="" width="360" height="480" loading="lazy" decoding="async" /></div>
             <div class="phone-roll">{["garment","neckline","buttons"].map(view => <i class={view}></i>)}</div>
           </div>
-          <div class="transfer-link"><QrCode size={28} stroke-width={1.7} /><ArrowRight size={16} /></div>
+          <div class="transfer-link"><QrCode size={28} stroke-width={1.7} /><svg class="transfer-flow" width="48" height="14" viewBox="0 0 48 14" fill="none" stroke="currentColor" aria-hidden="true"><path class="flow-dashes" d="M1 7h43" stroke-dasharray="4 4"/><path d="m39 2 6 5-6 5"/></svg></div>
           <div class="transfer-window">
-            <div class="window-bar"><i></i><i></i><i></i></div>
             <div class="window-photos">{["garment","neckline","buttons"].map(view => <i class={view}></i>)}</div>
             <div class="transfer-status"><i></i>{c.synced}</div>
           </div>

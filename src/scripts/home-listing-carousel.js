@@ -1,4 +1,5 @@
 import { itemPhotos } from "./home-item-photos";
+import { startSectionMotion } from "./home-section-motion";
 export function startListingCarousel(scope) {
   const find = (selector) => scope.querySelector(selector);
   const copy = JSON.parse(find("#home-listing-copy").textContent);
@@ -223,12 +224,9 @@ export function startListingCarousel(scope) {
   });
   new ResizeObserver(measurePages).observe(bodyField);
   document.fonts.ready.then(measurePages);
-  new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.intersectionRatio >= 0.35;
-    },
-    { threshold: 0.35 },
-  ).observe(demo);
+  startSectionMotion(demo, (inView) => {
+    visible = inView;
+  });
 
   function tick(now) {
     const dt = lastTick ? Math.min(100, now - lastTick) : 0;

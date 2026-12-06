@@ -1,5 +1,6 @@
 ---
 import { HOME_PRICING } from "../i18n/homePricing";
+import { ARCH_COPY } from "../i18n/arch";
 import { localizedPath } from "../i18n/routing";
 import type { SiteLocale } from "../i18n/site";
 interface Props { locale: SiteLocale }
@@ -21,6 +22,11 @@ const pricing = localizedPath(locale, "/pricing");
       <p>{body}</p>
       <a href={href}>{link}<span aria-hidden="true"> →</span></a>
     </article>)}
+  </div>
+  <div class="arch-final">
+    <a class="home-route-web" href="/app?ref=home_final" data-track-event="web_app_click" data-track-context="home_final_web">{ARCH_COPY[locale].final}</a>
+    <a class="home-route-extension" href="https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl" target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_final_extension">{ARCH_COPY[locale].final}</a>
+    <p>{ARCH_COPY[locale].trust}</p>
   </div>
 </section>
 <style>

@@ -8,6 +8,8 @@ import { bootstrapHomepageEntryRoute } from "../scripts/homepageEntryRoute";
 import { blogPath, normalizeBlogLocale } from "../i18n/blog";
 import { bootstrapHomepageExperiment, HOMEPAGE_EXPERIMENT, LANDING_REDESIGN, readHomepageAssignment } from "../scripts/homepageExperiment";
 import { HOME_PRICING } from "../i18n/homePricing";
+import { ARCH_COPY } from "../i18n/arch";
+import "../styles/arch.css";
 import type { SiteLocale } from "../i18n/site.js";
 import { MODEL_PHOTO_CONTENT_ENABLED } from "../utils/modelContentRelease";
 import { MODEL_PHOTO_COPY } from "../i18n/modelPhotos";
@@ -101,6 +103,12 @@ const chromeHref =
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {endingEnabled && <script is:inline>
+      if (document.documentElement.dataset.homeRedesign === "b" || document.documentElement.dataset.blogRedesign === "b") {
+        document.querySelector('link[rel="icon"]').href = "/home-listings/arch-icon.svg";
+        document.querySelector('link[rel="apple-touch-icon"]').href = "/home-listings/arch-180.png";
+      }
+    </script>}
 
     {canonical && <link rel="canonical" href={canonical} />}
 
@@ -183,8 +191,9 @@ const chromeHref =
           <!-- Logo -->
           <a
             href={homeHref}
-            class="flex-shrink-0 flex items-center gap-2 cursor-pointer no-underline"
+            class="arch-wordmark flex-shrink-0 flex items-center gap-2 cursor-pointer no-underline"
           >
+            {endingEnabled && <img class="arch-only" src="/home-listings/arch.svg" width="26" height="26" alt="" />}
             <span class="font-bold text-xl tracking-tight text-slate-900"
               >AutoLister <span class="text-brand-600">AI</span></span
             >
@@ -268,6 +277,10 @@ const chromeHref =
           </div>
 
           <!-- Mobile menu button -->
+          {endingEnabled && isHomepage && <>
+            <a class="arch-only arch-start home-route-web" href="/app?ref=home_nav" data-track-event="web_app_click" data-track-context="home_nav_web">{ARCH_COPY[resolvedLocale].start}</a>
+            <a class="arch-only arch-start home-route-extension" href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension">{ARCH_COPY[resolvedLocale].start}</a>
+          </>}
           <div class="site-mobile-menu-toggle -mr-2 flex md:hidden">
             <button
               type="button"
@@ -367,7 +380,7 @@ const chromeHref =
         >
           <!-- Logo -->
           <div class="ending-brand flex items-center gap-2">
-            {endingEnabled && <img class="ending-variant" src="/home-listings/wordmark-icon.png" width="32" height="32" loading="lazy" alt="" />}
+            {endingEnabled && <img class="ending-variant" src="/home-listings/arch.svg" width="32" height="32" loading="lazy" alt="" />}
             <span class="font-bold text-lg text-slate-900"
               >AutoLister <span class="ending-control text-brand-600">AI</span></span
             >

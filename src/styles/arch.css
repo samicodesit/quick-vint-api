@@ -1,0 +1,496 @@
+@font-face {
+  font-family: ListingJakarta;
+  src: url(/home-listings/jakarta.woff2);
+  font-display: swap;
+  font-weight: 600;
+}
+@font-face {
+  font-family: ListingInter;
+  src: url(/home-listings/inter.woff2);
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: ListingInter;
+  src: url(/home-listings/inter-medium.woff2);
+  font-display: swap;
+  font-weight: 500;
+}
+@font-face {
+  font-family: ArchMono;
+  src: url(/home-listings/geist-mono-medium.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+.arch-only,
+.arch-extension-alt {
+  display: none;
+}
+html:is([data-home-redesign="b"], [data-blog-redesign="b"]) {
+  --arch-ink: #111315;
+  --arch-muted: #5c5f66;
+  --arch-canvas: #fbfbf9;
+  --arch-stone: #f3f2ee;
+  --arch-line: #e5e4df;
+  --arch-pine: #1b4d3e;
+  --arch-fill: #ebf3ee;
+  --arch-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html:is([data-home-redesign="b"], [data-blog-redesign="b"]) .arch-wordmark {
+  gap: 10px;
+}
+html:is([data-home-redesign="b"], [data-blog-redesign="b"])
+  .arch-wordmark
+  > span,
+html:is([data-home-redesign="b"], [data-blog-redesign="b"])
+  .ending-brand
+  > span {
+  font:
+    600 17px/24px ListingJakarta,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+html:is([data-home-redesign="b"], [data-blog-redesign="b"]) .arch-wordmark img {
+  display: block;
+}
+html:is([data-home-redesign="b"], [data-blog-redesign="b"])
+  .arch-wordmark
+  span
+  span {
+  display: none;
+}
+html[data-home-redesign="b"] .home-navbar {
+  background: #fbfbf9f5;
+  border-color: var(--arch-line);
+}
+html[data-home-redesign="b"] .home-navbar > div:first-child {
+  max-width: 1184px;
+  padding-inline: 32px;
+}
+html[data-home-redesign="b"] .home-navbar .site-navbar-row {
+  height: 68px;
+  gap: 12px;
+}
+html[data-home-redesign="b"]
+  .home-navbar
+  .site-navbar-row
+  > .site-desktop-nav:has(.site-nav-main),
+html[data-home-redesign="b"] .home-public-stats {
+  display: none;
+}
+html[data-home-redesign="b"] .arch-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 0 14px;
+  background: var(--arch-ink);
+  color: #fff;
+  font:
+    500 13px/18px ListingInter,
+    Arial,
+    sans-serif;
+  text-decoration: none;
+}
+html[data-home-redesign="b"]
+  :is(
+    .listing-showcase,
+    .seller-proof,
+    .home-workflow,
+    .home-pricing-section,
+    .home-navbar,
+    .site-ending
+  ) {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+html[data-home-redesign="b"] .listing-showcase h1 {
+  font:
+    600 52px/56px ListingJakarta,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+html[data-home-redesign="b"] .listing-showcase .sub {
+  font:
+    400 18px/28px ListingInter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--arch-muted);
+}
+html[data-home-redesign="b"]
+  :is(.listing-showcase, .seller-proof, .home-workflow, .home-pricing-section)
+  h2 {
+  font:
+    600 36px/42px ListingJakarta,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+html[data-home-redesign="b"]
+  :is(.comparison-card, .workflow-caption, .price-options)
+  h3 {
+  font:
+    600 20px/26px ListingJakarta,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+html[data-home-redesign="b"] :is(.workflow-caption, .price-options article) p {
+  font:
+    400 15px/23px ListingInter,
+    Arial,
+    sans-serif;
+  color: var(--arch-muted);
+}
+html[data-home-redesign="b"]
+  :is(.comparison-sub, .proof-copy > p, .home-pricing-section header p) {
+  font:
+    400 16px/24px ListingInter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.005em;
+  color: var(--arch-muted);
+}
+html[data-home-redesign="b"] .listing-showcase .dot {
+  background: var(--arch-pine);
+}
+html[data-home-redesign="b"]
+  :is(
+    .listing-showcase .field,
+    .experiment-label,
+    .transfer-status,
+    .arch-badge
+  ) {
+  font:
+    500 11px/14px ArchMono,
+    monospace;
+  letter-spacing: 0.04em;
+}
+html[data-home-redesign="b"] :is(.listing-showcase .field, .experiment-label) {
+  text-transform: uppercase;
+}
+html[data-home-redesign="b"] mark {
+  border-radius: 6px;
+  background-color: var(--arch-fill);
+  color: var(--arch-ink);
+}
+html[data-home-redesign="b"] .listing-showcase .card .title {
+  font:
+    600 14px/20px ListingInter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+html[data-home-redesign="b"] .listing-showcase .card .body {
+  font:
+    400 13px/19px ListingInter,
+    Arial,
+    sans-serif;
+}
+html[data-home-redesign="b"] .comparison-card.assisted {
+  border: 1.5px solid var(--arch-ink);
+}
+html[data-home-redesign="b"] .comparison-sub {
+  margin-bottom: 40px;
+}
+html[data-home-redesign="b"] .comparison-card.manual {
+  background: var(--arch-stone);
+}
+html[data-home-redesign="b"] .workflow-inner > h2 {
+  margin-bottom: 40px;
+}
+html[data-home-redesign="b"] .transfer-window {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+html[data-home-redesign="b"] .transfer-flow {
+  max-width: 100%;
+  height: 14px;
+}
+html[data-home-redesign="b"] input[name="tone"]:checked + span {
+  background: var(--arch-pine);
+}
+html[data-home-redesign="b"] .results [data-count] {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+html[data-home-redesign="b"] .home-pricing-section {
+  padding-bottom: 112px;
+}
+html[data-home-redesign="b"] .home-pricing-section header {
+  margin-bottom: 40px;
+}
+html[data-home-redesign="b"] .price-options {
+  max-width: 880px;
+  gap: 24px;
+}
+html[data-home-redesign="b"] .price-options article {
+  border: 1px solid var(--arch-line);
+  box-shadow: none;
+}
+html[data-home-redesign="b"] .arch-final {
+  margin: 48px auto 0;
+  text-align: center;
+}
+html[data-home-redesign="b"] .arch-final a {
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  background: var(--arch-ink);
+  border-radius: 10px;
+  padding: 0 22px;
+  color: #fff;
+  text-decoration: none;
+}
+html[data-home-redesign="b"][data-home-entry-route="extension"]
+  .arch-final
+  .home-route-extension,
+html[data-home-redesign="b"]:not([data-home-entry-route="extension"])
+  .arch-final
+  .home-route-web {
+  display: inline-flex;
+}
+html[data-home-redesign="b"] .arch-final p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--arch-muted);
+}
+html[data-home-redesign="b"] :is(.ctas .primary, .arch-final a) {
+  font:
+    500 15px/20px ListingInter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.005em;
+}
+html[data-home-redesign="b"] :is(.arch-start, .ctas .primary, .arch-final a) {
+  transition:
+    background-color 150ms ease,
+    transform 90ms ease;
+}
+html[data-home-redesign="b"]
+  :is(.arch-start, .ctas .primary, .arch-final a):hover {
+  background: #26292e;
+}
+html[data-home-redesign="b"]
+  :is(.arch-start, .ctas .primary, .arch-final a):active {
+  transform: scale(0.98);
+}
+html[data-home-redesign="b"] :is(.price-options a, .secondary a) > span {
+  display: inline-block;
+  transition: transform 160ms ease;
+}
+html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
+  transform: translateX(3px);
+}
+@media (min-width: 768px) {
+  html[data-home-redesign="b"]:not([data-home-entry-route="extension"])
+    .arch-extension-alt {
+    display: inline;
+  }
+}
+@media (max-width: 1023px) {
+  html[data-home-redesign="b"] .arch-start {
+    margin-left: auto;
+  }
+}
+@media (max-width: 767px) {
+  html[data-home-redesign="b"] .home-navbar > div:first-child {
+    padding-inline: 20px;
+  }
+  html[data-home-redesign="b"] .home-navbar .site-navbar-row {
+    height: 56px;
+  }
+  html[data-home-redesign="b"] .home-navbar #mobile-menu {
+    top: 56px;
+  }
+  html[data-home-redesign="b"] .listing-showcase {
+    padding-top: 56px;
+  }
+  html[data-home-redesign="b"] .listing-showcase .hero-grid {
+    display: block;
+    width: min(calc(100% - 40px), 480px);
+    padding: 28px 0 56px;
+  }
+  html[data-home-redesign="b"] .listing-showcase h1 {
+    font-size: 34px;
+    line-height: 38px;
+  }
+  html[data-home-redesign="b"] .listing-showcase .sub {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  html[data-home-redesign="b"] .ctas .primary.mobile {
+    width: 100%;
+    height: 50px;
+    justify-content: center;
+  }
+  html[data-home-redesign="b"]
+    :is(.listing-showcase, .seller-proof, .home-workflow, .home-pricing-section)
+    h2 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  html[data-home-redesign="b"]
+    :is(.comparison-sub, .proof-copy > p, .home-pricing-section header p) {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  html[data-home-redesign="b"]
+    :is(.comparison-card, .workflow-caption, .price-options)
+    h3 {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  html[data-home-redesign="b"]
+    :is(.workflow-caption, .price-options article)
+    p {
+    font-size: 14px;
+    line-height: 21px;
+  }
+  html[data-home-redesign="b"] .listing-showcase .card .title {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  html[data-home-redesign="b"] .listing-showcase .card .body {
+    font-size: 12px;
+    line-height: 17px;
+  }
+  html[data-home-redesign="b"] .price-options {
+    gap: 14px;
+  }
+  html[data-home-redesign="b"] .home-pricing-section {
+    padding-bottom: 72px;
+  }
+  html[data-home-redesign="b"]
+    :is(.home-pricing-section header, .comparison-sub, .workflow-inner > h2) {
+    margin-bottom: 28px;
+  }
+  html[data-home-redesign="b"] .arch-final a {
+    min-height: 50px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .listing-showcase .pin {
+    animation: arch-pin 300ms var(--arch-ease) 180ms backwards;
+  }
+  .listing-showcase .pin:nth-child(n + 2) {
+    animation-delay: 340ms;
+  }
+  .listing-showcase .pin::before {
+    animation: arch-pulse 2.4s ease-out infinite;
+  }
+  .listing-showcase .demo > .card {
+    animation: arch-rise 380ms var(--arch-ease) 500ms backwards;
+  }
+  .arch-revealed .title mark {
+    background: linear-gradient(var(--arch-fill), var(--arch-fill)) left
+      center / 100% 100% no-repeat;
+    animation: arch-sweep 360ms var(--arch-ease) backwards;
+  }
+  .arch-revealed .title mark:nth-child(2) {
+    animation-delay: 110ms;
+  }
+  .arch-revealed .title mark:nth-child(3) {
+    animation-delay: 220ms;
+  }
+  .arch-revealed .window-photos i {
+    animation: arch-rise 320ms var(--arch-ease) backwards;
+  }
+  .arch-revealed .window-photos i:nth-child(2) {
+    animation-delay: 120ms;
+  }
+  .arch-revealed .window-photos i:nth-child(3) {
+    animation-delay: 240ms;
+  }
+  .transfer-flow .flow-dashes {
+    animation: arch-flow 1.4s linear infinite;
+  }
+}
+@keyframes arch-pin {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes arch-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes arch-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes arch-pulse {
+  50% {
+    transform: scale(1.25);
+    opacity: 0.65;
+  }
+}
+@keyframes arch-flow {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-home-redesign="b"]
+    :is(
+      .arch-start,
+      .ctas .primary,
+      .arch-final a,
+      .price-options a span,
+      .secondary a span
+    ) {
+    transition: none;
+    transform: none;
+  }
+}
+
+html:is([data-home-redesign="b"], [data-blog-redesign="b"])
+  .arch-wordmark
+  > span {
+  color: var(--arch-ink);
+}
+html[data-home-redesign="b"] #navbar .site-desktop-nav a {
+  font:
+    500 14px/20px ListingInter,
+    Arial,
+    sans-serif;
+  color: var(--arch-ink);
+}
+html[data-home-redesign="b"] #navbar .site-desktop-nav a:hover {
+  color: var(--arch-pine);
+}
+html[data-home-redesign="b"] .listing-showcase .card {
+  border-radius: 16px;
+}
+@media (max-width: 767px) {
+  html[data-home-redesign="b"] #navbar .site-navbar-row {
+    height: 56px;
+  }
+}
+@media (min-width: 768px) {
+  html[data-home-redesign="b"] #navbar .site-navbar-row {
+    height: 68px;
+  }
+}

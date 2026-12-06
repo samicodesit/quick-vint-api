@@ -3,7 +3,11 @@ export function bootstrapHomepageEntryRoute(
   w: Window & typeof globalThis,
 ): void {
   try {
-    const desktop = w.matchMedia("(min-width: 1024px)");
+    const desktop = w.matchMedia(
+      w.document.documentElement.dataset.homeRedesign === "b"
+        ? "(min-width: 768px)"
+        : "(min-width: 1024px)",
+    );
     const ua = w.navigator.userAgent;
     const compatible =
       /Chrome\//.test(ua) && !/Android|Mobile|iPad|iPhone|Edg\/|OPR\//.test(ua);

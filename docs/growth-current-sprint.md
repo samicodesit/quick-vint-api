@@ -763,6 +763,7 @@ in the parent workspace; portal screenshot is saved in plugin-public-path.
 Photo tolerance now accepts incidental jewelry/phone presentation and minor product differences while retaining material product and broken-image rejection. Prompts shortened. Offline replay removes two unnecessary historical rejections. Model creation preflight checks current allowance in the web app and API. Operational report separates confirmed accounts, credit buyers, subscription starts and credit revenue; historical replay matches 43/40/30 accounts/sign-ins/generators and one new credit buyer. Full production gate: 1,763 passing, 23 opt-in skips. Controlled browser checks cover exhausted and available allowance. Evidence: docs/qa/conversion-reliability. No release, paid generation, send or marketplace action. Fresh photo quality remains untested pending spending approval.
 
 Approved photo validation completed locally: four fresh photos across wrap dress and contrasting-panel jacket. All four passed the revised checker and human review. Actual desktop/mobile placement, ordering before originals and reload retention passed. Conservative accounting approximately EUR 0.86 within EUR 2 cap. No production deployment. Evidence: docs/qa/conversion-reliability/provider-test.
+
 ## December 6 homepage redesign experiment, sections one and two
 
 The current homepage is control A. Treatment B uses the new hero and listing comparison, then continues with the existing sections. Both use the site's eight language routes. The Levi's example uses the same translated title, description, bullets and hashtags in both sections. The comparison omits the unmeasured manual-listing time.
@@ -788,3 +789,9 @@ Local Chromium checks exercised all 32 combinations in all eight locales, includ
 The treatment shows “Starting from 3,99” once in the introductory pricing copy. The two cards open the appropriate tab on each localized pricing page. The homepage retains its existing listing guides and footer destinations. Visitors already assigned to B see the editorial palette in the blog. Opening a blog article directly does not enroll a new visitor.
 
 Both builds produced 146 pages. Chromium checks covered both variants, all eight home locales, six viewport widths from 320 to 1280 px, both pricing destinations, footer destinations and the index, category and article paths in all four existing blog languages. The public experiment remains disabled. No checkout or deployment was performed.
+
+### Arch identity and homepage motion, local review
+
+The Arch mark appears in the treatment navigation and footer, homepage favicon, web app installation artwork and the separate local extension build. Treatment B uses the new type scale, device-routed hero and final actions, keyword reveal, case-study counters and QR flow. The case study uses the two photographs from the original listing comparison with localized captions. The pricing introduction retains “Starting from 3,99”. Monthly allowances reset on renewal.
+
+Both site configurations built 146 pages. Local Chromium checks covered phone, tablet and desktop widths from 320 to 1280 px, all eight treatment language routes, control visibility, device routing and reduced motion. Desktop and phone recordings include a full four-item cycle. The extension loaded offline and its six icon sizes matched the manifest. The experiment is disabled by default.

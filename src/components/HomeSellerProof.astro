@@ -6,7 +6,10 @@ import type { SiteLocale } from "../i18n/site";
 interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const copy = HOME_SELLER_PROOF[locale];
-const original = "/images/model-guides/comparison-beige.png";
+const photos = [
+  { src: "/home-listings/proof-flatlay.webp", caption: copy.before, counts: copy.beforeCounts },
+  { src: "/home-listings/proof-worn.webp", caption: copy.after, counts: copy.afterCounts },
+];
 ---
 
 <section id="your-model" class="seller-proof" aria-labelledby="seller-proof-title">
@@ -16,24 +19,20 @@ const original = "/images/model-guides/comparison-beige.png";
       <h2 id="seller-proof-title">{copy.heading}</h2>
       <p>{copy.body}</p>
       <ul class="results" role="list">
-        <li><strong>27×</strong><span>{copy.views}</span></li>
-        <li><strong>33</strong><span>{copy.favourites}</span></li>
+        <li><strong><b data-count="27" data-min="1">27</b>×</strong><span>{copy.views}</span></li>
+        <li><strong><b data-count="33">33</b></strong><span>{copy.favourites}</span></li>
         <li><strong>{copy.sold}</strong><span>{copy.price}</span></li>
       </ul>
     </div>
-    <figure>
-      <a href={original} class="seller-image">
-        <img src="/promos/model-photos-800.webp"
-          srcset={`/promos/model-photos-480.webp 480w, /promos/model-photos-800.webp 800w, /promos/model-photos-960.webp 960w, ${original} 1280w`}
-          sizes="(max-width: 700px) min(520px, 100vw - 40px), (max-width: 1184px) 57vw, 648px"
-          width="1280" height="936" loading="lazy" decoding="async"
-          alt={`${copy.before}. ${copy.beforeCounts}. ${copy.after}. ${copy.afterCounts}. ${copy.sold} ${copy.price}.`} />
-      </a>
-      {locale !== "en" && <figcaption>
-        <span><b>{copy.before}</b>{copy.beforeCounts}</span>
-        <span><b>{copy.after}</b>{copy.afterCounts}</span>
-      </figcaption>}
-    </figure>
+    <div class="proof-photos">
+      {photos.map((photo, i) => <figure>
+        <div class="proof-frame">
+          <img src={photo.src} alt={photo.caption} loading="lazy" decoding="async" width="540" height={i ? 596 : 644} />
+          {i === 1 && <span class="sold-badge">{copy.sold}</span>}
+        </div>
+        <figcaption><b>{photo.caption}</b><span>{photo.counts}</span></figcaption>
+      </figure>)}
+    </div>
   </div>
 </section>
 
@@ -89,12 +88,16 @@ const original = "/images/model-guides/comparison-beige.png";
   .results span { display: block; font-size: 14px; color: #5c5f66; }
   .results li:last-child strong { color: #1b4d3e; }
   figure { margin: 0; min-width: 0; }
-  .seller-image, img { display: block; width: 100%; border-radius: 16px; }
-  .seller-image { cursor: zoom-in; }
-  .seller-image:focus-visible { outline: 2px solid #1b4d3e; outline-offset: 4px; }
-  img { height: auto; }
-  figcaption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 6% 0; font-size: 13px; color: #5c5f66; }
-  figcaption b { display: block; color: #111315; font-weight: 500; }
+  .proof-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+  .proof-frame { position:relative; aspect-ratio:3/4; border-radius:16px; overflow:hidden; background:#f3f2ee; }
+  .proof-frame img { width:100%; height:100%; object-fit:contain; }
+  .sold-badge { position:absolute; top:12px; right:12px; display:grid; place-items:center; height:26px; padding:0 10px; border-radius:9999px; background:#ebf3ee; color:#1b4d3e; font:500 11px/14px ArchMono,monospace; }
+  figcaption { margin-top:10px; font-size:14px; color:#5c5f66; }
+  figcaption b { display:block; font-weight:500; color:#111315; }
+  @media (prefers-reduced-motion:no-preference) {
+    .proof-layout:global(.arch-revealed) .sold-badge { animation:sold-settle 260ms cubic-bezier(.22,1,.36,1) 600ms backwards; }
+    @keyframes sold-settle { from { transform:scale(1.1); } to { transform:scale(1); } }
+  }
   @media (max-width: 840px) {
     .results { column-gap: 16px; }
     .results strong { font-size: 26px; }
@@ -104,6 +107,6 @@ const original = "/images/model-guides/comparison-beige.png";
     .proof-layout { max-width: 520px; grid-template-columns: 1fr; gap: 24px; }
     h2 { font-size: 29px; }
     .results { margin-top: 20px; padding-top: 16px; }
-    .seller-image, img { border-radius: 12px; }
+    .proof-photos { gap:12px; }
   }
 </style>

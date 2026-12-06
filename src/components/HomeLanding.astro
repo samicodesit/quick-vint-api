@@ -6,6 +6,7 @@ import { WEB_ENTRY_COPY } from "../i18n/webEntry";
 import { PHONE_TRANSFER_COPY } from "../i18n/phoneTransfer";
 import HomePromoGallery from "./HomePromoGallery.astro";
 import HomeModelFeature from "./HomeModelFeature.astro";
+import HomeWorkflow from "./HomeWorkflow.astro";
 import { HOME_MODEL_COPY } from "../i18n/homeModel";
 import { ArrowDown, Images } from "@lucide/astro";
 import HomeEntryActions from "./HomeEntryActions.astro";
@@ -457,6 +458,17 @@ const subtitleParts =
     </div>
   </div>
 </section>
+
+{redesign && <>
+  <template id="workflow-treatment"><HomeWorkflow locale={normalizeSiteLocale(locale)} /></template>
+  <script is:inline>
+    const workflowTemplate = document.getElementById("workflow-treatment");
+    if (document.documentElement.dataset.homeRedesign === "b") {
+      document.getElementById("features").replaceWith(workflowTemplate.content);
+    }
+    workflowTemplate.remove();
+  </script>
+</>}
 
 <section class="py-20 lg:py-24 bg-slate-50 border-t border-slate-100">
   <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">

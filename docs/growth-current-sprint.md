@@ -776,3 +776,9 @@ Both build configurations produced 146 pages. Local checks covered both arms and
 The treatment now shows the €6.50 dress case study at the existing model section anchor. The responsive artwork and full-size PNG match the live seller comparison. The original photograph labels are part of the image. Non-English routes include translated captions, and all eight routes have localized alternative text. The 27× views, 33 favourites and sale refer to this dress.
 
 Local Chromium checks covered both variants on all eight routes, treatment widths of 320, 390, 700, 701, 820 and 1280 px, image decoding and keyboard access to the original. The experiment remains off in production.
+
+### Section four, phone transfer and interactive listing style
+
+The treatment replaces the features block at its existing anchor. It uses the site's black wrap-dress sample for the phone transfer illustration and editable listing preview. The preview runs in the browser, with independent length, tone, bullet or paragraph format, emoji and seller-note controls. The 50/50 experiment is still off by default.
+
+Local Chromium checks exercised all 32 combinations in all eight locales, including immediate updates with reduced motion, and confirmed the control kept its original features section. Layout checks covered 320, 390, 800, 801, 1024 and 1280 px. Phone and desktop interaction recordings cover the text reflow, note insertion, keyboard selection and quick reversals. This example does not initiate a phone upload or generate a seller draft.

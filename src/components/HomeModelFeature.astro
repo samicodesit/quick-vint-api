@@ -5,8 +5,9 @@ import { normalizeSiteLocale } from "../i18n/site";
 import { isPhoneOrTablet } from "../utils/clientDevice";
 import { MODEL_PHOTO_CONTENT_ENABLED } from "../utils/modelContentRelease";
 import { MODEL_PHOTO_COPY } from "../i18n/modelPhotos";
+import HomeSellerProof from "./HomeSellerProof.astro";
 
-const { locale = "en" } = Astro.props;
+const { locale = "en", redesign = false } = Astro.props;
 const copy = HOME_MODEL_COPY[normalizeSiteLocale(locale)];
 ---
 
@@ -57,6 +58,17 @@ const copy = HOME_MODEL_COPY[normalizeSiteLocale(locale)];
 </section>
 
 <script is:inline set:html={`document.getElementById('your-model').dataset.device = (${isPhoneOrTablet.toString()})(navigator) ? 'phone' : 'computer';`} />
+
+{redesign && <>
+  <template id="seller-proof-treatment"><HomeSellerProof locale={normalizeSiteLocale(locale)} /></template>
+  <script is:inline>
+    const sellerProof = document.getElementById("seller-proof-treatment");
+    if (document.documentElement.dataset.homeRedesign === "b") {
+      document.getElementById("your-model").replaceWith(sellerProof.content);
+    }
+    sellerProof.remove();
+  </script>
+</>}
 
 <style>
   .home-model {

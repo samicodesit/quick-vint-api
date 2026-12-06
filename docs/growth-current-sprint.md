@@ -770,3 +770,9 @@ The current homepage is control A. Treatment B uses the new hero and listing com
 The production build defaults to the current homepage. Building with `PUBLIC_HOME_REDESIGN_TEST=1` enables `landing-redesign-v1` with a persistent 50/50 assignment per browser on desktop and mobile. Subsequent redesign sections belong to the same treatment. The experiment is local and has received no production traffic.
 
 Both build configurations produced 146 pages. Local checks covered both arms and eight locales at 390 px and 1440 px, plus treatment layout checks from 320 px through tablet breakpoints. Browser telemetry queued one correctly attributed exposure per browser across a language change. Type checking and formatting passed. The test suite had 1,955 passes and 30 skips. The external store install and a paid checkout were outside this local test.
+
+### Section three, seller photo comparison
+
+The treatment now shows the €6.50 dress case study at the existing model section anchor. The responsive artwork and full-size PNG match the live seller comparison. The original photograph labels are part of the image. Non-English routes include translated captions, and all eight routes have localized alternative text. The 27× views, 33 favourites and sale refer to this dress.
+
+Local Chromium checks covered both variants on all eight routes, treatment widths of 320, 390, 700, 701, 820 and 1280 px, image decoding and keyboard access to the original. The experiment remains off in production.

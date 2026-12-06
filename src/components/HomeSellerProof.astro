@@ -1,0 +1,109 @@
+---
+import { FlaskConical } from "@lucide/astro";
+import { HOME_SELLER_PROOF } from "../i18n/homeSellerProof";
+import type { SiteLocale } from "../i18n/site";
+
+interface Props { locale: SiteLocale }
+const { locale } = Astro.props;
+const copy = HOME_SELLER_PROOF[locale];
+const original = "/images/model-guides/comparison-beige.png";
+---
+
+<section id="your-model" class="seller-proof" aria-labelledby="seller-proof-title">
+  <div class="proof-layout">
+    <div class="proof-copy">
+      <span class="experiment-label"><FlaskConical size={15} stroke-width={1.7} aria-hidden="true" />{copy.badge}</span>
+      <h2 id="seller-proof-title">{copy.heading}</h2>
+      <p>{copy.body}</p>
+      <ul class="results" role="list">
+        <li><strong>27×</strong><span>{copy.views}</span></li>
+        <li><strong>33</strong><span>{copy.favourites}</span></li>
+        <li><strong>{copy.sold}</strong><span>{copy.price}</span></li>
+      </ul>
+    </div>
+    <figure>
+      <a href={original} class="seller-image">
+        <img src="/promos/model-photos-800.webp"
+          srcset={`/promos/model-photos-480.webp 480w, /promos/model-photos-800.webp 800w, /promos/model-photos-960.webp 960w, ${original} 1280w`}
+          sizes="(max-width: 700px) min(520px, 100vw - 40px), (max-width: 1184px) 57vw, 648px"
+          width="1280" height="936" loading="lazy" decoding="async"
+          alt={`${copy.before}. ${copy.beforeCounts}. ${copy.after}. ${copy.afterCounts}. ${copy.sold} ${copy.price}.`} />
+      </a>
+      {locale !== "en" && <figcaption>
+        <span><b>{copy.before}</b>{copy.beforeCounts}</span>
+        <span><b>{copy.after}</b>{copy.afterCounts}</span>
+      </figcaption>}
+    </figure>
+  </div>
+</section>
+
+<style>
+  .seller-proof {
+    background: #fbfbf9;
+    color: #111315;
+    padding: 0 32px 112px;
+    scroll-margin-top: 88px;
+    font: 400 16px/1.55 ListingInter, Arial, sans-serif;
+  }
+  .proof-layout {
+    max-width: 1120px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, .66fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(32px, 4vw, 60px);
+  }
+  .experiment-label {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #ebf3ee;
+    color: #1b4d3e;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  h2 {
+    margin: 15px 0 12px;
+    font: 600 36px/1.16 ListingJakarta, Arial, sans-serif;
+    letter-spacing: -.043em;
+    text-wrap: balance;
+  }
+  .proof-copy > p { margin: 0; max-width: 38ch; color: #5c5f66; }
+  .results {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: clamp(16px, 2vw, 28px);
+    row-gap: 12px;
+    margin: 28px 0 0;
+    padding: 21px 0 0;
+    border-top: 1px solid #e5e4df;
+    list-style: none;
+  }
+  .results strong {
+    display: block;
+    font: 600 32px/1.2 ListingJakarta, Arial, sans-serif;
+    letter-spacing: -.04em;
+  }
+  .results span { display: block; font-size: 14px; color: #5c5f66; }
+  .results li:last-child strong { color: #1b4d3e; }
+  figure { margin: 0; min-width: 0; }
+  .seller-image, img { display: block; width: 100%; border-radius: 16px; }
+  .seller-image { cursor: zoom-in; }
+  .seller-image:focus-visible { outline: 2px solid #1b4d3e; outline-offset: 4px; }
+  img { height: auto; }
+  figcaption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 6% 0; font-size: 13px; color: #5c5f66; }
+  figcaption b { display: block; color: #111315; font-weight: 500; }
+  @media (max-width: 840px) {
+    .results { column-gap: 16px; }
+    .results strong { font-size: 26px; }
+  }
+  @media (max-width: 700px) {
+    .seller-proof { padding: 0 20px 72px; }
+    .proof-layout { max-width: 520px; grid-template-columns: 1fr; gap: 24px; }
+    h2 { font-size: 29px; }
+    .results { margin-top: 20px; padding-top: 16px; }
+    .seller-image, img { border-radius: 12px; }
+  }
+</style>

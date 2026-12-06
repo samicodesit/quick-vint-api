@@ -10,7 +10,7 @@ export function startListingCarousel(scope) {
   const copy = JSON.parse(find("#home-listing-copy").textContent);
   const demo = find(".demo");
   const shelf = find(".scene-shelf");
-  const fields = find(".draft-fields");
+  const card = find(".card");
   const body = find("#body");
   const playback = find("#playback");
   const examples = find("#examples");
@@ -37,9 +37,8 @@ export function startListingCarousel(scope) {
   let revision = 0;
   const initialScene = shelf.firstElementChild;
   let scene = initialScene;
-  let initialMainSettled = false;
+  let initialPhotosSettled = false;
   let staged;
-  let previousFields;
   let nextAuto = 1;
   let clock;
   let scrollFrame;
@@ -119,7 +118,7 @@ export function startListingCarousel(scope) {
       demoVisible &&
       !document.hidden &&
       wanted === current &&
-      (scene !== initialScene || initialMainSettled)
+      (scene !== initialScene || initialPhotosSettled)
     ) {
       clock.play();
       if (!reduced.matches) scrollFrame = requestAnimationFrame(scrollDraft);
@@ -199,12 +198,18 @@ export function startListingCarousel(scope) {
     const item = itemPhotos[index];
     const listing = copy.items[item.id];
     const media = homeItemMedia(item.id);
-    const next = scene.cloneNode(true);
+    const next = scene.cloneNode(false);
+    const overlays = document.createElement("div");
+    overlays.className = "scene-overlays";
+    overlays.append(
+      scene.querySelector(".patch").cloneNode(true),
+      scene.querySelector(".pins").cloneNode(false),
+    );
+    next.append(scene.querySelector(".photo-frame").cloneNode(true), overlays);
     next.setAttribute("aria-hidden", "true");
     next.setAttribute("data-staging", "");
     next.removeAttribute("data-first-preview");
-    next.removeAttribute("data-main-ready");
-    next.removeAttribute("data-detail-ready");
+    next.removeAttribute("data-ready");
     next.classList.toggle("book-example", item.id === "book");
     const main = next.querySelector(".item-photo");
     const detail = next.querySelector(".patch-photo");
@@ -224,7 +229,6 @@ export function startListingCarousel(scope) {
         pin.className = "pin " + direction;
         pin.style.left = x + "%";
         pin.style.top = y + "cqw";
-        pin.style.setProperty("--order", i);
         const text = document.createElement("span");
         text.textContent = listing.pins[i];
         pin.append(text);
@@ -248,18 +252,15 @@ export function startListingCarousel(scope) {
     return staged;
   }
 
-  function snapshotFields() {
-    previousFields?.remove();
-    const snapshot = fields.cloneNode(true);
-    snapshot.className = "draft-previous";
-    snapshot.setAttribute("aria-hidden", "true");
+  function leaveCardSnapshot() {
+    // The outgoing photo keeps its own text throughout the dissolve. Move the
+    // real controls to the incoming scene so there is only one interactive card.
+    const snapshot = card.cloneNode(true);
     snapshot.inert = true;
     for (const node of snapshot.querySelectorAll("[id]"))
       node.removeAttribute("id");
-    fields.after(snapshot);
+    card.after(snapshot);
     snapshot.querySelector(".body").scrollTop = body.scrollTop;
-    previousFields = snapshot;
-    return snapshot;
   }
 
   function select(index) {
@@ -299,12 +300,14 @@ export function startListingCarousel(scope) {
     const listing = copy.items[item.id];
     const outgoing = scene;
     const animate = !reduced.matches && demoVisible && !document.hidden;
-    const snapshot = animate ? snapshotFields() : undefined;
+    if (animate) leaveCardSnapshot();
     staged = undefined;
     scene = candidate.scene;
+    scene.querySelector(".scene-overlays").append(card);
     scene.removeAttribute("data-staging");
     scene.removeAttribute("aria-hidden");
     outgoing.setAttribute("aria-hidden", "true");
+    outgoing.inert = true;
     if (animate) {
       const fade = scene.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: 540,
@@ -314,19 +317,8 @@ export function startListingCarousel(scope) {
         () => outgoing.remove(),
         () => outgoing.remove(),
       );
-      snapshot
-        .animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 270,
-          easing: "ease-in-out",
-          fill: "both",
-        })
-        .finished.then(
-          () => snapshot.remove(),
-          () => snapshot.remove(),
-        );
     } else {
       outgoing.remove();
-      previousFields?.remove();
     }
     current = index;
     nextAuto = (index + 1) % itemPhotos.length;
@@ -410,18 +402,15 @@ export function startListingCarousel(scope) {
     syncMotion();
     scheduleProof();
   });
-  for (const [selector, ready] of [
-    [".item-photo", "data-main-ready"],
-    [".patch-photo", "data-detail-ready"],
-  ]) {
-    decodePhoto(initialScene.querySelector(selector)).then((decoded) => {
-      if (decoded) initialScene.setAttribute(ready, "");
-      if (selector === ".item-photo") {
-        initialMainSettled = true;
-        syncMotion();
-      }
-    });
-  }
+  // One reveal for every overlay, even if the detail photo finishes last.
+  // The embedded previews also let the first example survive a failed request.
+  Promise.all([...initialScene.querySelectorAll("img")].map(decodePhoto)).then(
+    () => {
+      initialPhotosSettled = true;
+      initialScene.setAttribute("data-ready", "");
+      syncMotion();
+    },
+  );
   new ResizeObserver(measure).observe(body);
   document.fonts.ready.then(measure);
   measure();

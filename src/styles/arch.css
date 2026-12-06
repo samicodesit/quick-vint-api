@@ -387,18 +387,6 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .listing-showcase .pin {
-    animation: arch-pin 300ms var(--arch-ease) 180ms backwards;
-  }
-  .listing-showcase .pin:nth-child(n + 2) {
-    animation-delay: 340ms;
-  }
-  .listing-showcase .pin::before {
-    animation: arch-pulse 2.4s ease-out infinite;
-  }
-  .listing-showcase .demo > .card {
-    animation: arch-rise 380ms var(--arch-ease) 500ms backwards;
-  }
   .arch-revealed .title mark {
     background: linear-gradient(var(--arch-fill), var(--arch-fill)) left
       center / 100% 100% no-repeat;
@@ -423,16 +411,6 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
     animation: arch-flow 1.4s linear infinite;
   }
 }
-@keyframes arch-pin {
-  from {
-    opacity: 0;
-    scale: 0.92;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
 @keyframes arch-rise {
   from {
     opacity: 0;
@@ -449,12 +427,6 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
   }
   to {
     background-size: 100% 100%;
-  }
-}
-@keyframes arch-pulse {
-  50% {
-    transform: scale(1.25);
-    opacity: 0.65;
   }
 }
 @keyframes arch-flow {

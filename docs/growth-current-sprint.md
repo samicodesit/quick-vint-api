@@ -801,3 +801,9 @@ Both site configurations built 146 pages. Local Chromium checks covered phone, t
 Assigned visitors keep their homepage appearance on public pages and in the web app. Product pages read the existing assignment and do not enroll visitors. The extension's existing first-party website permission carries only the appearance choice into local extension storage. The toolbar, settings and popup respond to changes in open tabs. The store listing and default extension icon use the control identity.
 
 Desktop and phone checks exercised pricing tabs, the localized pricing route, support, phone transfer and the web app sign-in screen. An isolated Chromium fixture verified a control to treatment to control round trip in the actual extension, including the Generate button and an unaffected marketplace title field. Public enrollment remains off. The review deployment serves the marketing and pricing pages, and its web app and extension captures use test data. Checkout, live generation and store publication were outside this visual review.
+
+### Batch listing in the homepage treatment
+
+The new section follows the single-listing comparison. Six example photos become three manually grouped items and three drafts. Visitors can select a stage or pause playback. Reduced motion opens on the finished drafts. The production-default build excludes the section.
+
+Checked the hosted review at 1280 × 800 and 390 × 844, including the direct section link, a complete unattended loop, manual stage selection, playback and reduced motion. All eight localized versions fit at 320 px. Type checking and the review and control builds passed. The change is limited to the marketing demonstration. The QA run did not generate listings or publish to Vinted.

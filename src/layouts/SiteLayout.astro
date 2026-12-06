@@ -1,4 +1,5 @@
 ---
+import { includeHomepageRedesign, reviewHomepage } from "../scripts/homepageRedesignBuild";
 import "../styles/global.css";
 import "../styles/home-ending.css";
 import LanguageSwitcher from "../components/LanguageSwitcher.astro";
@@ -72,7 +73,7 @@ const localePrefix = resolvedLocale === "en" ? "" : `/${resolvedLocale}`;
 const homeHref = `${localePrefix}/`;
 const isHomepage = homepage || Astro.url.pathname.replace(/\/$/, "") === homeHref.replace(/\/$/, "");
 const isBlog = /^(?:\/(?:fr|de|nl))?\/blog(?:\/|$)/.test(Astro.url.pathname);
-const endingEnabled = import.meta.env.PUBLIC_HOME_REDESIGN_TEST === "1" && (isHomepage || isBlog);
+const endingEnabled = includeHomepageRedesign && (isHomepage || isBlog);
 const endingCopy = HOME_PRICING[resolvedLocale];
 const homeExperiment = import.meta.env.PUBLIC_HOME_REDESIGN_TEST === "1" ? LANDING_REDESIGN : HOMEPAGE_EXPERIMENT;
 const navWebPrimary = webPrimary || isHomepage;
@@ -86,7 +87,7 @@ const chromeHref =
 ---
 
 <!doctype html>
-<html lang={htmlLang} class="scroll-smooth">
+<html lang={htmlLang} class="scroll-smooth" data-home-redesign={reviewHomepage && isHomepage ? "b" : undefined} data-blog-redesign={reviewHomepage && isBlog ? "b" : undefined}>
   <head>
     <link rel="preload" href="/fonts/geist-latin-wght-normal-19f9c925.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <style is:global>
@@ -97,8 +98,8 @@ const chromeHref =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline set:html={`if((${isPhoneOrTablet.toString()})(navigator))document.documentElement.dataset.clientDevice='phone';`} />
-    {isHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(homeExperiment)});`} />}
-    {isBlog && endingEnabled && <script is:inline set:html={`if ((${readHomepageAssignment.toString()})(undefined, Date.now(), ${JSON.stringify(LANDING_REDESIGN)})?.variant === "b") document.documentElement.dataset.blogRedesign = "b";`} />}
+    {isHomepage && !reviewHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(homeExperiment)});`} />}
+    {isBlog && endingEnabled && !reviewHomepage && <script is:inline set:html={`if ((${readHomepageAssignment.toString()})(undefined, Date.now(), ${JSON.stringify(LANDING_REDESIGN)})?.variant === "b") document.documentElement.dataset.blogRedesign = "b";`} />}
     {isHomepage && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window);`} />}
 
     <link rel="icon" href="/favicon.ico" sizes="any" />

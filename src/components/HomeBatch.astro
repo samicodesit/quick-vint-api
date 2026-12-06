@@ -2,6 +2,7 @@
 import { Layers2, Pause, Play, FileText } from "@lucide/astro";
 import { HOME_BATCH } from "../i18n/homeBatch";
 import type { SiteLocale } from "../i18n/site";
+import { homeItemMedia } from "../scripts/home-item-media";
 import type english from "../i18n/hero-examples/en.json";
 
 interface Props { locale: SiteLocale }
@@ -9,16 +10,25 @@ const { locale } = Astro.props;
 const c = HOME_BATCH[locale];
 const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
 const { items, ui } = catalogs[`../i18n/hero-examples/${locale}.json`];
+const thumbnailSizes = "(max-width: 520px) 20vw, 125px";
 const ids = ["knitwear", "jeans", "dress"] as const;
 ---
 <section id="batch-listing" aria-labelledby="batch-heading" class="batch-section">
   <div class="batch-layout">
     <header>
       <p class="batch-label"><Layers2 size={17} stroke-width={1.6} aria-hidden="true" />{c.label}</p>
-      <h2 id="batch-heading">{c.heading.split(/(?<=\.) /).map(sentence => <span>{sentence}{" "}</span>)}</h2>
+      <h2 id="batch-heading">{c.heading}</h2>
       <p class="batch-body">{c.body}</p>
     </header>
     <batch-listing-demo data-phase="2" data-pause={ui.pause} data-play={ui.play}>
+      <div class="batch-controls" hidden>
+        <div class="batch-stages" role="group" aria-label={c.label}>
+          {c.stages.map((label,i) => <button type="button" data-step={i} aria-pressed={i === 2}>{label}<i class="stage-progress" aria-hidden="true"></i></button>)}
+        </div>
+        <button type="button" class="batch-play" aria-label={ui.pause}>
+          <Pause class="pause-icon" size={16} aria-hidden="true"/><Play class="play-icon" size={16} aria-hidden="true"/>
+        </button>
+      </div>
       <div class="batch-stage">
         {ids.map((id, i) => <div class="draft-row" style={`--i:${i}`}>
           <span>{items[id].title.replace(/<\/?mark>/g, "")}</span>
@@ -26,19 +36,18 @@ const ids = ["knitwear", "jeans", "dress"] as const;
         </div>)}
         {ids.map((id, i) => [false, true].map(detail => <div
           aria-hidden="true" class:list={["batch-photo", { detail }]}
-          style={`--image:url('/home-listings/${id}.webp');--i:${i};--slot:${detail ? (i + 1) % 3 : i};--tilt:${(detail ? [2,-4,3] : [-4,3,-2])[i]}deg`}>
-          <i></i>
+          style={`--i:${i};--slot:${detail ? (i + 1) % 3 : i};--tilt:${(detail ? [2,-4,3] : [-4,3,-2])[i]}deg`}>
+          <picture>
+            <source type="image/avif" srcset={homeItemMedia(id)[detail ? "detail" : "main"].avifSrcset} sizes={thumbnailSizes} />
+            <img src={homeItemMedia(id)[detail ? "detail" : "main"].src}
+            srcset={homeItemMedia(id)[detail ? "detail" : "main"].srcset}
+            sizes={thumbnailSizes}
+            width="160" height="213" alt="" loading="lazy" decoding="async" />
+          </picture>
         </div>))}
         {ids.map((id, i) => <span class="group-label" aria-hidden="true" style={`--i:${i}`}>{items[id].basic}</span>)}
       </div>
-      <div class="batch-controls" hidden>
-        <div class="batch-stages" role="group" aria-label={c.label}>
-          {c.stages.map((label,i) => <button type="button" data-step={i} aria-pressed={i === 2}>{label}</button>)}
-        </div>
-        <button type="button" class="batch-play" aria-label={ui.pause}>
-          <Pause class="pause-icon" size={16} aria-hidden="true"/><Play class="play-icon" size={16} aria-hidden="true"/>
-        </button>
-      </div>
+
     </batch-listing-demo>
   </div>
 </section>
@@ -82,9 +91,6 @@ const ids = ["knitwear", "jeans", "dress"] as const;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
-.batch-layout h2 span {
-  display: block;
-}
 .batch-body {
   margin: 16px 0 0;
   max-width: 41ch;
@@ -122,23 +128,18 @@ batch-listing-demo {
   transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
   transition-delay: calc(var(--i) * 65ms);
 }
-.batch-photo i {
+.batch-photo picture { display: contents; }
+.batch-photo img {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 0.95cqw;
-  background-image: var(--image);
-  background-size: 200% auto;
-  background-position: left center;
-  background-repeat: no-repeat;
+  object-fit: cover;
   background-color: #e4ddce;
 }
 .batch-photo.detail {
   --y: 32cqw;
   z-index: 2;
-}
-.batch-photo.detail i {
-  background-position: right center;
 }
 [data-phase="1"] .batch-photo {
   --x: calc(5cqw + var(--i) * 32cqw);
@@ -220,38 +221,71 @@ batch-listing-demo {
   transform: none;
   transition-delay: calc(120ms + var(--i) * 65ms);
 }
-.batch-controls:not([hidden]) {
+.batch-controls, .batch-controls[hidden] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
-  border-top: 1px solid #d6d5ce;
-  padding-top: 10px;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.batch-controls[hidden] {
+  visibility: hidden;
 }
 .batch-stages {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  align-items: stretch;
+  min-width: 0;
+  gap: 3px;
+  padding: 3px;
+  background: #e9e8e3;
+  border-radius: 10px;
 }
 .batch-controls button {
+  position: relative;
   cursor: pointer;
-  font:
-    500 13px/1.25 ListingInter,
-    Arial,
-    sans-serif;
-  color: #5c5f66;
+  font: 500 13px/1.2 ListingInter, Arial, sans-serif;
+  color: #414744;
   border: 0;
   background: transparent;
-  min-height: 44px;
-  padding: 0 9px;
-  border-radius: 8px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 7px;
 }
 .batch-stages button[aria-pressed="true"] {
   color: #1b4d3e;
   background: #fff;
-  box-shadow: inset 0 0 0 1px #d6ddd6;
+  box-shadow: 0 1px 3px #16201821;
+}
+.batch-stages button::before, .stage-progress {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.batch-stages button[aria-pressed="true"]::before {
+  content: "";
+  background: #e1e9e3;
+}
+.stage-progress {
+  background: #367156;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+[data-step="0"] { --stage-duration: 2300ms; }
+[data-step="1"] { --stage-duration: 2500ms; }
+[data-step="2"] { --stage-duration: 4600ms; }
+[aria-pressed="true"] > .stage-progress {
+  animation: batch-stage-time var(--stage-duration) linear both;
+  animation-play-state: paused;
+}
+[data-running] .batch-stages [aria-pressed="true"] > .stage-progress {
+  animation-play-state: running;
+}
+@keyframes batch-stage-time {
+  to { transform: scaleX(1); }
 }
 .batch-controls button:focus-visible {
   outline: 2px solid #1b4d3e;
@@ -261,6 +295,7 @@ batch-listing-demo {
   display: grid;
   place-items: center;
   min-width: 44px;
+  min-height: 44px;
 }
 .batch-play .play-icon,
 [data-paused] .batch-play .pause-icon {
@@ -315,6 +350,9 @@ batch-listing-demo {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .stage-progress, .batch-stages button::before {
+    visibility: hidden;
+  }
   .batch-stage * {
     transition: none !important;
   }

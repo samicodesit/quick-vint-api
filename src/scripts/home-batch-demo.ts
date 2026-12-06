@@ -1,33 +1,42 @@
 class BatchListingDemo extends HTMLElement {
-  private timer?: number;
   private observer?: IntersectionObserver;
   private events?: AbortController;
   private paused = false;
   private visible = false;
   private phase = 2;
-  private durations = [2300, 2500, 4600];
 
   connectedCallback() {
     this.events = new AbortController();
     const options = { signal: this.events.signal };
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const buttons = this.querySelectorAll<HTMLButtonElement>("[data-step]");
+    this.visible = false;
     this.paused = motion.matches;
     this.phase = this.paused ? 2 : 0;
     this.querySelector<HTMLElement>(".batch-controls")!.hidden = false;
-    this.querySelectorAll<HTMLButtonElement>("[data-step]").forEach(
-      (button, index) => {
-        button.addEventListener(
-          "click",
-          () => {
-            this.paused = true;
-            this.phase = index;
-            this.update();
-          },
-          options,
-        );
-      },
-    );
-    this.querySelector("button.batch-play")!.addEventListener(
+
+    buttons.forEach((button, index) => {
+      button.addEventListener(
+        "click",
+        () => {
+          this.paused = true;
+          this.phase = index;
+          this.update();
+        },
+        options,
+      );
+      // The visible meter is the clock, so resuming preserves its position.
+      button.querySelector(".stage-progress")!.addEventListener(
+        "animationend",
+        () => {
+          if (index !== this.phase || this.paused) return;
+          this.phase = (index + 1) % buttons.length;
+          this.update();
+        },
+        options,
+      );
+    });
+    this.querySelector(".batch-play")!.addEventListener(
       "click",
       () => {
         this.paused = !this.paused;
@@ -48,13 +57,13 @@ class BatchListingDemo extends HTMLElement {
     );
     document.addEventListener(
       "visibilitychange",
-      () => this.schedule(),
+      () => this.updatePlayback(),
       options,
     );
     this.observer = new IntersectionObserver(
       ([entry]) => {
         this.visible = entry.intersectionRatio >= 0.3;
-        this.schedule();
+        this.updatePlayback();
       },
       { threshold: 0.3 },
     );
@@ -65,7 +74,7 @@ class BatchListingDemo extends HTMLElement {
   disconnectedCallback() {
     this.events?.abort();
     this.observer?.disconnect();
-    window.clearTimeout(this.timer);
+    this.removeAttribute("data-running");
   }
 
   private update() {
@@ -78,16 +87,14 @@ class BatchListingDemo extends HTMLElement {
       "aria-label",
       (this.paused ? this.dataset.play : this.dataset.pause)!,
     );
-    this.schedule();
+    this.updatePlayback();
   }
 
-  private schedule() {
-    window.clearTimeout(this.timer);
-    if (!this.visible || this.paused || document.hidden) return;
-    this.timer = window.setTimeout(() => {
-      this.phase = (this.phase + 1) % this.durations.length;
-      this.update();
-    }, this.durations[this.phase]);
+  private updatePlayback() {
+    this.toggleAttribute(
+      "data-running",
+      this.visible && !document.hidden && !this.paused,
+    );
   }
 }
 

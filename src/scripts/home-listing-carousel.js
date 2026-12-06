@@ -1,178 +1,257 @@
 import { itemPhotos } from "./home-item-photos";
+import { homeItemMedia } from "./home-item-media";
 import { startSectionMotion } from "./home-section-motion";
+
+const ease = "cubic-bezier(.22, 1, .36, 1)";
+const smooth = (fraction) => (1 - Math.cos(Math.PI * fraction)) / 2;
+
 export function startListingCarousel(scope) {
   const find = (selector) => scope.querySelector(selector);
   const copy = JSON.parse(find("#home-listing-copy").textContent);
   const demo = find(".demo");
-  const bodyField = find("#body");
+  const shelf = find(".scene-shelf");
+  const fields = find(".draft-fields");
+  const body = find("#body");
   const playback = find("#playback");
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const items = itemPhotos;
+  const examples = find("#examples");
+  const buttons = [...examples.children];
+  const proof = find(".proof-rotator");
+  const slides = [...proof.children];
+  const arrows = [find("#up"), find("#down")];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const icons = {
     up: "M5 10l5-5 5 5",
     down: "M5 7l5 5 5-5",
     pause: "M7 4v12M13 4v12",
     play: "M6 3.5l10 6.5-10 6.5z",
   };
-  const icon = (name) =>
-    '<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-    icons[name] +
-    '"/></svg>';
-  const manualArrows = [find("#up"), find("#down")];
-  const itemButtons = [];
-  const examples = find("#examples");
-  const itemDuration = 6500;
+  function setIcon(button, name) {
+    button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+  }
+
+  let playing = !reduced.matches;
+  let demoVisible = false;
+  let proofVisible = false;
   let current = 0;
-  let playing = !reducedMotion.matches;
-  let visible = false;
-  let elapsed = 0;
-  let lastTick = 0;
-  let stage = 0;
+  let wanted = 0;
+  let revision = 0;
+  let scene = shelf.firstElementChild;
+  let clock;
+  let scrollFrame;
+  let scrollRange = 0;
+  let manualTarget;
   let stat = 0;
-  let scrollFrame = 0;
-  let stops = [0];
-  let requestedOffset = null;
+  let flipTimer;
+
+  function updateArrows() {
+    const position = body.scrollTop;
+    arrows[0].setAttribute("aria-disabled", String(position < 1));
+    arrows[1].setAttribute(
+      "aria-disabled",
+      String(position >= scrollRange - 1),
+    );
+  }
+
+  function measure() {
+    scrollRange = Math.max(0, body.scrollHeight - body.clientHeight);
+    updateArrows();
+  }
+
+  function scrollDraft() {
+    if (clock.playState !== "running" || reduced.matches) return;
+    const t = clock.currentTime / 1000;
+    // Leave time to read at each end, then retrace the same text.
+    if (t >= 1.1 && t <= 4.8) {
+      body.scrollTop = scrollRange * smooth((t - 1.1) / 3.7);
+    } else if (t > 4.8 && t < 5.9) {
+      body.scrollTop = scrollRange;
+    } else if (t >= 5.9) {
+      body.scrollTop = scrollRange * (1 - smooth(Math.min(1, (t - 5.9) / 1.7)));
+    }
+    scrollFrame = requestAnimationFrame(scrollDraft);
+  }
+
+  function flipStat() {
+    const old = slides[stat];
+    stat = (stat + 1) % slides.length;
+    const next = slides[stat];
+    old.dataset.active = "false";
+    old.setAttribute("aria-hidden", "true");
+    next.dataset.active = "true";
+    next.setAttribute("aria-hidden", "false");
+    if (!reduced.matches) {
+      old.animate(
+        [
+          { opacity: 1, transform: "translateY(0) rotateX(0)" },
+          { opacity: 0, transform: "translateY(-42%) rotateX(78deg)" },
+        ],
+        { duration: 260, easing: "ease-in", fill: "backwards" },
+      );
+      next.animate(
+        [
+          { opacity: 0, transform: "translateY(45%) rotateX(-76deg)" },
+          { opacity: 1, transform: "translateY(0) rotateX(0)" },
+        ],
+        { delay: 55, duration: 470, easing: ease, fill: "backwards" },
+      );
+    }
+    scheduleProof();
+  }
+
+  function scheduleProof() {
+    clearTimeout(flipTimer);
+    if (playing && proofVisible && !document.hidden)
+      flipTimer = setTimeout(flipStat, 3700);
+  }
+
+  function syncMotion() {
+    cancelAnimationFrame(scrollFrame);
+    if (playing && demoVisible && !document.hidden && wanted === current) {
+      clock.play();
+      if (!reduced.matches) scrollFrame = requestAnimationFrame(scrollDraft);
+    } else {
+      clock.pause();
+    }
+  }
+
+  function resetClock() {
+    clock?.cancel();
+    clock = buttons[current]
+      .querySelector(".item-clock i")
+      .animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+        duration: 8200,
+        fill: "both",
+      });
+    clock.pause();
+    clock.onfinish = () => {
+      if (playing) showItem((current + 1) % itemPhotos.length);
+    };
+  }
 
   function setPlayback(value) {
     playing = value;
     examples.dataset.auto = String(value);
-    const action = playing ? copy.ui.pause : copy.ui.play;
-    playback.innerHTML = icon(playing ? "pause" : "play");
-    playback.setAttribute("aria-label", action);
-    playback.title = action;
+    const label = value ? copy.ui.pause : copy.ui.play;
+    setIcon(playback, value ? "pause" : "play");
+    playback.setAttribute("aria-label", label);
+    playback.title = label;
+    syncMotion();
+    scheduleProof();
   }
 
   function takeControl() {
-    setPlayback(false);
-    cancelAnimationFrame(scrollFrame);
-    requestedOffset = null;
+    if (playing) setPlayback(false);
+    manualTarget = null;
   }
 
-  function measurePages() {
-    const end = Math.max(0, bodyField.scrollHeight - bodyField.clientHeight);
-    const pages = Math.ceil(end / Math.max(40, bodyField.clientHeight - 16));
-    stops = pages
-      ? Array.from({ length: pages + 1 }, (_, i) =>
-          Math.round((i * end) / pages),
-        )
-      : [0];
-    updateArrows();
+  function setPhoto(image, media, alt) {
+    image.previousElementSibling.srcset = media.avifSrcset ?? "";
+    image.removeAttribute("fetchpriority");
+    image.decoding = "async";
+    image.width = media.width;
+    image.height = media.height;
+    image.alt = alt;
+    image.srcset = media.srcset;
+    image.src = media.src;
   }
 
-  function updateArrows() {
-    const bottom = bodyField.scrollHeight - bodyField.clientHeight;
-    manualArrows[0].setAttribute(
-      "aria-disabled",
-      String(bodyField.scrollTop < 1),
+  async function showItem(index) {
+    wanted = index;
+    const ticket = ++revision;
+    fields.getAnimations().forEach((a) => a.cancel());
+    buttons.forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(i === index)),
     );
-    manualArrows[1].setAttribute(
-      "aria-disabled",
-      String(bodyField.scrollTop >= bottom - 1),
-    );
-  }
-
-  function moveText(target) {
-    cancelAnimationFrame(scrollFrame);
-    const from = bodyField.scrollTop;
-    const to = Math.max(
-      0,
-      Math.min(target, bodyField.scrollHeight - bodyField.clientHeight),
-    );
-    requestedOffset = to;
-    if (reducedMotion.matches) {
-      bodyField.scrollTop = to;
-      updateArrows();
-      return;
-    }
-    const start = performance.now();
-    function step(now) {
-      const progress = Math.min(1, (now - start) / 300);
-      bodyField.scrollTop = from + (to - from) * (1 - (1 - progress) ** 3);
-      if (progress < 1) scrollFrame = requestAnimationFrame(step);
-      else {
-        requestedOffset = null;
-        updateArrows();
-      }
-    }
-    scrollFrame = requestAnimationFrame(step);
-  }
-
-  function showItem(index, animate) {
-    cancelAnimationFrame(scrollFrame);
-    current = index;
-    elapsed = stage = 0;
-    itemButtons[index].style.setProperty("--elapsed", 0);
-    const item = items[index];
+    syncMotion();
+    if (index === current) return;
+    const item = itemPhotos[index];
     const listing = copy.items[item.id];
-    demo.dataset.item = item.id;
-    find("#basic-title").textContent = listing.basic;
-    demo.style.setProperty("--photo", 'url("' + item.photo + '")');
-    demo.classList.toggle("book-example", Boolean(item.detailPhoto));
-    demo.style.setProperty(
-      "--detail-photo",
-      item.detailPhoto ? 'url("' + item.detailPhoto + '")' : "var(--photo)",
-    );
-    demo.style.setProperty("--detail-y", item.detailY);
-    find(".item-photo").setAttribute("aria-label", listing.alt);
-    find(".patch-photo").setAttribute("aria-label", listing.detailAlt);
-    find("figcaption").textContent = listing.caption;
-    find("#pins").replaceChildren(
+    const media = homeItemMedia(item.id);
+    const next = scene.cloneNode(true);
+    next.removeAttribute("aria-hidden");
+    next.classList.toggle("book-example", item.id === "book");
+    const main = next.querySelector(".item-photo");
+    const detail = next.querySelector(".patch-photo");
+    setPhoto(main, media.main, listing.alt);
+    setPhoto(detail, media.detail, listing.detailAlt);
+    detail.style.objectPosition = `center ${item.detailY}`;
+    next.querySelector("figcaption").textContent = listing.caption;
+    next.querySelector(".pins").replaceChildren(
       ...item.pins.map(([direction, x, y], i) => {
         const pin = document.createElement("div");
         pin.className = "pin " + direction;
         pin.style.left = x + "%";
         pin.style.top = y + "cqw";
+        pin.style.setProperty("--order", i);
         const text = document.createElement("span");
         text.textContent = listing.pins[i];
         pin.append(text);
         return pin;
       }),
     );
-    find("#draft-title").innerHTML = listing.title;
-    bodyField.innerHTML =
-      "<p>" +
-      listing.intro +
-      "</p><p>- " +
-      listing.bullets.join("<br>- ") +
-      '</p><p class="tags">' +
-      listing.hashtags.join(" ") +
-      "</p>";
-    bodyField.scrollTop = 0;
-    requestedOffset = null;
-    itemButtons.forEach((button, i) =>
-      button.setAttribute("aria-pressed", String(i === index)),
-    );
-    measurePages();
-    if (animate && !reducedMotion.matches) {
-      for (const selector of [
-        ".item-photo",
-        ".evidence",
-        "#draft-title",
-        "#body",
-      ]) {
-        const el = find(selector);
-        el.getAnimations().forEach((animation) => animation.cancel());
-        el.animate(
-          [
-            { opacity: 0.55, transform: "translateY(3px)" },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 190, easing: "ease-out" },
-        );
-      }
+    // Keep the readable example in place while the requested image decodes.
+    await Promise.allSettled([main.decode(), detail.decode()]);
+    if (ticket !== revision) return;
+    if (!reduced.matches) {
+      const fadeText = fields.animate(
+        [
+          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: "translateY(-3px)" },
+        ],
+        { duration: 110, easing: "ease-in", fill: "forwards" },
+      );
+      await fadeText.finished.catch(() => {});
+      fadeText.cancel();
     }
+    if (ticket !== revision) return;
+    const outgoing = scene;
+    outgoing.setAttribute("aria-hidden", "true");
+    shelf.append(next);
+    scene = next;
+    if (!reduced.matches) {
+      const fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 430,
+        easing: ease,
+      });
+      fade.finished.then(
+        () => outgoing.remove(),
+        () => outgoing.remove(),
+      );
+      main.animate([{ scale: 1.025 }, { scale: 1 }], {
+        duration: 580,
+        easing: ease,
+      });
+    } else {
+      outgoing.remove();
+    }
+    current = index;
+    demo.dataset.item = item.id;
+    find("#basic-title").textContent = listing.basic;
+    find("#draft-title").innerHTML = listing.title;
+    body.innerHTML = `<p>${listing.intro}</p><p>- ${listing.bullets.join("<br>- ")}</p><p class="tags">${listing.hashtags.join(" ")}</p>`;
+    body.scrollTop = 0;
+    manualTarget = null;
+    if (!reduced.matches)
+      fields.animate(
+        [
+          { opacity: 0, transform: "translateY(5px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 340, easing: ease },
+      );
+    measure();
+    resetClock();
+    syncMotion();
   }
 
-  items.forEach((item, index) => {
-    const button = examples.children[index];
+  buttons.forEach((button, index) => {
     button.addEventListener("click", () => {
       takeControl();
-      showItem(index, true);
+      showItem(index);
     });
-    itemButtons.push(button);
   });
-  find("#examples").addEventListener("keydown", (event) => {
-    const index = itemButtons.indexOf(event.target);
+  examples.addEventListener("keydown", (event) => {
+    const index = buttons.indexOf(event.target);
     if (
       index < 0 ||
       !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
@@ -183,74 +262,73 @@ export function startListingCarousel(scope) {
       event.key === "Home"
         ? 0
         : event.key === "End"
-          ? items.length - 1
-          : (index + (event.key === "ArrowLeft" ? -1 : 1) + items.length) %
-            items.length;
-    itemButtons[next].focus();
-    itemButtons[next].click();
+          ? buttons.length - 1
+          : (index + (event.key === "ArrowLeft" ? -1 : 1) + buttons.length) %
+            buttons.length;
+    buttons[next].focus();
+    buttons[next].click();
   });
 
-  manualArrows.forEach((button, index) => {
-    button.innerHTML = icon(index ? "down" : "up");
+  arrows.forEach((button, index) => {
+    setIcon(button, index ? "down" : "up");
     button.addEventListener("click", () => {
-      const position = requestedOffset ?? bodyField.scrollTop;
+      const position = manualTarget ?? body.scrollTop;
       takeControl();
-      const next = index
-        ? stops.find((y) => y > position + 1)
-        : stops.findLast((y) => y < position - 1);
-      if (next !== undefined) moveText(next);
+      const distance = Math.max(30, body.clientHeight - 24);
+      manualTarget = Math.min(
+        scrollRange,
+        Math.max(0, position + (index ? distance : -distance)),
+      );
+      body.scrollTo({
+        top: manualTarget,
+        behavior: reduced.matches ? "instant" : "smooth",
+      });
     });
   });
   for (const event of ["pointerdown", "wheel", "focus", "keydown"]) {
-    bodyField.addEventListener(event, takeControl, { passive: true });
+    body.addEventListener(event, takeControl, { passive: true });
   }
-  bodyField.addEventListener("scroll", updateArrows, { passive: true });
-  find(".showcase").addEventListener("focusin", (e) => {
-    if (e.target !== playback && e.target.matches(":focus-visible"))
+  body.addEventListener("scroll", updateArrows, { passive: true });
+  body.addEventListener("scrollend", () => {
+    manualTarget = null;
+  });
+  find(".showcase").addEventListener("focusin", (event) => {
+    if (event.target !== playback && event.target.matches(":focus-visible"))
       takeControl();
   });
   playback.addEventListener("click", () => {
-    if (playing) {
-      takeControl();
-      return;
+    if (!playing) {
+      resetClock();
+      body.scrollTo({
+        top: 0,
+        behavior: reduced.matches ? "instant" : "smooth",
+      });
     }
-    elapsed = stage = 0;
-    itemButtons[current].style.setProperty("--elapsed", 0);
-    moveText(0);
-    setPlayback(true);
+    setPlayback(!playing);
   });
-  reducedMotion.addEventListener("change", () => {
-    if (reducedMotion.matches) takeControl();
+  reduced.addEventListener("change", () => {
+    if (reduced.matches) takeControl();
   });
-  new ResizeObserver(measurePages).observe(bodyField);
-  document.fonts.ready.then(measurePages);
-  startSectionMotion(demo, (inView) => {
-    visible = inView;
+  document.addEventListener("visibilitychange", () => {
+    syncMotion();
+    scheduleProof();
   });
-
-  function tick(now) {
-    const dt = lastTick ? Math.min(100, now - lastTick) : 0;
-    lastTick = now;
-    if (playing && visible && !document.hidden) {
-      elapsed += dt;
-      if (!reducedMotion.matches)
-        itemButtons[current].style.setProperty(
-          "--elapsed",
-          Math.min(1, elapsed / itemDuration),
-        );
-      if (elapsed >= itemDuration) {
-        showItem((current + 1) % items.length, true);
-        stat = (stat + 1) % copy.stats.length;
-        find("#stat").textContent = copy.stats[stat];
-      } else if (stage + 1 < stops.length) {
-        const nextAt =
-          1500 + stage * Math.min(1700, 3150 / Math.max(1, stops.length - 2));
-        if (elapsed >= nextAt) moveText(stops[++stage]);
-      }
-    }
-    requestAnimationFrame(tick);
-  }
-  showItem(0, false);
+  new ResizeObserver(measure).observe(body);
+  document.fonts.ready.then(measure);
+  measure();
+  resetClock();
   setPlayback(playing);
-  requestAnimationFrame(tick);
+  startSectionMotion(
+    demo,
+    (target, visible) => {
+      if (target === demo) {
+        demoVisible = visible;
+        syncMotion();
+      } else {
+        proofVisible = visible;
+        scheduleProof();
+      }
+    },
+    proof,
+  );
 }

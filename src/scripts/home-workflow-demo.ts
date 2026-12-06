@@ -1,9 +1,9 @@
 type ExampleCopy = {
   intro: string;
   friendlyIntro: string;
-  neck: string;
-  waist: string;
-  sleeve: string;
+  details: string[];
+  hashtags: string;
+  emoji: string;
   note: string;
 };
 
@@ -11,7 +11,13 @@ class ListingStyleDemo extends HTMLElement {
   private readonly onChange = () => this.update(true);
 
   connectedCallback() {
-    this.update(false);
+    // The server already rendered the default example. Only reconcile restored inputs.
+    const inputs = this.querySelectorAll<HTMLInputElement>("input");
+    if (
+      Array.from(inputs).some((input) => input.checked !== input.defaultChecked)
+    ) {
+      this.update(false);
+    }
     this.addEventListener("change", this.onChange);
   }
 
@@ -28,8 +34,14 @@ class ListingStyleDemo extends HTMLElement {
     const animate =
       interactive && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const earlier = new Map<string, DOMRect>();
-    const previousHeight = body.getBoundingClientRect().height;
+    const previousHeight = animate ? body.getBoundingClientRect().height : 0;
     if (animate) {
+      // Defer measuring the server-rendered words until a visitor changes a setting.
+      for (const line of body.querySelectorAll<HTMLElement>("[data-phrase]")) {
+        line.replaceChildren(
+          phrase(line.textContent || "", line.dataset.phrase!),
+        );
+      }
       for (const word of body.querySelectorAll<HTMLElement>("[data-word]")) {
         earlier.set(word.dataset.word!, word.getBoundingClientRect());
       }
@@ -53,14 +65,19 @@ class ListingStyleDemo extends HTMLElement {
     const opening =
       settings.get("tone") === "friendly" ? copy.friendlyIntro : copy.intro;
     intro.append(
-      phrase(opening + (settings.has("emojis") ? " 🖤" : ""), "intro"),
+      phrase(
+        opening + (settings.has("emojis") ? `\u00a0${copy.emoji}` : ""),
+        "intro",
+      ),
     );
-    const details: (keyof ExampleCopy)[] = ["neck", "waist"];
-    if (settings.get("length") === "long") details.push("sleeve");
+    const details =
+      settings.get("length") === "long"
+        ? copy.details
+        : copy.details.slice(0, 1);
     const bullets = settings.get("format") === "bullets";
     const detailBlock = document.createElement(bullets ? "ul" : "p");
-    details.forEach((key, index) => {
-      const words = phrase(copy[key], key);
+    details.forEach((text, index) => {
+      const words = phrase(text, `detail-${index}`);
       if (bullets) {
         const item = document.createElement("li");
         item.append(words);
@@ -76,6 +93,12 @@ class ListingStyleDemo extends HTMLElement {
       note.className = "seller-note";
       note.append(phrase(copy.note, "note"));
       body.append(note);
+    }
+    if (settings.has("hashtags")) {
+      const tags = document.createElement("p");
+      tags.className = "draft-hashtags";
+      tags.append(phrase(copy.hashtags, "hashtags"));
+      body.append(tags);
     }
     if (!animate) return;
 

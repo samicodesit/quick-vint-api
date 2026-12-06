@@ -4,6 +4,7 @@ import { ARCH_COPY } from "../i18n/arch";
 import { Upload } from "@lucide/astro";
 import type english from "../i18n/hero-examples/en.json";
 import ListingFields from "./ListingFields.astro";
+import { heroImageSizes, homeItemMedia } from "../scripts/home-item-media";
 import { itemPhotos } from "../scripts/home-item-photos";
 import "../styles/listing-showcase.css";
 
@@ -12,13 +13,19 @@ const { locale } = Astro.props;
 const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
 const copy = catalogs[`../i18n/hero-examples/${locale}.json`];
 const first = copy.items.knitwear;
+const media = homeItemMedia("knitwear");
+const detailSizes = "(max-width: 640px) 40vw, 190px";
 const storeHref = "https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl";
 const appHref = "/app?ref=home_hero";
 ---
 <div class="listing-showcase" data-home-hero>
   <div class="hero-grid wrap">
     <section class="copy">
-      <div class="proof"><i class="dot"></i><span id="stat">{copy.stats[0]}</span></div>
+      <div class="proof-rotator">{copy.stats.map((stat, i) =>
+        <span class="proof" data-active={i === 0} aria-hidden={i !== 0}>
+          <i class="dot" aria-hidden="true"></i>{stat}
+        </span>
+      )}</div>
       <h1 set:html={copy.page.heading} />
       <p class="sub">{copy.page.sub}</p>
       <div class="ctas">
@@ -32,16 +39,23 @@ const appHref = "/app?ref=home_hero";
     </section>
     <section class="showcase" aria-label={copy.ui.examples} aria-roledescription={copy.ui.carousel}>
       <div class="example-tools">
-        <div id="examples" role="group" aria-label={copy.ui.choose}>{itemPhotos.map((item, i) => <button type="button" aria-pressed={i === 0}>{copy.items[item.id].label}</button>)}</div>
+        <div id="examples" role="group" aria-label={copy.ui.choose}>{itemPhotos.map((item, i) => <button type="button" aria-pressed={i === 0}>{copy.items[item.id].label}<span class="item-clock" aria-hidden="true"><i></i></span></button>)}</div>
         <button id="playback" type="button" class="icon-button" aria-label={copy.ui.pause}></button>
       </div>
-      <div class="demo" data-item="knitwear" style={`--photo:url(${itemPhotos[0].photo});--detail-y:${itemPhotos[0].detailY}`}>
-        <div class="item-photo" role="img" aria-label={first.alt}></div>
-        <div class="evidence">
-          <figure class="patch"><div class="patch-photo" role="img" aria-label={first.detailAlt}></div><figcaption>{first.caption}</figcaption></figure>
-          <div id="pins">{itemPhotos[0].pins.map(([direction,x,y],i) => <div class={`pin ${direction}`} style={`left:${x}%;top:${y}cqw`}><span>{first.pins[i]}</span></div>)}</div>
+      <div class="demo" data-item="knitwear">
+        <div class="scene-shelf">
+          <div class="item-scene">
+            <picture><source type="image/avif" srcset={media.main.avifSrcset} sizes={heroImageSizes} /><img class="item-photo" src={media.main.src} srcset={media.main.srcset} sizes={heroImageSizes} width={media.main.width} height={media.main.height} alt={first.alt} fetchpriority="high" /></picture>
+            <figure class="patch">
+              <picture><source type="image/avif" srcset={media.detail.avifSrcset} sizes={detailSizes} /><img class="patch-photo" src={media.detail.src} srcset={media.detail.srcset} sizes={detailSizes} width={media.detail.width} height={media.detail.height} alt={first.detailAlt} style={`object-position:center ${itemPhotos[0].detailY}`} /></picture>
+              <figcaption>{first.caption}</figcaption>
+            </figure>
+            <div class="pins">{itemPhotos[0].pins.map(([direction,x,y],i) =>
+              <div class={`pin ${direction}`} style={`left:${x}%;top:${y}cqw;--order:${i}`}><span>{first.pins[i]}</span></div>
+            )}</div>
+          </div>
         </div>
-        <article class="card"><ListingFields copy={copy} listing={first} mode="hero" /></article>
+        <article class="card"><div class="draft-fields"><ListingFields copy={copy} listing={first} mode="hero" /></div></article>
       </div>
     </section>
   </div>
@@ -50,14 +64,19 @@ const appHref = "/app?ref=home_hero";
       <h2 id="listing-comparison-heading">{copy.comparison.heading}</h2>
       <p class="comparison-sub">{copy.comparison.subtitle}</p>
       <div class="comparison-grid">
-        {(["manual", "assisted"] as const).map(mode => <article class={`comparison-card ${mode}`}>
-          <h3>{copy.comparison[mode]}</h3>
-          <ListingFields copy={copy} listing={copy.items.jeans} mode={mode} />
-        </article>)}
+        <article class="comparison-card manual">
+          <h3>{copy.comparison.manual}</h3>
+          <ListingFields copy={copy} listing={copy.items.jeans} mode="manual" />
+        </article>
+        <span class="comparison-vs" aria-hidden="true">VS</span>
+        <article class="comparison-card assisted">
+          <h3>{copy.comparison.assisted}</h3>
+          <ListingFields copy={copy} listing={copy.items.jeans} mode="assisted" />
+        </article>
       </div>
     </div>
   </section>
-  <script type="application/json" id="home-listing-copy" set:html={JSON.stringify({ui: copy.ui, stats: copy.stats, items: copy.items}).replace(/</g,"\\u003c")} />
+  <script type="application/json" id="home-listing-copy" set:html={JSON.stringify({ui: copy.ui, items: copy.items}).replace(/</g,"\\u003c")} />
 </div>
 <script>
   import { startListingCarousel } from "../scripts/home-listing-carousel";

@@ -17,8 +17,8 @@ type SellerProofCopy = {
 export const HOME_SELLER_PROOF = {
   en: {
     badge: "Experimental",
-    heading: "Turn flat-lays into real clicks.",
-    body: "Real test on the same €6.50 dress. Add an optional AI fit preview alongside your real item photos.",
+    heading: "Show buyers how it looks on.",
+    body: "Add an AI model photo alongside your own to show the cut and length. We tested the same dress with and without it.",
     views: "more views",
     favourites: "favourites",
     sold: "Sold",
@@ -30,8 +30,8 @@ export const HOME_SELLER_PROOF = {
   },
   nl: {
     badge: "Experimenteel",
-    heading: "Meer klikken op je plat gefotografeerde kleding.",
-    body: "Getest met dezelfde jurk van € 6,50. Naast je eigen foto’s kun je met AI laten zien hoe de jurk staat.",
+    heading: "Laat kopers zien hoe een kledingstuk valt.",
+    body: "Voeg een AI-aanfoto toe aan je eigen foto’s om de pasvorm en lengte te laten zien. We testten dezelfde jurk met en zonder aanfoto.",
     views: "zoveel weergaven",
     favourites: "favorieten",
     sold: "Verkocht",
@@ -43,8 +43,8 @@ export const HOME_SELLER_PROOF = {
   },
   fr: {
     badge: "Expérimental",
-    heading: "Des photos à plat qui donnent envie de cliquer.",
-    body: "Test réalisé avec la même robe à 6,50 €. En plus de vos photos, vous pouvez montrer la robe portée grâce à l’IA.",
+    heading: "Montrez comment tombe le vêtement.",
+    body: "Ajoutez à vos photos une image portée générée par IA pour montrer la coupe et la longueur. Nous avons testé la même robe avec et sans cette image.",
     views: "plus de vues",
     favourites: "favoris",
     sold: "Vendue",
@@ -56,8 +56,8 @@ export const HOME_SELLER_PROOF = {
   },
   de: {
     badge: "Experimentell",
-    heading: "Mehr Klicks für flach fotografierte Kleidung.",
-    body: "Getestet mit demselben Kleid für 6,50 €. Ergänze deine eigenen Fotos auf Wunsch um ein KI-Bild, das das Kleid getragen zeigt.",
+    heading: "Zeig, wie das Kleidungsstück getragen aussieht.",
+    body: "Ergänze deine eigenen Fotos mit einem KI-Tragefoto, das Schnitt und Länge zeigt. Wir haben dasselbe Kleid mit und ohne Tragefoto getestet.",
     views: "so viele Aufrufe",
     favourites: "Favoriten",
     sold: "Verkauft",
@@ -69,8 +69,8 @@ export const HOME_SELLER_PROOF = {
   },
   es: {
     badge: "Experimental",
-    heading: "De la foto en plano al clic.",
-    body: "Prueba real con el mismo vestido de 6,50 €. Si quieres, añade a tus fotos una imagen de IA que muestre cómo queda puesto.",
+    heading: "Enseña cómo queda la prenda puesta.",
+    body: "Añade a tus fotos una imagen con modelo generada por IA para mostrar el corte y el largo. Probamos el mismo vestido con y sin esa imagen.",
     views: "más visitas",
     favourites: "favoritos",
     sold: "Vendido",
@@ -82,8 +82,8 @@ export const HOME_SELLER_PROOF = {
   },
   it: {
     badge: "Sperimentale",
-    heading: "Dalle foto dei capi stesi ai clic.",
-    body: "Prova reale con lo stesso vestito da 6,50 €. Se vuoi, aggiungi alle tue foto un’immagine creata con l’IA che mostra il vestito indossato.",
+    heading: "Mostra come cade il capo quando è indossato.",
+    body: "Aggiungi alle tue foto un’immagine del capo indossato creata con l’IA per mostrare il taglio e la lunghezza. Abbiamo provato con lo stesso vestito, con e senza questa immagine.",
     views: "più visualizzazioni",
     favourites: "preferiti",
     sold: "Venduto",
@@ -95,8 +95,8 @@ export const HOME_SELLER_PROOF = {
   },
   pl: {
     badge: "Eksperymentalne",
-    heading: "Pokaż, jak leży ubranie, i przyciągnij więcej kliknięć.",
-    body: "Test na tej samej sukience za 6,50 €. Do własnych zdjęć możesz dodać zdjęcie wygenerowane przez AI, które pokazuje sukienkę na sylwetce.",
+    heading: "Pokaż, jak ubranie leży na sylwetce.",
+    body: "Do własnych zdjęć dodaj wygenerowane przez AI zdjęcie na modelce, żeby pokazać krój i długość. Sprawdziliśmy tę samą sukienkę ze zdjęciem na modelce i bez niego.",
     views: "więcej wyświetleń",
     favourites: "polubienia",
     sold: "Sprzedana",
@@ -108,8 +108,8 @@ export const HOME_SELLER_PROOF = {
   },
   pt: {
     badge: "Experimental",
-    heading: "Das fotos da roupa estendida aos cliques.",
-    body: "Teste real com o mesmo vestido de 6,50 €. Se quiseres, junta às tuas fotos uma imagem criada com IA que mostra como o vestido fica no corpo.",
+    heading: "Mostra como a peça fica vestida.",
+    body: "Junta às tuas fotos uma imagem da peça vestida, criada com IA, para mostrar o corte e o comprimento. Testámos o mesmo vestido com e sem essa imagem.",
     views: "mais visualizações",
     favourites: "favoritos",
     sold: "Vendido",

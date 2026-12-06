@@ -2,6 +2,7 @@ import type { SiteLocale } from "./site";
 
 export const ARCH_COPY = {
   en: {
+    menu: "Main menu",
     start: "Start 5 free",
     final: "Start with 5 Free Listings",
     extension: "get the Chrome extension",
@@ -9,6 +10,7 @@ export const ARCH_COPY = {
     trust: "No Vinted login · No credit card required",
   },
   nl: {
+    menu: "Hoofdmenu",
     start: "Start met 5 gratis",
     final: "Begin met 5 gratis advertenties",
     extension: "download de Chrome-extensie",
@@ -16,6 +18,7 @@ export const ARCH_COPY = {
     trust: "Geen Vinted-login · Geen creditcard nodig",
   },
   fr: {
+    menu: "Menu principal",
     start: "5 annonces offertes",
     final: "Commencer avec 5 annonces gratuites",
     extension: "installer l’extension Chrome",
@@ -23,6 +26,7 @@ export const ARCH_COPY = {
     trust: "Sans connexion Vinted · Sans carte bancaire",
   },
   de: {
+    menu: "Hauptmenü",
     start: "5 gratis starten",
     final: "Mit 5 kostenlosen Anzeigen starten",
     extension: "Chrome-Erweiterung holen",
@@ -30,6 +34,7 @@ export const ARCH_COPY = {
     trust: "Kein Vinted-Login · Keine Kreditkarte nötig",
   },
   es: {
+    menu: "Menú principal",
     start: "Empieza con 5 gratis",
     final: "Empezar con 5 anuncios gratis",
     extension: "instala la extensión de Chrome",
@@ -37,6 +42,7 @@ export const ARCH_COPY = {
     trust: "Sin iniciar sesión en Vinted · Sin tarjeta",
   },
   it: {
+    menu: "Menu principale",
     start: "Inizia con 5 gratis",
     final: "Inizia con 5 annunci gratuiti",
     extension: "installa l’estensione Chrome",
@@ -44,6 +50,7 @@ export const ARCH_COPY = {
     trust: "Senza login Vinted · Senza carta di credito",
   },
   pl: {
+    menu: "Menu główne",
     start: "Zacznij od 5 gratis",
     final: "Zacznij od 5 darmowych ogłoszeń",
     extension: "pobierz rozszerzenie do Chrome",
@@ -51,6 +58,7 @@ export const ARCH_COPY = {
     trust: "Bez logowania do Vinted · Bez karty płatniczej",
   },
   pt: {
+    menu: "Menu principal",
     start: "Começa com 5 grátis",
     final: "Começa com 5 anúncios grátis",
     extension: "instala a extensão do Chrome",

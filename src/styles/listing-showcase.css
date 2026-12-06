@@ -259,7 +259,7 @@
   .mobile {
     display: none;
   }
-  @media (max-width: 850px) and (min-width: 701px) {
+  @media (max-width: 850px) and (min-width: 768px) {
     .hero-grid {
       gap: 28px;
     }
@@ -274,7 +274,7 @@
       width: 260px;
     }
   }
-  @media (max-width: 700px) {
+  @media (max-width: 767px) {
     .wrap {
       width: calc(100% - 40px);
       max-width: 480px;
@@ -351,9 +351,9 @@
   .demo {
     container-type: inline-size;
   }
-  @media (min-width: 701px) {
+  @media (min-width: 768px) {
     .demo {
-      min-height: min(480px, calc(24vw + 270px));
+      min-height: max(470px, calc(50cqw + 286px));
     }
   }
 
@@ -361,7 +361,7 @@
     min-width: 0;
     container-type: inline-size;
   }
-  @media (max-width: 900px) and (min-width: 701px) {
+  @media (max-width: 900px) and (min-width: 768px) {
     .wrap {
       width: calc(100% - 32px);
     }
@@ -405,29 +405,25 @@
     background: #fff;
     box-shadow: 0 1px 3px #16201821;
   }
-  #examples[data-auto="true"] button[aria-pressed="true"]::before,
-  #examples[data-auto="true"] button[aria-pressed="true"]::after {
-    content: "";
+  .item-clock {
+    display: none;
     position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 2px;
-    height: 3px;
-    border-radius: 3px;
-    pointer-events: none;
-  }
-  #examples[data-auto="true"] button[aria-pressed="true"]::before {
+    inset: auto 8px 2px;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
     background: #e1e9e3;
   }
-  #examples[data-auto="true"] button[aria-pressed="true"]::after {
+  .item-clock i {
+    display: block;
+    height: 100%;
     background: #367156;
+    transform: scaleX(0);
     transform-origin: left;
-    transform: scaleX(var(--elapsed, 0));
   }
-  @media (prefers-reduced-motion: reduce) {
-    #examples[data-auto="true"] button[aria-pressed="true"]::before,
-    #examples[data-auto="true"] button[aria-pressed="true"]::after {
-      display: none;
+  @media (prefers-reduced-motion: no-preference) {
+    #examples[data-auto="true"] [aria-pressed="true"] .item-clock {
+      display: block;
     }
   }
   .icon-button {
@@ -452,40 +448,92 @@
   .demo {
     background: #d8d5ca;
   }
-  .item-photo {
+  .scene-shelf,
+  .item-scene {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     border-radius: inherit;
-    background-image: var(--photo);
-    background-size: 200% auto;
-    background-position: left top;
-    background-repeat: no-repeat;
+    isolation: isolate;
+  }
+  .item-scene {
+    background: #d7d4ca;
+  }
+  .item-scene picture {
+    display: contents;
+  }
+  .item-photo {
+    width: 100%;
+    height: auto;
+    display: block;
+    transform-origin: 50% 30%;
   }
   .patch-photo {
-    background-image: var(--detail-photo, var(--photo));
-    background-position: right var(--detail-y, 65%);
-    background-size: 200% auto;
+    display: block;
+    width: 100%;
+    object-fit: cover;
   }
   .book-example {
     background: #e8e4d8;
   }
   .book-example .item-photo {
+    position: absolute;
     inset: 5cqw auto auto 4%;
     width: 52%;
-    height: 80.2cqw;
-    background-size: 100% 100%;
+    height: auto;
     border-radius: 1px 3px 3px 1px;
     box-shadow:
       1px 2px 3px #36302035,
       4px 7px 15px #39311e25;
   }
   .book-example .patch-photo {
-    background-size: 100% 100%;
-    background-position: center;
+    object-fit: contain;
+    background: #f5f0e2;
   }
-  .evidence {
-    position: absolute;
-    inset: 0;
+  .proof-rotator {
+    display: grid;
+    width: fit-content;
+    max-width: 100%;
+    perspective: 540px;
+    isolation: isolate;
+  }
+  .proof-rotator .proof {
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-self: start;
+    transform-origin: center;
+    backface-visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .proof-rotator .proof[data-active="true"] {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .item-scene .pins .pin {
+      animation: label-settle 440ms cubic-bezier(0.22, 1, 0.36, 1)
+        calc(125ms + var(--order) * 90ms) backwards;
+    }
+    .item-scene .pins .pin::after {
+      animation: label-leader 290ms cubic-bezier(0.22, 1, 0.36, 1)
+        calc(125ms + var(--order) * 90ms) backwards;
+      transform-origin: left center;
+    }
+    .item-scene .pins .pin:is(.wash, .pocket)::after {
+      transform-origin: center bottom;
+      animation-name: label-stem;
+    }
+    .item-scene .pins .left-pin::after {
+      transform-origin: right center;
+    }
+    .item-scene .pin span {
+      animation: label-caption 380ms cubic-bezier(0.22, 1, 0.36, 1)
+        calc(205ms + var(--order) * 90ms) backwards;
+    }
+    .item-scene .patch {
+      animation: label-caption 400ms cubic-bezier(0.22, 1, 0.36, 1) 90ms
+        backwards;
+    }
   }
   .left-pin span {
     right: 15px;
@@ -507,9 +555,6 @@
     gap: 8px;
     color: #666058;
     font: 400 13px/1.35 ListingInter;
-  }
-  .basic span {
-    font-size: 10px;
   }
   .basic s {
     text-decoration-color: #9c7469;
@@ -544,7 +589,7 @@
     cursor: default;
   }
   .body {
-    height: 105px;
+    height: 126px;
     max-height: none;
     scrollbar-gutter: stable;
     touch-action: pan-y;
@@ -555,7 +600,7 @@
   .title {
     min-height: 39px;
   }
-  @media (max-width: 700px) {
+  @media (max-width: 767px) {
     .example-tools {
       margin: 16px 0 7px;
       min-height: 44px;
@@ -571,14 +616,22 @@
     }
     .demo {
       margin-top: 0;
-      min-height: min(480px, calc(49vw + 235px));
+      aspect-ratio: auto;
+      height: calc(53cqw + 305px);
+      min-height: 0;
+    }
+    .card {
+      width: min(322px, calc(100% - 24px));
+    }
+    .item-scene:not(.book-example) .item-photo {
+      mask-image: linear-gradient(#000 77%, transparent 100%);
     }
     .scroll-buttons .icon-button {
       height: 36px;
       width: 38px;
     }
     .body {
-      height: 79px;
+      height: 124px;
     }
   }
   @media (max-width: 355px) {
@@ -587,12 +640,7 @@
       font-size: 11px;
     }
   }
-  @media (max-width: 375px) {
-    .demo.book-example {
-      min-height: calc(49vw + 263px);
-    }
-  }
-  @media (min-width: 701px) and (max-width: 780px) {
+  @media (min-width: 768px) and (max-width: 780px) {
     .patch {
       top: 8px;
     }
@@ -604,11 +652,6 @@
     #examples button {
       padding-inline: 7px;
       font-size: 11px;
-    }
-  }
-  @container (max-width:390px) {
-    .demo[data-item="knitwear"]:not(:lang(en)) {
-      min-height: calc(49cqw + 295px);
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -663,8 +706,27 @@
   }
   .comparison-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+    gap: 0;
+  }
+  .comparison-vs {
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #dcdcd5;
+    border-radius: 50%;
+    background: #fbfbf9;
+    color: #525653;
+    font:
+      500 11px/1 ArchMono,
+      monospace;
+    letter-spacing: 0.04em;
   }
   .comparison-card {
     min-width: 0;
@@ -735,7 +797,7 @@
   .comparison-card .tags {
     color: #525853;
   }
-  @media (max-width: 700px) {
+  @media (max-width: 767px) {
     :scope {
       padding-top: 64px;
     }
@@ -761,7 +823,14 @@
     }
     .comparison-grid {
       grid-template-columns: 1fr;
-      gap: 14px;
+      gap: 0;
+    }
+    .comparison-vs {
+      grid-column: 1;
+      grid-row: 2;
+      height: 32px;
+      width: 32px;
+      margin-block: -3px;
     }
     .comparison-card {
       padding: 20px;
@@ -785,4 +854,26 @@ html:not([data-home-entry-route="extension"])
   .ctas
   .primary.mobile {
   display: inline-flex;
+}
+
+@keyframes label-settle {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes label-leader {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes label-stem {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes label-caption {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
 }

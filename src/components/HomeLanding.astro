@@ -230,7 +230,7 @@ const subtitleParts =
               data-hero-video
               data-video-src="/vid-promo-optimized.mp4"
               class="hero-demo-video w-full h-full object-cover"
-              poster="/video-draft-poster.webp"
+              poster={redesign ? undefined : "/video-draft-poster.webp"}
               width="1920"
               height="1080"
               preload="none"
@@ -273,7 +273,7 @@ const subtitleParts =
         </div>
 
         <a href="#your-model" class="home-model-teaser">
-          <img src="/images/model-feature/v2/preview.webp" width="112" height="168" alt="" decoding="async" />
+          <img loading="lazy" src="/images/model-feature/v2/preview.webp" width="112" height="168" alt="" decoding="async" />
           <span class="home-model-teaser-copy">
             <span class="home-model-teaser-new">{modelCopy.badge}</span>
             <span>{modelCopy.teaser}</span>
@@ -300,6 +300,10 @@ const subtitleParts =
     const treatmentTemplate = document.getElementById("home-redesign-content");
     if (document.documentElement.dataset.homeRedesign === "b") {
       document.querySelector("[data-home-original]").replaceWith(treatmentTemplate.content);
+    }
+    if (document.documentElement.dataset.homeRedesign !== "b") {
+      const video = document.querySelector("[data-home-original] [data-hero-video]");
+      if (video) video.poster = "/video-draft-poster.webp";
     }
     treatmentTemplate.remove();
   </script>

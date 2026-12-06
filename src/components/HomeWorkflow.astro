@@ -1,7 +1,8 @@
 ---
-import { QrCode, ShieldCheck, Smile, StickyNote } from "@lucide/astro";
+import { Hash, QrCode, ShieldCheck, Smile, StickyNote } from "@lucide/astro";
 import { getTranslation } from "../app/mobile-web/styleTranslations";
 import { HOME_WORKFLOW } from "../i18n/homeWorkflow";
+import type english from "../i18n/hero-examples/en.json";
 import type { SiteLocale } from "../i18n/site";
 import "../styles/home-workflow.css";
 
@@ -9,16 +10,23 @@ interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const c = HOME_WORKFLOW[locale];
 const { ui } = getTranslation(locale);
-const photo = "/app/welcome-sample-dress.webp";
+const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
+const listing = catalogs[`../i18n/hero-examples/${locale}.json`].items.knitwear;
+const plainText = (text: string) => text.replace(/<\/?mark>/g, "");
+const intro = plainText(listing.intro);
+const details = listing.bullets.map(plainText);
+const hashtags = listing.hashtags.slice(0, 3).join(" ");
+const emoji = "🧶";
 const groups = [
-  { key: "length", label: ui.length, options: [["short", ui.short], ["long", ui.long]] },
-  { key: "tone", label: c.tone, options: [["standard", c.standard], ["friendly", c.friendly]] },
-  { key: "format", label: ui.format, options: [["bullets", c.bullets], ["paragraph", c.paragraph]] },
+  { key: "length", selected: "long", label: ui.length, options: [["short", ui.short], ["long", ui.long]] },
+  { key: "tone", selected: "standard", label: c.tone, options: [["standard", c.standard], ["friendly", c.friendly]] },
+  { key: "format", selected: "bullets", label: ui.format, options: [["bullets", c.bullets], ["paragraph", c.paragraph]] },
 ];
-const { intro, friendlyIntro, neck, waist, sleeve, note } = c;
+const { friendlyIntro, note } = c;
 const switches = [
-  { label: ui.emojis, key: "emojis", Icon: Smile },
-  { label: ui.note, key: "note", Icon: StickyNote },
+  { label: ui.emojis, key: "emojis", selected: true, Icon: Smile },
+  { label: ui.note, key: "note", selected: false, Icon: StickyNote },
+  { label: ui.hashtags, key: "hashtags", selected: true, Icon: Hash },
 ];
 ---
 <section id="features" class="home-workflow" aria-labelledby="workflow-heading">
@@ -28,7 +36,7 @@ const switches = [
       <article class="workflow-card transfer-card">
         <div class="transfer-art" aria-hidden="true">
           <div class="transfer-phone">
-            <div class="phone-screen"><img src={photo} alt="" width="360" height="480" loading="lazy" decoding="async" /></div>
+            <div class="phone-screen"><img src="/home-listings/optimized/transfer-240.webp" alt="" width="360" height="480" loading="lazy" decoding="async" /></div>
             <div class="phone-roll">{["garment","neckline","buttons"].map(view => <i class={view}></i>)}</div>
           </div>
           <div class="transfer-link"><QrCode size={28} stroke-width={1.7} /><svg class="transfer-flow" width="48" height="14" viewBox="0 0 48 14" fill="none" stroke="currentColor" aria-hidden="true"><path class="flow-dashes" d="M1 7h43" stroke-dasharray="4 4"/><path d="m39 2 6 5-6 5"/></svg></div>
@@ -40,29 +48,31 @@ const switches = [
         <div class="workflow-caption"><h3>{c.phoneTitle}</h3><p>{c.phoneBody}</p></div>
       </article>
       <article class="workflow-card style-card">
-        <listing-style-demo class="style-demo" data-copy={JSON.stringify({intro, friendlyIntro, neck, waist, sleeve, note})}>
+        <listing-style-demo class="style-demo" data-copy={JSON.stringify({intro, friendlyIntro, details, note, hashtags, emoji})}>
           <form class="style-form" aria-label={ui.heading}>
             {groups.map(group => <fieldset>
               <legend>{group.label}</legend>
               <div class="segment">
-                {group.options.map(([value, label], index) => <label>
-                  <input type="radio" name={group.key} value={value} checked={index === 0} />
+                {group.options.map(([value, label]) => <label>
+                  <input type="radio" name={group.key} value={value} checked={value === group.selected} />
                   <span>{label}</span>
                 </label>)}
               </div>
             </fieldset>)}
             <div class="switch-row">
-              {switches.map(({label, key, Icon}) =>
+              {switches.map(({label, key, selected, Icon}) =>
                 <label class="style-switch"><Icon size={15} stroke-width={1.7} aria-hidden="true" /><span>{label}</span>
-                  <input type="checkbox" role="switch" name={key} /><i aria-hidden="true"></i>
+                  <input type="checkbox" role="switch" name={key} checked={selected} /><i aria-hidden="true"></i>
                 </label>
               )}
             </div>
           </form>
           <div class="workflow-draft">
-            <div class="draft-heading"><img src={photo} alt="" width="34" height="42" loading="lazy" /><div><small>{ui.example}</small><h4>{c.title}</h4></div></div>
+            <div class="draft-heading"><img src="/home-listings/optimized/knitwear-160.webp" alt="" width="160" height="213" loading="lazy" decoding="async" /><div><small>{ui.example}</small><h4>{plainText(listing.title)}</h4></div></div>
             <div class="draft-body" aria-live="polite" aria-atomic="true">
-              <p>{intro}</p><ul><li>{neck}</li><li>{waist}</li></ul>
+              <p data-phrase="intro">{intro}{"\u00a0"}{emoji}</p>
+              <ul>{details.map((detail, index) => <li data-phrase={`detail-${index}`}>{detail}</li>)}</ul>
+              <p class="draft-hashtags" data-phrase="hashtags">{hashtags}</p>
             </div>
           </div>
         </listing-style-demo>

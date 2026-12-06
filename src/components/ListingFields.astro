@@ -9,7 +9,7 @@ const { copy, listing, mode } = Astro.props;
 const hero = mode === "hero";
 const manual = mode === "manual";
 ---
-{hero && <div class="basic"><span>{copy.ui.basic}</span><s id="basic-title">{listing.basic}</s></div>}
+{hero && <div class="basic"><s id="basic-title">{listing.basic}</s></div>}
 <div class="field">{copy.ui.title}</div>
 <div class="title" id={hero ? "draft-title" : undefined} set:html={manual ? listing.basic : listing.title} />
 <div class="description">

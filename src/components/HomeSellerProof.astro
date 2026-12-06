@@ -7,8 +7,8 @@ interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const copy = HOME_SELLER_PROOF[locale];
 const photos = [
-  { src: "/home-listings/proof-flatlay.webp", caption: copy.before, counts: copy.beforeCounts },
-  { src: "/home-listings/proof-worn.webp", caption: copy.after, counts: copy.afterCounts },
+  { name: "proof-flatlay", caption: copy.before, counts: copy.beforeCounts },
+  { name: "proof-worn", caption: copy.after, counts: copy.afterCounts },
 ];
 ---
 
@@ -27,7 +27,7 @@ const photos = [
     <div class="proof-photos">
       {photos.map((photo, i) => <figure>
         <div class="proof-frame">
-          <img src={photo.src} alt={photo.caption} loading="lazy" decoding="async" width="540" height={i ? 596 : 644} />
+          <img src={`/home-listings/${photo.name}.webp`} srcset={`/home-listings/optimized/${photo.name}-240.webp 240w, /home-listings/optimized/${photo.name}-360.webp 360w, /home-listings/${photo.name}.webp 540w`} sizes="(max-width: 700px) min(46vw, 254px), 312px" alt={photo.caption} loading="lazy" decoding="async" width="540" height={i ? 596 : 644} />
           {i === 1 && <span class="sold-badge">{copy.sold}</span>}
         </div>
         <figcaption><b>{photo.caption}</b><span>{photo.counts}</span></figcaption>

@@ -1,7 +1,6 @@
 export const itemPhotos = [
   {
     id: "knitwear",
-    photo: "/home-listings/knitwear.webp",
     detailY: "45%",
     pins: [
       ["pocket", 23, 25],
@@ -11,7 +10,6 @@ export const itemPhotos = [
   },
   {
     id: "jeans",
-    photo: "/home-listings/jeans.webp",
     detailY: "65%",
     pins: [
       ["pocket", 20.8, 23.3],
@@ -21,7 +19,6 @@ export const itemPhotos = [
   },
   {
     id: "dress",
-    photo: "/home-listings/dress.webp",
     detailY: "48%",
     pins: [
       ["pocket", 22.4, 22.7],
@@ -31,8 +28,6 @@ export const itemPhotos = [
   },
   {
     id: "book",
-    photo: "/home-listings/burgess-cover.webp",
-    detailPhoto: "/home-listings/burgess-imprint.webp",
     detailY: "50%",
     pins: [
       ["fly", 7, 28],

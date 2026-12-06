@@ -1,11 +1,13 @@
 /** Keep server-rendered results readable before hydration and with reduced motion. */
 export function startSectionMotion(
   hero: Element,
-  heroVisibility: (visible: boolean) => void,
+  onVisibility: (target: Element, visible: boolean) => void,
+  proof: Element,
 ) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   if (!("IntersectionObserver" in window)) {
-    heroVisibility(true);
+    onVisibility(hero, true);
+    onVisibility(proof, true);
     return;
   }
   const observer = new IntersectionObserver(
@@ -13,8 +15,8 @@ export function startSectionMotion(
       for (const entry of entries) {
         const section = entry.target;
         const visible = entry.intersectionRatio >= 0.3;
-        if (section === hero) {
-          heroVisibility(visible);
+        if (section === hero || section === proof) {
+          onVisibility(section, visible);
         } else if (visible) {
           observer.unobserve(section);
           if (reduced.matches) continue;
@@ -43,6 +45,7 @@ export function startSectionMotion(
     { threshold: 0.3 },
   );
   observer.observe(hero);
+  observer.observe(proof);
   for (const section of document.querySelectorAll(
     ".comparison-grid, .proof-layout, .transfer-art",
   ))

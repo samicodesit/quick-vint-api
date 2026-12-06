@@ -1,4 +1,5 @@
 ---
+import { homeItemMedia, heroImageSizes } from "../scripts/home-item-media";
 import SiteAppearance from "../components/SiteAppearance.astro";
 import { includeHomepageRedesign, reviewHomepage } from "../scripts/homepageRedesignBuild";
 import "../styles/global.css";
@@ -90,7 +91,8 @@ const chromeHref =
 <!doctype html>
 <html lang={htmlLang} class="scroll-smooth" data-home-redesign={reviewHomepage && isHomepage ? "b" : undefined} data-blog-redesign={reviewHomepage && isBlog ? "b" : undefined}>
   <head>
-    <link rel="preload" href="/fonts/geist-latin-wght-normal-19f9c925.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    {!(includeHomepageRedesign && isHomepage) && <link rel="preload" href="/fonts/geist-latin-wght-normal-19f9c925.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
+    {isHomepage && !includeHomepageRedesign && <link rel="preload" as="image" href="/video-draft-poster.webp" type="image/webp" />}
     <style is:global>
       @media (prefers-reduced-motion: reduce) {
         html.scroll-smooth { scroll-behavior: auto; }
@@ -102,6 +104,26 @@ const chromeHref =
     {isHomepage && !reviewHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(homeExperiment)});`} />}
     {isBlog && endingEnabled && !reviewHomepage && <script is:inline set:html={`if ((${readHomepageAssignment.toString()})(undefined, Date.now(), ${JSON.stringify(LANDING_REDESIGN)})?.variant === "b") document.documentElement.dataset.blogRedesign = "b";`} />}
     {isHomepage && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window);`} />}
+    {isHomepage && includeHomepageRedesign && <script is:inline define:vars={{ responsiveSrc: homeItemMedia("knitwear").main.avifSrcset, displaySizes: heroImageSizes }}>
+      if (document.documentElement.dataset.homeRedesign === "b") {
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.type = "image/avif";
+        preload.imageSrcset = responsiveSrc;
+        preload.imageSizes = displaySizes;
+        preload.fetchPriority = "high";
+        document.head.appendChild(preload);
+      } else {
+        const font = document.createElement("link");
+        font.rel = "preload";
+        font.as = "font";
+        font.type = "font/woff2";
+        font.crossOrigin = "anonymous";
+        font.href = "/fonts/geist-latin-wght-normal-19f9c925.woff2";
+        document.head.appendChild(font);
+      }
+    </script>}
     <SiteAppearance />
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -287,10 +309,12 @@ const chromeHref =
           <div class="site-mobile-menu-toggle -mr-2 flex md:hidden">
             <button
               type="button"
-              onclick="toggleMobileMenu()"
+              id="mobile-menu-toggle"
+              aria-expanded="false"
+              aria-controls="mobile-menu"
               class="inline-flex items-center justify-center p-2 rounded-md text-slate-600 hover:text-brand-600 hover:bg-slate-100 focus:outline-none"
             >
-              <span class="sr-only">Open main menu</span>
+              <span class="sr-only">{ARCH_COPY[resolvedLocale].menu}</span>
               <svg
                 class="h-6 w-6"
                 stroke="currentColor"
@@ -301,7 +325,9 @@ const chromeHref =
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   stroke-width="2"
-                  d="M4 6h16M4 12h16M4 18h16"></path>
+                  d="M4 6h16"></path>
+                <path stroke-linecap="round" stroke-width="2" d="M4 12h16"></path>
+                <path stroke-linecap="round" stroke-width="2" d="M4 18h16"></path>
               </svg>
             </button>
           </div>
@@ -311,6 +337,7 @@ const chromeHref =
       <!-- Mobile Menu (Hidden by default) -->
       <div
         id="mobile-menu"
+        inert
         class="hidden md:hidden absolute top-20 left-0 w-full max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white border-b border-gray-100 shadow-xl transition-all duration-300 origin-top transform"
       >
         <div class="px-4 pt-2 pb-6 space-y-2">
@@ -440,24 +467,29 @@ const chromeHref =
     <script>
       const mobileMenu = document.getElementById("mobile-menu");
 
-      window.toggleMobileMenu = function toggleMobileMenu() {
-        if (!mobileMenu) return;
-
-        if (mobileMenu.classList.contains("hidden")) {
-          mobileMenu.classList.remove("hidden");
-        } else {
-          mobileMenu.classList.add("hidden");
-        }
-      };
-
-      // Close mobile menu when clicking links
-      document.querySelectorAll("#mobile-menu a").forEach((el) => {
-        el.addEventListener("click", () => {
-          if (!mobileMenu) return;
-
-          mobileMenu.classList.add("hidden");
+      const menuToggle = document.getElementById("mobile-menu-toggle");
+      if (menuToggle && mobileMenu) {
+        const setMenu = (open: boolean) => {
+          menuToggle.setAttribute("aria-expanded", String(open));
+          mobileMenu.inert = !open;
+          mobileMenu.classList.toggle("hidden", !open);
+        };
+        menuToggle.addEventListener("click", () => setMenu(menuToggle.getAttribute("aria-expanded") !== "true"));
+        mobileMenu.addEventListener("click", event => {
+          if (event.target instanceof Element && event.target.closest("a")) setMenu(false);
         });
-      });
+        document.addEventListener("keydown", event => {
+          if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+            setMenu(false);
+            menuToggle.focus();
+          }
+        });
+        document.addEventListener("pointerdown", event => {
+          if (!mobileMenu.inert && event.target instanceof Node && !mobileMenu.contains(event.target) && !menuToggle.contains(event.target)) setMenu(false);
+        });
+        const breakpoint = matchMedia(menuToggle.closest(".home-navbar") ? "(min-width: 1280px)" : "(min-width: 768px)");
+        breakpoint.addEventListener("change", () => { if (breakpoint.matches) setMenu(false); });
+      }
 
       // Sticky Navbar Effect
       window.addEventListener("scroll", () => {

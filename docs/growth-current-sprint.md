@@ -807,3 +807,9 @@ Desktop and phone checks exercised pricing tabs, the localized pricing route, su
 The new section follows the single-listing comparison. Six example photos become three manually grouped items and three drafts. Visitors can select a stage or pause playback. Reduced motion opens on the finished drafts. The production-default build excludes the section.
 
 Checked the hosted review at 1280 × 800 and 390 × 844, including the direct section link, a complete unattended loop, manual stage selection, playback and reduced motion. All eight localized versions fit at 320 px. Type checking and the review and control builds passed. The change is limited to the marketing demonstration. The QA run did not generate listings or publish to Vinted.
+
+### Owner review of extension and web app appearance
+
+The isolated website preview now opens the built web app with a sample account. The hosted workspace was exercised on desktop and phone, including adding photos in batch mode, opening settings, and checking account usage. Real generation and billing remain on the live app. Public enrollment remains off.
+
+The extension review covered 28 before-and-after comparisons, including the toolbar icon, sign-in, popup preferences, listing controls, batch and recovery, rewrite and billing surfaces. The model settings entry and upgrade-message icon now use treatment branding. Used local marketplace fixtures. The 28-page PDF and verified site and workspace links were sent to the owner via Resend, which reported delivery.

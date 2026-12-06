@@ -1,4 +1,5 @@
 ---
+import ListingShowcase from "./ListingShowcase.astro";
 import type { SiteCopy, SiteExtraHomeCopy } from "../i18n/site.js";
 import { normalizeSiteLocale } from "../i18n/site.js";
 import { WEB_ENTRY_COPY } from "../i18n/webEntry";
@@ -11,6 +12,7 @@ import HomeEntryActions from "./HomeEntryActions.astro";
 import { HOME_ENTRY_ROUTES } from "../i18n/homeEntryRoutes";
 
 interface Props {
+  redesign?: boolean;
   copy: SiteCopy["home"];
   extra: SiteExtraHomeCopy;
   locale?: string;
@@ -22,7 +24,7 @@ interface Props {
   heroSubtitleEmphasis?: string;
 }
 
-const { copy, extra, locale = "en", heroTitleAccent, heroSubtitleEmphasis } = Astro.props;
+const { redesign = false, copy, extra, locale = "en", heroTitleAccent, heroSubtitleEmphasis } = Astro.props;
 
 const chromeHref =
   "https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl";
@@ -41,6 +43,7 @@ const subtitleParts =
 <div
   class="relative pt-[84px] pb-8 lg:pt-[97px] lg:pb-0 overflow-hidden bg-white"
   data-home-hero
+  data-home-original={redesign ? true : undefined}
   data-acquisition-recovery
 >
   <div
@@ -284,6 +287,19 @@ const subtitleParts =
 
   </div>
 </div>
+
+{redesign && <>
+  <template id="home-redesign-content">
+    <ListingShowcase locale={normalizeSiteLocale(locale)} />
+  </template>
+  <script is:inline>
+    const treatmentTemplate = document.getElementById("home-redesign-content");
+    if (document.documentElement.dataset.homeRedesign === "b") {
+      document.querySelector("[data-home-original]").replaceWith(treatmentTemplate.content);
+    }
+    treatmentTemplate.remove();
+  </script>
+</>}
 
 <div
   data-screenshot-preview-modal

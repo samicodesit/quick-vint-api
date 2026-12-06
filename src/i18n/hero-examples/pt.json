@@ -1,0 +1,148 @@
+{
+  "ui": {
+    "basic": "Título simples",
+    "title": "Título",
+    "description": "Descrição",
+    "examples": "Exemplos de anúncios",
+    "choose": "Escolher artigo",
+    "up": "Subir na descrição",
+    "down": "Descer na descrição",
+    "pause": "Pausar a pré-visualização",
+    "play": "Iniciar a pré-visualização automática",
+    "carousel": "Carrossel",
+    "language": "Idioma"
+  },
+  "page": {
+    "how": "Como funciona",
+    "model": "Modelo de IA",
+    "pricing": "Preços",
+    "login": "Iniciar sessão",
+    "start": "Experimentar 5 grátis",
+    "free": "5 grátis",
+    "heading": "O assistente de IA para os teus anúncios na Vinted.",
+    "sub": "Carrega as fotografias do artigo. Em 4 segundos recebes um título, uma descrição e hashtags com os termos que os compradores pesquisam.",
+    "chrome": "Adicionar ao Chrome grátis",
+    "or": "ou",
+    "browser": "experimentar no navegador",
+    "upload": "Carregar fotografias grátis",
+    "listings": "5 anúncios grátis",
+    "noLogin": "Sem iniciar sessão na Vinted",
+    "noCard": "Sem cartão de crédito",
+    "mobileCard": "Sem cartão",
+    "mobileListings": "5 anúncios grátis"
+  },
+  "stats": [
+    "Mais de 16 600 anúncios criados para a Vinted",
+    "27 vezes mais visualizações no teste com uma fotografia da peça vestida gerada por IA",
+    "De 0 a 33 favoritos no teste com a fotografia gerada por IA"
+  ],
+  "items": {
+    "knitwear": {
+      "label": "Malhas",
+      "basic": "Casaco creme",
+      "title": "Casaco de malha <mark>Polo Ralph Lauren</mark> creme com <mark>tranças</mark>, <mark>tamanho M</mark>",
+      "intro": "Casaco de malha creme da Polo Ralph Lauren com <mark>decote em V</mark> profundo. A etiqueta da gola indica o <mark>tamanho M</mark>.",
+      "bullets": [
+        "<mark>Malha entrançada</mark> na frente e nas mangas.",
+        "Botões castanhos marmoreados na frente.",
+        "Punhos e cós largos em canelado."
+      ],
+      "hashtags": [
+        "#poloralphlauren",
+        "#casacodemalha",
+        "#malhaentrançada",
+        "#cardigan",
+        "#decoteemv",
+        "#corcreme",
+        "#casacocombotões",
+        "#canelado"
+      ],
+      "pins": ["Tranças", "Decote em V", "Botões"],
+      "caption": "Polo Ralph Lauren · M",
+      "alt": "Casaco de malha creme com tranças, decote em V e botões castanhos marmoreados.",
+      "detailAlt": "Etiqueta azul-escura da Polo Ralph Lauren com indicação de tamanho M."
+    },
+    "jeans": {
+      "label": "Calças",
+      "basic": "Calças de ganga azuis",
+      "title": "Calças de ganga <mark>Levi’s 501</mark> de corte direito, <mark>lavagem clara</mark>, <mark>W30 L32</mark>",
+      "intro": "Calças Levi’s 501 de ganga azul-clara com <mark>braguilha de botões</mark>. A etiqueta atrás no cós indica <mark>W30 L32</mark>.",
+      "bullets": [
+        "Pequeno <mark>bolso para moedas</mark> dentro do bolso da frente do lado direito.",
+        "Rebites em tom de cobre e pespontos contrastantes nos bolsos.",
+        "A bainha dobrada deixa ver o avesso mais claro da ganga."
+      ],
+      "hashtags": [
+        "#levis",
+        "#levis501",
+        "#calçasdeganga",
+        "#cortedireito",
+        "#lavagemclara",
+        "#braguilhadebotões",
+        "#w30l32",
+        "#gangaazul"
+      ],
+      "pins": ["Bolso para moedas", "Botões", "Lavagem clara"],
+      "caption": "Levi’s 501 · W30 L32",
+      "alt": "Calças de ganga clara com bolso para moedas e braguilha aberta com botões à vista.",
+      "detailAlt": "Etiqueta na parte de trás do cós com as indicações 501 e W30 L32."
+    },
+    "dress": {
+      "label": "Vestidos",
+      "basic": "Vestido verde",
+      "title": "Vestido <mark>Mango</mark> verde com <mark>margaridas</mark> e decote cruzado, <mark>EUR 38</mark>",
+      "intro": "Vestido verde-escuro da Mango com margaridas creme e uma <mark>fita de atar</mark> de lado na cintura. A etiqueta indica EUR 38.",
+      "bullets": [
+        "A frente cruza e forma um <mark>decote em V</mark>.",
+        "<mark>Mangas curtas e soltas</mark>, com roda.",
+        "A saia alarga a partir da cintura."
+      ],
+      "hashtags": [
+        "#mango",
+        "#vestidoflorido",
+        "#margaridas",
+        "#vestidoverde",
+        "#decotecruzado",
+        "#cinturadeatar",
+        "#mangacurta",
+        "#decoteemv"
+      ],
+      "pins": ["Margaridas", "Frente cruzada", "Fita de atar"],
+      "caption": "Mango · EUR 38",
+      "alt": "Vestido verde-escuro com margaridas creme, mangas curtas e fita de atar na cintura.",
+      "detailAlt": "Etiqueta clara da Mango com indicação de tamanho EUR 38."
+    },
+    "book": {
+      "label": "Livros",
+      "basic": "Livro sobre animais",
+      "title": "The Burgess Animal Book for Children, <mark>Thornton W. Burgess</mark>, <mark>capa dura, 1924</mark>",
+      "intro": "Livro em inglês de <mark>capa dura revestida a tecido</mark>, com ilustrações a cores de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit descobre os mamíferos da América do Norte.",
+      "bullets": [
+        "Capa verde com a ilustração de um alce.",
+        "As letras douradas na capa estão gastas em alguns pontos.",
+        "Na página de rosto lê-se <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+      ],
+      "hashtags": [
+        "#thorntonwburgess",
+        "#livroinfantil",
+        "#livrodeanimais",
+        "#histórianatural",
+        "#livroilustrado",
+        "#capadura",
+        "#louisagassizfuertes",
+        "#livroantigo"
+      ],
+      "pins": ["Capa em tecido", "Alce"],
+      "caption": "Página de rosto · Boston, 1924",
+      "alt": "Encadernação verde em tecido com o título em inglês e uma ilustração de um alce.",
+      "detailAlt": "Na página de rosto constam Boston, Little, Brown, and Company e o ano de 1924."
+    }
+  },
+  "comparison": {
+    "heading": "Não percas compradores por usares títulos vagos.",
+    "subtitle": "Os compradores filtram por tecido, corte e estilo.",
+    "manual": "Escrito por ti",
+    "assisted": "Com o AutoLister",
+    "basicDescription": "Calças de ganga Levi’s azul-claras com botões."
+  }
+}

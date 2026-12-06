@@ -1,0 +1,148 @@
+{
+  "comparison": {
+    "heading": "Stop losing buyers to lazy titles.",
+    "subtitle": "Buyers filter by fabric, fit, and style.",
+    "manual": "Writing it yourself",
+    "assisted": "With AutoLister",
+    "basicDescription": "Light blue Levi’s jeans with buttons."
+  },
+  "ui": {
+    "basic": "Basic title",
+    "title": "Title",
+    "description": "Description",
+    "examples": "Example listing drafts",
+    "choose": "Choose an item",
+    "up": "Scroll description up",
+    "down": "Scroll description down",
+    "pause": "Pause automatic preview",
+    "play": "Play automatic preview",
+    "carousel": "carousel",
+    "language": "Language"
+  },
+  "page": {
+    "how": "How it works",
+    "model": "AI Model",
+    "pricing": "Pricing",
+    "login": "Log in",
+    "start": "Start 5 free",
+    "free": "5 free",
+    "heading": "The AI listing<br>agent for Vinted.",
+    "sub": "Drop your item photos and get search-ready titles, descriptions, and hashtags in 4 seconds.",
+    "chrome": "Add to Chrome for Free",
+    "or": "or",
+    "browser": "try in browser",
+    "upload": "Upload Photos for Free",
+    "listings": "5 free listings included",
+    "noLogin": "No Vinted login",
+    "noCard": "No credit card",
+    "mobileCard": "No card",
+    "mobileListings": "5 free listings"
+  },
+  "stats": [
+    "16,600+ Vinted listings created",
+    "27× the views in an AI fit photo test",
+    "0 to 33 favourites in an AI fit photo test"
+  ],
+  "items": {
+    "knitwear": {
+      "label": "Knitwear",
+      "basic": "Cream cardigan",
+      "title": "<mark>Polo Ralph Lauren</mark> cream <mark>cable-knit</mark> cardigan, <mark>size M</mark>",
+      "intro": "Cream Polo Ralph Lauren cardigan with a deep <mark>V-neck</mark>. The neck label is marked <mark>M</mark>.",
+      "bullets": [
+        "Raised <mark>cable knit</mark> runs down the front and sleeves.",
+        "Mottled brown buttons down the front.",
+        "Wide ribbed cuffs and a matching ribbed hem."
+      ],
+      "hashtags": [
+        "#poloralphlauren",
+        "#cardigan",
+        "#cableknit",
+        "#vneckcardigan",
+        "#creamknitwear",
+        "#buttonfront",
+        "#ribbedcuffs",
+        "#knitwear"
+      ],
+      "pins": ["Cable knit", "V-neck", "Button front"],
+      "caption": "Polo Ralph Lauren · M",
+      "alt": "Cream cable-knit cardigan with a ribbed V-neck and brown mottled buttons.",
+      "detailAlt": "Navy woven Polo Ralph Lauren neck label with size M on the adjoining tab."
+    },
+    "jeans": {
+      "label": "Jeans",
+      "basic": "Blue jeans",
+      "title": "<mark>Levi’s 501</mark> straight-leg jeans, <mark>light wash</mark>, <mark>W30 L32</mark>",
+      "intro": "Light blue Levi’s 501s with a <mark>button fly</mark>. The waistband patch reads <mark>W30 L32</mark>.",
+      "bullets": [
+        "Small <mark>coin pocket</mark> inside the right front pocket.",
+        "Copper-tone rivets and contrast stitching around the pockets.",
+        "The turned-up cuff shows the paler underside of the denim."
+      ],
+      "hashtags": [
+        "#levis",
+        "#levis501",
+        "#straightlegjeans",
+        "#lightwashjeans",
+        "#buttonfly",
+        "#bluedenim",
+        "#w30l32",
+        "#levisjeans"
+      ],
+      "pins": ["Coin pocket", "Button fly", "Light wash"],
+      "caption": "Levi’s 501 · W30 L32",
+      "alt": "Blue jeans with a small riveted pocket and exposed metal fly buttons.",
+      "detailAlt": "Rear waistband patch stamped 501 and W30 L32."
+    },
+    "dress": {
+      "label": "Dresses",
+      "basic": "Green dress",
+      "title": "<mark>Mango</mark> green <mark>daisy-print</mark> wrap-front dress, <mark>EUR 38</mark>",
+      "intro": "Dark green Mango dress with cream daisies and a <mark>side tie</mark> at the waist. Labelled EUR 38.",
+      "bullets": [
+        "The front crosses over to form a <mark>V-neck</mark>.",
+        "Short <mark>flutter sleeves</mark>.",
+        "The skirt flares out from the waist."
+      ],
+      "hashtags": [
+        "#mango",
+        "#floraldress",
+        "#daisyprint",
+        "#greendress",
+        "#wrapfrontdress",
+        "#tiewaist",
+        "#fluttersleeves",
+        "#vneckdress"
+      ],
+      "pins": ["Daisy print", "Wrap front", "Tie waist"],
+      "caption": "Mango · EUR 38",
+      "alt": "Green short-sleeve wrap dress with a cream daisy print and a knotted side tie.",
+      "detailAlt": "Cream Mango garment label and adjoining tab marked EUR 38."
+    },
+    "book": {
+      "label": "Books",
+      "basic": "Animal book",
+      "title": "The Burgess Animal Book for Children by <mark>Thornton W. Burgess</mark>, <mark>1924 hardcover</mark>",
+      "intro": "English-language <mark>cloth hardcover</mark> with colour illustrations by <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit meets the mammals of North America.",
+      "bullets": [
+        "Green cover with a moose illustration.",
+        "The gold lettering on the front cover is rubbed in places.",
+        "The title page reads <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+      ],
+      "hashtags": [
+        "#thorntonwburgess",
+        "#childrensbooks",
+        "#animalbooks",
+        "#naturalhistory",
+        "#illustratedbooks",
+        "#clothbound",
+        "#louisagassizfuertes",
+        "#antiquarianbooks"
+      ],
+      "pins": ["Cloth cover", "Moose illustration"],
+      "caption": "Title page · Boston, 1924",
+      "alt": "Green cloth cover of The Burgess Animal Book for Children with a mounted colour picture of a moose.",
+      "detailAlt": "The title-page imprint reads Boston, Little, Brown, and Company, 1924."
+    }
+  }
+}

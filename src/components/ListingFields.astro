@@ -1,0 +1,30 @@
+---
+import type catalog from "../i18n/hero-examples/en.json";
+interface Props {
+  copy: typeof catalog;
+  listing: typeof catalog.items.jeans;
+  mode: "hero" | "manual" | "assisted";
+}
+const { copy, listing, mode } = Astro.props;
+const hero = mode === "hero";
+const manual = mode === "manual";
+---
+{hero && <div class="basic"><span>{copy.ui.basic}</span><s id="basic-title">{listing.basic}</s></div>}
+<div class="field">{copy.ui.title}</div>
+<div class="title" id={hero ? "draft-title" : undefined} set:html={manual ? listing.basic : listing.title} />
+<div class="description">
+  <div class="description-bar">
+    <div class="field">{copy.ui.description}</div>
+    {hero && <div class="scroll-buttons">
+      <button type="button" class="icon-button" id="up" aria-label={copy.ui.up} aria-controls="body"></button>
+      <button type="button" class="icon-button" id="down" aria-label={copy.ui.down} aria-controls="body"></button>
+    </div>}
+  </div>
+  <div class="body" id={hero ? "body" : undefined} tabindex={hero ? 0 : undefined} aria-label={hero ? copy.ui.description : undefined}>
+    {manual ? <p>{copy.comparison.basicDescription}</p> : <>
+      <p set:html={listing.intro} />
+      <p>{listing.bullets.map((line, i) => <>{i > 0 && <br />}- <Fragment set:html={line} /></>)}</p>
+      <p class="tags">{listing.hashtags.join(" ")}</p>
+    </>}
+  </div>
+</div>

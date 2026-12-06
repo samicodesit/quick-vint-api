@@ -1,5 +1,15 @@
-import { HOMEPAGE_EXPERIMENT } from "../src/scripts/homepageExperiment";
+import {
+  HOMEPAGE_EXPERIMENT,
+  LANDING_REDESIGN,
+} from "../src/scripts/homepageExperiment";
 import { ApiLogger } from "./apiLogger";
+
+export function reportedHomepageExperiment(now: number) {
+  return process.env.PUBLIC_HOME_REDESIGN_TEST === "1" &&
+    now >= LANDING_REDESIGN.start
+    ? LANDING_REDESIGN
+    : HOMEPAGE_EXPERIMENT;
+}
 
 const WEEK = 7 * 86400000;
 type Log = {
@@ -29,7 +39,7 @@ export function buildHomepageExperimentStats(
   profiles: Profile[],
   now: number,
 ) {
-  const config = HOMEPAGE_EXPERIMENT;
+  const config = reportedHomepageExperiment(now);
   const excludedUsers = new Set(
     profiles
       .filter((p) => ApiLogger.isInternalLogExcludedEmail(p.email))
@@ -70,7 +80,7 @@ export function buildHomepageExperimentStats(
       typeof client !== "string" ||
       !client ||
       time < config.start ||
-      time >= config.enrollmentEnd ||
+      time >= (config.enrollmentEnd ?? Infinity) ||
       time > now ||
       !Number.isFinite(time) ||
       (cohorts.get(client)?.time ?? Infinity) <= time
@@ -166,7 +176,13 @@ export function buildHomepageExperimentStats(
         (1 + (z * z) / n);
     return {
       variant,
-      label: variant === "a" ? "A: Demo first" : "B: App first",
+      label: config.mobileOnly
+        ? variant === "a"
+          ? "A: Demo first"
+          : "B: App first"
+        : variant === "a"
+          ? "A. Current site"
+          : "B. Redesign",
       exposed: values.length,
       appClicks: values.filter((c) => c.app).length,
       extensionClicks: values.filter((c) => c.extension).length,
@@ -187,18 +203,24 @@ export function buildHomepageExperimentStats(
   return {
     id: config.id,
     start: new Date(config.start).toISOString(),
-    enrollmentEnd: new Date(config.enrollmentEnd).toISOString(),
-    end: new Date(config.end).toISOString(),
+    enrollmentEnd:
+      config.enrollmentEnd !== null
+        ? new Date(config.enrollmentEnd).toISOString()
+        : null,
+    end: config.end !== null ? new Date(config.end).toISOString() : null,
     arms,
     status:
       now < config.start
         ? "Not started"
-        : now < config.enrollmentEnd
+        : now < (config.enrollmentEnd ?? Infinity)
           ? "Enrolling"
-          : now < config.end
+          : now < (config.end ?? Infinity)
             ? "Collecting outcomes"
             : "Ended",
     definition:
-      "50/50 phone browsers. First observed exposure, then seven days for an authenticated web API success. Rates use only complete seven-day cohorts. Paid means Stripe activation after a verified same-browser account visit; ambiguous multi-browser accounts are excluded. Tracking may be blocked. No automatic winner. Export results before 30-day cleanup.",
+      (config.mobileOnly
+        ? "50/50 phone browsers. "
+        : "50/50 across phone and desktop browsers. ") +
+      "First observed exposure, then seven days for an authenticated web API success. Rates use only complete seven-day cohorts. Paid means Stripe activation after a verified same-browser account visit; ambiguous multi-browser accounts are excluded. Tracking may be blocked. No automatic winner. Export results before 30-day cleanup.",
   };
 }

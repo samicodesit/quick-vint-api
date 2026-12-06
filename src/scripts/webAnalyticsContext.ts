@@ -1,5 +1,6 @@
 import {
   HOMEPAGE_EXPERIMENT,
+  LANDING_REDESIGN,
   readHomepageAssignment,
 } from "./homepageExperiment";
 
@@ -33,13 +34,16 @@ export function getWebAnalyticsContext(): Record<string, string> {
     )
       visit = { id: crypto.randomUUID() };
     storage.setItem(SESSION_KEY, JSON.stringify({ id: visit.id, last: now }));
-    const assignment = readHomepageAssignment(storage, now);
+    const redesign = readHomepageAssignment(storage, now, LANDING_REDESIGN);
+    const assignment = redesign || readHomepageAssignment(storage, now);
     return {
       analyticsClientId: client!,
       webSessionId: visit.id!,
       ...(assignment
         ? {
-            heroExperiment: HOMEPAGE_EXPERIMENT.id,
+            heroExperiment: redesign
+              ? LANDING_REDESIGN.id
+              : HOMEPAGE_EXPERIMENT.id,
             heroVariant: assignment.variant,
           }
         : {}),

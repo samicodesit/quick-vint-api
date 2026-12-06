@@ -1,0 +1,148 @@
+{
+  "comparison": {
+    "heading": "Ne perdez plus d’acheteurs à cause de titres trop vagues.",
+    "subtitle": "Les acheteurs filtrent par matière, coupe et style.",
+    "manual": "À la main",
+    "assisted": "Avec AutoLister",
+    "basicDescription": "Jean Levi’s bleu clair avec des boutons."
+  },
+  "ui": {
+    "basic": "Titre basique",
+    "title": "Titre",
+    "description": "Description",
+    "examples": "Exemples d’annonces",
+    "choose": "Choisir un article",
+    "up": "Faire défiler la description vers le haut",
+    "down": "Faire défiler la description vers le bas",
+    "pause": "Mettre le défilement en pause",
+    "play": "Lancer le défilement automatique",
+    "carousel": "Carrousel",
+    "language": "Langue"
+  },
+  "page": {
+    "how": "Comment ça marche",
+    "model": "Modèle IA",
+    "pricing": "Tarifs",
+    "login": "Connexion",
+    "start": "Essayer 5 annonces offertes",
+    "free": "5 offertes",
+    "heading": "L’assistant IA pour vos annonces Vinted.",
+    "sub": "Ajoutez vos photos. En 4 secondes, obtenez un titre, une description et des hashtags avec les mots que recherchent les acheteurs.",
+    "chrome": "Ajouter gratuitement à Chrome",
+    "or": "ou",
+    "browser": "essayer dans le navigateur",
+    "upload": "Ajouter mes photos gratuitement",
+    "listings": "5 annonces offertes",
+    "noLogin": "Sans connexion à Vinted",
+    "noCard": "Sans carte bancaire",
+    "mobileCard": "Sans carte bancaire",
+    "mobileListings": "5 annonces offertes"
+  },
+  "stats": [
+    "Plus de 16 600 annonces Vinted créées",
+    "27 fois plus de vues lors du test avec une photo portée générée par IA",
+    "De 0 à 33 favoris lors du test avec la photo portée IA"
+  ],
+  "items": {
+    "knitwear": {
+      "label": "Maille",
+      "basic": "Gilet crème",
+      "title": "Gilet <mark>Polo Ralph Lauren</mark> crème en <mark>maille torsadée</mark>, <mark>taille M</mark>",
+      "intro": "Gilet crème Polo Ralph Lauren avec un <mark>col V</mark> profond. L’étiquette au col indique une <mark>taille M</mark>.",
+      "bullets": [
+        "<mark>Torsades</mark> en relief sur le devant et les manches.",
+        "Boutons marron marbrés sur le devant.",
+        "Larges bords-côtes aux poignets et au bas du gilet."
+      ],
+      "hashtags": [
+        "#poloralphlauren",
+        "#gilet",
+        "#mailletorsadée",
+        "#gilettorsadé",
+        "#colv",
+        "#giletcrème",
+        "#giletboutonné",
+        "#maille"
+      ],
+      "pins": ["Torsades", "Col V", "Boutons"],
+      "caption": "Polo Ralph Lauren · M",
+      "alt": "Gilet crème à torsades, avec un col V et des boutons marron marbrés.",
+      "detailAlt": "Étiquette tissée bleu marine Polo Ralph Lauren avec une petite étiquette de taille M."
+    },
+    "jeans": {
+      "label": "Jeans",
+      "basic": "Jean bleu",
+      "title": "Jean droit <mark>Levi’s 501</mark> <mark>bleu clair délavé</mark>, <mark>W30 L32</mark>",
+      "intro": "Jean Levi’s 501 bleu clair à <mark>braguette boutonnée</mark>. Le patch à l’arrière de la ceinture indique <mark>W30 L32</mark>.",
+      "bullets": [
+        "Petite <mark>poche ticket</mark> dans la poche avant droite.",
+        "Rivets cuivrés et surpiqûres contrastées autour des poches.",
+        "Le revers laisse voir l’intérieur plus clair du denim."
+      ],
+      "hashtags": [
+        "#levis",
+        "#levis501",
+        "#jeandroit",
+        "#jeandélavé",
+        "#braguetteboutonnée",
+        "#jeanbleu",
+        "#w30l32",
+        "#jeanlevis"
+      ],
+      "pins": ["Poche ticket", "Braguette boutonnée", "Délavage clair"],
+      "caption": "Levi’s 501 · W30 L32",
+      "alt": "Jean bleu clair avec une poche ticket rivetée et une braguette ouverte laissant voir les boutons.",
+      "detailAlt": "Patch à l’arrière de la ceinture portant les mentions 501 et W30 L32."
+    },
+    "dress": {
+      "label": "Robes",
+      "basic": "Robe verte",
+      "title": "Robe <mark>Mango</mark> verte à <mark>marguerites</mark>, décolleté cache-cœur, <mark>taille 38</mark>",
+      "intro": "Robe Mango vert foncé à marguerites crème, avec un <mark>lien à nouer</mark> sur le côté de la taille. Taille indiquée sur l’étiquette : EUR 38.",
+      "bullets": [
+        "Le devant se croise pour former un <mark>décolleté en V</mark>.",
+        "Manches courtes <mark>volantées</mark>.",
+        "La jupe s’évase à partir de la taille."
+      ],
+      "hashtags": [
+        "#mango",
+        "#robefleurie",
+        "#marguerites",
+        "#robeverte",
+        "#cachecœur",
+        "#tailleànouer",
+        "#manchesvolantées",
+        "#colv"
+      ],
+      "pins": ["Marguerites", "Cache-cœur", "Lien à nouer"],
+      "caption": "Mango · EUR 38",
+      "alt": "Robe vert foncé à marguerites crème, avec un devant croisé et un lien noué sur le côté.",
+      "detailAlt": "Étiquette Mango et étiquette de taille portant la mention EUR 38."
+    },
+    "book": {
+      "label": "Livres",
+      "basic": "Livre sur les animaux",
+      "title": "The Burgess Animal Book for Children de <mark>Thornton W. Burgess</mark>, <mark>relié, 1924</mark>",
+      "intro": "Livre en anglais, <mark>relié en toile</mark>, avec des illustrations en couleur de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit y découvre les mammifères d’Amérique du Nord.",
+      "bullets": [
+        "Couverture verte illustrée d’un élan.",
+        "Les lettres dorées sur la couverture sont effacées par endroits.",
+        "La page de titre indique <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+      ],
+      "hashtags": [
+        "#thorntonwburgess",
+        "#livrejeunesse",
+        "#livreanimalier",
+        "#histoirenaturelle",
+        "#livreillustré",
+        "#reliuretoile",
+        "#louisagassizfuertes",
+        "#livreancien"
+      ],
+      "pins": ["Reliure toile", "Élan"],
+      "caption": "Page de titre · Boston, 1924",
+      "alt": "Couverture en toile verte avec le titre anglais et une illustration en couleur représentant un élan.",
+      "detailAlt": "La page de titre porte les mentions Boston, Little, Brown, and Company et 1924."
+    }
+  }
+}

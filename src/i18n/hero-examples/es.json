@@ -1,0 +1,148 @@
+{
+  "comparison": {
+    "heading": "Un título impreciso te puede costar compradores.",
+    "subtitle": "Los compradores filtran por tejido, corte y estilo.",
+    "manual": "Escrito por ti",
+    "assisted": "Con AutoLister",
+    "basicDescription": "Vaqueros Levi’s azul claro con botones."
+  },
+  "ui": {
+    "basic": "Título básico",
+    "title": "Título",
+    "description": "Descripción",
+    "examples": "Ejemplos de anuncios",
+    "choose": "Elegir un artículo",
+    "up": "Desplazar la descripción hacia arriba",
+    "down": "Desplazar la descripción hacia abajo",
+    "pause": "Pausar la vista previa automática",
+    "play": "Reproducir la vista previa automática",
+    "carousel": "Carrusel",
+    "language": "Idioma"
+  },
+  "page": {
+    "how": "Cómo funciona",
+    "model": "Modelo de IA",
+    "pricing": "Precios",
+    "login": "Iniciar sesión",
+    "start": "Prueba 5 gratis",
+    "free": "5 gratis",
+    "heading": "El asistente de IA para tus anuncios de Vinted.",
+    "sub": "Sube las fotos de tu artículo. En 4 segundos tendrás un título, una descripción y hashtags con las palabras que buscan los compradores.",
+    "chrome": "Añadir a Chrome gratis",
+    "or": "o",
+    "browser": "probar en el navegador",
+    "upload": "Subir fotos gratis",
+    "listings": "5 anuncios gratis",
+    "noLogin": "Sin iniciar sesión en Vinted",
+    "noCard": "Sin tarjeta de crédito",
+    "mobileCard": "Sin tarjeta",
+    "mobileListings": "5 anuncios gratis"
+  },
+  "stats": [
+    "Más de 16.600 anuncios de Vinted creados",
+    "27 veces más visitas en la prueba con una foto de la prenda puesta generada por IA",
+    "De 0 a 33 favoritos en la prueba con la foto de IA"
+  ],
+  "items": {
+    "knitwear": {
+      "label": "Punto",
+      "basic": "Cárdigan crema",
+      "title": "Cárdigan <mark>Polo Ralph Lauren</mark> color crema de <mark>punto de ochos</mark>, <mark>talla M</mark>",
+      "intro": "Cárdigan color crema de Polo Ralph Lauren con <mark>escote de pico</mark> pronunciado. La etiqueta del cuello indica la <mark>talla M</mark>.",
+      "bullets": [
+        "<mark>Punto de ochos</mark> en el delantero y las mangas.",
+        "Botones marrones jaspeados en la parte delantera.",
+        "Puños y bajo anchos de canalé."
+      ],
+      "hashtags": [
+        "#poloralphlauren",
+        "#cárdigan",
+        "#puntodeochos",
+        "#chaquetadepunto",
+        "#escotedepico",
+        "#colorcrema",
+        "#botones",
+        "#canalé"
+      ],
+      "pins": ["Punto de ochos", "Escote de pico", "Botones"],
+      "caption": "Polo Ralph Lauren · M",
+      "alt": "Cárdigan crema de punto de ochos con escote de pico y botones marrones jaspeados.",
+      "detailAlt": "Etiqueta tejida azul marino de Polo Ralph Lauren con una pequeña etiqueta de talla M."
+    },
+    "jeans": {
+      "label": "Vaqueros",
+      "basic": "Vaqueros azules",
+      "title": "Vaqueros rectos <mark>Levi’s 501</mark> de <mark>lavado claro</mark>, <mark>W30 L32</mark>",
+      "intro": "Vaqueros Levi’s 501 azul claro con <mark>bragueta de botones</mark>. En el parche trasero de la cintura figura <mark>W30 L32</mark>.",
+      "bullets": [
+        "<mark>Bolsillo monedero</mark> dentro del bolsillo delantero derecho.",
+        "Remaches de color cobre y costuras en contraste en los bolsillos.",
+        "El bajo doblado deja ver el tono más claro del interior."
+      ],
+      "hashtags": [
+        "#levis",
+        "#levis501",
+        "#vaquerosrectos",
+        "#lavadoclaro",
+        "#braguetadebotones",
+        "#vaquerosazules",
+        "#w30l32",
+        "#vaqueroslevis"
+      ],
+      "pins": ["Bolsillo monedero", "Bragueta de botones", "Lavado claro"],
+      "caption": "Levi’s 501 · W30 L32",
+      "alt": "Vaqueros azul claro con bolsillo monedero, remaches y bragueta abierta con botones a la vista.",
+      "detailAlt": "Parche trasero de la cintura con las inscripciones 501 y W30 L32."
+    },
+    "dress": {
+      "label": "Vestidos",
+      "basic": "Vestido verde",
+      "title": "Vestido <mark>Mango</mark> verde con <mark>margaritas</mark> y escote cruzado, <mark>EUR 38</mark>",
+      "intro": "Vestido verde oscuro de Mango con margaritas color crema y una <mark>lazada lateral</mark> en la cintura. Talla EUR 38 en la etiqueta.",
+      "bullets": [
+        "El delantero cruzado forma un <mark>escote de pico</mark>.",
+        "<mark>Mangas cortas con vuelo</mark>.",
+        "La falda se abre a partir de la cintura."
+      ],
+      "hashtags": [
+        "#mango",
+        "#vestidodeflores",
+        "#margaritas",
+        "#vestidoverde",
+        "#escotecruzado",
+        "#lazadalateral",
+        "#mangasconvuelo",
+        "#escotedepico"
+      ],
+      "pins": ["Margaritas", "Escote cruzado", "Lazada lateral"],
+      "caption": "Mango · EUR 38",
+      "alt": "Vestido verde oscuro con margaritas color crema, manga corta y lazada en un lado de la cintura.",
+      "detailAlt": "Etiqueta de Mango con una segunda etiqueta que indica EUR 38."
+    },
+    "book": {
+      "label": "Libros",
+      "basic": "Libro de animales",
+      "title": "The Burgess Animal Book for Children, <mark>Thornton W. Burgess</mark>, <mark>tapa dura, 1924</mark>",
+      "intro": "Libro en inglés de <mark>tapa dura entelada</mark>, con ilustraciones en color de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit descubre los mamíferos de Norteamérica.",
+      "bullets": [
+        "Cubierta verde con la ilustración de un alce.",
+        "Las letras doradas de la cubierta están desgastadas en algunas zonas.",
+        "En la portada interior figura <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+      ],
+      "hashtags": [
+        "#thorntonwburgess",
+        "#libroinfantil",
+        "#librodeanimales",
+        "#historianatural",
+        "#libroilustrado",
+        "#tapadura",
+        "#louisagassizfuertes",
+        "#libroantiguo"
+      ],
+      "pins": ["Tapa entelada", "Alce"],
+      "caption": "Portada interior · Boston, 1924",
+      "alt": "Cubierta de tela verde con el título en inglés y una ilustración en color de un alce.",
+      "detailAlt": "Pie editorial con Boston, Little, Brown, and Company y el año 1924."
+    }
+  }
+}

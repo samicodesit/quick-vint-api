@@ -6,6 +6,7 @@ import { captureFirstTouch } from "./attribution.js";
 import { getWebAnalyticsContext } from "./webAnalyticsContext";
 import {
   HOMEPAGE_EXPERIMENT,
+  LANDING_REDESIGN,
   readHomepageAssignment,
 } from "./homepageExperiment";
 
@@ -148,12 +149,16 @@ document.addEventListener("astro:page-load", bindTrackedClicks);
 
 // One durable exposure per assigned browser, not one event per page render.
 try {
-  const assignment = readHomepageAssignment();
-  const key = `${HOMEPAGE_EXPERIMENT.key}.exposed`;
+  const experiment = document.documentElement.dataset.homeRedesign
+    ? LANDING_REDESIGN
+    : HOMEPAGE_EXPERIMENT;
+  const assignment = readHomepageAssignment(undefined, Date.now(), experiment);
+  const key = `${experiment.key}.exposed`;
   if (
     assignment &&
     document.querySelector("[data-home-hero]") &&
-    window.matchMedia("(max-width: 767px)").matches &&
+    (!experiment.mobileOnly ||
+      window.matchMedia("(max-width: 767px)").matches) &&
     !localStorage.getItem(key)
   ) {
     const queued = trackEvent("home_hero_exposure", {

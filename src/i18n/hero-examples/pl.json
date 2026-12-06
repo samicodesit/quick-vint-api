@@ -1,0 +1,148 @@
+{
+  "ui": {
+    "basic": "Prosty tytuł",
+    "title": "Tytuł",
+    "description": "Opis",
+    "examples": "Przykładowe ogłoszenia",
+    "choose": "Wybierz przedmiot",
+    "up": "Przewiń opis w górę",
+    "down": "Przewiń opis w dół",
+    "pause": "Wstrzymaj podgląd",
+    "play": "Wznów automatyczny podgląd",
+    "carousel": "Karuzela",
+    "language": "Język"
+  },
+  "page": {
+    "how": "Jak to działa",
+    "model": "Model AI",
+    "pricing": "Cennik",
+    "login": "Zaloguj się",
+    "start": "Wypróbuj 5 za darmo",
+    "free": "5 za darmo",
+    "heading": "Asystent AI do ogłoszeń na Vinted.",
+    "sub": "Dodaj zdjęcia przedmiotu. W 4 sekundy otrzymasz tytuł, opis i hashtagi ze słowami, których szukają kupujący.",
+    "chrome": "Dodaj bezpłatnie do Chrome",
+    "or": "lub",
+    "browser": "wypróbuj w przeglądarce",
+    "upload": "Dodaj zdjęcia za darmo",
+    "listings": "5 bezpłatnych ogłoszeń",
+    "noLogin": "Bez logowania do Vinted",
+    "noCard": "Bez karty kredytowej",
+    "mobileCard": "Bez karty",
+    "mobileListings": "5 bezpłatnych ogłoszeń"
+  },
+  "stats": [
+    "Ponad 16 600 ogłoszeń na Vinted",
+    "27 razy więcej wyświetleń w teście ze zdjęciem stylizacji AI",
+    "Od 0 do 33 polubień w teście ze zdjęciem stylizacji AI"
+  ],
+  "items": {
+    "knitwear": {
+      "label": "Swetry",
+      "basic": "Kremowy sweter",
+      "title": "Kremowy kardigan <mark>Polo Ralph Lauren</mark> w <mark>warkocze</mark>, <mark>rozmiar M</mark>",
+      "intro": "Kremowy kardigan Polo Ralph Lauren z głębokim <mark>dekoltem w serek</mark>. Na metce przy karku widnieje <mark>rozmiar M</mark>.",
+      "bullets": [
+        "Wypukły <mark>splot warkoczowy</mark> z przodu i na rękawach.",
+        "Brązowe guziki z marmurkowym wzorem.",
+        "Szerokie ściągacze przy mankietach i u dołu."
+      ],
+      "hashtags": [
+        "#poloralphlauren",
+        "#kardigan",
+        "#splotwarkoczowy",
+        "#sweterwarkocze",
+        "#dekoltwserek",
+        "#kremowysweter",
+        "#sweterrozpinany",
+        "#dzianina"
+      ],
+      "pins": ["Warkocze", "Dekolt w serek", "Guziki"],
+      "caption": "Polo Ralph Lauren · M",
+      "alt": "Kremowy kardigan w warkocze z dekoltem w serek i brązowymi guzikami.",
+      "detailAlt": "Granatowa metka Polo Ralph Lauren z oznaczeniem rozmiaru M."
+    },
+    "jeans": {
+      "label": "Jeansy",
+      "basic": "Niebieskie jeansy",
+      "title": "Jeansy <mark>Levi’s 501</mark>, prosta nogawka, <mark>jasny denim</mark>, <mark>W30 L32</mark>",
+      "intro": "Jasnoniebieskie jeansy Levi’s 501 z <mark>rozporkiem na guziki</mark>. Na naszywce z tyłu pasa widnieje <mark>W30 L32</mark>.",
+      "bullets": [
+        "Mała <mark>kieszonka na monety</mark> w prawej przedniej kieszeni.",
+        "Nity w kolorze miedzi i kontrastowe przeszycia przy kieszeniach.",
+        "Na podwiniętej nogawce widać jaśniejszy spód denimu."
+      ],
+      "hashtags": [
+        "#levis",
+        "#levis501",
+        "#prostejeansy",
+        "#jasnydenim",
+        "#rozporeknaguziki",
+        "#niebieskiejeansy",
+        "#w30l32",
+        "#jeansylevis"
+      ],
+      "pins": ["Kieszonka", "Rozporek na guziki", "Jasny denim"],
+      "caption": "Levi’s 501 · W30 L32",
+      "alt": "Jasne jeansy z nitowaną kieszonką i rozpiętym rozporkiem na guziki.",
+      "detailAlt": "Naszywka z tyłu pasa z oznaczeniami 501 i W30 L32."
+    },
+    "dress": {
+      "label": "Sukienki",
+      "basic": "Zielona sukienka",
+      "title": "Zielona sukienka <mark>Mango</mark> w <mark>stokrotki</mark>, dekolt kopertowy, <mark>EUR 38</mark>",
+      "intro": "Ciemnozielona sukienka Mango w kremowe stokrotki z <mark>wiązaniem z boku</mark> w talii. Rozmiar z metki to EUR 38.",
+      "bullets": [
+        "Zakładany przód tworzy <mark>dekolt w kształcie litery V</mark>.",
+        "Krótkie, luźne <mark>rękawy motylkowe</mark>.",
+        "Spódnica rozszerza się od talii."
+      ],
+      "hashtags": [
+        "#mango",
+        "#sukienkawkwiaty",
+        "#stokrotki",
+        "#zielonasukienka",
+        "#dekoltkopertowy",
+        "#wiązanie",
+        "#rękawymotylkowe",
+        "#dekoltv"
+      ],
+      "pins": ["Stokrotki", "Zakładany przód", "Wiązanie"],
+      "caption": "Mango · EUR 38",
+      "alt": "Ciemnozielona sukienka w kremowe stokrotki z zakładanym przodem i wiązaniem w talii.",
+      "detailAlt": "Jasna metka Mango z oznaczeniem EUR 38."
+    },
+    "book": {
+      "label": "Książki",
+      "basic": "Książka o zwierzętach",
+      "title": "The Burgess Animal Book for Children, <mark>Thornton W. Burgess</mark>, <mark>1924, twarda oprawa</mark>",
+      "intro": "Książka po angielsku w <mark>płóciennej oprawie</mark>, z kolorowymi ilustracjami autorstwa <mark>Louisa Agassiza Fuertesa</mark>. Peter Rabbit poznaje ssaki Ameryki Północnej.",
+      "bullets": [
+        "Zielona okładka z ilustracją łosia.",
+        "Złote litery na przedniej okładce są miejscami wytarte.",
+        "Na stronie tytułowej podano <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+      ],
+      "hashtags": [
+        "#thorntonwburgess",
+        "#książkadladzieci",
+        "#zwierzęta",
+        "#historianaturalna",
+        "#książkailustrowana",
+        "#oprawapłócienna",
+        "#louisagassizfuertes",
+        "#antykwariat"
+      ],
+      "pins": ["Płócienna oprawa", "Łoś"],
+      "caption": "Strona tytułowa · Boston, 1924",
+      "alt": "Zielona płócienna oprawa z angielskim tytułem i ilustracją łosia.",
+      "detailAlt": "Na stronie tytułowej widnieją Boston, Little, Brown, and Company oraz rok 1924."
+    }
+  },
+  "comparison": {
+    "heading": "Nie trać kupujących przez zbyt ogólne tytuły.",
+    "subtitle": "Kupujący filtrują według materiału, fasonu i stylu.",
+    "manual": "Piszesz samodzielnie",
+    "assisted": "Z AutoListerem",
+    "basicDescription": "Jasnoniebieskie jeansy Levi’s na guziki."
+  }
+}

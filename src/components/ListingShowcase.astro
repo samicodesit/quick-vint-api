@@ -1,0 +1,63 @@
+---
+import type { SiteLocale } from "../i18n/site";
+import type english from "../i18n/hero-examples/en.json";
+import ListingFields from "./ListingFields.astro";
+import { itemPhotos } from "../scripts/home-item-photos";
+import "../styles/listing-showcase.css";
+
+interface Props { locale: SiteLocale }
+const { locale } = Astro.props;
+const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
+const copy = catalogs[`../i18n/hero-examples/${locale}.json`];
+const first = copy.items.knitwear;
+const storeHref = "https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl";
+const appHref = "/app?ref=home_hero";
+---
+<div class="listing-showcase" data-home-hero>
+  <div class="hero-grid wrap">
+    <section class="copy">
+      <div class="proof"><i class="dot"></i><span id="stat">{copy.stats[0]}</span></div>
+      <h1 set:html={copy.page.heading} />
+      <p class="sub">{copy.page.sub}</p>
+      <div class="ctas">
+        <a class="primary desktop" href={storeHref} data-track-event="chrome_store_click" data-track-context="home_hero_extension" target="_blank" rel="noopener noreferrer">{copy.page.chrome}</a>
+        <a class="primary mobile" href={appHref} data-track-event="web_app_click" data-track-context="home_hero_web">{copy.page.upload}</a>
+        <span class="desktop secondary">{copy.page.or} <a href={appHref} data-track-event="web_app_click" data-track-context="home_hero_web_alternative">{copy.page.browser} →</a></span>
+      </div>
+      <div class="note desktop">{[copy.page.listings,copy.page.noLogin,copy.page.noCard].map(note => <span><b class="check" aria-hidden="true">✓</b> {note}</span>)}</div>
+      <div class="note mobile">{[copy.page.mobileListings,copy.page.noLogin,copy.page.mobileCard].join(" · ")}</div>
+    </section>
+    <section class="showcase" aria-label={copy.ui.examples} aria-roledescription={copy.ui.carousel}>
+      <div class="example-tools">
+        <div id="examples" role="group" aria-label={copy.ui.choose}>{itemPhotos.map((item, i) => <button type="button" aria-pressed={i === 0}>{copy.items[item.id].label}</button>)}</div>
+        <button id="playback" type="button" class="icon-button" aria-label={copy.ui.pause}></button>
+      </div>
+      <div class="demo" data-item="knitwear" style={`--photo:url(${itemPhotos[0].photo});--detail-y:${itemPhotos[0].detailY}`}>
+        <div class="item-photo" role="img" aria-label={first.alt}></div>
+        <div class="evidence">
+          <figure class="patch"><div class="patch-photo" role="img" aria-label={first.detailAlt}></div><figcaption>{first.caption}</figcaption></figure>
+          <div id="pins">{itemPhotos[0].pins.map(([direction,x,y],i) => <div class={`pin ${direction}`} style={`left:${x}%;top:${y}cqw`}><span>{first.pins[i]}</span></div>)}</div>
+        </div>
+        <article class="card"><ListingFields copy={copy} listing={first} mode="hero" /></article>
+      </div>
+    </section>
+  </div>
+  <section class="listing-comparison" aria-labelledby="listing-comparison-heading">
+    <div class="comparison-inner">
+      <h2 id="listing-comparison-heading">{copy.comparison.heading}</h2>
+      <p class="comparison-sub">{copy.comparison.subtitle}</p>
+      <div class="comparison-grid">
+        {(["manual", "assisted"] as const).map(mode => <article class={`comparison-card ${mode}`}>
+          <h3>{copy.comparison[mode]}</h3>
+          <ListingFields copy={copy} listing={copy.items.jeans} mode={mode} />
+        </article>)}
+      </div>
+    </div>
+  </section>
+  <script type="application/json" id="home-listing-copy" set:html={JSON.stringify({ui: copy.ui, stats: copy.stats, items: copy.items}).replace(/</g,"\\u003c")} />
+</div>
+<script>
+  import { startListingCarousel } from "../scripts/home-listing-carousel";
+  const root = document.querySelector<HTMLElement>(".listing-showcase");
+  if (root) startListingCarousel(root);
+</script>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bootstrapHomepageExperiment,
   HOMEPAGE_EXPERIMENT,
+  LANDING_REDESIGN,
   readHomepageAssignment,
 } from "../homepageExperiment";
 
@@ -86,4 +87,29 @@ describe("mobile homepage assignment", () => {
       readHomepageAssignment(storage, Date.parse("2026-11-10T12:00:00Z")),
     ).toBeNull();
   });
+});
+
+describe("landing redesign enrollment", () => {
+  it.each([
+    [390, 0, "a"],
+    [390, 1, "b"],
+    [1440, 0, "a"],
+    [1440, 1, "b"],
+  ] as const)(
+    "reuses arm %s/%s on return and language changes",
+    (width, bit, arm) => {
+      const { win, storage } = fixture(bit, "/", width);
+      win.Date.now = () => LANDING_REDESIGN.start + 1;
+      bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+      expect(win.document.documentElement.dataset.homeRedesign).toBe(arm);
+      win.location.pathname = "/pt/";
+      win.crypto.getRandomValues = (array) => array.fill(bit ? 0 : 1);
+      bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+      expect(
+        readHomepageAssignment(storage, win.Date.now(), LANDING_REDESIGN)
+          ?.variant,
+      ).toBe(arm);
+      expect(readHomepageAssignment(storage, win.Date.now())).toBeNull();
+    },
+  );
 });

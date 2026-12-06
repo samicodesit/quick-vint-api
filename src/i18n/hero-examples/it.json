@@ -1,0 +1,148 @@
+{
+  "comparison": {
+    "heading": "Un titolo vago può farti perdere acquirenti.",
+    "subtitle": "Chi compra filtra per tessuto, vestibilità e stile.",
+    "manual": "Scritto da te",
+    "assisted": "Con AutoLister",
+    "basicDescription": "Jeans Levi’s azzurri con bottoni."
+  },
+  "ui": {
+    "basic": "Titolo generico",
+    "title": "Titolo",
+    "description": "Descrizione",
+    "examples": "Esempi di annunci",
+    "choose": "Scegli un articolo",
+    "up": "Scorri la descrizione verso l’alto",
+    "down": "Scorri la descrizione verso il basso",
+    "pause": "Metti in pausa l’anteprima automatica",
+    "play": "Avvia l’anteprima automatica",
+    "carousel": "Carosello",
+    "language": "Lingua"
+  },
+  "page": {
+    "how": "Come funziona",
+    "model": "Modello IA",
+    "pricing": "Prezzi",
+    "login": "Accedi",
+    "start": "Prova 5 annunci gratis",
+    "free": "5 gratis",
+    "heading": "L’assistente IA per i tuoi annunci su Vinted.",
+    "sub": "Carica le foto del tuo articolo. In 4 secondi avrai titolo, descrizione e hashtag con le parole che cerca chi compra.",
+    "chrome": "Aggiungi a Chrome gratis",
+    "or": "oppure",
+    "browser": "prova nel browser",
+    "upload": "Carica le foto gratis",
+    "listings": "5 annunci gratis",
+    "noLogin": "Senza accedere a Vinted",
+    "noCard": "Senza carta di credito",
+    "mobileCard": "Senza carta",
+    "mobileListings": "5 annunci gratis"
+  },
+  "stats": [
+    "Oltre 16.600 annunci Vinted creati",
+    "27 volte più visualizzazioni nel test con la foto del capo indossato generata dall’IA",
+    "Da 0 a 33 preferiti nel test con la foto generata dall’IA"
+  ],
+  "items": {
+    "knitwear": {
+      "label": "Maglieria",
+      "basic": "Cardigan color crema",
+      "title": "Cardigan <mark>Polo Ralph Lauren</mark> color crema con <mark>trecce</mark>, <mark>taglia M</mark>",
+      "intro": "Cardigan color crema di Polo Ralph Lauren con profondo <mark>scollo a V</mark>. L’etichetta al collo indica la <mark>taglia M</mark>.",
+      "bullets": [
+        "<mark>Trecce in rilievo</mark> sul davanti e sulle maniche.",
+        "Bottoni marroni screziati sul davanti.",
+        "Polsini e bordo inferiore alti, lavorati a coste."
+      ],
+      "hashtags": [
+        "#poloralphlauren",
+        "#cardigan",
+        "#magliaatrecce",
+        "#scolloav",
+        "#colorcrema",
+        "#cardiganconbottoni",
+        "#bordiacoste",
+        "#maglieria"
+      ],
+      "pins": ["Trecce", "Scollo a V", "Bottoni"],
+      "caption": "Polo Ralph Lauren · M",
+      "alt": "Cardigan color crema con trecce, scollo a V e bottoni marroni screziati.",
+      "detailAlt": "Etichetta blu scuro di Polo Ralph Lauren con targhetta della taglia M."
+    },
+    "jeans": {
+      "label": "Jeans",
+      "basic": "Jeans blu",
+      "title": "Jeans <mark>Levi’s 501</mark> a gamba dritta, <mark>lavaggio chiaro</mark>, <mark>W30 L32</mark>",
+      "intro": "Jeans Levi’s 501 azzurri con <mark>chiusura a bottoni</mark>. Sulla toppa posteriore in vita si legge <mark>W30 L32</mark>.",
+      "bullets": [
+        "Piccolo <mark>taschino portamonete</mark> nella tasca anteriore destra.",
+        "Rivetti color rame e cuciture a contrasto sulle tasche.",
+        "Il risvolto mostra il lato più chiaro del denim."
+      ],
+      "hashtags": [
+        "#levis",
+        "#levis501",
+        "#jeansdritti",
+        "#lavaggiochiaro",
+        "#chiusuraabottoni",
+        "#jeansazzurri",
+        "#w30l32",
+        "#jeanslevis"
+      ],
+      "pins": ["Taschino", "Bottoni", "Lavaggio chiaro"],
+      "caption": "Levi’s 501 · W30 L32",
+      "alt": "Jeans azzurri con taschino rivettato e patta aperta che lascia vedere i bottoni.",
+      "detailAlt": "Toppa posteriore in vita con le indicazioni 501 e W30 L32."
+    },
+    "dress": {
+      "label": "Abiti",
+      "basic": "Vestito verde",
+      "title": "Abito <mark>Mango</mark> verde a <mark>margherite</mark> con scollo incrociato, <mark>EUR 38</mark>",
+      "intro": "Abito verde scuro di Mango con margherite color crema e un <mark>laccio laterale</mark> in vita. La taglia in etichetta è EUR 38.",
+      "bullets": [
+        "Il davanti si incrocia formando uno <mark>scollo a V</mark>.",
+        "<mark>Maniche corte a farfalla</mark>.",
+        "La gonna si allarga dalla vita in giù."
+      ],
+      "hashtags": [
+        "#mango",
+        "#abitofloreale",
+        "#margherite",
+        "#abitoverde",
+        "#scolloincrociato",
+        "#laccioinvita",
+        "#manicheafarfalla",
+        "#scolloav"
+      ],
+      "pins": ["Margherite", "Incrocio", "Laccio in vita"],
+      "caption": "Mango · EUR 38",
+      "alt": "Abito verde scuro a margherite con maniche corte e laccio annodato sul fianco.",
+      "detailAlt": "Etichetta Mango color crema con targhetta EUR 38."
+    },
+    "book": {
+      "label": "Libri",
+      "basic": "Libro sugli animali",
+      "title": "The Burgess Animal Book for Children di <mark>Thornton W. Burgess</mark>, <mark>rilegato, 1924</mark>",
+      "intro": "Libro in inglese con <mark>copertina rigida in tela</mark> e illustrazioni a colori di <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit scopre i mammiferi del Nord America.",
+      "bullets": [
+        "Sulla copertina verde è raffigurato un alce.",
+        "Le scritte dorate sulla copertina anteriore sono consumate in alcuni punti.",
+        "Sul frontespizio si legge <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+      ],
+      "hashtags": [
+        "#thorntonwburgess",
+        "#libroperbambini",
+        "#librosuglianimali",
+        "#storianaturale",
+        "#libroillustrato",
+        "#rilegaturaintela",
+        "#louisagassizfuertes",
+        "#libroantico"
+      ],
+      "pins": ["Copertina in tela", "Alce"],
+      "caption": "Frontespizio · Boston, 1924",
+      "alt": "Copertina in tela verde con il titolo inglese e l’immagine a colori di un alce.",
+      "detailAlt": "Sul frontespizio compaiono Boston, Little, Brown, and Company e l’anno 1924."
+    }
+  }
+}

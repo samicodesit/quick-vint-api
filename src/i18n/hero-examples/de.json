@@ -1,0 +1,148 @@
+{
+  "comparison": {
+    "heading": "Verlier keine Käufer durch zu knappe Titel.",
+    "subtitle": "Käufer filtern nach Material, Passform und Stil.",
+    "manual": "Selbst geschrieben",
+    "assisted": "Mit AutoLister",
+    "basicDescription": "Hellblaue Levi’s Jeans mit Knöpfen."
+  },
+  "ui": {
+    "basic": "Schlichter Titel",
+    "title": "Titel",
+    "description": "Beschreibung",
+    "examples": "Beispielanzeigen",
+    "choose": "Artikel auswählen",
+    "up": "Beschreibung nach oben scrollen",
+    "down": "Beschreibung nach unten scrollen",
+    "pause": "Automatische Vorschau anhalten",
+    "play": "Automatische Vorschau starten",
+    "carousel": "Karussell",
+    "language": "Sprache"
+  },
+  "page": {
+    "how": "So geht’s",
+    "model": "KI-Modell",
+    "pricing": "Preise",
+    "login": "Anmelden",
+    "start": "5 gratis testen",
+    "free": "5 gratis",
+    "heading": "Der KI-Assistent für deine Vinted-Anzeigen.",
+    "sub": "Lade deine Artikelfotos hoch. In 4 Sekunden erhältst du Titel, Beschreibungen und Hashtags mit passenden Suchbegriffen.",
+    "chrome": "Kostenlos zu Chrome hinzufügen",
+    "or": "oder",
+    "browser": "im Browser testen",
+    "upload": "Fotos kostenlos hochladen",
+    "listings": "5 kostenlose Anzeigen",
+    "noLogin": "Kein Vinted-Login",
+    "noCard": "Keine Kreditkarte",
+    "mobileCard": "Keine Karte nötig",
+    "mobileListings": "5 kostenlose Anzeigen"
+  },
+  "stats": [
+    "Über 16.600 Vinted-Anzeigen erstellt",
+    "27-mal so viele Aufrufe im Test mit KI-Tragefoto",
+    "Von 0 auf 33 Favoriten im Test mit KI-Tragefoto"
+  ],
+  "items": {
+    "knitwear": {
+      "label": "Strick",
+      "basic": "Cremefarbene Strickjacke",
+      "title": "Cremefarbene <mark>Polo Ralph Lauren</mark> Strickjacke mit <mark>Zopfmuster</mark>, <mark>Gr. M</mark>",
+      "intro": "Cremefarbene Strickjacke von Polo Ralph Lauren mit tiefem <mark>V-Ausschnitt</mark>. Im Nackenetikett steht <mark>Größe M</mark>.",
+      "bullets": [
+        "Plastisches <mark>Zopfmuster</mark> auf Vorderseite und Ärmeln.",
+        "Braun marmorierte Knöpfe vorne.",
+        "Breite Rippbündchen an Ärmeln und Saum."
+      ],
+      "hashtags": [
+        "#poloralphlauren",
+        "#strickjacke",
+        "#zopfmuster",
+        "#vausschnitt",
+        "#cremefarben",
+        "#knopfleiste",
+        "#rippbündchen",
+        "#strick"
+      ],
+      "pins": ["Zopfmuster", "V-Ausschnitt", "Knopfleiste"],
+      "caption": "Polo Ralph Lauren · M",
+      "alt": "Cremefarbene Strickjacke mit Zopfmuster, V-Ausschnitt und braun marmorierten Knöpfen.",
+      "detailAlt": "Dunkelblaues Webetikett von Polo Ralph Lauren mit Größenfähnchen M."
+    },
+    "jeans": {
+      "label": "Jeans",
+      "basic": "Blaue Jeans",
+      "title": "<mark>Levi’s 501</mark> Jeans mit geradem Bein, <mark>helle Waschung</mark>, <mark>W30 L32</mark>",
+      "intro": "Hellblaue Levi’s 501 mit <mark>Knopfleiste</mark>. Auf dem Aufnäher am Bund steht <mark>W30 L32</mark>.",
+      "bullets": [
+        "Kleine <mark>Münztasche</mark> in der rechten Vordertasche.",
+        "Kupferfarbene Nieten und Kontrastnähte an den Taschen.",
+        "Am umgeschlagenen Saum ist die hellere Innenseite des Jeansstoffs zu sehen."
+      ],
+      "hashtags": [
+        "#levis",
+        "#levis501",
+        "#straightlegjeans",
+        "#hellewaschung",
+        "#knopfleiste",
+        "#bluejeans",
+        "#w30l32",
+        "#levisjeans"
+      ],
+      "pins": ["Münztasche", "Knopfleiste", "Helle Waschung"],
+      "caption": "Levi’s 501 · W30 L32",
+      "alt": "Hellblaue Jeans mit genieteter Münztasche und offenem Knopfverschluss.",
+      "detailAlt": "Aufnäher am hinteren Bund mit den Angaben 501 und W30 L32."
+    },
+    "dress": {
+      "label": "Kleider",
+      "basic": "Grünes Kleid",
+      "title": "Grünes <mark>Mango</mark> Kleid in Wickeloptik mit <mark>Blümchenmuster</mark>, <mark>EU 38</mark>",
+      "intro": "Dunkelgrünes Kleid von Mango mit cremefarbenen Gänseblümchen und einem <mark>seitlichen Bindeband</mark> in der Taille. Etikettgröße EU 38.",
+      "bullets": [
+        "Das überkreuzte Vorderteil bildet einen <mark>V-Ausschnitt</mark>.",
+        "Kurze, locker fallende <mark>Flügelärmel</mark>.",
+        "Der Rock ist ab der Taille ausgestellt."
+      ],
+      "hashtags": [
+        "#mango",
+        "#blumenkleid",
+        "#gänseblümchen",
+        "#grüneskleid",
+        "#wickeloptik",
+        "#bindeband",
+        "#flügelärmel",
+        "#vausschnitt"
+      ],
+      "pins": ["Blümchenmuster", "Wickeloptik", "Bindeband"],
+      "caption": "Mango · EUR 38",
+      "alt": "Dunkelgrünes Kleid mit cremefarbenen Gänseblümchen, kurzen Ärmeln und seitlich gebundenem Band.",
+      "detailAlt": "Helles Mango-Etikett mit Größenfähnchen EUR 38."
+    },
+    "book": {
+      "label": "Bücher",
+      "basic": "Tierbuch",
+      "title": "The Burgess Animal Book for Children von <mark>Thornton W. Burgess</mark>, <mark>1924, gebunden</mark>",
+      "intro": "Englischsprachiges Buch im <mark>Leineneinband</mark> mit Farbillustrationen von <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit lernt die Säugetiere Nordamerikas kennen.",
+      "bullets": [
+        "Grüner Einband mit einem Elch auf der Vorderseite.",
+        "Die goldene Schrift auf dem Vorderdeckel ist stellenweise abgerieben.",
+        "Das Titelblatt nennt <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+      ],
+      "hashtags": [
+        "#thorntonwburgess",
+        "#kinderbuch",
+        "#tierbuch",
+        "#naturkunde",
+        "#illustriertesbuch",
+        "#leineneinband",
+        "#louisagassizfuertes",
+        "#antiquarischesbuch"
+      ],
+      "pins": ["Leineneinband", "Elchmotiv"],
+      "caption": "Titelblatt · Boston, 1924",
+      "alt": "Grüner Leineneinband mit dem englischen Buchtitel und einem farbigen Elchbild.",
+      "detailAlt": "Verlagsangabe auf dem Titelblatt mit Boston, Little, Brown, and Company und der Jahreszahl 1924."
+    }
+  }
+}

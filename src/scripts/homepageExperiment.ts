@@ -1,20 +1,34 @@
 export const HOMEPAGE_EXPERIMENT = {
+  mobileOnly: true,
   id: "mobile-entry-v1",
   key: "autolister.home-entry.v1",
   start: Date.parse("2026-10-12T00:00:00Z"),
   enrollmentEnd: Date.parse("2026-11-02T00:00:00Z"),
   end: Date.parse("2026-11-09T00:00:00Z"),
 };
+type Experiment = Omit<typeof HOMEPAGE_EXPERIMENT, "end" | "enrollmentEnd"> & {
+  end: number | null;
+  enrollmentEnd: number | null;
+};
+export const LANDING_REDESIGN: Experiment = {
+  id: "landing-redesign-v1",
+  key: "autolister.landing-redesign.v1",
+  mobileOnly: false,
+  start: Date.parse("2026-12-06T00:00:00Z"),
+  enrollmentEnd: null,
+  end: null,
+};
+
 /** Self-contained so Astro can inline this tiny function before the first paint. */
 export function bootstrapHomepageExperiment(
   w: Window & typeof globalThis,
-  config = HOMEPAGE_EXPERIMENT,
+  config: Experiment = HOMEPAGE_EXPERIMENT,
 ): void {
   try {
     const now = w.Date.now();
     if (
       now < config.start ||
-      now >= config.end ||
+      now >= (config.end ?? Infinity) ||
       !/^\/(?:fr\/?|de\/?|nl\/?|pl\/?|es\/?|it\/?|pt\/?)?$/.test(
         w.location.pathname,
       )
@@ -33,15 +47,15 @@ export function bootstrapHomepageExperiment(
         ["a", "b"].includes(assignment.variant) &&
         Number.isFinite(assignment.enrolledAt) &&
         assignment.enrolledAt >= config.start &&
-        assignment.enrolledAt < config.enrollmentEnd &&
+        assignment.enrolledAt < (config.enrollmentEnd ?? Infinity) &&
         assignment.enrolledAt <= now
       )
     )
       assignment = null;
     if (!assignment) {
       if (
-        !w.matchMedia("(max-width: 767px)").matches ||
-        now >= config.enrollmentEnd
+        (config.mobileOnly && !w.matchMedia("(max-width: 767px)").matches) ||
+        now >= (config.enrollmentEnd ?? Infinity)
       )
         return;
       assignment = {
@@ -52,7 +66,9 @@ export function bootstrapHomepageExperiment(
       };
       storage.setItem(config.key, JSON.stringify(assignment));
     }
-    w.document.documentElement.dataset.homeEntryVariant = assignment.variant;
+    w.document.documentElement.dataset[
+      config.mobileOnly ? "homeEntryVariant" : "homeRedesign"
+    ] = assignment.variant;
   } catch {
     /* Control stays visible when storage or crypto is unavailable. */
   }
@@ -61,10 +77,10 @@ export function bootstrapHomepageExperiment(
 export function readHomepageAssignment(
   storage?: Pick<Storage, "getItem">,
   now = Date.now(),
+  config: Experiment = HOMEPAGE_EXPERIMENT,
 ): { variant: "a" | "b" } | null {
   try {
-    const config = HOMEPAGE_EXPERIMENT;
-    if (now < config.start || now >= config.end) return null;
+    if (now < config.start || now >= (config.end ?? Infinity)) return null;
     const value = JSON.parse(
       (storage || window.localStorage).getItem(config.key) || "null",
     );
@@ -72,7 +88,7 @@ export function readHomepageAssignment(
       ["a", "b"].includes(value.variant) &&
       Number.isFinite(value.enrolledAt) &&
       value.enrolledAt >= config.start &&
-      value.enrolledAt < config.enrollmentEnd &&
+      value.enrolledAt < (config.enrollmentEnd ?? Infinity) &&
       value.enrolledAt <= now
       ? { variant: value.variant }
       : null;

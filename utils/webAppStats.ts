@@ -2,8 +2,10 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { supabase } from "./supabaseClient";
 import { ApiLogger } from "./apiLogger";
 import { hasPaidEntitlementStatus } from "../src/utils/subscriptionStatus";
-import { buildHomepageExperimentStats } from "./homepageExperimentStats";
-import { HOMEPAGE_EXPERIMENT } from "../src/scripts/homepageExperiment";
+import {
+  buildHomepageExperimentStats,
+  reportedHomepageExperiment,
+} from "./homepageExperimentStats";
 
 const DAY = 86400000;
 const MAX_LOGS = 50000;
@@ -280,12 +282,13 @@ export async function handleWebAppStats(
   ).toISOString();
   // While the fixed experiment is reportable, load its cohorts even in the
   // seven-day activity view. Always stay within existing thirty-day retention.
+  const experiment = reportedHomepageExperiment(now.getTime());
   const queryStart =
-    now.getTime() <= HOMEPAGE_EXPERIMENT.end + DAY
+    now.getTime() <= (experiment.end ?? Infinity) + DAY
       ? new Date(
           Math.min(
             Date.parse(start),
-            Math.max(HOMEPAGE_EXPERIMENT.start, now.getTime() - 30 * DAY),
+            Math.max(experiment.start, now.getTime() - 30 * DAY),
           ),
         ).toISOString()
       : start;
@@ -301,7 +304,7 @@ export async function handleWebAppStats(
         .gte("created_at", queryStart)
         .lte("created_at", end)
         .or(
-          `full_request_body->>client.eq.mobile_web,full_request_body->>source.eq.mobile_web,and(endpoint.eq./event/web_app_click,full_request_body->>source.eq.website),and(endpoint.in.(/event/home_hero_exposure,/event/chrome_store_click),full_request_body->>source.eq.website,full_request_body->context->>heroExperiment.eq.${HOMEPAGE_EXPERIMENT.id}),and(endpoint.eq./event/subscription_started,full_request_body->>source.eq.stripe_webhook)`,
+          `full_request_body->>client.eq.mobile_web,full_request_body->>source.eq.mobile_web,and(endpoint.eq./event/web_app_click,full_request_body->>source.eq.website),and(endpoint.in.(/event/home_hero_exposure,/event/chrome_store_click),full_request_body->>source.eq.website,full_request_body->context->>heroExperiment.eq.${experiment.id}),and(endpoint.eq./event/subscription_started,full_request_body->>source.eq.stripe_webhook)`,
         )
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })

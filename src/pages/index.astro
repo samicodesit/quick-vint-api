@@ -49,6 +49,6 @@ const extra = SITE_EXTRA_COPY.en;
     <link rel="alternate" hreflang="x-default" href={`${baseUrl}/`} />
   </Fragment>
 
-  <HomeLanding copy={copy.home} extra={extra.home} locale="en" />
+  <HomeLanding redesign={import.meta.env.PUBLIC_HOME_REDESIGN_TEST === "1"} copy={copy.home} extra={extra.home} locale="en" />
   <ListingGuideLinks locale="en" />
 </SiteLayout>

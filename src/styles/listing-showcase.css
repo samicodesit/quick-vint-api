@@ -478,9 +478,19 @@
     transform: scaleX(0);
     transform-origin: left;
   }
+  #examples [data-loading] .item-clock {
+    display: block;
+  }
+  #examples [data-loading] .item-clock i {
+    width: 40%;
+    transform: translateX(75%);
+  }
   @media (prefers-reduced-motion: no-preference) {
-    #examples[data-auto="true"] [aria-pressed="true"] .item-clock {
+    #examples[data-auto] [aria-pressed="true"] .item-clock {
       display: block;
+    }
+    #examples [data-loading] .item-clock i {
+      animation: listing-photo-load 850ms ease-in-out infinite alternate;
     }
   }
   .icon-button {
@@ -915,6 +925,15 @@ html:not([data-home-entry-route="extension"])
   .ctas
   .primary.mobile {
   display: inline-flex;
+}
+
+@keyframes listing-photo-load {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
 }
 
 @keyframes listing-overlay-arrive {

@@ -2,7 +2,9 @@ import { itemPhotos } from "./home-item-photos";
 import { heroImageSizes, homeItemMedia } from "./home-item-media";
 import { startSectionMotion } from "./home-section-motion";
 
-const resumeDelay = 12_000;
+const resumeDelay = 5000;
+const loadingDelay = 180;
+const slideDuration = 8200;
 const ease = "cubic-bezier(.22, 1, .36, 1)";
 const smooth = (fraction) => (1 - Math.cos(Math.PI * fraction)) / 2;
 
@@ -37,8 +39,9 @@ export function startListingCarousel(scope) {
   let demoVisible = false;
   let proofVisible = false;
   let current = 0;
-  let wanted = 0;
-  let revision = 0;
+  let pending;
+  let loadingTimer;
+  let pausedScrollTop = 0;
   const initialScene = shelf.firstElementChild;
   let scene = initialScene;
   let initialPhotosSettled = false;
@@ -119,20 +122,28 @@ export function startListingCarousel(scope) {
       flipTimer = setTimeout(flipStat, 3700);
   }
 
-  function syncMotion() {
-    cancelAnimationFrame(scrollFrame);
-    if (
+  function canAdvance() {
+    return (
       autoplayActive() &&
       demoVisible &&
       !document.hidden &&
-      wanted === current &&
+      !pending &&
       (scene !== initialScene || initialPhotosSettled)
-    ) {
-      clock.play();
-      if (!reduced.matches) scrollFrame = requestAnimationFrame(scrollDraft);
-    } else {
+    );
+  }
+
+  function syncMotion() {
+    cancelAnimationFrame(scrollFrame);
+    if (!canAdvance()) {
       clock.pause();
+      return;
     }
+    if (clock.currentTime >= slideDuration) {
+      showItem(nextAuto, true);
+      return;
+    }
+    clock.play();
+    if (!reduced.matches) scrollFrame = requestAnimationFrame(scrollDraft);
   }
 
   function resetClock() {
@@ -140,16 +151,17 @@ export function startListingCarousel(scope) {
     clock = buttons[current]
       .querySelector(".item-clock i")
       .animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
-        duration: 8200,
+        duration: slideDuration,
         fill: "both",
       });
     clock.pause();
     clock.onfinish = () => {
-      if (autoplayActive()) showItem(nextAuto, true);
+      if (canAdvance()) showItem(nextAuto, true);
     };
   }
 
   function setPlayback(value) {
+    const wasPlaying = autoplayActive();
     clearTimeout(resumeTimer);
     interactionPaused = false;
     playing = value;
@@ -158,16 +170,18 @@ export function startListingCarousel(scope) {
     setIcon(playback, value ? "pause" : "play");
     playback.setAttribute("aria-label", label);
     playback.title = label;
+    if (!value) {
+      if (wasPlaying) pausedScrollTop = body.scrollTop;
+      cancelAutomaticSwap();
+    } else if (!wasPlaying && Math.abs(body.scrollTop - pausedScrollTop) > 1) {
+      resetClock();
+      body.scrollTo({
+        top: 0,
+        behavior: reduced.matches ? "instant" : "smooth",
+      });
+    }
     syncMotion();
     scheduleProof();
-  }
-
-  function restartFromTop() {
-    resetClock();
-    body.scrollTo({
-      top: 0,
-      behavior: reduced.matches ? "instant" : "smooth",
-    });
   }
 
   function scheduleResume() {
@@ -182,7 +196,6 @@ export function startListingCarousel(scope) {
       ) {
         return;
       }
-      restartFromTop();
       setPlayback(true);
     }, resumeDelay);
   }
@@ -195,7 +208,9 @@ export function startListingCarousel(scope) {
       return;
     }
     if (!interactionPaused) {
+      pausedScrollTop = body.scrollTop;
       interactionPaused = true;
+      cancelAutomaticSwap();
       syncMotion();
       scheduleProof();
     }
@@ -314,29 +329,46 @@ export function startListingCarousel(scope) {
     );
   }
 
+  function clearPending() {
+    clearTimeout(loadingTimer);
+    if (pending) {
+      const button = buttons[pending.index];
+      button.removeAttribute("aria-busy");
+      delete button.dataset.loading;
+      pending = undefined;
+    }
+  }
+
+  function cancelAutomaticSwap() {
+    if (!pending?.automatic) return;
+    clearPending();
+  }
+
   async function showItem(index, automatic = false) {
-    const ticket = ++revision;
-    wanted = index;
-    select(index);
-    syncMotion();
+    if (pending?.index === index) return;
+    clearPending();
     if (index === current) {
       discardStaged();
+      syncMotion();
       return;
     }
     const candidate = stageItem(index);
+    const request = { index, automatic };
+    const button = buttons[index];
+    pending = request;
+    button.setAttribute("aria-busy", "true");
+    loadingTimer = setTimeout(() => {
+      button.dataset.loading = "true";
+    }, loadingDelay);
+    syncMotion();
+
     const ready = await candidate.ready;
-    if (ticket !== revision) return;
-    if (
-      !ready ||
-      (automatic && (!autoplayActive() || !demoVisible || document.hidden))
-    ) {
+    if (pending !== request) return;
+    clearPending();
+    if (!ready) {
       discardStaged();
-      wanted = current;
-      select(current);
-      if (!ready) {
-        nextAuto = (index + 1) % itemPhotos.length;
-        if (nextAuto === current) nextAuto = (current + 1) % itemPhotos.length;
-      }
+      nextAuto = (index + 1) % itemPhotos.length;
+      if (nextAuto === current) nextAuto = (current + 1) % itemPhotos.length;
       resetClock();
       syncMotion();
       return;
@@ -366,6 +398,7 @@ export function startListingCarousel(scope) {
       outgoing.remove();
     }
     current = index;
+    select(index);
     nextAuto = (index + 1) % itemPhotos.length;
     demo.dataset.item = item.id;
     find("#basic-title").textContent = listing.basic;
@@ -373,6 +406,7 @@ export function startListingCarousel(scope) {
     const intro = listing.showcaseIntro ?? listing.intro;
     body.innerHTML = `<p>${intro}</p><p>- ${listing.bullets.join("<br>- ")}</p><p class="tags">${listing.hashtags.join(" ")}</p>`;
     body.scrollTop = 0;
+    pausedScrollTop = 0;
     manualTarget = null;
     measure();
     resetClock();
@@ -441,14 +475,12 @@ export function startListingCarousel(scope) {
   showcase.addEventListener("focusout", () => {
     if (interactionPaused) scheduleResume();
   });
-  playback.addEventListener("click", () => {
-    if (!playing) restartFromTop();
-    setPlayback(!playing);
-  });
+  playback.addEventListener("click", () => setPlayback(!playing));
   reduced.addEventListener("change", () => {
     if (reduced.matches) setPlayback(false);
   });
   document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelAutomaticSwap();
     syncMotion();
     scheduleProof();
   });
@@ -471,6 +503,7 @@ export function startListingCarousel(scope) {
     (target, visible) => {
       if (target === demo) {
         demoVisible = visible;
+        if (!visible) cancelAutomaticSwap();
         syncMotion();
       } else {
         proofVisible = visible;

@@ -8,8 +8,8 @@
 ## 2026-12-08. Hero draft card glass and playback (staged)
 
 - Refined the glass across the full floating card. A narrow edge refracts the underlying photo in Chromium, with a frosted fallback and a solid surface for reduced transparency. Existing listing fields and bullets retain their formatting.
-- Selecting an item or scrolling its description pauses playback. The demo resumes after 12 idle seconds. An explicit Pause remains in effect until Play is selected. Keyboard focus inside the preview and reduced motion were tested.
-- Checked all four examples in eight languages at 320, 390, 768 and 1280 pixels locally. Verified the idle timer and controls on phone and desktop in the [staged preview](https://6b173e0c10e9855a650cc86a--autolister-arch-review.netlify.app/). Reviewed recorded item transitions at both sizes. Production verification passed with 2,008 tests and 26 optional skips.
+- Manual selection or scrolling pauses playback, which resumes after five idle seconds. Explicit Pause freezes the bar and auto-scroll, and Play continues the reading pass. The current item stays selected until both incoming photos decode. A separate loading indicator appears on the requested item if decoding takes more than 180 ms. Paused automatic swaps and failed or superseded loads clear the indicator.
+- Verified timer resets, keyboard focus, reduced motion, explicit Pause and Play, delayed and failed photos, and rapid item changes on phone and desktop in the [staged preview](https://6b173fcc2cb955ff6cc9cbb7--autolister-arch-review.netlify.app/). Reviewed recorded playback through a slow photo swap. Production verification passed with 2,008 tests and 26 optional skips.
 
 ## 2026-11-23. Coffee comparison experiment (local)
 

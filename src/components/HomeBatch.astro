@@ -1,5 +1,5 @@
 ---
-import { Layers2, Pause, Play, FileText, ArrowRight } from "@lucide/astro";
+import { Layers2, Pause, Play, FileText, ArrowRight, Images, Upload, Check, Pencil } from "@lucide/astro";
 import { HOME_BATCH } from "../i18n/homeBatch";
 import type { SiteLocale } from "../i18n/site";
 import { homeItemMedia } from "../scripts/home-item-media";
@@ -10,6 +10,8 @@ const { locale } = Astro.props;
 const c = HOME_BATCH[locale];
 const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
 const { items, ui } = catalogs[`../i18n/hero-examples/${locale}.json`];
+const captureSizes = "(max-width: 559px) calc(100vw - 72px), (max-width: 767px) 480px, (max-width: 1199px) 43vw, 540px";
+const captureSources = (format: "avif" | "webp") => [440,720,1080].map(w => `/home-listings/optimized/batch-capture-${w}.${format} ${w}w`).join(", ");
 const thumbnailSizes = "(max-width: 520px) 20vw, 125px";
 const ids = ["knitwear", "jeans", "dress"] as const;
 ---
@@ -20,23 +22,41 @@ const ids = ["knitwear", "jeans", "dress"] as const;
       <h2 id="batch-heading">{c.heading}</h2>
       <p class="batch-body">{c.body}</p>
     </header>
-    <batch-listing-demo data-phase="2" data-pause={ui.pause} data-play={ui.play}>
+    <batch-listing-demo data-phase="3" data-pause={ui.pause} data-play={ui.play}>
       <div class="batch-controls" hidden>
         <div class="batch-stages" role="group" aria-label={c.label}>
-          {c.stages.map((label,i) => <button type="button" data-step={i} aria-pressed={i === 2}>{label}<i class="stage-progress" aria-hidden="true"></i></button>)}
+          {c.stages.map((label,i) => <button type="button" data-step={i} aria-pressed={i === 3}>{label}<i class="stage-progress" aria-hidden="true"></i></button>)}
         </div>
         <button type="button" class="batch-play" aria-label={ui.pause}>
           <Pause class="pause-icon" size={16} aria-hidden="true"/><Play class="play-icon" size={16} aria-hidden="true"/>
         </button>
       </div>
       <div class="batch-stage">
-        {ids.map((id, i) => <div class="draft-row" style={`--i:${i}`}>
-          <span>{items[id].title.replace(/<\/?mark>/g, "")}</span>
-          <FileText size={17} stroke-width={1.45} aria-hidden="true" />
+        <div class="capture-scene" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset={captureSources("avif")} sizes={captureSizes} />
+            <img src="/home-listings/optimized/batch-capture-720.webp" srcset={captureSources("webp")}
+              sizes={captureSizes} width="720" height="438" alt="" loading="lazy" decoding="async" />
+          </picture>
+          <div class="camera-focus"></div><i class="camera-shutter"></i>
+        </div>
+        <div class="gallery-sheet" aria-hidden="true">
+          <div class="gallery-head"><span><Images size={17} />{c.gallery}</span>
+            <span class="selection-count"><Upload size={15}/>{c.selected}</span>
+          </div>
+          <div class="gallery-track"><i></i></div>
+        </div>
+        <div class="group-prompt" aria-hidden="true"><Layers2 size={15}/>{c.groupPrompt}</div>
+        <button type="button" class="generate-cue" disabled>{c.generate}<ArrowRight size={14} aria-hidden="true"/></button>
+        {ids.map((id, i) => <div class:list={["draft-row", { featured: i === 0 }]} style={`--i:${i}`}>
+          <span>{items[id].title.replace(/<\/?mark>/g, "")}
+            {i === 0 && <small>{items[id].bullets[1]}</small>}
+          </span>
+          {i === 0 ? <Pencil size={15} stroke-width={1.45} aria-hidden="true" /> : <FileText size={17} stroke-width={1.45} aria-hidden="true" />}
         </div>)}
         {ids.map((id, i) => [false, true].map(detail => <div
-          aria-hidden="true" class:list={["batch-photo", { detail }]}
-          style={`--i:${i};--slot:${detail ? (i + 1) % 3 : i};--tilt:${(detail ? [2,-4,3] : [-4,3,-2])[i]}deg`}>
+          aria-hidden="true" data-capture={i === 0 || undefined} class:list={["batch-photo", { detail }]}
+          style={`--i:${i};--shot:${2*i + Number(detail)};--col:${(2*i + Number(detail)) % 3};--row:${Math.floor((2*i + Number(detail))/3)};--tilt:${(detail ? [2,-4,3] : [-4,3,-2])[i]}deg`}>
           <picture>
             <source type="image/avif" srcset={homeItemMedia(id)[detail ? "detail" : "main"].avifSrcset} sizes={thumbnailSizes} />
             <img src={homeItemMedia(id)[detail ? "detail" : "main"].src}
@@ -44,6 +64,7 @@ const ids = ["knitwear", "jeans", "dress"] as const;
             sizes={thumbnailSizes}
             width="160" height="213" alt="" loading="lazy" decoding="async" />
           </picture>
+          <i class="photo-selected"><Check size={12} stroke-width={3} /></i>
         </div>))}
         {ids.map((id, i) => <span class="group-label" aria-hidden="true" style={`--i:${i}`}>{items[id].basic}</span>)}
       </div>
@@ -131,58 +152,204 @@ batch-listing-demo {
   min-width: 0;
 }
 .batch-stage {
+  width: 100%;
   position: relative;
   container-type: inline-size;
   aspect-ratio: 1.64;
   isolation: isolate;
 }
+.capture-scene, .gallery-sheet {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease, transform 500ms cubic-bezier(.22,1,.36,1);
+}
+.capture-scene {
+  inset: 0;
+  border-radius: 12px;
+  background: #e6dece;
+}
+.capture-scene :global(img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-phase="0"] .capture-scene { opacity: 1; }
+[data-phase="1"] .capture-scene { opacity: .14; }
+.camera-focus, .camera-shutter {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.camera-focus {
+  left: 18.3%;
+  top: 37%;
+  width: 9.5%;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(#fff,#fff) top left / 24% 1px,
+    linear-gradient(#fff,#fff) top left / 1px 24%,
+    linear-gradient(#fff,#fff) top right / 24% 1px,
+    linear-gradient(#fff,#fff) top right / 1px 24%,
+    linear-gradient(#fff,#fff) bottom left / 24% 1px,
+    linear-gradient(#fff,#fff) bottom left / 1px 24%,
+    linear-gradient(#fff,#fff) bottom right / 24% 1px,
+    linear-gradient(#fff,#fff) bottom right / 1px 24%;
+  background-repeat: no-repeat;
+}
+.camera-shutter {
+  width: 3.8%;
+  aspect-ratio: 1;
+  left: 20.95%;
+  top: 73.2%;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.gallery-sheet {
+  inset: 1.5cqw 9cqw;
+  border-radius: 2.8cqw;
+  background: #fbfbf9;
+  box-shadow: 0 .6cqw 2cqw #312c2026;
+  transform: translateY(3cqw);
+}
+.gallery-head {
+  position: absolute;
+  top: 2.3cqw;
+  left: 3.8cqw;
+  right: 3.8cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  font: 500 clamp(11px,3cqw,16px)/1.2 ListingInter,Arial,sans-serif;
+}
+.gallery-head span { display: inline-flex; align-items: center; gap: 1cqw; }
+.gallery-head svg { width: 3.4cqw; height: 3.4cqw; }
+.selection-count {
+  color: #1b4d3e;
+  background: #ebf3ee;
+  border-radius: 99px;
+  padding: .8cqw 1.5cqw;
+  font-size: .86em;
+}
+.gallery-track {
+  position: absolute;
+  inset: auto 4cqw 2.45cqw;
+  height: max(2px,.55cqw);
+  background: #dce5db;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.gallery-track i { display: block; height: 100%; background: #416a55; transform-origin: left; }
+[data-phase="1"] .gallery-sheet { opacity: 1; transform: none; }
 .batch-photo {
   position: absolute;
   top: 0;
   left: 0;
   width: 23cqw;
-  height: 26cqw;
-  padding: max(2px, 0.58cqw);
-  border-radius: 1.4cqw;
+  height: 20cqw;
+  padding: max(2px, .55cqw);
+  border-radius: 1.45cqw;
   background: #fff;
-  box-shadow: 0 0.45cqw 1.35cqw #372f231f;
+  box-shadow: 0 .4cqw 1.2cqw #372f2326;
   transform-origin: top left;
   z-index: 3;
-  --x: calc(7cqw + var(--slot) * 30cqw);
-  --y: 2cqw;
+  --x: calc(13.7cqw + var(--col) * 24.7cqw);
+  --y: calc(11cqw + var(--row) * 21cqw);
   --s: 1;
-  --r: var(--tilt);
+  --r: 0deg;
   transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s));
-  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(var(--i) * 65ms);
+  transition: top 650ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1), opacity 260ms ease;
 }
 .batch-photo picture { display: contents; }
 .batch-photo img {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 0.95cqw;
+  border-radius: .95cqw;
   object-fit: cover;
-  background-color: #e4ddce;
 }
-.batch-photo.detail {
-  --y: 32cqw;
-  z-index: 2;
+.photo-selected {
+  position: absolute;
+  right: 1cqw;
+  top: 1cqw;
+  width: 3.7cqw;
+  height: 3.7cqw;
+  display: grid;
+  place-items: center;
+  background: #1b4d3e;
+  color: white;
+  border: 1px solid white;
+  border-radius: 50%;
+  opacity: 0;
 }
-[data-phase="1"] .batch-photo {
-  --x: calc(5cqw + var(--i) * 32cqw);
-  --y: 12cqw;
+.photo-selected svg { width: 72%; height: 72%; }
+[data-phase="0"] .batch-photo {
+  --x: calc(43cqw + var(--shot) * 8cqw);
+  --y: 45.7cqw;
+  --r: -7deg;
+  --s: .54;
+  opacity: 0;
+  visibility: hidden;
+}
+[data-phase="0"] .batch-photo[data-capture] {
+  visibility: visible;
+  opacity: 1;
+}
+[data-phase="0"] .batch-photo.detail { --r: 5deg; }
+[data-phase="1"] .photo-selected { opacity: 1; }
+[data-phase="1"] .batch-photo { transition-delay: calc(var(--shot) * 28ms); }
+[data-phase="2"] .batch-photo {
+  --x: calc(3.7cqw + var(--i) * 32cqw);
+  --y: 18cqw;
   --r: -6deg;
-  --s: 0.98;
+  transition-delay: calc(510ms + var(--i) * 145ms);
 }
-[data-phase="1"] .batch-photo.detail {
-  --x: calc(9cqw + var(--i) * 32cqw);
-  --y: 9cqw;
-  --r: 8deg;
+[data-phase="2"] .batch-photo.detail {
+  --x: calc(17.2cqw + var(--i) * 32cqw);
+  --y: 27cqw;
+  --r: 5deg;
+  --s: .54;
+  z-index: 4;
 }
+.group-prompt, .generate-cue {
+  position: absolute;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  font: 500 clamp(11px,3cqw,15px)/1.3 ListingInter,Arial,sans-serif;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 180ms ease;
+}
+.group-prompt { top: 4%; color: #37463f; }
+.generate-cue {
+  border: 0;
+  cursor: pointer;
+  visibility: hidden;
+  bottom: 3%;
+  border-radius: 7px;
+  background: #e2eae3;
+  color: #1b4d3e;
+  padding: .8cqw 2cqw;
+}
+[data-phase="2"] .generate-cue { visibility: visible; }
+.generate-cue::after {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+.generate-cue:focus-visible { outline: 2px solid #1b4d3e; outline-offset: 3px; }
+[data-phase="2"] .group-prompt, [data-phase="2"] .generate-cue { opacity: 1; }
 .group-label {
   position: absolute;
-  top: 70%;
+  top: 67%;
   width: 32%;
   left: calc(2% + var(--i) * 32%);
   font:
@@ -196,20 +363,23 @@ batch-listing-demo {
     opacity 170ms,
     transform 250ms;
 }
-[data-phase="1"] .group-label {
+[data-phase="2"] .group-label {
   opacity: 1;
   transform: none;
-  transition-delay: 350ms;
+  transition-delay: calc(850ms + var(--i) * 145ms);
 }
-[data-phase="2"] .batch-photo {
+[data-phase="3"] .batch-photo {
   --x: 4cqw;
-  --y: calc(4cqw + var(--i) * 19.5cqw);
+  --y: 0cqw;
+  top: calc(9% + var(--i) * 30% + min(var(--i),1) * 9%);
   --s: 0.54;
   --r: -2deg;
 }
-[data-phase="2"] .batch-photo.detail {
+[data-phase="3"] .batch-photo.detail {
+  z-index: 2;
   --x: 5.7cqw;
-  --y: calc(4cqw + var(--i) * 19.5cqw);
+  --y: 0cqw;
+  top: calc(9% + var(--i) * 30% + min(var(--i),1) * 9%);
   --s: 0.53;
   --r: 5deg;
 }
@@ -217,8 +387,8 @@ batch-listing-demo {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(1.7cqw + var(--i) * 19.5cqw);
-  height: 18cqw;
+  top: calc(1% + var(--i) * 30% + min(var(--i),1) * 9%);
+  height: 28%;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -232,6 +402,13 @@ batch-listing-demo {
     opacity 160ms,
     transform 260ms;
 }
+.draft-row.featured { height: 37%; }
+.draft-row small {
+  display: block;
+  margin-top: 3px;
+  color: #5c5f66;
+  font: 400 clamp(11.5px,2.7cqw,14px)/1.3 ListingInter,Arial,sans-serif;
+}
 .draft-row span {
   flex: 1;
   font:
@@ -244,7 +421,7 @@ batch-listing-demo {
   flex: none;
   color: #577367;
 }
-[data-phase="2"] .draft-row {
+[data-phase="3"] .draft-row {
   opacity: 1;
   transform: none;
   transition-delay: calc(120ms + var(--i) * 65ms);
@@ -302,9 +479,7 @@ batch-listing-demo {
   transform-origin: left;
   transform: scaleX(0);
 }
-[data-step="0"] { --stage-duration: 2300ms; }
-[data-step="1"] { --stage-duration: 2500ms; }
-[data-step="2"] { --stage-duration: 4600ms; }
+
 [aria-pressed="true"] > .stage-progress {
   animation: batch-stage-time var(--stage-duration) linear both;
   animation-play-state: paused;
@@ -381,6 +556,75 @@ batch-listing-demo {
   .batch-controls button {
     padding: 0 4px;
   }
+}
+batch-listing-demo { container-type: inline-size; }
+@container (max-width: 400px) {
+  .batch-stage { min-height: 210px; }
+  .capture-scene { inset: auto 0; top: 50%; aspect-ratio: 1.64; transform: translateY(-50%); }
+  [data-phase="0"] .batch-photo, [data-phase="1"] .batch-photo {
+    top: calc(50% - 30.49cqw);
+  }
+  .gallery-sheet { top: calc(50% - 29cqw); bottom: calc(50% - 29cqw); }
+  [data-phase="2"] .batch-photo { top: 6%; }
+  .draft-row { padding-left: 20cqw; gap: 5px; }
+  .draft-row.featured { height: 38%; }
+  .batch-controls button { font-size: 12px; padding-inline: 5px; }
+  .batch-stages { gap: 1px; }
+  .batch-play { min-width: 36px; }
+}
+@container (max-width: 310px) {
+  .batch-stage { min-height: 226px; }
+  .draft-row svg { display: none; }
+  .draft-row { padding-inline-end: 8px; }
+  .batch-stages { display: grid; grid-template-columns: repeat(2, 1fr); flex: 1; }
+  .batch-controls button { min-height: 34px; }
+}
+@keyframes focus-item {
+  0%, 15% { opacity: 0; transform: scale(1.2); }
+  27%, 48% { opacity: .9; transform: none; }
+  66%, 100% { opacity: 0; }
+}
+@keyframes shutter-ring {
+  0%, 42% { opacity: 0; transform: scale(.85); }
+  47% { opacity: .9; }
+  65%, 100% { opacity: 0; transform: scale(1.65); }
+}
+@keyframes capture-print {
+  from { opacity: 0; translate: 0 1.2cqw; }
+}
+@keyframes pair-photo {
+  0%, 100% { opacity: 0; scale: .8; }
+  24%, 75% { opacity: 1; scale: 1; }
+}
+@keyframes generate-cue {
+  0% { opacity: 0; }
+  22%, 62% { opacity: 1; scale: 1; }
+  80% { scale: .95; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes library-selection {
+  from { opacity: 0; scale: .8; }
+}
+@keyframes confirm-selection {
+  from { opacity: 0; transform: translateY(2px); }
+  65% { opacity: 1; transform: scale(.96); }
+  to { transform: none; }
+}
+@keyframes library-transfer { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-phase="0"] .camera-focus { animation: focus-item 2.6s ease both; }
+  [data-phase="0"] .camera-shutter { animation: shutter-ring 2.6s ease both; }
+  [data-phase="0"] [data-capture] { animation: capture-print 450ms cubic-bezier(.22,1,.36,1) calc(1.25s + var(--shot)*.22s) backwards; }
+  [data-phase="1"] .photo-selected { animation: library-selection 200ms ease calc(380ms + var(--shot)*100ms) backwards; }
+  [data-phase="2"] [data-capture] .photo-selected { animation: pair-photo 600ms ease calc(var(--shot) * 160ms) both; }
+  [data-phase="2"] .generate-cue { animation: generate-cue 1200ms ease 1550ms backwards; }
+  [data-phase="1"] .selection-count { animation: confirm-selection 340ms ease 860ms backwards; }
+  [data-phase="1"] .gallery-track i { animation: library-transfer 1050ms cubic-bezier(.45,.05,.35,1) 940ms backwards; }
+  batch-listing-demo:not([data-running]) .batch-stage * { animation-play-state: paused; }
+  batch-listing-demo[data-inspect] .batch-stage *,
+  batch-listing-demo[data-paused] .generate-cue,
+  batch-listing-demo .generate-cue:focus-visible { animation: none; }
+  batch-listing-demo[data-inspect] .group-label { transition-delay: 0s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage-progress, .batch-stages button::before {

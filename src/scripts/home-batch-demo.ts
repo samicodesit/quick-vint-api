@@ -1,9 +1,12 @@
+const STAGE_DURATIONS_MS = [3200, 2800, 3600, 4400] as const;
+const DRAFTS_PHASE = STAGE_DURATIONS_MS.length - 1;
+
 class BatchListingDemo extends HTMLElement {
   private observer?: IntersectionObserver;
   private events?: AbortController;
   private paused = false;
   private visible = false;
-  private phase = 2;
+  private phase = DRAFTS_PHASE;
 
   connectedCallback() {
     this.events = new AbortController();
@@ -12,16 +15,20 @@ class BatchListingDemo extends HTMLElement {
     const buttons = this.querySelectorAll<HTMLButtonElement>("[data-step]");
     this.visible = false;
     this.paused = motion.matches;
-    this.phase = this.paused ? 2 : 0;
+    this.phase = this.paused ? DRAFTS_PHASE : 0;
     this.querySelector<HTMLElement>(".batch-controls")!.hidden = false;
 
     buttons.forEach((button, index) => {
+      button.style.setProperty(
+        "--stage-duration",
+        `${STAGE_DURATIONS_MS[index]}ms`,
+      );
       button.addEventListener(
         "click",
         () => {
           this.paused = true;
           this.phase = index;
-          this.update();
+          this.update(true);
         },
         options,
       );
@@ -36,6 +43,14 @@ class BatchListingDemo extends HTMLElement {
         options,
       );
     });
+    this.querySelector(".generate-cue")!.addEventListener(
+      "click",
+      () => {
+        buttons[DRAFTS_PHASE].click();
+        buttons[DRAFTS_PHASE].focus({ preventScroll: true });
+      },
+      options,
+    );
     this.querySelector(".batch-play")!.addEventListener(
       "click",
       () => {
@@ -49,7 +64,7 @@ class BatchListingDemo extends HTMLElement {
       () => {
         if (motion.matches) {
           this.paused = true;
-          this.phase = 2;
+          this.phase = DRAFTS_PHASE;
           this.update();
         }
       },
@@ -77,8 +92,11 @@ class BatchListingDemo extends HTMLElement {
     this.removeAttribute("data-running");
   }
 
-  private update() {
+  private update(inspect = false) {
+    this.toggleAttribute("data-inspect", inspect);
     this.dataset.phase = String(this.phase);
+    this.querySelector<HTMLButtonElement>(".generate-cue")!.disabled =
+      this.phase !== 2;
     this.toggleAttribute("data-paused", this.paused);
     this.querySelectorAll("[data-step]").forEach((button, i) => {
       button.setAttribute("aria-pressed", String(this.phase === i));

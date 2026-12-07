@@ -839,3 +839,13 @@ Recorded a full four-item autoplay loop at 390 × 844 and 1280 × 800. The card 
 The localized “Try it with your photos” link opens the web workspace in Several items mode on phone and desktop. It appears beneath the copy on wide screens and after the demonstration on phones. The link uses the existing web-app click event with the home_batch_web context and home_batch referral.
 
 On owner preview 6b1702057f57dae4f86ea96b, Chromium at 390 and 1280 px opened the multi-file picker and grouped two sample photos into two local items without an extension. Verified the button in all eight languages at 320 px. Local simulated sign-ins covered the inline email code, an email link in a second tab of the same browser, and a Google return. Live provider sign-in and AI generation were outside this check. Preview and default builds each generated 146 pages. The default homepages exclude the treatment.
+
+### From phone photos to three drafts, 7 December 2026
+
+The owner-preview batch demonstration follows one cardigan, one pair of jeans and one floral dress. An illustrated phone-camera scene leads into six item and label photos. The seller groups each pair and can choose “Generate 3 drafts” inside the demo. The final rows include searchable titles and an example sentence about the cardigan buttons.
+
+An independent design review of the phone and desktop recordings found that the original animation implied automatic grouping and concealed the dress. We revised the opening image, showed the seller's pairing step and exposed the name and detail photos together. A second review caught an invisible control when pausing just after entering Group. Retested by pausing immediately and tapping below the visible button in its expanded touch target. Checked stage controls across all eight locales, including Dutch at 360 px, and draft text at 320 px.
+
+In the sample web workspace, the CTA opened Several items on phone and desktop. On each, six local photos could be grouped into three pairs and the workspace offered “Generate 3 drafts”. This exercised photo selection and grouping without spending credits or creating marketplace listings. The review clips are available at `/review/batch-390.mp4` and `/review/batch-1280.mp4` in the owner preview. Public allocation remains off.
+
+Owner preview `6b170640440f032c8f2459ca` contains both review recordings. The normal build excludes this section. During verification three unrelated database tests hit their five-second time limit. All three passed when rerun individually in sequence.

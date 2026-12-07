@@ -1,5 +1,7 @@
 # Draft model Fast pilot
 
+Seller drafts now use GPT-6.1 Terra. Individual drafts and the first item in a marked batch request Fast. Remaining items and older batches without a position request Standard. The internal style fixture retains its pinned model. To restore the historical split below, set `OPENAI_DRAFT_ROUTING=legacy` and redeploy.
+
 ## November 5 local revision, not deployed
 
 The cost and fidelity review keeps the same account split, Sol model, high image

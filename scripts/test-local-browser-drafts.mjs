@@ -79,6 +79,7 @@ await context.route("https://drafts-test.supabase.co/**", (route) =>
 const requests = [];
 const telemetryEvents = [];
 const outcomes = new Map();
+const generationRoutes = [];
 let generations = 0;
 let hold = false;
 let release;
@@ -254,6 +255,7 @@ await context.route(`${base}/api/**`, async (route) => {
     const id = req.headers()["x-autolister-request-id"];
     assert.match(id, /^[a-f0-9-]{36}$/);
     generations++;
+    generationRoutes.push([body.generationMode, body.batchPosition]);
     outcomes.set(id, { state: "pending" });
     if (hold) {
       hold = false;
@@ -583,6 +585,7 @@ if (process.env.DRAFT_BROWSER_PAYWALL_ONLY === "1") {
       2,
       "Resume continues the saved items after access returns",
     );
+    assert.deepEqual(generationRoutes, [["batch", "later"], ["batch", "later"]], "Older queues with unknown first item stay on the later route");
     assert.equal(
       (await snapshot()).drafts.filter((draft) => draft.description).length,
       2,
@@ -654,6 +657,7 @@ try {
     await page.setViewportSize({ width, height: 844 });
     for (const mode of ["new", "bulk"]) {
       await click(mode);
+      await settled();
       const tab = page.locator(
         '.draft-mode:visible [data-draft-action="bulk"]',
       );
@@ -1482,7 +1486,40 @@ try {
   );
   await page.keyboard.press("Escape");
   await settled();
+  const uploadsBeforeBatch = uploadCount;
+  const generationsBeforeBatch = generations;
+  hold = true;
+  release = undefined;
   await click("generate-groups");
+  const waveDeadline = Date.now() + 10000;
+  while ((!release || uploadCount < uploadsBeforeBatch + 2) && Date.now() < waveDeadline)
+    await new Promise(resolve => setTimeout(resolve, 25));
+  assert.ok(release, "The first draft reached generation");
+  assert.equal(uploadCount, uploadsBeforeBatch + 2, "Only the next confirmed item stages while the first draft is generating");
+  assert.equal(generations, generationsBeforeBatch + 1, "Early photo transfer consumes no generation");
+  await click("pause");
+  release();
+  await action("resume").waitFor();
+  assert.equal(generations, generationsBeforeBatch + 1, "Pause preserves both remaining generations");
+  assert.deepEqual(generationRoutes.at(-1), ["batch", "first"]);
+  await page.reload();
+  await action("resume").waitFor();
+  hold = true;
+  release = undefined;
+  await click("resume");
+  await page.waitForFunction(() => document.querySelector('.draft-queue-row[data-status="generating"]'));
+  const readyItem = page.locator(".draft-group-card").filter({ hasText: "Ready to copy" }).first();
+  await readyItem.click();
+  const firstTitle = page.locator('[data-draft-field="title"]:visible');
+  await firstTitle.waitFor();
+  assert.equal(await firstTitle.isEditable(), true, "The first draft is editable while the next generates");
+  await firstTitle.fill("Reviewed before batch completion");
+  await saved();
+  assert.equal((await snapshot()).drafts.filter(d => d.title === "Reviewed before batch completion").length, 1);
+  assert.deepEqual(generationRoutes.at(-1), ["batch", "later"]);
+  assert.ok(release, "The second generation is still held");
+  release();
+  await click("back");
   await page.waitForFunction(
     () =>
       [...document.querySelectorAll(".draft-group-card small")].length === 3 &&
@@ -1494,7 +1531,8 @@ try {
     (await snapshot()).drafts.filter((d) => d.description).length,
     4,
   );
-  checks.push("Grouping and sequential batch generation use local drafts");
+  assert.deepEqual(generationRoutes.slice(generationsBeforeBatch), [["batch", "first"], ["batch", "later"], ["batch", "later"]]);
+  checks.push("The first batch draft is editable while subsequent drafts generate on the later route");
   await click("close-import");
   await waitForDrafts(4);
 

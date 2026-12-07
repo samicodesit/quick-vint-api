@@ -1,3 +1,8 @@
+import {
+  createBatchPhotoPrefetch,
+  savedPhotoFiles,
+} from "./batchPhotoPrefetch";
+import type { QuickPhotoTransfer } from "./quickPhotoTransfer";
 import { uiText } from "./ui";
 import type { DraftGenerationPhase } from "./draftGenerationProgress";
 import { fetchMobileJson } from "./api";
@@ -6,13 +11,13 @@ import { getBrowserSession } from "./auth";
 import { trackMobileEvent } from "./analytics";
 import {
   permittedDraftSettings,
-  sourcePhotos,
   sourcePhotoSignature,
   type Draft,
   type DraftSettingsAccess,
 } from "./draftContracts";
 import {
   generateListing,
+  type BatchPosition,
   type MobileGenerationResult,
 } from "./generationClient";
 import {
@@ -80,6 +85,7 @@ function availablePhotos(state: any): { slot: ModelPhotoSlot; url: string }[] {
 export function createDraftClient(userId: string) {
   const store = new LocalDraftStore(userId);
   const edits = trackSavedDrafts(store);
+  const batchPhotoPrefetch = createBatchPhotoPrefetch(userId, store);
   const controller = new AbortController();
   const active = new Map<string, Promise<unknown>>();
   const results = new Map<string, MobileGenerationResult>();
@@ -354,9 +360,10 @@ export function createDraftClient(userId: string) {
   async function run(
     draft: Draft,
     attempt: DraftAttempt,
-    batch: boolean,
+    batchPosition: BatchPosition | undefined,
     access: DraftSettingsAccess,
     onPhase?: (phase: DraftGenerationPhase) => void,
+    quick?: QuickPhotoTransfer,
   ) {
     const reportPhase = (phase: DraftGenerationPhase) => {
       try {
@@ -392,6 +399,7 @@ export function createDraftClient(userId: string) {
             ),
       );
     }
+    const batch = batchPosition !== undefined;
     const saved = await store.beginAttempt(current.id, attempt, batch);
     let upload: MobileUploadSession | undefined;
     try {
@@ -402,25 +410,30 @@ export function createDraftClient(userId: string) {
           uiText("Sign in to the same account to continue this item."),
           401,
         );
-      upload = { ...createMobileUploadSession(session.access_token), userId };
+      const staged = quick
+        ? await quick.claim(current, userId)
+        : batch
+          ? await batchPhotoPrefetch.claim(current)
+          : undefined;
+      upload = staged?.session ?? {
+        ...createMobileUploadSession(session.access_token),
+        userId,
+      };
       saved.upload = {
         sessionId: upload.sessionId,
         uploaderId: upload.uploaderId,
       };
       await store.updateAttempt(saved);
       reportPhase("preparing");
-      const blobs = await store.photoFiles(
-        sourcePhotos(current.photos).map((photo) => photo.id),
-      );
-      const files = blobs.map(
-        (blob, index) =>
-          new File([blob], `photo-${index}.jpg`, { type: "image/jpeg" }),
-      );
-      const imageUrls = await uploadPreparedPhotos(
-        upload,
-        files,
-        controller.signal,
-      );
+      let imageUrls = staged?.imageUrls;
+      if (!imageUrls) {
+        const files = await savedPhotoFiles(store, current);
+        imageUrls = await uploadPreparedPhotos(
+          upload,
+          files,
+          controller.signal,
+        );
+      }
       const settings = permittedDraftSettings(current.settings, access);
       saved.input = {
         imageUrls,
@@ -442,6 +455,7 @@ export function createDraftClient(userId: string) {
           ? settings.descriptionFooterText
           : "",
         generationMode: batch ? "batch" : "manual",
+        batchPosition,
       };
       saved.sentAt = Date.now();
       await store.updateAttempt(saved);
@@ -491,6 +505,7 @@ export function createDraftClient(userId: string) {
     }
   }
   return {
+    batchPhotoPrefetch,
     observeDraft: edits.observe,
     trackCopy: async (
       draft: Draft,
@@ -553,21 +568,28 @@ export function createDraftClient(userId: string) {
     executeDraftAttempt: (
       draft: Draft,
       attempt: DraftAttempt,
-      batch: boolean,
+      batchPosition?: BatchPosition,
       access: DraftSettingsAccess = { tone: true, extras: true },
       onPhase?: (phase: DraftGenerationPhase) => void,
+      quick?: QuickPhotoTransfer,
     ) => {
       const existing = active.get(draft.id);
       if (existing) return existing;
-      const operation = run(draft, attempt, batch, access, onPhase).finally(
-        () => active.delete(draft.id),
-      );
+      const operation = run(
+        draft,
+        attempt,
+        batchPosition,
+        access,
+        onPhase,
+        quick,
+      ).finally(() => active.delete(draft.id));
       active.set(draft.id, operation);
       return operation;
     },
     dispose: () => {
       disposed = true;
       edits.dispose();
+      batchPhotoPrefetch.cancel();
       controller.abort();
       photoListeners.clear();
       store.dispose();

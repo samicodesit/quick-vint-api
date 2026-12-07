@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const storage = vi.hoisted(() => ({
   list: vi.fn(),
+  download: vi.fn(),
   createSignedUrl: vi.fn(),
   createSignedUrls: vi.fn(),
 }));
@@ -125,4 +126,94 @@ describe("legacy upload listing signing pressure", () => {
       3600,
     );
   });
+});
+
+describe("v2 QR poll with signed URLs for the next ready wave", () => {
+  const sessionId = "550e8400-e29b-41d4-a716-446655440099";
+  it.each([
+    { orders: [2, 0, 1], cursor: "1", signed: [1, 2] },
+    { orders: [2, 0], cursor: "1", signed: [] },
+    { orders: [3, 0, 1], cursor: "1", signed: [] },
+    { orders: [2, 0, 1], cursor: "3", signed: [] },
+    { orders: [2, 0, 1], cursor: "0", signed: [0, 1, 2] },
+    { orders: [0, 2, 2], cursor: "1", signed: [] },
+  ])(
+    "returns full metadata for $orders from $cursor, signing $signed",
+    async ({ orders, cursor, signed }) => {
+      vi.clearAllMocks();
+      const now = new Date();
+      storage.download.mockResolvedValue({
+        data: new Blob([
+          JSON.stringify({
+            v: 2,
+            ownerId: "owner",
+            mode: "batch",
+            source: "phone",
+            status: "uploading",
+            expectedCount: 2,
+            createdAt: now,
+            lastActivityAt: now,
+            expiresAt: new Date(+now + 3600000),
+          }),
+        ]),
+        error: null,
+      });
+      const name = (order: number) =>
+        String(order).padStart(6, "0") + "-upload.jpg";
+      storage.list.mockResolvedValue({
+        data: [
+          { name: "_expected-count-3.json" },
+          ...orders.map((order) => ({ name: name(order) })),
+        ],
+        error: null,
+      });
+      storage.createSignedUrls.mockImplementation(async (paths: string[]) => ({
+        data: paths.map((path) => ({
+          path,
+          signedUrl: "https://fixture.invalid/" + path,
+        })),
+        error: null,
+      }));
+      const res: any = {
+        setHeader() {},
+        getHeader() {},
+        end() {},
+        status(code: number) {
+          this.code = code;
+          return this;
+        },
+        json(body: any) {
+          this.body = body;
+          return this;
+        },
+      };
+      await handler(
+        {
+          method: "GET",
+          headers: {},
+          query: { v: "2", sessionId, readyUrlsFromOrder: cursor },
+        } as any,
+        res,
+      );
+      expect(res.code).toBe(200);
+      expect(res.body.count).toBe(orders.length);
+      expect(res.body.expectedCount).toBe(3);
+      expect(res.body.files.map((file: any) => file.order)).toEqual(
+        [...orders].sort((a, b) => a - b),
+      );
+      expect(
+        res.body.files
+          .filter((file: any) => file.url)
+          .map((file: any) => file.order),
+      ).toEqual(signed);
+      if (signed.length) {
+        expect(storage.createSignedUrls).toHaveBeenCalledTimes(1);
+        expect(storage.createSignedUrls.mock.calls[0][0]).toEqual(
+          signed.map((i) => sessionId + "/" + name(i)),
+        );
+      } else {
+        expect(storage.createSignedUrls).not.toHaveBeenCalled();
+      }
+    },
+  );
 });

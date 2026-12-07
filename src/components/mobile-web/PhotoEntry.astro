@@ -11,10 +11,13 @@ const { mode = "single" } = Astro.props;
     <button type="button" class="draft-text-button" data-phone-copy hidden><Copy size={16} aria-hidden="true" />Copy link</button>
     <button type="button" class="draft-text-button" data-phone-retry hidden><RotateCcw size={16} aria-hidden="true" />Try again</button>
   </section>
-  <button type="button" class="draft-dropzone" data-draft-action={mode === "single" ? "choose-item" : "choose-bulk"} aria-label="Choose photos">
+  <div class="draft-device-entry">
+  <button type="button" class="draft-dropzone" data-draft-action={mode === "single" ? "choose-and-generate" : "choose-bulk"} aria-label={mode === "single" ? undefined : "Choose photos"}>
     <span class="draft-entry-icon"><Images size={28} aria-hidden="true" /></span>
-    <strong>Choose photos</strong>
-    <span class="draft-desktop-picker-copy">From this device</span>
-    <span class="draft-mobile-picker-copy">Take a photo or choose from your library</span>
+    <strong>{mode === "single" ? "Choose photos and generate" : "Choose photos"}</strong>
+    {mode === "single" ? <span>Uses 1 generation</span> : <span class="draft-desktop-picker-copy">From this device</span>}
+    {mode !== "single" && <span class="draft-mobile-picker-copy">Take a photo or choose from your library</span>}
   </button>
+  {mode === "single" && <button type="button" class="draft-text-button" data-draft-action="choose-item">Add photos without generating</button>}
+  </div>
 </div>

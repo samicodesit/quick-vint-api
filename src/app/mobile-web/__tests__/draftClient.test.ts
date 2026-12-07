@@ -72,11 +72,10 @@ it.each([false, true])(
       : null;
     try {
       const draft = await item();
-      await client.executeDraftAttempt(
-        draft,
-        { operationId: id(), inputVersion: draft.input_version },
-        false,
-      );
+      await client.executeDraftAttempt(draft, {
+        operationId: id(),
+        inputVersion: draft.input_version,
+      });
       await vi.waitFor(async () => {
         const current = await client.draftAction("detail", {
           draftId: draft.id,
@@ -174,11 +173,10 @@ it("keeps a good photo usable after partial failure and retries only the missing
   vi.stubGlobal("fetch", download);
   try {
     let draft = await item();
-    await client.executeDraftAttempt(
-      draft,
-      { operationId: id(), inputVersion: draft.input_version },
-      false,
-    );
+    await client.executeDraftAttempt(draft, {
+      operationId: id(),
+      inputVersion: draft.input_version,
+    });
     await vi.waitFor(async () => {
       draft = await client.draftAction("detail", { draftId: draft.id });
       expect(draft.modelPhotos?.receivedSlots).toEqual(["secondary"]);
@@ -245,11 +243,10 @@ it("discards a downloaded partial photo when access is revoked before attachment
   );
   try {
     const draft = await item();
-    await client.executeDraftAttempt(
-      draft,
-      { operationId: id(), inputVersion: draft.input_version },
-      false,
-    );
+    await client.executeDraftAttempt(draft, {
+      operationId: id(),
+      inputVersion: draft.input_version,
+    });
     await vi.waitFor(async () =>
       expect(
         (await client.draftAction("detail", { draftId: draft.id })).modelPhotos
@@ -267,11 +264,10 @@ it("discards a downloaded partial photo when access is revoked before attachment
 it("sends bounded edit evidence only after saved changes, and cancels pending work on disposal", async () => {
   let draft = await item();
   const operationId = id();
-  await client.executeDraftAttempt(
-    draft,
-    { operationId, inputVersion: draft.input_version },
-    false,
-  );
+  await client.executeDraftAttempt(draft, {
+    operationId,
+    inputVersion: draft.input_version,
+  });
   draft = await client.draftAction("detail", { draftId: draft.id });
   const settle = async () => {
     for (let n = 0; n < 20; n++)
@@ -333,34 +329,40 @@ it("sends bounded edit evidence only after saved changes, and cancels pending wo
   }
 });
 
-it("generates through existing uploads, saves locally, and sends all settings without a cloud draft ID", async () => {
-  const draft = await item();
-  const attempt = { operationId: id(), inputVersion: draft.input_version };
-  await client.executeDraftAttempt(draft, attempt, true);
-  const [path, init, options] = mocks.api.mock.calls[0];
-  expect(path).toBe("/api/generate");
-  expect(init.headers["X-Autolister-Request-Id"]).toBe(attempt.operationId);
-  expect(JSON.parse(init.body)).toMatchObject({
-    imageUrls: ["signed-photo"],
-    generationMode: "batch",
-    tone: "friendly",
-    useHashtags: true,
-    descriptionFooterText: "Ships tomorrow",
-  });
-  expect(JSON.parse(init.body)).not.toHaveProperty("draftId");
-  expect(options.expectedUserId).toBe("owner");
-  expect(
-    (await client.draftAction("detail", { draftId: draft.id })).description,
-  ).toBe("Details");
-  await client.executeDraftAttempt(draft, attempt, true);
-  expect(mocks.api).toHaveBeenCalledTimes(1);
-});
+it.each(["first", "later", undefined] as const)(
+  "sends the stable batch position %s with all settings and saves locally",
+  async (batchPosition) => {
+    const draft = await item();
+    const attempt = { operationId: id(), inputVersion: draft.input_version };
+    await client.executeDraftAttempt(draft, attempt, batchPosition);
+    const [path, init, options] = mocks.api.mock.calls[0];
+    expect(path).toBe("/api/generate");
+    expect(init.headers["X-Autolister-Request-Id"]).toBe(attempt.operationId);
+    expect(JSON.parse(init.body)).toMatchObject({
+      imageUrls: ["signed-photo"],
+      generationMode: batchPosition ? "batch" : "manual",
+      tone: "friendly",
+      useHashtags: true,
+      descriptionFooterText: "Ships tomorrow",
+    });
+    if (batchPosition)
+      expect(JSON.parse(init.body).batchPosition).toBe(batchPosition);
+    else expect(JSON.parse(init.body)).not.toHaveProperty("batchPosition");
+    expect(JSON.parse(init.body)).not.toHaveProperty("draftId");
+    expect(options.expectedUserId).toBe("owner");
+    expect(
+      (await client.draftAction("detail", { draftId: draft.id })).description,
+    ).toBe("Details");
+    await client.executeDraftAttempt(draft, attempt, batchPosition);
+    expect(mocks.api).toHaveBeenCalledTimes(1);
+  },
+);
 it("recovers a lost response after reload using a read-only request, without calling generation again", async () => {
   const draft = await item();
   const attempt = { operationId: id(), inputVersion: draft.input_version };
   mocks.api.mockRejectedValueOnce({ code: "network_error", status: 0 });
   await expect(
-    client.executeDraftAttempt(draft, attempt, false),
+    client.executeDraftAttempt(draft, attempt),
   ).rejects.toMatchObject({ code: "network_error" });
   client.dispose();
   client = createDraftClient("owner");
@@ -369,7 +371,7 @@ it("recovers a lost response after reload using a read-only request, without cal
     result: { title: "Recovered", description: "Saved result" },
   });
   const current = await client.draftAction("detail", { draftId: draft.id });
-  await client.executeDraftAttempt(current, attempt, false, {
+  await client.executeDraftAttempt(current, attempt, undefined, {
     tone: false,
     extras: false,
   });
@@ -385,23 +387,19 @@ it("recovers a lost response after reload using a read-only request, without cal
 it("blocks pending and different operations and rejects changed input", async () => {
   const draft = await item();
   await expect(
-    client.executeDraftAttempt(
-      draft,
-      { operationId: id(), inputVersion: 0 },
-      false,
-    ),
+    client.executeDraftAttempt(draft, { operationId: id(), inputVersion: 0 }),
   ).rejects.toMatchObject({ code: "draft_conflict" });
   const attempt = { operationId: id(), inputVersion: draft.input_version };
   mocks.api.mockRejectedValueOnce({ code: "network_error" });
   await expect(
-    client.executeDraftAttempt(draft, attempt, false),
+    client.executeDraftAttempt(draft, attempt),
   ).rejects.toBeDefined();
   await expect(
-    client.executeDraftAttempt(draft, { ...attempt, operationId: id() }, false),
+    client.executeDraftAttempt(draft, { ...attempt, operationId: id() }),
   ).rejects.toMatchObject({ code: "draft_conflict" });
   mocks.api.mockResolvedValueOnce({ state: "pending" });
   await expect(
-    client.executeDraftAttempt(draft, attempt, false),
+    client.executeDraftAttempt(draft, attempt),
   ).rejects.toMatchObject({ code: "generation_commit_pending" });
   expect(mocks.upload).toHaveBeenCalledTimes(1);
 });
@@ -413,7 +411,7 @@ it("never regenerates an expired or missing old operation automatically", async 
   await store.updateAttempt({ ...saved, sentAt: Date.now() - 86400000 });
   mocks.api.mockResolvedValueOnce({ state: "missing" });
   await expect(
-    client.executeDraftAttempt(draft, attempt, false),
+    client.executeDraftAttempt(draft, attempt),
   ).rejects.toMatchObject({ code: "generation_retry" });
   expect(mocks.upload).not.toHaveBeenCalled();
   expect(mocks.api.mock.calls[0][1].method).toBe("GET");
@@ -425,11 +423,10 @@ it("does not send another account's photos after the account changes", async () 
     access_token: "other-token",
   });
   await expect(
-    client.executeDraftAttempt(
-      draft,
-      { operationId: id(), inputVersion: draft.input_version },
-      false,
-    ),
+    client.executeDraftAttempt(draft, {
+      operationId: id(),
+      inputVersion: draft.input_version,
+    }),
   ).rejects.toMatchObject({ code: "account_changed" });
   expect(mocks.api).not.toHaveBeenCalled();
   expect(mocks.upload).not.toHaveBeenCalled();
@@ -443,11 +440,10 @@ it("retains a successful result through a failed local save without sending gene
       Object.assign(new Error("Storage full"), { code: "storage_limit" }),
     );
   await expect(
-    client.executeDraftAttempt(
-      draft,
-      { operationId: id(), inputVersion: draft.input_version },
-      false,
-    ),
+    client.executeDraftAttempt(draft, {
+      operationId: id(),
+      inputVersion: draft.input_version,
+    }),
   ).rejects.toMatchObject({ code: "storage_limit" });
   fault.mockRestore();
   const recovered = await client.draftAction("recover", { draftId: draft.id });

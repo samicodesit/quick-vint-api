@@ -728,7 +728,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     process.env.OPENAI_DRAFT_LONG_OPENER_TRIAL === "true" &&
     isMobileWebRequest &&
     isValidMobileRequestId(logData.fullRequestBody?.workspaceItemId) &&
-    selectedModel === "gpt-6.1-sol" &&
+    draftModelPilot.longOpenerEligible &&
     normalizedGenerationMode !== "batch" &&
     normalizedDescriptionLength === "long" &&
     bulletsEnabled &&
@@ -1204,7 +1204,16 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
       ReturnType<typeof createCompletion>
     >["response"];
     const modelStartTime = Date.now();
-    if (draftModelPilot.arm === "pilot") {
+    if (draftModelPilot.arm !== "control") {
+      const requestedTier =
+        draftModelPilot.arm === "terra" &&
+        (normalizedGenerationMode !== "batch" ||
+          req.body.batchPosition === "first")
+          ? "fast"
+          : "default";
+      mergeLogRequestBody(logData, {
+        openaiRequestedServiceTier: requestedTier,
+      });
       // The typed POST transport preserves the exact audited Responses body,
       // including the explicit cache controls used by this bounded pilot.
       const { data: result, response } = await openai
@@ -1243,7 +1252,7 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
                 ],
               },
             ],
-            service_tier: "default",
+            service_tier: requestedTier,
             reasoning: { effort: "low" },
             max_output_tokens: maxOutputTokens,
             store: false,
@@ -1271,7 +1280,6 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
           cacheWriteTokens:
             result.usage?.input_tokens_details?.cache_write_tokens ?? 0,
         },
-        openaiRequestedServiceTier: "default",
         openaiResponseId: result.id,
         openaiActualModel: result.model,
         openaiResponseStatus: result.status,

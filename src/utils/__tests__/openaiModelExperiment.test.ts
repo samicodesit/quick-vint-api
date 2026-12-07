@@ -52,7 +52,23 @@ describe("openaiModelExperiment", () => {
     ).toBeCloseTo(0.00782, 8);
     expect(estimateOpenAICostUsd(base)).toBeNull();
   });
-  it("defaults generation to gpt-5.4", () => {
+  it("prices Terra using the returned service tier", () => {
+    const usage = {
+      model: "gpt-6.1-terra",
+      promptTokens: 1000,
+      completionTokens: 200,
+      cachedTokens: 100,
+      cacheWriteTokens: 200,
+    };
+    expect(
+      estimateOpenAICostUsd({ ...usage, serviceTier: "default" }),
+    ).toBeCloseTo(0.001955, 8);
+    expect(
+      estimateOpenAICostUsd({ ...usage, serviceTier: "fast" }),
+    ).toBeCloseTo(0.00391, 8);
+    expect(estimateOpenAICostUsd(usage)).toBeNull();
+  });
+  it("uses gpt-5.4 as the legacy Chat default", () => {
     expect(DEFAULT_OPENAI_MODEL).toBe("gpt-5.4");
   });
 

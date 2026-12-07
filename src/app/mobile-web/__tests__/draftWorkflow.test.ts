@@ -115,6 +115,25 @@ it("pauses after the active item and isolates item failures", async () => {
   expect(failed.failed.get("bad")).toBe("Upload unavailable");
   expect(failed.completed).toEqual(["good"]);
 });
+it("keeps batch positions when the first item is removed or fails and resets for single items", async () => {
+  const calls: unknown[] = [];
+  const queue = new DraftQueue(
+    async (id) => {
+      calls.push(queue.batchPosition(id));
+      if (id === "a") {
+        queue.pause();
+        throw new Error("Missing image");
+      }
+    },
+    () => {},
+  );
+  await queue.start(["a", "b"]);
+  queue.failed.delete("a");
+  await queue.resume();
+  await queue.start(["single"]);
+  expect(calls).toEqual(["first", "later", undefined]);
+});
+
 it("stops the queue on quota exhaustion or an uncertain result", async () => {
   for (const failure of [
     { status: 429 },

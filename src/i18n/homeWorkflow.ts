@@ -6,9 +6,7 @@ export const HOME_WORKFLOW = {
     phoneTitle: "Shoot on your phone. List on Chrome.",
     phoneBody: "Scan a QR code to send photos to desktop. No AirDrop needed.",
     synced: "3 photos synced",
-    styleTitle: "Sounds like you, not a robot.",
-    styleBody:
-      "Choose one language for your title and another for your description.",
+    styleTitle: "Customize your listing",
     tone: "Tone",
     standard: "Standard",
     friendly: "Friendly",
@@ -26,8 +24,7 @@ export const HOME_WORKFLOW = {
     phoneBody:
       "Scan een QR-code om foto’s naar je computer te sturen. AirDrop is niet nodig.",
     synced: "3 foto’s ontvangen",
-    styleTitle: "Klinkt zoals jij.",
-    styleBody: "Kies voor je titel en beschrijving elk een eigen taal.",
+    styleTitle: "Pas je advertentie aan",
     tone: "Toon",
     standard: "Standaard",
     friendly: "Vriendelijk",
@@ -46,9 +43,7 @@ export const HOME_WORKFLOW = {
     phoneBody:
       "Scannez un QR code pour envoyer vos photos sur l’ordinateur. Pas besoin d’AirDrop.",
     synced: "3 photos reçues",
-    styleTitle: "Des annonces qui vous ressemblent.",
-    styleBody:
-      "Choisissez la langue du titre et celle de la description séparément.",
+    styleTitle: "Personnalisez votre annonce",
     tone: "Ton",
     standard: "Standard",
     friendly: "Amical",
@@ -67,8 +62,7 @@ export const HOME_WORKFLOW = {
     phoneBody:
       "Scanne einen QR-Code und übertrage deine Fotos auf den Computer. Das geht ohne AirDrop.",
     synced: "3 Fotos übertragen",
-    styleTitle: "Anzeigen, die nach dir klingen.",
-    styleBody: "Wähle die Sprache für Titel und Beschreibung getrennt.",
+    styleTitle: "Passe deine Anzeige an",
     tone: "Ton",
     standard: "Standard",
     friendly: "Freundlich",
@@ -87,9 +81,7 @@ export const HOME_WORKFLOW = {
     phoneBody:
       "Escanea un código QR para enviar las fotos al ordenador. No necesitas AirDrop.",
     synced: "3 fotos recibidas",
-    styleTitle: "Anuncios que suenan a ti.",
-    styleBody:
-      "Elige por separado el idioma del título y el de la descripción.",
+    styleTitle: "Personaliza tu anuncio",
     tone: "Tono",
     standard: "Estándar",
     friendly: "Cercano",
@@ -108,9 +100,7 @@ export const HOME_WORKFLOW = {
     phoneBody:
       "Scansiona un codice QR per inviare le foto al computer. Non serve AirDrop.",
     synced: "3 foto ricevute",
-    styleTitle: "Annunci che parlano come te.",
-    styleBody:
-      "Scegli separatamente la lingua del titolo e quella della descrizione.",
+    styleTitle: "Personalizza il tuo annuncio",
     tone: "Tono",
     standard: "Standard",
     friendly: "Amichevole",
@@ -129,8 +119,7 @@ export const HOME_WORKFLOW = {
     phoneBody:
       "Zeskanuj kod QR i prześlij zdjęcia na komputer. AirDrop nie jest potrzebny.",
     synced: "Przesłano 3 zdjęcia",
-    styleTitle: "Ogłoszenia napisane po Twojemu.",
-    styleBody: "Wybierz osobno język tytułu i język opisu.",
+    styleTitle: "Dostosuj swoje ogłoszenie",
     tone: "Ton",
     standard: "Standardowy",
     friendly: "Przyjazny",
@@ -149,8 +138,7 @@ export const HOME_WORKFLOW = {
     phoneBody:
       "Lê um código QR para enviar as fotografias para o computador. Não precisas do AirDrop.",
     synced: "3 fotografias recebidas",
-    styleTitle: "Anúncios que soam a ti.",
-    styleBody: "Escolhe separadamente o idioma do título e o da descrição.",
+    styleTitle: "Personaliza o teu anúncio",
     tone: "Tom",
     standard: "Normal",
     friendly: "Amigável",

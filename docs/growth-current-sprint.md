@@ -867,3 +867,7 @@ With the real extension installed in an isolated Chromium profile, all eight mar
 Reviewed the four sample items against their photos. The jeans describe the labelled waist and inside leg. The book describes visible wear to the cover lettering. All eight site locales use the same revised examples across homepage placements.
 
 The cardigan demo has independent title and description language selectors using the site's eight sample languages. A seller note keeps its original language. The product offers 18 output languages. Browser checks on owner preview `6b1712a12d3bb1e89d667f1f` covered all eight routes, locale defaults, independently switching each field, and combining language changes with length, format, note and hashtag settings. Reviewed desktop and phone captures and checked the layout at 320, 390, 768 and 1280 px. The control build excludes the demo. This was an owner-preview release only.
+
+### Workflow layout, 7 December 2026
+
+Moved the listing controls above the QR transfer card. The draft sits next to the controls on desktop and directly below on phones. The QR card retains its copy and illustration. Checked the hosted owner preview `6b1720ef04a73d177fa0d839` at 320, 390, 800, 801 and 1280 px in all eight locales. At 390 px the first draft paragraph is visible from the Features link. At 320 × 568 px it is visible from the listing controls link. Verified that the title and description languages, paragraph formatting and hashtags still update the draft.

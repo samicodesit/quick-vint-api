@@ -39,7 +39,6 @@
   }
   .workflow-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
   }
   .workflow-card {
@@ -53,7 +52,7 @@
   .workflow-caption {
     margin-top: 24px;
   }
-  .workflow-caption h3 {
+  .workflow-card h3 {
     font-size: 22px;
     line-height: 1.24;
     letter-spacing: -0.035em;
@@ -203,11 +202,38 @@
     background: #48755c;
     flex: none;
   }
+  .style-card {
+    gap: 16px;
+    scroll-margin-top: 80px;
+  }
   .style-demo {
     display: grid;
-    align-content: start;
+    align-items: start;
     gap: 12px;
-    flex: 1;
+  }
+  @media (min-width: 801px) {
+    .style-demo,
+    .transfer-card {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+    }
+    .transfer-card {
+      align-items: center;
+    }
+    .transfer-card .workflow-caption {
+      grid-column: 1;
+      grid-row: 1;
+      margin-top: 0;
+    }
+    .transfer-art {
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+      max-width: 380px;
+      min-height: 0;
+      justify-self: center;
+    }
   }
   .style-form {
     display: grid;
@@ -226,6 +252,8 @@
   .segment {
     float: right;
     display: flex;
+    width: calc((100% - 12px) / 2);
+    min-width: max-content;
     padding: 3px;
     background: #e7e6df;
     border-radius: 8px;
@@ -234,6 +262,9 @@
   .style-switch {
     cursor: pointer;
     position: relative;
+  }
+  .segment label {
+    flex: 1;
   }
   .segment input,
   .style-switch input {
@@ -315,6 +346,7 @@
   .style-switch i {
     width: 25px;
     height: 15px;
+    flex: none;
     border-radius: 99px;
     background: #7d827b;
     position: relative;
@@ -424,14 +456,31 @@
       margin-bottom: 24px;
     }
     .workflow-grid {
-      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
     }
     .workflow-card {
       padding: 20px;
     }
+    .style-card {
+      gap: 12px;
+      padding: 16px;
+      scroll-margin-top: 66px;
+    }
+    .style-demo {
+      gap: 8px;
+    }
+    .demo-languages {
+      margin-block: 4px 0;
+    }
+    .demo-languages select {
+      font-size: 16px;
+    }
     .switch-row {
       gap: 0 8px;
+      padding-top: 0;
+    }
+    .workflow-draft {
+      padding: 12px;
     }
     .style-switch {
       gap: 4px;
@@ -440,7 +489,7 @@
     .workflow-caption {
       margin-top: 17px;
     }
-    .workflow-caption h3 {
+    .workflow-card h3 {
       font-size: 20px;
     }
     .transfer-art {
@@ -452,7 +501,16 @@
     }
   }
   @media (max-width: 420px) {
-    .style-switch:has([name="hashtags"]) svg {
+    .switch-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .style-switch {
+      overflow-wrap: anywhere;
+      justify-content: flex-start;
+    }
+    .style-switch svg {
       display: none;
     }
   }

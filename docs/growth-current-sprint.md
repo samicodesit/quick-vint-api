@@ -891,3 +891,9 @@ Local Chromium covered the same assignment across a language change and into the
 Known gaps include blocked storage or telemetry, browsers with multiple eligible exposures for one account, older extension builds that cannot pass an exposure ID, and Stripe customer IDs that no longer match their profile. The A/B report should be verified with the approved Chrome package and a permitted real seller path before rollout. The real ten-item recording remains pending.
 
 The scheduled cleanup previously dropped redesign exposures and compacted away Chrome receipts before the reporting window matured. The pending database migration keeps only the allowed analytics fields for 30 days. Local PostgreSQL tests verify that eight-day-old attribution remains, 31-day analytics expire, and private photo evidence still follows its existing shorter limits. Apply and verify this migration before enrolling traffic.
+
+### How we test draft models, 7 December 2026
+
+Added a section before pricing in the homepage treatment. It explains matched listing-photo tests, model-blind draft review and selection based on accuracy, searchable titles, seller language and style, and time to draft. The content is grounded in the December 7 review protocol. It uses no provider names, rankings or timing claims.
+
+The owner preview `6b17301f80be6a87abd8c43e` passed placement, copy and overflow checks in all eight locales at 320, 390, 800, 801 and 1280 px. The production verification command passed with 2,008 tests. All eight default homepages omit the section. The public experiment remains off.

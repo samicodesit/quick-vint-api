@@ -1,0 +1,165 @@
+---
+import { ScanLine, Search, AlignLeft, Clock3 } from "@lucide/astro";
+import { HOME_MODEL_TESTING } from "../i18n/homeModelTesting";
+import type { SiteLocale } from "../i18n/site";
+
+interface Props {
+  locale: SiteLocale;
+}
+
+const copy = HOME_MODEL_TESTING[Astro.props.locale];
+const criteria = [
+  { icon: ScanLine, text: copy.criteria.accuracy },
+  { icon: Search, text: copy.criteria.search },
+  { icon: AlignLeft, text: copy.criteria.writing },
+  { icon: Clock3, text: copy.criteria.speed },
+];
+---
+
+<section id="model-testing" class="model-testing" aria-labelledby="model-testing-title">
+  <div class="model-testing-inner">
+    <div class="model-testing-intro">
+      <h2 id="model-testing-title">{copy.heading}</h2>
+      <p>{copy.body}</p>
+    </div>
+
+    <div class="model-testing-rubric">
+      <h3>{copy.criteriaHeading}</h3>
+      <ul role="list">
+        {criteria.map(({ icon: Icon, text: [title, description] }) => (
+          <li>
+            <Icon size={20} stroke-width={1.7} aria-hidden="true" />
+            <div>
+              <strong>{title}</strong>
+              <p>{description}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .model-testing {
+    padding: 0 32px 112px;
+    scroll-margin-top: 85px;
+    background: #fbfbf9;
+    color: #111315;
+    font: 400 16px/1.5 ListingInter, Arial, sans-serif;
+  }
+
+  .model-testing-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(32px, 7vw, 88px);
+    align-items: start;
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+
+  .model-testing-intro {
+    padding-block: 18px;
+  }
+
+  h2,
+  h3 {
+    margin: 0;
+    font-family: ListingJakarta, Arial, sans-serif;
+    font-weight: 600;
+  }
+
+  h2 {
+    font-size: 36px;
+    line-height: 1.16;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .model-testing-intro p {
+    max-width: 44ch;
+    margin: 16px 0 0;
+    color: #5c5f66;
+    font-size: 16px;
+  }
+
+  .model-testing-rubric {
+    padding: 20px 24px 6px;
+    border: 1px solid #e5e4df;
+    border-radius: 16px;
+    background: #f3f2ee;
+  }
+
+  h3 {
+    margin-bottom: 12px;
+    font-size: 20px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 11px 0;
+    border-top: 1px solid #e0dfd8;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  li :global(svg) {
+    margin-top: 1px;
+    color: #1b4d3e;
+  }
+
+  li strong {
+    font-weight: 600;
+  }
+
+  li p {
+    margin: 2px 0 0;
+    color: #5c5f66;
+  }
+
+  @media (max-width: 800px) {
+    .model-testing {
+      padding: 0 20px 72px;
+      scroll-margin-top: 72px;
+    }
+
+    .model-testing-inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      max-width: 520px;
+    }
+
+    .model-testing-intro {
+      padding: 0;
+    }
+
+    h2 {
+      font-size: 29px;
+    }
+
+    .model-testing-intro p {
+      margin-top: 12px;
+      font-size: 15px;
+    }
+
+    .model-testing-rubric {
+      padding: 16px 16px 5px;
+    }
+
+    h3 {
+      font-size: 18px;
+      margin-bottom: 9px;
+    }
+  }
+</style>

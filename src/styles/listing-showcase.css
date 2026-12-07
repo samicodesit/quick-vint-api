@@ -206,12 +206,40 @@
     right: -20px;
     width: 296px;
     padding: 18px;
-    background: #fff;
+    background: #fbfbf9;
     border: 1px solid #e5e4df;
-    border-radius: 12px;
+    border-radius: 16px;
     box-shadow:
       0 10px 24px #24261e1c,
       0 1px 5px #24261e0b;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      .card {
+        background:
+          radial-gradient(ellipse at 8% 0%, #fff6 0%, transparent 64%),
+          linear-gradient(153deg, #fbfbf9d1 0%, #fbfbf9c0 46%, #f5f7efc7 70%, #fbfbf9e3 100%);
+        border-color: #ffffffa8;
+        -webkit-backdrop-filter: blur(13px) saturate(115%);
+        backdrop-filter: blur(13px) saturate(115%);
+        box-shadow:
+          inset 1px 1px 1px #ffffffd1,
+          inset -1px -1px 1px #ffffff5c,
+          0 0 0 1px #24372b16,
+          0 12px 30px #22282024,
+          0 3px 8px #22282012;
+      }
+    }
+  }
+  .card .field,
+  .card .basic {
+    color: #40463e;
+  }
+  @media (forced-colors: active) {
+    .card {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
   .field {
     font: 500 10px ListingInter;

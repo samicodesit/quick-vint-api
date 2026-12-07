@@ -5,6 +5,11 @@
 - All four examples use an opening, item-detail bullets and hashtags. The cardigan starts with its neckline and an outfit idea, the jeans with label size, the dress with its cut and tie, and the book with its subject and illustrator. The samples omit wear and defect remarks.
 - Verified bullet count, line breaks and copy order in all four carousel items across eight languages at 320, 390, 768 and 1280 pixels locally. Checked the English, French and Dutch drafts on phone and desktop in the [staged preview](https://6b173acb28057ded1cefbfb0--autolister-arch-review.netlify.app/).
 
+## 2026-12-08. Frosted hero draft card (staged)
+
+- Applied a translucent, softly blurred surface and a reflective rim to the floating draft card. The card uses a solid surface when reduced transparency is requested. The comparison cards and draft content retain their existing formatting.
+- Checked all four examples in eight languages at 320, 390, 768 and 1280 pixels locally. Confirmed the reduced-transparency and forced-color fallback. Checked phone and desktop in the [staged preview](https://6b173c4abd927ace3c8e4e40--autolister-arch-review.netlify.app/) and reviewed recorded item transitions at both sizes. Production verification passed with 2,008 tests and 26 optional skips.
+
 ## 2026-11-23. Coffee comparison experiment (local)
 
 - Split eligible free web accounts 50/50 by stable account UUID. Enrollment requires a full chooser with the €3.99 Starter price. The assignment applies worldwide. `PAYWALL_COFFEE_EXPERIMENT_ENABLED` defaults to false.

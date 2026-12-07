@@ -871,3 +871,11 @@ The cardigan demo has independent title and description language selectors using
 ### Workflow layout, 7 December 2026
 
 Moved the listing controls above the QR transfer card. The draft sits next to the controls on desktop and directly below on phones. The QR card retains its copy and illustration. Checked the hosted owner preview `6b1720ef04a73d177fa0d839` at 320, 390, 800, 801 and 1280 px in all eight locales. At 390 px the first draft paragraph is visible from the Features link. At 320 × 568 px it is visible from the listing controls link. Verified that the title and description languages, paragraph formatting and hashtags still update the draft.
+
+### Public rollout readiness, 7 December 2026
+
+Keep public enrollment off. Owner preview `6b1720ef04a73d177fa0d839` passed the visual and navigation checks above, with sample data in the workspace. Rechecked the public offer on 7 December. It includes five free drafts, subscriptions from €3.99 per month and packs from €5.99.
+
+The experiment report can join website exposure to same-browser web generation and Stripe subscription activation. It counts Chrome Store clicks only for the extension path. It does not isolate first successful drafts, prove first positive payments for subscriptions and packs, or report paying sellers who generate on a later day. Browsers without observable events and ambiguous multi-browser accounts leave gaps. All 57 targeted assignment, reporting and billing-context tests passed for the existing behavior.
+
+The preview was built from the redesign branch before integration with current main `34133ba`, which includes newer web batch changes. Git's merge preview was clean. Recheck the exact integrated build and real web and Chrome draft paths before enrollment. Chrome Web Store version 1.4.49 predates the extension appearance bridge tested locally, so its controls retain the current appearance. The real ten-item recording has no verification in the rollout evidence.

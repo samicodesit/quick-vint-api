@@ -77,8 +77,11 @@
       "label": "Sukienki",
       "basic": "Zielona sukienka",
       "title": "Zielona sukienka <mark>Mango</mark> w <mark>stokrotki</mark>, dekolt kopertowy, <mark>EU 38</mark>",
-      "intro": "<mark>Kopertowy dekolt</mark> i pasek wiązany <mark>z boku w talii</mark>. Dół sukienki rozszerza się od pasa. Ciemnozielona, w drobne kremowe stokrotki, z krótkimi <mark>rozkloszowanymi rękawami</mark>.",
-      "bullets": [],
+      "intro": "<mark>Kopertowy dekolt</mark> i pasek wiązany <mark>z boku w talii</mark>.",
+      "bullets": [
+        "Dół sukienki rozszerza się od pasa.",
+        "Ciemnozielona, w drobne kremowe stokrotki, z krótkimi <mark>rozkloszowanymi rękawami</mark>."
+      ],
       "hashtags": [
         "#mango",
         "#sukienkawkwiaty",
@@ -95,8 +98,10 @@
       "basic": "Książka o zwierzętach",
       "title": "The Burgess Animal Book for Children, <mark>Thornton W. Burgess</mark>, <mark>1924, twarda oprawa</mark>",
       "intro": "W tej anglojęzycznej książce Peter Rabbit poznaje ssaki Ameryki Północnej. Kolorowe ilustracje stworzył <mark>Louis Agassiz Fuertes</mark>.",
-      "bullets": [],
-      "detailParagraph": "Wydana w Bostonie w <mark>1924</mark> roku przez <mark>Little, Brown, and Company</mark>. <mark>Twarda oprawa pokryta zielonym płótnem</mark>, z ilustracją łosia i złotymi literami na okładce.",
+      "bullets": [
+        "Wydana w Bostonie w <mark>1924</mark> roku przez <mark>Little, Brown, and Company</mark>.",
+        "<mark>Twarda oprawa pokryta zielonym płótnem</mark>, z ilustracją łosia i złotymi literami na okładce."
+      ],
       "hashtags": [
         "#thorntonwburgess",
         "#książkadladzieci",

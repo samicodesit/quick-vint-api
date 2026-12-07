@@ -89,8 +89,11 @@
       "label": "Kleider",
       "basic": "Grünes Kleid",
       "title": "Grünes <mark>Mango</mark> Kleid in Wickeloptik mit <mark>Blümchenmuster</mark>, <mark>EU 38</mark>",
-      "intro": "<mark>V-Ausschnitt in Wickeloptik</mark> mit passendem Bindeband <mark>seitlich an der Taille</mark>. Der Rock ist ab der Taille ausgestellt. Dunkelgrün mit kleinen cremefarbenen Gänseblümchen und kurzen <mark>Flügelärmeln</mark>.",
-      "bullets": [],
+      "intro": "<mark>V-Ausschnitt in Wickeloptik</mark> mit passendem Bindeband <mark>seitlich an der Taille</mark>.",
+      "bullets": [
+        "Der Rock ist ab der Taille ausgestellt.",
+        "Dunkelgrün mit kleinen cremefarbenen Gänseblümchen und kurzen <mark>Flügelärmeln</mark>."
+      ],
       "hashtags": ["#mango", "#blumenkleid", "#gänseblümchen", "#wickeloptik"],
       "pins": ["Blümchenmuster", "Wickeloptik", "Bindeband"],
       "caption": "Mango · EUR 38",
@@ -102,8 +105,10 @@
       "basic": "Tierbuch",
       "title": "The Burgess Animal Book for Children von <mark>Thornton W. Burgess</mark>, <mark>1924, gebunden</mark>",
       "intro": "In diesem englischsprachigen Buch lernt Peter Rabbit die Säugetiere Nordamerikas kennen. Die farbigen Illustrationen stammen von <mark>Louis Agassiz Fuertes</mark>.",
-      "bullets": [],
-      "detailParagraph": "<mark>1924</mark> bei <mark>Little, Brown, and Company</mark> in Boston erschienen. <mark>Fester Einband mit grünem Stoffbezug</mark> mit einem Elch und goldener Schrift auf der Vorderseite.",
+      "bullets": [
+        "<mark>1924</mark> bei <mark>Little, Brown, and Company</mark> in Boston erschienen.",
+        "<mark>Fester Einband mit grünem Stoffbezug</mark> mit einem Elch und goldener Schrift auf der Vorderseite."
+      ],
       "hashtags": [
         "#thorntonwburgess",
         "#kinderbuch",

@@ -84,8 +84,11 @@
       "label": "Jurken",
       "basic": "Groene jurk",
       "title": "Groene <mark>Mango</mark> jurk met overslag en <mark>madeliefjesprint</mark>, <mark>EU 38</mark>",
-      "intro": "<mark>V-hals met overslag</mark> en een bijpassende band die je <mark>aan de zijkant van je taille</mark> strikt. De rok loopt uit vanaf de taille. Donkergroen met kleine crèmekleurige madeliefjes en korte <mark>vlindermouwen</mark>.",
-      "bullets": [],
+      "intro": "<mark>V-hals met overslag</mark> en een bijpassende band die je <mark>aan de zijkant van je taille</mark> strikt.",
+      "bullets": [
+        "De rok loopt uit vanaf de taille.",
+        "Donkergroen met kleine crèmekleurige madeliefjes en korte <mark>vlindermouwen</mark>."
+      ],
       "hashtags": [
         "#mango",
         "#bloemenjurk",
@@ -102,8 +105,10 @@
       "basic": "Dierenboek",
       "title": "The Burgess Animal Book for Children van <mark>Thornton W. Burgess</mark>, <mark>gebonden, 1924</mark>",
       "intro": "In dit Engelstalige boek ontdekt Peter Rabbit de zoogdieren van Noord-Amerika. De kleurenillustraties zijn van <mark>Louis Agassiz Fuertes</mark>.",
-      "bullets": [],
-      "detailParagraph": "In <mark>1924</mark> uitgegeven door <mark>Little, Brown, and Company</mark> in Boston. <mark>Harde kaft bekleed met groene stof</mark>, met een eland en goudkleurige letters op de voorkant.",
+      "bullets": [
+        "In <mark>1924</mark> uitgegeven door <mark>Little, Brown, and Company</mark> in Boston.",
+        "<mark>Harde kaft bekleed met groene stof</mark>, met een eland en goudkleurige letters op de voorkant."
+      ],
       "hashtags": [
         "#thorntonwburgess",
         "#kinderboek",

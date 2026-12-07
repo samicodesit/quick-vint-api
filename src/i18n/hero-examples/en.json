@@ -89,8 +89,11 @@
       "label": "Dresses",
       "basic": "Green dress",
       "title": "<mark>Mango</mark> green <mark>daisy-print</mark> wrap-front dress, <mark>EU 38</mark>",
-      "intro": "Wrap front with a <mark>crossover V-neck</mark> and a matching tie <mark>at the side of the waist</mark>. The skirt flares out below the tie. Dark green with little cream daisies and short <mark>flutter sleeves</mark>.",
-      "bullets": [],
+      "intro": "Wrap front with a <mark>crossover V-neck</mark> and a matching tie <mark>at the side of the waist</mark>.",
+      "bullets": [
+        "The skirt flares out below the tie.",
+        "Dark green with little cream daisies and short <mark>flutter sleeves</mark>."
+      ],
       "hashtags": ["#mango", "#floraldress", "#daisyprint", "#wrapfrontdress"],
       "pins": ["Daisy print", "Wrap front", "Tie waist"],
       "caption": "Mango · EUR 38",
@@ -102,8 +105,10 @@
       "basic": "Animal book",
       "title": "The Burgess Animal Book for Children by <mark>Thornton W. Burgess</mark>, <mark>1924 hardcover</mark>",
       "intro": "Peter Rabbit discovers the mammals of North America in this English-language book, with colour illustrations by <mark>Louis Agassiz Fuertes</mark>.",
-      "bullets": [],
-      "detailParagraph": "Published in Boston in <mark>1924</mark> by <mark>Little, Brown, and Company</mark>. Green <mark>cloth hardcover</mark> with a moose illustration and gold lettering on the front.",
+      "bullets": [
+        "Published in Boston in <mark>1924</mark> by <mark>Little, Brown, and Company</mark>.",
+        "Green <mark>cloth hardcover</mark> with a moose illustration and gold lettering on the front."
+      ],
       "hashtags": [
         "#thorntonwburgess",
         "#childrensbooks",

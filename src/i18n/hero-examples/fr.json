@@ -79,8 +79,11 @@
       "label": "Robes",
       "basic": "Robe verte",
       "title": "Robe <mark>Mango</mark> verte à <mark>marguerites</mark>, décolleté cache-cœur, <mark>taille 38</mark>",
-      "intro": "<mark>Décolleté cache-cœur</mark> et lien assorti qui se noue <mark>sur le côté, à la taille</mark>. La jupe s’évase à partir de la taille. Petites marguerites crème sur fond vert foncé et <mark>manches courtes volantées</mark>.",
-      "bullets": [],
+      "intro": "<mark>Décolleté cache-cœur</mark> et lien assorti qui se noue <mark>sur le côté, à la taille</mark>.",
+      "bullets": [
+        "La jupe s’évase à partir de la taille.",
+        "Petites marguerites crème sur fond vert foncé et <mark>manches courtes volantées</mark>."
+      ],
       "hashtags": ["#mango", "#robefleurie", "#marguerites", "#cachecœur"],
       "pins": ["Marguerites", "Cache-cœur", "Lien à nouer"],
       "caption": "Mango · EUR 38",
@@ -92,8 +95,10 @@
       "basic": "Livre sur les animaux",
       "title": "The Burgess Animal Book for Children de <mark>Thornton W. Burgess</mark>, <mark>relié, 1924</mark>",
       "intro": "On suit Peter Rabbit à la découverte des mammifères d’Amérique du Nord dans ce livre en anglais, illustré en couleurs par <mark>Louis Agassiz Fuertes</mark>.",
-      "bullets": [],
-      "detailParagraph": "Publié à Boston en <mark>1924</mark> par <mark>Little, Brown, and Company</mark>. <mark>Reliure en toile verte</mark>, avec un élan et des lettres dorées sur la couverture.",
+      "bullets": [
+        "Publié à Boston en <mark>1924</mark> par <mark>Little, Brown, and Company</mark>.",
+        "<mark>Reliure en toile verte</mark>, avec un élan et des lettres dorées sur la couverture."
+      ],
       "hashtags": [
         "#thorntonwburgess",
         "#livrejeunesse",

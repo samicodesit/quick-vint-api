@@ -29,8 +29,7 @@ const manual = mode === "manual";
   <div class="body" id={hero ? "body" : undefined} tabindex={hero ? 0 : undefined} aria-label={hero ? copy.ui.description : undefined}>
     {manual ? <p>{copy.comparison.basicDescription}</p> : <>
       <p set:html={"showcaseIntro" in listing ? listing.showcaseIntro : listing.intro} />
-      {listing.bullets.length > 0 && <p>{listing.bullets.map((line, i) => <>{i > 0 && <br />}- <Fragment set:html={line} /></>)}</p>}
-      {"detailParagraph" in listing && <p set:html={listing.detailParagraph} />}
+      <p>{listing.bullets.map((line, i) => <>{i > 0 && <br />}- <Fragment set:html={line} /></>)}</p>
       <p class="tags">{listing.hashtags.join(" ")}</p>
     </>}
   </div>

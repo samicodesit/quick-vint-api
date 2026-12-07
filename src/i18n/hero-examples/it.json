@@ -84,8 +84,11 @@
       "label": "Abiti",
       "basic": "Vestito verde",
       "title": "Abito <mark>Mango</mark> verde a <mark>margherite</mark> con scollo incrociato, <mark>EU 38</mark>",
-      "intro": "<mark>Scollo a V incrociato</mark> con laccio coordinato da annodare <mark>di lato in vita</mark>. La gonna si allarga dalla vita in giù. Fondo verde scuro a piccole margherite color crema e <mark>maniche corte a farfalla</mark>.",
-      "bullets": [],
+      "intro": "<mark>Scollo a V incrociato</mark> con laccio coordinato da annodare <mark>di lato in vita</mark>.",
+      "bullets": [
+        "La gonna si allarga dalla vita in giù.",
+        "Fondo verde scuro a piccole margherite color crema e <mark>maniche corte a farfalla</mark>."
+      ],
       "hashtags": [
         "#mango",
         "#abitofloreale",
@@ -102,8 +105,10 @@
       "basic": "Libro sugli animali",
       "title": "The Burgess Animal Book for Children di <mark>Thornton W. Burgess</mark>, <mark>rilegato, 1924</mark>",
       "intro": "In questo libro in inglese, Peter Rabbit va alla scoperta dei mammiferi del Nord America. Le illustrazioni a colori sono di <mark>Louis Agassiz Fuertes</mark>.",
-      "bullets": [],
-      "detailParagraph": "Pubblicato a Boston nel <mark>1924</mark> da <mark>Little, Brown, and Company</mark>. <mark>Copertina rigida rivestita in tela verde</mark>, con un alce e scritte dorate.",
+      "bullets": [
+        "Pubblicato a Boston nel <mark>1924</mark> da <mark>Little, Brown, and Company</mark>.",
+        "<mark>Copertina rigida rivestita in tela verde</mark>, con un alce e scritte dorate."
+      ],
       "hashtags": [
         "#thorntonwburgess",
         "#libroperbambini",

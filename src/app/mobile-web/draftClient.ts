@@ -17,6 +17,7 @@ import {
 } from "./draftContracts";
 import {
   generateListing,
+  type BatchPosition,
   type MobileGenerationResult,
 } from "./generationClient";
 import {
@@ -359,7 +360,7 @@ export function createDraftClient(userId: string) {
   async function run(
     draft: Draft,
     attempt: DraftAttempt,
-    batch: boolean,
+    batchPosition: BatchPosition | undefined,
     access: DraftSettingsAccess,
     onPhase?: (phase: DraftGenerationPhase) => void,
     quick?: QuickPhotoTransfer,
@@ -398,6 +399,7 @@ export function createDraftClient(userId: string) {
             ),
       );
     }
+    const batch = batchPosition !== undefined;
     const saved = await store.beginAttempt(current.id, attempt, batch);
     let upload: MobileUploadSession | undefined;
     try {
@@ -453,6 +455,7 @@ export function createDraftClient(userId: string) {
           ? settings.descriptionFooterText
           : "",
         generationMode: batch ? "batch" : "manual",
+        batchPosition,
       };
       saved.sentAt = Date.now();
       await store.updateAttempt(saved);
@@ -565,7 +568,7 @@ export function createDraftClient(userId: string) {
     executeDraftAttempt: (
       draft: Draft,
       attempt: DraftAttempt,
-      batch: boolean,
+      batchPosition?: BatchPosition,
       access: DraftSettingsAccess = { tone: true, extras: true },
       onPhase?: (phase: DraftGenerationPhase) => void,
       quick?: QuickPhotoTransfer,
@@ -575,7 +578,7 @@ export function createDraftClient(userId: string) {
       const operation = run(
         draft,
         attempt,
-        batch,
+        batchPosition,
         access,
         onPhase,
         quick,

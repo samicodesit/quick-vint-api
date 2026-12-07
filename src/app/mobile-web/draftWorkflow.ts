@@ -1,6 +1,6 @@
 import { uiFormat, uiText } from "./ui";
 import type { Draft } from "./draftContracts";
-import type { MobileUsage } from "./generationClient";
+import type { BatchPosition, MobileUsage } from "./generationClient";
 
 export function draftGenerationAllowance(usage: MobileUsage | null): number {
   if (!usage)
@@ -121,6 +121,12 @@ export class DraftAutosave {
 }
 
 export class DraftQueue {
+  // Unset for a single item, null for a restored batch with unknown ordering.
+  firstBatchItemId?: string | null;
+  batchPosition(id: string): BatchPosition | undefined {
+    if (this.firstBatchItemId === undefined) return undefined;
+    return id === this.firstBatchItemId ? "first" : "later";
+  }
   active: string | null = null;
   remaining: string[] = [];
   completed: string[] = [];
@@ -135,6 +141,7 @@ export class DraftQueue {
     if (this.running) throw new Error(uiText("A batch is already running."));
     if (!ids.length || ids.length > 20 || new Set(ids).size !== ids.length)
       throw new Error(uiText("Choose between 1 and 20 items."));
+    this.firstBatchItemId = ids.length > 1 ? ids[0] : undefined;
     this.remaining = [...ids];
     this.completed = [];
     this.failed.clear();

@@ -2832,7 +2832,7 @@ export function mountDraftWorkspace(
         await executeDraftAttempt(
           current,
           attempt,
-          generationCount > 1,
+          queue.batchPosition(id),
           settingsAccess,
           (phase) => {
             generationProgress.setPhase(phase);
@@ -2964,6 +2964,7 @@ export function mountDraftWorkspace(
             failed: [...queue.failed],
             attempts: [...attempts],
             total: generationCount,
+            firstBatchItemId: queue.firstBatchItemId,
             reviewIds: queueReviewIds,
           }),
         );
@@ -3100,6 +3101,10 @@ export function mountDraftWorkspace(
       queue.remaining = [...new Set<string>(saved.remaining)];
       queue.completed = [...new Set<string>(saved.completed)];
       queue.paused = true;
+      if (validDraftId(saved.firstBatchItemId))
+        queue.firstBatchItemId = saved.firstBatchItemId;
+      else if (saved.total > 1 || saved.firstBatchItemId === null)
+        queue.firstBatchItemId = null;
       generationCount = saved.total;
       if (Array.isArray(saved.attempts))
         for (const [id, attempt] of saved.attempts.slice(0, 20))

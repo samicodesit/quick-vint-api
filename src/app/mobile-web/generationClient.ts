@@ -6,6 +6,8 @@ import { fetchMobileJson } from "./api.js";
 import type { DescriptionLength } from "./formatting.js";
 import { getWebAnalyticsContext } from "../../scripts/webAnalyticsContext";
 
+export type BatchPosition = "first" | "later";
+
 export interface MobileGenerationInput {
   imageUrls: string[];
   modelPhotoSourceKey?: string;
@@ -20,6 +22,7 @@ export interface MobileGenerationInput {
   useHashtags?: boolean;
   descriptionFooterText?: string;
   generationMode?: "manual" | "batch";
+  batchPosition?: BatchPosition;
   expectedUserId?: string;
   requestId?: string;
   signal?: AbortSignal;
@@ -132,6 +135,9 @@ export async function generateListing(
     descriptionLength: input.descriptionLength,
     useBulletPoints: input.useBulletPoints,
     generationMode: input.generationMode || "manual",
+    ...(input.generationMode === "batch" && input.batchPosition
+      ? { batchPosition: input.batchPosition }
+      : {}),
     ...(input.tone !== undefined ? { tone: input.tone } : {}),
     ...(input.useEmojis !== undefined ? { useEmojis: input.useEmojis } : {}),
     ...(input.useHashtags !== undefined

@@ -3,7 +3,7 @@ import type { SiteLocale } from "./site";
 export const HOME_WORKFLOW = {
   en: {
     styleTitle: "Write listings your way.",
-    transferTitle: "Draft where you sell.",
+    transferTitle: "Two ways to use AutoLister",
     extensionLabel: "Chrome extension",
     extensionBody:
       "Draft on the marketplace’s listing page. Scan a QR code to send photos from your phone.",
@@ -21,7 +21,7 @@ export const HOME_WORKFLOW = {
   },
   nl: {
     styleTitle: "Schrijf advertenties op jouw manier.",
-    transferTitle: "Maak concepten waar je verkoopt.",
+    transferTitle: "Twee manieren om AutoLister te gebruiken",
     extensionLabel: "Chrome-extensie",
     extensionBody:
       "Maak je concept op de advertentiepagina van het verkoopplatform. Scan een QR-code om foto’s vanaf je telefoon te versturen.",
@@ -39,7 +39,7 @@ export const HOME_WORKFLOW = {
   },
   fr: {
     styleTitle: "Rédigez des annonces à votre façon.",
-    transferTitle: "Préparez vos annonces là où vous vendez.",
+    transferTitle: "Deux façons d’utiliser AutoLister",
     extensionLabel: "Extension Chrome",
     extensionBody:
       "Créez un brouillon sur la page de mise en vente. Scannez un code QR pour y envoyer vos photos depuis votre téléphone.",
@@ -58,7 +58,7 @@ export const HOME_WORKFLOW = {
   },
   de: {
     styleTitle: "Schreib Anzeigen nach deinem Stil.",
-    transferTitle: "Erstelle Entwürfe dort, wo du verkaufst.",
+    transferTitle: "Zwei Wege, AutoLister zu nutzen",
     extensionLabel: "Chrome-Erweiterung",
     extensionBody:
       "Erstelle deinen Entwurf direkt auf der Seite zum Einstellen des Artikels. Übertrage Fotos vom Handy per QR-Code.",
@@ -76,7 +76,7 @@ export const HOME_WORKFLOW = {
   },
   es: {
     styleTitle: "Escribe anuncios a tu manera.",
-    transferTitle: "Crea borradores donde vendes.",
+    transferTitle: "Dos formas de usar AutoLister",
     extensionLabel: "Extensión de Chrome",
     extensionBody:
       "Prepara el borrador en la página donde publicas el anuncio. Escanea un código QR para enviar fotos desde el móvil.",
@@ -94,7 +94,7 @@ export const HOME_WORKFLOW = {
   },
   it: {
     styleTitle: "Scrivi gli annunci a modo tuo.",
-    transferTitle: "Crea la bozza dove vendi.",
+    transferTitle: "Due modi per usare AutoLister",
     extensionLabel: "Estensione per Chrome",
     extensionBody:
       "Prepara la bozza direttamente nella pagina di creazione dell’annuncio. Scansiona un codice QR per inviare le foto dal telefono.",
@@ -112,7 +112,7 @@ export const HOME_WORKFLOW = {
   },
   pl: {
     styleTitle: "Pisz ogłoszenia po swojemu.",
-    transferTitle: "Twórz szkice tam, gdzie sprzedajesz.",
+    transferTitle: "AutoLister na dwa sposoby",
     extensionLabel: "Rozszerzenie Chrome",
     extensionBody:
       "Przygotuj szkic bezpośrednio na stronie dodawania ogłoszenia. Zeskanuj kod QR, aby przesłać zdjęcia z telefonu.",
@@ -130,7 +130,7 @@ export const HOME_WORKFLOW = {
   },
   pt: {
     styleTitle: "Escreve anúncios à tua maneira.",
-    transferTitle: "Cria rascunhos onde vendes.",
+    transferTitle: "Duas formas de usar o AutoLister",
     extensionLabel: "Extensão para Chrome",
     extensionBody:
       "Cria o rascunho na página de publicação do anúncio. Lê um código QR para enviar as fotografias do telemóvel.",

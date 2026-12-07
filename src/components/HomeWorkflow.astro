@@ -1,5 +1,5 @@
 ---
-import { Hash, QrCode, Smile, StickyNote } from "@lucide/astro";
+import { Hash, Laptop, Monitor, QrCode, Smile, Smartphone, StickyNote, Tablet } from "@lucide/astro";
 import { getTranslation } from "../app/mobile-web/styleTranslations";
 import { HOME_WORKFLOW } from "../i18n/homeWorkflow";
 import type english from "../i18n/hero-examples/en.json";
@@ -43,9 +43,9 @@ const switches = [
 ];
 ---
 <section id="features" class="home-workflow home-workflow-style" aria-labelledby="listing-style-heading">
-  <div class="workflow-inner">
-    <div id="listing-style" class="workflow-card style-card">
-      <h2 id="listing-style-heading">{c.styleTitle}</h2>
+  <div id="listing-style" class="workflow-inner">
+    <h2 id="listing-style-heading">{c.styleTitle}</h2>
+    <div class="workflow-card style-card">
       <listing-style-demo class="style-demo" data-copy={JSON.stringify(examples)} data-note={c.note} data-emoji={emoji} lang={locale}>
         <form class="style-form" aria-labelledby="listing-style-heading">
           {groups.map(group => <fieldset>
@@ -86,14 +86,31 @@ const switches = [
 </section>
 <section id="listing-workflow" class="home-workflow" aria-labelledby="listing-workflow-heading">
   <div class="workflow-inner">
+    <h2 id="listing-workflow-heading">{c.transferTitle}</h2>
     <div class="workflow-card transfer-card">
-      <div class="workflow-caption">
-        <h2 id="listing-workflow-heading">{c.transferTitle}</h2>
-        <dl class="workflow-paths">
-          <div><dt>{c.extensionLabel}</dt><dd>{c.extensionBody}</dd></div>
-          <div><dt>{c.webLabel}</dt><dd>{c.webBody}</dd></div>
-        </dl>
-      </div>
+      <dl class="workflow-paths">
+        <div>
+          <dt>
+            {c.extensionLabel}
+            <span class="workflow-devices" aria-hidden="true">
+              <Monitor size={15} stroke-width={1.7} />
+              <Laptop size={15} stroke-width={1.7} />
+            </span>
+          </dt>
+          <dd>{c.extensionBody}</dd>
+        </div>
+        <div>
+          <dt>
+            {c.webLabel}
+            <span class="workflow-devices" aria-hidden="true">
+              <Laptop size={15} stroke-width={1.7} />
+              <Tablet size={15} stroke-width={1.7} />
+              <Smartphone size={15} stroke-width={1.7} />
+            </span>
+          </dt>
+          <dd>{c.webBody}</dd>
+        </div>
+      </dl>
       <div class="transfer-art" aria-hidden="true">
         <div class="transfer-phone">
           <div class="phone-screen"><img src="/home-listings/optimized/transfer-240.webp" alt="" width="360" height="480" loading="lazy" decoding="async" /></div>

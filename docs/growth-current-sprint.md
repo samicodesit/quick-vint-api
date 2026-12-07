@@ -903,3 +903,9 @@ The owner preview `6b17301f80be6a87abd8c43e` passed placement, copy and overflow
 Replaced the audience headline and separate safety strip with two sections. The first opens on the listing-style demo. The next describes drafting on the marketplace’s listing page with the Chrome extension and sending phone photos by QR, or copying a draft from the web app. Both use the existing website locales.
 
 Verified the owner preview `6b173282df9ddc2e79b667b1` at 320, 390, 800, 801 and 1280 px in all eight locales, including independent title and description languages, paragraph formatting and readable draft output beside the controls on desktop and below them on a narrow phone. The normal build excludes the revised sections. Production verification passed with 2,008 tests. Public enrollment remains off.
+
+### Workflow headings and device choices, 7 December 2026
+
+Moved the two headings above their cards. The second uses “Two ways to use AutoLister” in English and the corresponding localized headings. Desktop and laptop icons identify Chrome. Laptop, tablet and phone icons identify the web app. Labels remain available to assistive technology independently of their decorative icons.
+
+Checked owner preview `6b17349a46f35323f1ee96de` in all eight languages at 320, 390, 800, 801 and 1280 px. The controls and opening draft line fit together at 320 × 568 px. The language and format switches passed. Production verification passed with 2,008 tests. The public split remains off.

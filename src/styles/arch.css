@@ -126,7 +126,7 @@ html[data-home-redesign="b"] .listing-showcase h1 {
   letter-spacing: -0.035em;
 }
 html[data-home-redesign="b"]
-  :is(.listing-showcase, .seller-proof, .home-workflow, .home-pricing-section)
+  :is(.listing-showcase, .seller-proof, .home-pricing-section)
   h2 {
   font:
     600 36px/42px ListingJakarta,
@@ -135,7 +135,7 @@ html[data-home-redesign="b"]
   letter-spacing: -0.025em;
 }
 html[data-home-redesign="b"]
-  :is(.comparison-card, .workflow-caption, .price-options)
+  :is(.comparison-card, .price-options)
   h3 {
   font:
     600 20px/26px ListingJakarta,
@@ -143,7 +143,7 @@ html[data-home-redesign="b"]
     sans-serif;
   letter-spacing: -0.02em;
 }
-html[data-home-redesign="b"] :is(.workflow-caption, .price-options article) p {
+html[data-home-redesign="b"] .price-options article p {
   font:
     400 15px/23px ListingInter,
     Arial,
@@ -330,7 +330,7 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
     justify-content: center;
   }
   html[data-home-redesign="b"]
-    :is(.listing-showcase, .seller-proof, .home-workflow, .home-pricing-section)
+    :is(.listing-showcase, .seller-proof, .home-pricing-section)
     h2 {
     font-size: 28px;
     line-height: 34px;
@@ -341,13 +341,13 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
     line-height: 22px;
   }
   html[data-home-redesign="b"]
-    :is(.comparison-card, .workflow-caption, .price-options)
+    :is(.comparison-card, .price-options)
     h3 {
     font-size: 18px;
     line-height: 24px;
   }
   html[data-home-redesign="b"]
-    :is(.workflow-caption, .price-options article)
+    .price-options article
     p {
     font-size: 14px;
     line-height: 21px;

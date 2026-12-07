@@ -2,11 +2,14 @@ import type { SiteLocale } from "./site";
 
 export const HOME_WORKFLOW = {
   en: {
-    heading: "Built for fast closets and full-time resellers.",
-    phoneTitle: "Shoot on your phone. List on Chrome.",
-    phoneBody: "Scan a QR code to send photos to desktop. No AirDrop needed.",
+    styleTitle: "Write listings your way.",
+    transferTitle: "Draft where you sell.",
+    extensionLabel: "Chrome extension",
+    extensionBody:
+      "Draft on the marketplace’s listing page. Scan a QR code to send photos from your phone.",
+    webLabel: "Web app",
+    webBody: "Create a draft, then copy and paste it into your listing.",
     synced: "3 photos synced",
-    styleTitle: "Customize your listing",
     tone: "Tone",
     standard: "Standard",
     friendly: "Friendly",
@@ -15,16 +18,16 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "I love the deep V-neck on this cream Polo Ralph Lauren cardigan. The label says M.",
     note: "Smoke-free, pet-free home. Ships in 24h.",
-    safety: "Zero Vinted login or API access.",
-    safetyBody: "Drafts stay local in your browser. Zero automated posting.",
   },
   nl: {
-    heading: "Voor wie vlot wil verkopen én voor fulltime verkopers.",
-    phoneTitle: "Foto’s op je telefoon. Adverteren in Chrome.",
-    phoneBody:
-      "Scan een QR-code om foto’s naar je computer te sturen. AirDrop is niet nodig.",
+    styleTitle: "Schrijf advertenties op jouw manier.",
+    transferTitle: "Maak concepten waar je verkoopt.",
+    extensionLabel: "Chrome-extensie",
+    extensionBody:
+      "Maak je concept op de advertentiepagina van het verkoopplatform. Scan een QR-code om foto’s vanaf je telefoon te versturen.",
+    webLabel: "Webapp",
+    webBody: "Maak een concept en kopieer en plak het in je advertentie.",
     synced: "3 foto’s ontvangen",
-    styleTitle: "Pas je advertentie aan",
     tone: "Toon",
     standard: "Standaard",
     friendly: "Vriendelijk",
@@ -33,17 +36,17 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "Wat ik mooi vind aan dit crèmekleurige vest van Polo Ralph Lauren is de diepe V-hals. Op het label staat maat M.",
     note: "Rook- en huisdiervrij huis. Ik verstuur binnen 24 uur.",
-    safety: "Geen Vinted-login of toegang tot de Vinted-API.",
-    safetyBody:
-      "Je concepten blijven lokaal in je browser. Er wordt niets automatisch geplaatst.",
   },
   fr: {
-    heading: "Pour vider son dressing ou vendre à plein temps.",
-    phoneTitle: "Photographiez sur mobile. Publiez depuis Chrome.",
-    phoneBody:
-      "Scannez un QR code pour envoyer vos photos sur l’ordinateur. Pas besoin d’AirDrop.",
+    styleTitle: "Rédigez des annonces à votre façon.",
+    transferTitle: "Préparez vos annonces là où vous vendez.",
+    extensionLabel: "Extension Chrome",
+    extensionBody:
+      "Créez un brouillon sur la page de mise en vente. Scannez un code QR pour y envoyer vos photos depuis votre téléphone.",
+    webLabel: "Application web",
+    webBody:
+      "Créez un brouillon, puis copiez-collez le texte dans votre annonce.",
     synced: "3 photos reçues",
-    styleTitle: "Personnalisez votre annonce",
     tone: "Ton",
     standard: "Standard",
     friendly: "Amical",
@@ -52,17 +55,16 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "J’aime beaucoup le col V de ce gilet crème Polo Ralph Lauren. L’étiquette indique une taille M.",
     note: "Maison non-fumeur et sans animaux. Envoi sous 24 h.",
-    safety: "Aucune connexion au compte ni à l’API Vinted.",
-    safetyBody:
-      "Vos brouillons restent dans votre navigateur. Aucune publication automatique.",
   },
   de: {
-    heading: "Für den Kleiderschrank zu Hause und den Verkauf in Vollzeit.",
-    phoneTitle: "Mit dem Handy fotografieren. In Chrome einstellen.",
-    phoneBody:
-      "Scanne einen QR-Code und übertrage deine Fotos auf den Computer. Das geht ohne AirDrop.",
+    styleTitle: "Schreib Anzeigen nach deinem Stil.",
+    transferTitle: "Erstelle Entwürfe dort, wo du verkaufst.",
+    extensionLabel: "Chrome-Erweiterung",
+    extensionBody:
+      "Erstelle deinen Entwurf direkt auf der Seite zum Einstellen des Artikels. Übertrage Fotos vom Handy per QR-Code.",
+    webLabel: "Web-App",
+    webBody: "Erstelle einen Entwurf und kopiere den Text in deine Anzeige.",
     synced: "3 Fotos übertragen",
-    styleTitle: "Passe deine Anzeige an",
     tone: "Ton",
     standard: "Standard",
     friendly: "Freundlich",
@@ -71,17 +73,16 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "Mir gefällt der tiefe V-Ausschnitt dieser cremefarbenen Strickjacke von Polo Ralph Lauren. Auf dem Etikett steht Größe M.",
     note: "Tierfreier Nichtraucherhaushalt. Versand innerhalb von 24 Stunden.",
-    safety: "Ohne Vinted-Login und ohne Zugriff auf die Vinted-API.",
-    safetyBody:
-      "Deine Entwürfe bleiben lokal im Browser. Nichts wird automatisch veröffentlicht.",
   },
   es: {
-    heading: "Para quien vacía su armario y para quien vive de vender.",
-    phoneTitle: "Haz fotos con el móvil. Publica desde Chrome.",
-    phoneBody:
-      "Escanea un código QR para enviar las fotos al ordenador. No necesitas AirDrop.",
+    styleTitle: "Escribe anuncios a tu manera.",
+    transferTitle: "Crea borradores donde vendes.",
+    extensionLabel: "Extensión de Chrome",
+    extensionBody:
+      "Prepara el borrador en la página donde publicas el anuncio. Escanea un código QR para enviar fotos desde el móvil.",
+    webLabel: "Aplicación web",
+    webBody: "Crea un borrador y copia y pega el texto en tu anuncio.",
     synced: "3 fotos recibidas",
-    styleTitle: "Personaliza tu anuncio",
     tone: "Tono",
     standard: "Estándar",
     friendly: "Cercano",
@@ -90,17 +91,16 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "Me encanta el escote de pico de este cárdigan crema de Polo Ralph Lauren. La etiqueta marca una M.",
     note: "Casa sin humo ni mascotas. Envío en 24 h.",
-    safety: "Sin iniciar sesión en Vinted ni acceder a su API.",
-    safetyBody:
-      "Los borradores se guardan en tu navegador. No se publica nada automáticamente.",
   },
   it: {
-    heading: "Per chi svuota l’armadio e per chi vende a tempo pieno.",
-    phoneTitle: "Scatta sul telefono. Pubblica da Chrome.",
-    phoneBody:
-      "Scansiona un codice QR per inviare le foto al computer. Non serve AirDrop.",
+    styleTitle: "Scrivi gli annunci a modo tuo.",
+    transferTitle: "Crea la bozza dove vendi.",
+    extensionLabel: "Estensione per Chrome",
+    extensionBody:
+      "Prepara la bozza direttamente nella pagina di creazione dell’annuncio. Scansiona un codice QR per inviare le foto dal telefono.",
+    webLabel: "App web",
+    webBody: "Crea una bozza, poi copia e incolla il testo nel tuo annuncio.",
     synced: "3 foto ricevute",
-    styleTitle: "Personalizza il tuo annuncio",
     tone: "Tono",
     standard: "Standard",
     friendly: "Amichevole",
@@ -109,17 +109,16 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "Mi piace molto il profondo scollo a V di questo cardigan color crema di Polo Ralph Lauren. Sull’etichetta c’è scritto M.",
     note: "Casa senza fumo e senza animali. Spedisco entro 24 ore.",
-    safety: "Nessun login a Vinted né accesso alla sua API.",
-    safetyBody:
-      "Le bozze restano nel browser. Nessuna pubblicazione automatica.",
   },
   pl: {
-    heading: "Dla tych, którzy opróżniają szafę lub sprzedają na pełen etat.",
-    phoneTitle: "Zdjęcia z telefonu. Ogłoszenia w Chrome.",
-    phoneBody:
-      "Zeskanuj kod QR i prześlij zdjęcia na komputer. AirDrop nie jest potrzebny.",
+    styleTitle: "Pisz ogłoszenia po swojemu.",
+    transferTitle: "Twórz szkice tam, gdzie sprzedajesz.",
+    extensionLabel: "Rozszerzenie Chrome",
+    extensionBody:
+      "Przygotuj szkic bezpośrednio na stronie dodawania ogłoszenia. Zeskanuj kod QR, aby przesłać zdjęcia z telefonu.",
+    webLabel: "Aplikacja webowa",
+    webBody: "Utwórz szkic, a potem skopiuj i wklej tekst do ogłoszenia.",
     synced: "Przesłano 3 zdjęcia",
-    styleTitle: "Dostosuj swoje ogłoszenie",
     tone: "Ton",
     standard: "Standardowy",
     friendly: "Przyjazny",
@@ -128,17 +127,16 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "W tym kremowym kardiganie Polo Ralph Lauren najbardziej lubię głęboki dekolt w serek. Na metce jest rozmiar M.",
     note: "Dom bez papierosów i zwierząt. Wysyłam w ciągu 24 godzin.",
-    safety: "Bez logowania do Vinted i bez dostępu do API Vinted.",
-    safetyBody:
-      "Szkice zostają w przeglądarce. Nic nie publikuje się automatycznie.",
   },
   pt: {
-    heading: "Para quem esvazia o armário ou vende a tempo inteiro.",
-    phoneTitle: "Fotografa com o telemóvel. Publica no Chrome.",
-    phoneBody:
-      "Lê um código QR para enviar as fotografias para o computador. Não precisas do AirDrop.",
+    styleTitle: "Escreve anúncios à tua maneira.",
+    transferTitle: "Cria rascunhos onde vendes.",
+    extensionLabel: "Extensão para Chrome",
+    extensionBody:
+      "Cria o rascunho na página de publicação do anúncio. Lê um código QR para enviar as fotografias do telemóvel.",
+    webLabel: "Aplicação web",
+    webBody: "Cria um rascunho e depois copia e cola o texto no teu anúncio.",
     synced: "3 fotografias recebidas",
-    styleTitle: "Personaliza o teu anúncio",
     tone: "Tom",
     standard: "Normal",
     friendly: "Amigável",
@@ -147,8 +145,5 @@ export const HOME_WORKFLOW = {
     friendlyIntro:
       "Gosto muito do decote em V deste casaco de malha creme da Polo Ralph Lauren. A etiqueta indica o tamanho M.",
     note: "Casa sem fumo nem animais. Envio em 24 h.",
-    safety: "Sem iniciar sessão na Vinted nem aceder à sua API.",
-    safetyBody:
-      "Os rascunhos ficam no teu navegador. Nada é publicado automaticamente.",
   },
 } satisfies Record<SiteLocale, Record<string, string>>;

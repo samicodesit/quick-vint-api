@@ -897,3 +897,9 @@ The scheduled cleanup previously dropped redesign exposures and compacted away C
 Added a section before pricing in the homepage treatment. It explains matched listing-photo tests, model-blind draft review and selection based on accuracy, searchable titles, seller language and style, and time to draft. The content is grounded in the December 7 review protocol. It uses no provider names, rankings or timing claims.
 
 The owner preview `6b17301f80be6a87abd8c43e` passed placement, copy and overflow checks in all eight locales at 320, 390, 800, 801 and 1280 px. The production verification command passed with 2,008 tests. All eight default homepages omit the section. The public experiment remains off.
+
+### Listing customization and draft entry, 7 December 2026
+
+Replaced the audience headline and separate safety strip with two sections. The first opens on the listing-style demo. The next describes drafting on the marketplace’s listing page with the Chrome extension and sending phone photos by QR, or copying a draft from the web app. Both use the existing website locales.
+
+Verified the owner preview `6b173282df9ddc2e79b667b1` at 320, 390, 800, 801 and 1280 px in all eight locales, including independent title and description languages, paragraph formatting and readable draft output beside the controls on desktop and below them on a narrow phone. The normal build excludes the revised sections. Production verification passed with 2,008 tests. Public enrollment remains off.

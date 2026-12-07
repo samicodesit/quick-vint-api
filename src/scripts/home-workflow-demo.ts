@@ -45,7 +45,7 @@ class ListingStyleDemo extends HTMLElement {
       ExampleCopy
     >);
     const titleLang = String(settings.get("titleLanguage"));
-    const heading = this.querySelector("h4");
+    const heading = this.querySelector<HTMLHeadingElement>(".draft-heading h3");
     if (heading && heading.lang !== titleLang && examples[titleLang]) {
       heading.lang = titleLang;
       heading.textContent = examples[titleLang].title;

@@ -9,13 +9,15 @@
       Arial,
       sans-serif;
   }
+  :scope.home-workflow-style {
+    padding-bottom: 32px;
+  }
   .workflow-inner {
     max-width: 1120px;
     margin: auto;
   }
   h2,
   h3,
-  h4,
   p,
   fieldset,
   legend,
@@ -24,22 +26,16 @@
     padding: 0;
   }
   h2,
-  h3,
-  h4 {
+  h3 {
     font-family: ListingJakarta, Arial, sans-serif;
     font-weight: 600;
   }
   h2 {
     max-width: 660px;
-    margin-bottom: 36px;
-    font-size: 36px;
-    line-height: 1.16;
-    letter-spacing: -0.043em;
+    font-size: 30px;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
     text-wrap: balance;
-  }
-  .workflow-grid {
-    display: grid;
-    gap: 24px;
   }
   .workflow-card {
     min-width: 0;
@@ -49,20 +45,27 @@
     display: flex;
     flex-direction: column;
   }
-  .workflow-caption {
-    margin-top: 24px;
+  .transfer-card {
+    gap: 16px;
   }
-  .workflow-card h3 {
-    font-size: 22px;
-    line-height: 1.24;
-    letter-spacing: -0.035em;
-    text-wrap: balance;
-  }
-  .workflow-caption p {
-    margin-top: 8px;
-    max-width: 44ch;
-    color: #565a5c;
+  .workflow-paths {
+    display: grid;
+    gap: 11px;
+    max-width: 49ch;
+    margin: 14px 0 0;
     font-size: 15px;
+    line-height: 1.47;
+  }
+  .workflow-paths div + div {
+    border-top: 1px solid #dbdbd3;
+    padding-top: 10px;
+  }
+  .workflow-paths dt {
+    font-weight: 600;
+  }
+  .workflow-paths dd {
+    margin: 3px 0 0;
+    color: #5c5f66;
   }
   .transfer-art {
     flex: 1;
@@ -221,14 +224,7 @@
     .transfer-card {
       align-items: center;
     }
-    .transfer-card .workflow-caption {
-      grid-column: 1;
-      grid-row: 1;
-      margin-top: 0;
-    }
     .transfer-art {
-      grid-column: 2;
-      grid-row: 1;
       width: 100%;
       max-width: 380px;
       min-height: 0;
@@ -393,7 +389,7 @@
     font-size: 11px;
     color: #5b635b;
   }
-  h4 {
+  .draft-heading h3 {
     font-size: 15px;
     line-height: 1.3;
     letter-spacing: -0.025em;
@@ -422,41 +418,21 @@
   .draft-body [data-word] {
     display: inline-block;
   }
-  .workflow-safety {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-top: 24px;
-    padding: 16px 24px;
-    background: #141618;
-    border-radius: 14px;
-    color: #fff;
-  }
-  .workflow-safety svg {
-    color: #9dc7ab;
-    flex: none;
-  }
-  .workflow-safety strong {
-    font-weight: 500;
-    font-size: 16px;
-  }
-  .workflow-safety p {
-    color: #c2c8c3;
-    font-size: 13px;
-  }
   @media (max-width: 800px) {
     :scope {
       padding: 0 20px 72px;
+    }
+    :scope.home-workflow-style {
+      padding-bottom: 24px;
     }
     .workflow-inner {
       max-width: 520px;
     }
     h2 {
-      font-size: 29px;
-      margin-bottom: 24px;
+      font-size: 24px;
     }
-    .workflow-grid {
-      gap: 14px;
+    .workflow-paths {
+      font-size: 14px;
     }
     .workflow-card {
       padding: 20px;
@@ -486,18 +462,8 @@
       gap: 4px;
       min-height: 44px;
     }
-    .workflow-caption {
-      margin-top: 17px;
-    }
-    .workflow-card h3 {
-      font-size: 20px;
-    }
     .transfer-art {
       min-height: 178px;
-    }
-    .workflow-safety {
-      margin-top: 16px;
-      padding: 15px 18px;
     }
   }
   @media (max-width: 420px) {
@@ -512,6 +478,13 @@
     }
     .style-switch svg {
       display: none;
+    }
+  }
+  @media (max-width: 360px) {
+    .style-card {
+      gap: 8px;
+      padding-top: 14px;
+      scroll-margin-top: 62px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

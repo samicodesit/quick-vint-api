@@ -6,6 +6,8 @@ settings:
 
 overrides:
   stripe>qs: 6.16.1
+  cross-spawn@^7: 7.1.2
+  ws@^8: 8.23.1
 
 importers:
 
@@ -31,7 +33,7 @@ importers:
         version: 2.105.0
       '@vercel/functions':
         specifier: ^3.11.3
-        version: 3.11.3(ws@8.21.0)
+        version: 3.11.3(ws@8.23.1)
       atropos:
         specifier: ^2.0.2
         version: 2.0.2
@@ -52,7 +54,7 @@ importers:
         version: 10.0.1
       openai:
         specifier: 6.49.0
-        version: 6.49.0(ws@8.21.0)(zod@4.6.6)
+        version: 6.49.0(ws@8.23.1)(zod@4.6.6)
       resend:
         specifier: 6.41.0
         version: 6.41.0
@@ -68,7 +70,7 @@ importers:
         version: 0.9.9(prettier@3.7.4)(typescript@5.8.3)
       '@astrojs/mdx':
         specifier: ^4.3.14
-        version: 4.3.14(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))
+        version: 4.3.14(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))
       '@astrojs/rss':
         specifier: ^4.0.18
         version: 4.0.18
@@ -86,7 +88,7 @@ importers:
         version: 9.39.2
       '@lucide/astro':
         specifier: ^1.54.0
-        version: 1.54.0(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))
+        version: 1.54.0(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))
       '@tailwindcss/vite':
         specifier: ^4.1.18
         version: 4.1.18(vite@6.4.1(@types/node@22.15.20)(jiti@2.6.1)(lightningcss@1.30.2)(yaml@2.8.4))
@@ -110,7 +112,7 @@ importers:
         version: 5.1.16(rollup@4.57.1)
       astro:
         specifier: ^5.17.1
-        version: 5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4)
+        version: 5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4)
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
@@ -1275,7 +1277,7 @@ packages:
     engines: {node: '>= 20'}
     peerDependencies:
       '@aws-sdk/credential-provider-web-identity': '*'
-      ws: '>=8'
+      ws: 8.23.1
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-web-identity':
         optional: true
@@ -1683,8 +1685,8 @@ packages:
   cropperjs@2.3.0:
     resolution: {integrity: sha512-3Npwk6vEY/NoUsDbGqRV7LnkvHnKm5H84NSJQE3dxAyDBdFQOZY0FXLs778E3fSuFfc8KbAqWuyNLJkYp/64sQ==}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   crossws@0.3.5:
@@ -3112,7 +3114,7 @@ packages:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
       '@smithy/hash-node': '>=4.3.0 <5'
       '@smithy/signature-v4': '>=5.4.0 <6'
-      ws: ^8.18.0
+      ws: 8.23.1
       zod: ^3.25 || ^4.0
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-node':
@@ -4181,8 +4183,8 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4396,12 +4398,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@astrojs/mdx@4.3.14(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))':
+  '@astrojs/mdx@4.3.14(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))':
     dependencies:
       '@astrojs/markdown-remark': 6.3.11
       '@mdx-js/mdx': 3.1.1
       acorn: 8.16.0
-      astro: 5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4)
+      astro: 5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4)
       es-module-lexer: 1.7.0
       estree-util-visit: 2.0.0
       hast-util-to-html: 9.0.5
@@ -4855,9 +4857,9 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@lucide/astro@1.54.0(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))':
+  '@lucide/astro@1.54.0(astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4))':
     dependencies:
-      astro: 5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4)
+      astro: 5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4)
 
   '@mapbox/node-pre-gyp@2.0.3':
     dependencies:
@@ -5159,7 +5161,7 @@ snapshots:
       '@supabase/phoenix': 0.4.4
       '@types/ws': 8.18.1
       tslib: 2.8.1
-      ws: 8.21.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -5436,11 +5438,11 @@ snapshots:
 
   '@vercel/error-utils@2.0.3': {}
 
-  '@vercel/functions@3.11.3(ws@8.21.0)':
+  '@vercel/functions@3.11.3(ws@8.23.1)':
     dependencies:
       '@vercel/oidc': 4.0.9
     optionalDependencies:
-      ws: 8.21.0
+      ws: 8.23.1
 
   '@vercel/nft@0.29.2(rollup@4.57.1)':
     dependencies:
@@ -5728,7 +5730,7 @@ snapshots:
 
   astring@1.9.0: {}
 
-  astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.21.0))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4):
+  astro@5.17.1(@types/node@22.15.20)(@vercel/functions@3.11.3(ws@8.23.1))(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(typescript@5.8.3)(yaml@2.8.4):
     dependencies:
       '@astrojs/compiler': 2.13.0
       '@astrojs/internal-helpers': 0.7.5
@@ -5783,7 +5785,7 @@ snapshots:
       ultrahtml: 1.6.0
       unifont: 0.7.3
       unist-util-visit: 5.1.0
-      unstorage: 1.17.4(@vercel/functions@3.11.3(ws@8.21.0))
+      unstorage: 1.17.4(@vercel/functions@3.11.3(ws@8.23.1))
       vfile: 6.0.3
       vite: 6.4.1(@types/node@22.15.20)(jiti@2.6.1)(lightningcss@1.30.2)(yaml@2.8.4)
       vitefu: 1.1.1(vite@6.4.1(@types/node@22.15.20)(jiti@2.6.1)(lightningcss@1.30.2)(yaml@2.8.4))
@@ -5996,7 +5998,7 @@ snapshots:
       '@cropper/elements': 2.3.0
       '@cropper/utils': 2.3.0
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -6473,7 +6475,7 @@ snapshots:
       '@types/estree': 1.0.8
       ajv: 6.12.6
       chalk: 4.1.2
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 8.4.0
@@ -6561,7 +6563,7 @@ snapshots:
 
   execa@5.1.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       get-stream: 6.0.1
       human-signals: 2.1.0
       is-stream: 2.0.1
@@ -6658,7 +6660,7 @@ snapshots:
 
   foreground-child@3.3.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
   fsevents@2.3.3:
@@ -7804,9 +7806,9 @@ snapshots:
       regex: 6.1.0
       regex-recursion: 6.0.2
 
-  openai@6.49.0(ws@8.21.0)(zod@4.6.6):
+  openai@6.49.0(ws@8.23.1)(zod@4.6.6):
     optionalDependencies:
-      ws: 8.21.0
+      ws: 8.23.1
       zod: 4.6.6
 
   optionator@0.9.4:
@@ -8704,7 +8706,7 @@ snapshots:
 
   unpipe@1.0.0: {}
 
-  unstorage@1.17.4(@vercel/functions@3.11.3(ws@8.21.0)):
+  unstorage@1.17.4(@vercel/functions@3.11.3(ws@8.23.1)):
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -8715,7 +8717,7 @@ snapshots:
       ofetch: 1.5.1
       ufo: 1.6.3
     optionalDependencies:
-      '@vercel/functions': 3.11.3(ws@8.21.0)
+      '@vercel/functions': 3.11.3(ws@8.23.1)
 
   uri-js@4.4.1:
     dependencies:
@@ -8970,7 +8972,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.1.2
 
-  ws@8.21.0: {}
+  ws@8.23.1: {}
 
   xdg-app-paths@5.1.0:
     dependencies:

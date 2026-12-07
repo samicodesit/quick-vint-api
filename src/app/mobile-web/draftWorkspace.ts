@@ -129,6 +129,7 @@ export function mountDraftWorkspace(
   let libraryPages = 1;
   let importing = false;
   let processing = false;
+  let uploadRun: Promise<void> | undefined;
   let bulk = false;
   let composing = false;
   let reviewIds: string[] = [];
@@ -1271,6 +1272,8 @@ export function mountDraftWorkspace(
     } finally {
       processing = false;
       renderPool();
+      if (uploads.some((photo) => photo.state === "waiting"))
+        void processUploads();
     }
   }
   function batchHasStarted() {
@@ -1859,9 +1862,7 @@ export function mountDraftWorkspace(
     const failedOutput = outputFailed(draft);
     const hasPhotos = Boolean(photoCount(draft));
     const preparingGeneration =
-      quickTransfer?.draftId === draft.id ||
-      queue.active === draft.id ||
-      startingGenerationId === draft.id;
+      queue.active === draft.id || startingGenerationId === draft.id;
     find("[data-draft-editor]").classList.toggle(
       "is-preparing",
       hasPhotos && !hasText && draft.state !== "done",
@@ -1906,7 +1907,7 @@ export function mountDraftWorkspace(
       "This item{0}",
       [draft.title ? ` · ${draft.title}` : ""],
     );
-    const locked = busy(draft);
+    const locked = busy(draft) || startingGenerationId === draft.id;
     const textReady = reviewingSavedSingle(draft);
     const generationPending =
       preparingGeneration ||
@@ -2031,6 +2032,7 @@ export function mountDraftWorkspace(
           : uiText("Generate draft"),
     );
     action("generate").setAttribute("aria-busy", String(singleGenerating));
+    renderGenerationMessage();
     find("[data-draft-generate-play]").toggleAttribute(
       "hidden",
       singleGenerating,
@@ -2039,17 +2041,24 @@ export function mountDraftWorkspace(
       "hidden",
       !singleGenerating,
     );
+    const hasPendingPhotos = uploads.some(
+      (photo) => photo.draftId === draft.id && photo.state !== "error",
+    );
+    const invalidSettings = !find<HTMLTextAreaElement>(
+      '[data-draft-field="descriptionFooterText"]',
+    ).validity.valid;
+    const readyPhotos =
+      draft.photos.length > 0 &&
+      draft.photos.every((p) => p.status === "ready");
     action("generate").disabled =
-      Boolean(quickTransfer) ||
       singleGenerating ||
-      processing ||
-      locked ||
-      !draft.photos.length ||
-      draft.photos.some((p) => p.status !== "ready") ||
-      !find<HTMLTextAreaElement>('[data-draft-field="descriptionFooterText"]')
-        .validity.valid;
+      queue.running ||
+      queue.remaining.includes(draft.id) ||
+      !(readyPhotos || hasPendingPhotos) ||
+      invalidSettings;
     action("generate").toggleAttribute("data-ready-glow", generationAvailable);
-    action("regenerate").disabled = action("generate").disabled;
+    action("regenerate").disabled =
+      action("generate").disabled || processing || locked || !readyPhotos;
     action("regenerate").hidden = !hasText || draft.state === "done";
     const addNext = action("add-next");
     addNext.hidden =
@@ -2554,22 +2563,8 @@ export function mountDraftWorkspace(
     await reloadSelected();
     await reload();
   }
-  async function addFiles(files: File[], bulkInput: boolean, generate = false) {
-    const confirmedAt = Date.now();
+  async function addFiles(files: File[], bulkInput: boolean) {
     if (!files.length) return;
-    if (!generate) cancelQuickImport();
-    if (
-      generate &&
-      (processing ||
-        queue.running ||
-        queue.remaining.length ||
-        quickTransfer ||
-        selected?.value.photos.length)
-    ) {
-      throw new Error(
-        uiText("Wait for your settings and photos to finish saving."),
-      );
-    }
     if (files.length > (bulkInput ? 100 : 10))
       throw new Error(
         bulkInput
@@ -2588,7 +2583,9 @@ export function mountDraftWorkspace(
     const draftId = draft?.id;
     if (
       draftId &&
-      (generating(draft!) || photoCount(draft!) + files.length > 10)
+      (generating(draft!) ||
+        startingGenerationId === draftId ||
+        photoCount(draft!) + files.length > 10)
     )
       throw new Error(
         uiText(
@@ -2599,35 +2596,20 @@ export function mountDraftWorkspace(
       if (actionId) nextPhotoActions.set(draftId, actionId);
       else nextPhotoActions.delete(draftId);
     }
-    if (
-      generate &&
-      (!draftId ||
-        disposed ||
-        selected?.value.id !== draftId ||
-        selected.value.photos.length ||
-        uploads.some((photo) => photo.draftId === draftId) ||
-        processing ||
-        queue.running ||
-        queue.remaining.length)
-    )
-      return;
     const importId = crypto.randomUUID();
     const photoIds = files.map(() => crypto.randomUUID());
-    let usage: MobileUsage | null = null;
+    cancelQuickImport();
     const transfer =
-      generate && draftId
-        ? quickPhotoTransfer(options.userId, draftId, photoIds, async () => {
-            usage = await options.onUsageChange();
-            if (disposed || selected?.value.id !== draftId) return false;
-            if (
-              usage?.canGenerate === false ||
-              draftGenerationAllowance(usage) < 1
-            ) {
-              options.onGenerationBlocked?.(usage);
-              return false;
-            }
-            return true;
-          })
+      draft &&
+      draft.id === selected?.value.id &&
+      !photoCount(draft) &&
+      (allowance === null || generationAvailable)
+        ? quickPhotoTransfer(
+            options.userId,
+            draft.id,
+            photoIds,
+            async () => !disposed && selected?.value.id === draft.id,
+          )
         : undefined;
     if (transfer) quickTransfer = transfer;
     files.forEach((file, index) =>
@@ -2644,27 +2626,20 @@ export function mountDraftWorkspace(
     if (bulkInput) bulk = true;
     renderPool();
     renderEditor();
-    const importing = processUploads();
-    if (!transfer || !draftId) return;
-    const isCurrentSelection = () =>
-      !disposed && selected?.value.id === draftId && quickTransfer === transfer;
-    try {
-      await importing;
-      if (!isCurrentSelection()) return;
-      await transfer.ready;
-      if (!isCurrentSelection()) return;
-      await startGeneration([draftId], usage, transfer, confirmedAt);
-    } catch (error) {
-      // A discarded picker's failure belongs to its original editor.
-      if (isCurrentSelection()) throw error;
-    } finally {
-      transfer.cancel();
-      if (quickTransfer === transfer) quickTransfer = undefined;
-      if (!disposed) renderEditor();
-    }
+    await processUploads();
   }
-  async function processUploads() {
-    if (processing || disposed) return;
+  function processUploads() {
+    if (uploadRun || processing || disposed) return uploadRun;
+    const saving = saveUploads();
+    uploadRun = saving;
+    const finish = () => {
+      uploadRun = undefined;
+      if (uploads.some((p) => p.state === "waiting")) void processUploads();
+    };
+    void saving.then(finish, finish);
+    return saving;
+  }
+  async function saveUploads() {
     processing = true;
     renderSelection();
     const importResults = new Map<
@@ -2762,7 +2737,6 @@ export function mountDraftWorkspace(
       renderPool();
       renderEditor();
       renderSelection();
-      if (uploads.some((p) => p.state === "waiting")) void processUploads();
     }
   }
   function activeGenerationMessage() {
@@ -3143,12 +3117,9 @@ export function mountDraftWorkspace(
     checkedUsage?: MobileUsage | null,
     transfer?: QuickPhotoTransfer,
     clickedAt = Date.now(),
+    stillSelected?: () => boolean,
   ) {
-    if (
-      quickTransfer !== transfer ||
-      (transfer && selected?.value.id !== transfer.draftId)
-    )
-      return;
+    if (disposed || (stillSelected && !stillSelected())) return;
     if (processing)
       throw new Error(
         uiText("Wait for your settings and photos to finish saving."),
@@ -3164,6 +3135,7 @@ export function mountDraftWorkspace(
       .querySelectorAll<HTMLDetailsElement>("[data-draft-popover][open]")
       .forEach((details) => closePopover(details, false));
     await flush();
+    if (disposed || (stillSelected && !stillSelected())) return;
     if (
       queue.remaining.length &&
       !window.confirm(
@@ -3175,7 +3147,8 @@ export function mountDraftWorkspace(
       return;
     if (!ids.length)
       throw new Error(uiText("Select at least one item to generate."));
-    const usage = checkedUsage ?? (await options.onUsageChange());
+    const usage =
+      checkedUsage === undefined ? await options.onUsageChange() : checkedUsage;
     if (usage?.canGenerate === false && options.onGenerationBlocked?.(usage))
       return;
     const available = Math.min(
@@ -3213,6 +3186,7 @@ export function mountDraftWorkspace(
       )
     )
       return;
+    if (disposed || (stillSelected && !stillSelected())) return;
     requestedAt = clickedAt;
     generationCount = ids.length;
     void trackMobileEvent("web_generation_run", {
@@ -3226,11 +3200,6 @@ export function mountDraftWorkspace(
     attempts.clear();
     chosen.clear();
     tell("");
-    if (
-      quickTransfer !== transfer ||
-      (transfer && selected?.value.id !== transfer.draftId)
-    )
-      return;
     queuedTransfer = transfer;
     try {
       const pending = queue.start(ids);
@@ -3323,8 +3292,6 @@ export function mountDraftWorkspace(
     },
     "settings-defaults": () =>
       openSettingsScope("[data-draft-global-settings]"),
-    "choose-and-generate": () =>
-      find<HTMLInputElement>('[data-draft-input="generate"]').click(),
     "choose-item": () =>
       find<HTMLInputElement>('[data-draft-input="item"]').click(),
     "choose-camera": () =>
@@ -3555,14 +3522,43 @@ export function mountDraftWorkspace(
       }
     },
     generate: async () => {
-      if (!selected || quickTransfer || startingGenerationId || queue.running)
-        return;
+      if (!selected || startingGenerationId || queue.running) return;
       const draftId = selected.value.id;
+      const clickedAt = Date.now();
+      const intent = selectionIntent;
+      const stillSelected = () =>
+        !disposed &&
+        intent === selectionIntent &&
+        selected?.value.id === draftId;
+      const pending = uploads.filter(
+        (photo) => photo.draftId === draftId && photo.state !== "error",
+      );
+      const transfer =
+        !queue.remaining.length &&
+        quickTransfer?.draftId === draftId &&
+        !quickTransfer.cancelled
+          ? quickTransfer
+          : undefined;
       startingGenerationId = draftId;
       renderEditor();
       try {
-        await startGeneration([draftId]);
+        const usage = options.onUsageChange();
+        void usage.catch(() => undefined);
+        while (uploadRun) await uploadRun;
+        if (
+          !stillSelected() ||
+          pending.some((photo) => photo.state === "error")
+        )
+          return;
+        await startGeneration(
+          [draftId],
+          await usage,
+          transfer,
+          clickedAt,
+          stillSelected,
+        );
       } finally {
+        if (transfer === quickTransfer) cancelQuickImport();
         if (startingGenerationId === draftId) startingGenerationId = null;
         renderEditor();
       }
@@ -3929,13 +3925,7 @@ export function mountDraftWorkspace(
     if (el instanceof HTMLInputElement && el.dataset.draftInput) {
       const files = Array.from(el.files || []);
       el.value = "";
-      run(() =>
-        addFiles(
-          files,
-          el.dataset.draftInput === "bulk",
-          el.dataset.draftInput === "generate",
-        ),
-      );
+      run(() => addFiles(files, el.dataset.draftInput === "bulk"));
     }
     if (
       el.dataset.draftField &&

@@ -19,7 +19,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** One picker submission. Only an explicit single-item generation uses this receipt. */
+/** Stage an ordered pick. Only an explicit generation can consume the receipt. */
 export function quickPhotoTransfer(
   userId: string,
   draftId: string,
@@ -55,6 +55,9 @@ export function quickPhotoTransfer(
   return {
     draftId,
     ready,
+    get cancelled() {
+      return controller.signal.aborted;
+    },
     prepared(index: number, file: File) {
       slots[index].file.resolve(file);
     },
@@ -65,13 +68,6 @@ export function quickPhotoTransfer(
       slots[index].saved.resolve();
     },
     async claim(draft: Draft, owner: string) {
-      const result = await ready;
-      if (Date.now() >= usableUntil)
-        throw new Error(
-          uiText(
-            "This attempt did not finish. Review the item and generate again.",
-          ),
-        );
       const photos = sourcePhotos(draft.photos);
       if (
         claimed ||
@@ -86,6 +82,9 @@ export function quickPhotoTransfer(
       ) {
         throw new Error(uiText("This item's photos changed."));
       }
+      const result = await ready;
+      if (controller.signal.aborted || claimed || Date.now() >= usableUntil)
+        throw stopped();
       claimed = true;
       return result;
     },

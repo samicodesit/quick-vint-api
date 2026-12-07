@@ -13,7 +13,7 @@ const baseline = process.env.QUICK_BASELINE === "1";
 const desktop = process.env.QUICK_DESKTOP === "1";
 const cases = (
   process.env.QUICK_CASES ||
-  "timed,timed,timed,slow-first,failed,local,navigate"
+  "timed,review,slow-first,failed,local,navigate,transfer-failed"
 ).split(",");
 const digest = (b) => createHash("sha256").update(b).digest("hex");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -35,9 +35,10 @@ const sessions = new Map();
 const rows = [];
 let receipts = [],
   generations = [],
+  cancellations = [],
   holdComplete = false,
-  releaseComplete,
-  sectionStart;
+  failComplete = false,
+  releaseComplete;
 await mkdir(out, { recursive: true });
 await page.setViewportSize(
   desktop ? { width: 1280, height: 900 } : { width: 390, height: 844 },
@@ -70,13 +71,23 @@ await context.route("**/api/phone-upload**", async (route) => {
     await delay((bytes.length * 8) / 5000);
     assert.equal(file.name, "photo-" + order + ".jpg");
     s.files.set(order, digest(bytes));
-    receipts.push({ order, entered, hash: digest(bytes) });
+    receipts.push({ sid, order, entered, hash: digest(bytes) });
   }
   if (action === "complete") {
+    if (failComplete) {
+      failComplete = false;
+      return route.fulfill({
+        status: 400,
+        json: { error: "fixture upload failed" },
+      });
+    }
     if (holdComplete) await new Promise((r) => (releaseComplete = r));
     s.complete = true;
   }
-  if (action === "cleanup") return route.fulfill({ json: { success: true } });
+  if (action === "cleanup") {
+    if (q.get("reason") === "cancelled") cancellations.push(sid);
+    return route.fulfill({ json: { success: true } });
+  }
   const ordered = Array.from(s.files.keys())
     .sort((a, b) => a - b)
     .map((order) => ({
@@ -111,11 +122,11 @@ await context.addInitScript(() => {
   const orig = window.createImageBitmap;
   window.createImageBitmap = async function (source, ...args) {
     if (
-      window.asapRun?.slow &&
       source instanceof File &&
-      source.name.includes("primary")
+      ((window.asapRun?.slow && source.name.includes("primary")) ||
+        source.name === "broken.jpg")
     )
-      await new Promise((r) => setTimeout(r, 450));
+      await new Promise((r) => setTimeout(r, 900));
     return orig.call(window, source, ...args);
   };
   const blob = HTMLCanvasElement.prototype.toBlob;
@@ -181,7 +192,22 @@ try {
         await click("back");
       await click("new");
     }
-    await page.locator("[data-draft-upload-intro]:visible").waitFor();
+    const intro = page.locator("[data-draft-upload-intro]:visible");
+    await intro.waitFor();
+    if (!baseline) {
+      assert.equal(
+        await intro
+          .getByRole("button", { name: "Choose photos", exact: true })
+          .count(),
+        1,
+      );
+      assert.equal(
+        await intro
+          .getByRole("button", { name: /without generating|and generate/ })
+          .count(),
+        0,
+      );
+    }
     await page.evaluate(() => document.fonts.ready);
     if (index === 0) {
       await page.waitForTimeout(500);
@@ -197,8 +223,9 @@ try {
     }
     receipts = [];
     generations = [];
-    sectionStart = Date.now();
+    cancellations = [];
     holdComplete = scenario === "navigate";
+    failComplete = scenario === "transfer-failed";
     releaseComplete = null;
     await page.evaluate(
       ({ baseline, slow }) => {
@@ -245,8 +272,53 @@ try {
             },
           ]
         : files;
-    const mode = baseline || scenario === "local" ? "item" : "generate";
-    await page.locator('[data-draft-input="' + mode + '"]').setInputFiles(data);
+    if (baseline) {
+      await page.locator('[data-draft-input="item"]').setInputFiles(data);
+    } else {
+      const pickerOpen = page.waitForEvent("filechooser");
+      await intro
+        .getByRole("button", { name: "Choose photos", exact: true })
+        .click();
+      await (await pickerOpen).setFiles(data);
+      const generate = page.locator('[data-draft-action="generate"]');
+      await generate.waitFor({ state: "visible" });
+      assert.equal(
+        generations.length,
+        0,
+        "picking photos alone makes no generation",
+      );
+      if (scenario === "local") {
+        await page.locator("[data-draft-item-photos] img").first().waitFor();
+        await page.screenshot({
+          path: path.join(
+            out,
+            "selected-" + (desktop ? "desktop" : "mobile") + ".png",
+          ),
+        });
+      }
+      if (scenario === "review") {
+        for (let j = 0; j < 80 && receipts.length < files.length; j++)
+          await delay(25);
+        assert.equal(
+          receipts.length,
+          files.length,
+          "the uploads start while the seller reviews",
+        );
+        assert.equal(generations.length, 0);
+      }
+      if (scenario !== "local") {
+        await generate.evaluate((el) => {
+          el.addEventListener(
+            "click",
+            () => {
+              window.asapRun.clickedAt = Date.now();
+            },
+            { once: true },
+          );
+        });
+        await generate.click();
+      }
+    }
     if (scenario === "navigate") {
       for (let j = 0; j < 100 && !releaseComplete; j++) await delay(30);
       assert(releaseComplete);
@@ -267,9 +339,27 @@ try {
     }
     if (["failed", "navigate", "local"].includes(scenario)) {
       await delay(650);
-      assert.equal(generations.length, 0);
+      assert.equal(
+        generations.length,
+        0,
+        scenario + " must not submit a generation",
+      );
       const count = receipts.length;
-      if (scenario === "local") assert.equal(count, 0);
+      if (scenario === "local") {
+        assert.equal(
+          count,
+          files.length,
+          "both photos upload before any Generate click",
+        );
+        const sessionId = receipts[0].sid;
+        await click("back");
+        for (let j = 0; j < 50 && !cancellations.includes(sessionId); j++)
+          await delay(25);
+        assert(
+          cancellations.includes(sessionId),
+          "leaving cleans up unused uploads",
+        );
+      }
       rows.push({ scenario, generations: 0, uploads: count });
       continue;
     }
@@ -298,6 +388,11 @@ try {
     const t = await page.evaluate(() => window.asapRun);
     assert.equal(generations.length, 1);
     const g = generations[0];
+    assert.equal(
+      receipts.length,
+      scenario === "transfer-failed" ? 2 * data.length : data.length,
+      "only the failed background transfer is retried",
+    );
     const d = (await snapshot()).drafts.find(
       (d) => d.id === g.body.workspaceItemId,
     );
@@ -309,8 +404,8 @@ try {
     assert.equal(local.length, data.length);
     if (!baseline) {
       assert(
-        Math.abs(d.editEvidence.requestedAt - t.start) < 100,
-        "requestedAt includes the entire authorized picker transfer",
+        Math.abs(d.editEvidence.requestedAt - t.clickedAt) < 100,
+        "requestedAt starts when the seller clicks Generate",
       );
       for (
         let j = 0;
@@ -329,8 +424,8 @@ try {
           e.context?.generationAttemptId === d.operation_id,
       );
       assert(
-        visible?.context.elapsedMs >= Math.max(...t.encoded) - t.start,
-        "output-visible latency includes photo preparation and transfer",
+        visible?.context.elapsedMs >= Math.max(...t.encoded) - t.clickedAt,
+        "output-visible latency includes preparation after Generate",
       );
       assert.deepEqual(g.hashes, checks);
       assert.deepEqual(
@@ -380,6 +475,10 @@ try {
         "the ready detail JPEG was sent while the cover was decoding",
       );
       assert.equal(receipts[0].order, 1);
+      assert(
+        t.clickedAt < Math.max(...t.encoded),
+        "Generate accepts the tap during photo preparation",
+      );
     }
     rows.push({
       scenario,

@@ -352,13 +352,15 @@ async function upload(count, batch = false) {
     .locator(`[data-draft-input="${batch ? "bulk" : "item"}"]`)
     .first()
     .setInputFiles(files);
-  await page.waitForFunction(() => !document.querySelector(".draft-upload"));
-  if (!batch)
+  if (batch) {
+    await page.waitForFunction(() => !document.querySelector(".draft-upload"));
+  } else {
     await page.waitForFunction(
-      () =>
-        document.querySelector('[data-draft-action="generate"]')?.disabled ===
-        false,
+      (count) =>
+        document.querySelectorAll("[data-draft-item-photos] [data-photo-options]").length >= count,
+      count,
     );
+  }
 }
 async function bounds(label) {
   assert.equal(
@@ -386,6 +388,7 @@ async function checkDeletedQueueItem() {
   await page.locator('[data-draft-items][aria-busy="false"]').waitFor();
   await click("new");
   await page.getByRole("heading", { name: "Add item", exact: true }).waitFor();
+  rejectPhotoUpload = true;
   await upload(4);
   await page.waitForFunction(
     () =>
@@ -394,7 +397,6 @@ async function checkDeletedQueueItem() {
       ).length === 4,
   );
   const before = await snapshot();
-  rejectPhotoUpload = true;
   await click("generate");
   await page
     .getByText("We could not upload this photo.", { exact: true })

@@ -325,7 +325,8 @@ export function startListingCarousel(scope) {
     demo.dataset.item = item.id;
     find("#basic-title").textContent = listing.basic;
     find("#draft-title").innerHTML = listing.title;
-    body.innerHTML = `<p>${listing.intro}</p><p>- ${listing.bullets.join("<br>- ")}</p><p class="tags">${listing.hashtags.join(" ")}</p>`;
+    const styling = listing.styling ? `<p>${listing.styling}</p>` : "";
+    body.innerHTML = `<p>${listing.intro}</p><p>- ${listing.bullets.join("<br>- ")}</p>${styling}<p class="tags">${listing.hashtags.join(" ")}</p>`;
     body.scrollTop = 0;
     manualTarget = null;
     measure();

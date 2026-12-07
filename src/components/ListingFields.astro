@@ -2,7 +2,7 @@
 import type catalog from "../i18n/hero-examples/en.json";
 interface Props {
   copy: typeof catalog;
-  listing: typeof catalog.items.jeans;
+  listing: (typeof catalog.items)[keyof typeof catalog.items];
   mode: "hero" | "manual" | "assisted";
 }
 const { copy, listing, mode } = Astro.props;
@@ -30,6 +30,7 @@ const manual = mode === "manual";
     {manual ? <p>{copy.comparison.basicDescription}</p> : <>
       <p set:html={listing.intro} />
       <p>{listing.bullets.map((line, i) => <>{i > 0 && <br />}- <Fragment set:html={line} /></>)}</p>
+      {"styling" in listing && <p>{listing.styling}</p>}
       <p class="tags">{listing.hashtags.join(" ")}</p>
     </>}
   </div>

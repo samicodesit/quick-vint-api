@@ -46,13 +46,14 @@
     "knitwear": {
       "label": "Strick",
       "basic": "Cremefarbene Strickjacke",
-      "title": "Cremefarbene <mark>Polo Ralph Lauren</mark> Strickjacke mit <mark>Zopfmuster</mark>, <mark>Gr. M</mark>",
-      "intro": "Cremefarbene Strickjacke mit tiefem <mark>V-Ausschnitt</mark>, <mark>Größe M</mark>.",
+      "title": "Cremefarbene Strickjacke mit <mark>Zopfmuster</mark> von <mark>Polo Ralph Lauren</mark>, <mark>Gr. M</mark>",
+      "intro": "Cremefarbene Strickjacke mit tiefem <mark>V-Ausschnitt</mark> und Knöpfen vorne.",
       "bullets": [
-        "Plastisches <mark>Zopfmuster</mark> auf Vorderseite und Ärmeln.",
+        "<mark>Zopfmuster</mark> vorne und an den Ärmeln.",
         "Braun marmorierte Knöpfe vorne.",
         "Breite Rippbündchen an Ärmeln und Saum."
       ],
+      "styling": "Passt gut über ein weißes T-Shirt oder ein Hemd.",
       "hashtags": [
         "#poloralphlauren",
         "#strickjacke",
@@ -68,11 +69,12 @@
       "label": "Jeans",
       "basic": "Blaue Jeans",
       "title": "<mark>Levi’s 501</mark> Jeans mit geradem Bein, <mark>helle Waschung</mark>, <mark>W30 L32</mark>",
-      "intro": "Hellblaue Levi’s 501 mit geradem Bein und <mark>Knopfleiste</mark>.",
+      "intro": "Hellblauer Denim mit Kontrastnähten und klassischem <mark>Knopfverschluss</mark>.",
       "bullets": [
         "Vordertaschen mit kupferfarbenen Nieten und kleiner <mark>Münztasche</mark>.",
         "Etikettgröße <mark>W30 L32</mark> (Bundweite 30 Zoll, Innenbeinlänge 32 Zoll)."
       ],
+      "styling": "Dazu passen ein schlichtes T-Shirt und Loafer.",
       "hashtags": [
         "#levis501",
         "#straightlegjeans",
@@ -93,6 +95,7 @@
         "Passendes Bindeband <mark>seitlich an der Taille</mark>.",
         "Kurze <mark>Flügelärmel</mark> und ausgestellter Rock."
       ],
+      "styling": "Passt gut zu flachen Sandalen und einer leichten Jeansjacke.",
       "hashtags": ["#mango", "#blumenkleid", "#gänseblümchen", "#wickeloptik"],
       "pins": ["Blümchenmuster", "Wickeloptik", "Bindeband"],
       "caption": "Mango · EUR 38",
@@ -103,10 +106,10 @@
       "label": "Bücher",
       "basic": "Tierbuch",
       "title": "The Burgess Animal Book for Children von <mark>Thornton W. Burgess</mark>, <mark>1924, gebunden</mark>",
-      "intro": "Englischsprachiges Buch im <mark>Gewebeeinband</mark> mit Farbillustrationen von <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit lernt die Säugetiere Nordamerikas kennen.",
+      "intro": "Englischsprachiges Buch mit <mark>festem Stoffeinband</mark> und farbigen Illustrationen von <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit lernt darin die Säugetiere Nordamerikas kennen.",
       "bullets": [
         "Grüner Einband mit einem Elch auf der Vorderseite.",
-        "Goldene Schrift und Zierrahmen auf dem Vorderdeckel sind stellenweise abgerieben.",
+        "Goldene Schrift und ein Zierrahmen auf dem Vorderdeckel.",
         "<mark>1924</mark> bei <mark>Little, Brown, and Company</mark> in Boston erschienen."
       ],
       "hashtags": [

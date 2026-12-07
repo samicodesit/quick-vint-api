@@ -40,12 +40,13 @@
       "label": "Malhas",
       "basic": "Casaco creme",
       "title": "Casaco de malha <mark>Polo Ralph Lauren</mark> creme com <mark>tranças</mark>, <mark>tamanho M</mark>",
-      "intro": "Casaco de malha creme com <mark>decote em V</mark> profundo, <mark>tamanho M</mark>.",
+      "intro": "Casaco de malha creme de abotoar, com <mark>decote em V</mark> profundo.",
       "bullets": [
         "<mark>Malha entrançada</mark> na frente e nas mangas.",
         "Botões castanhos marmoreados na frente.",
-        "Punhos e cós largos em canelado."
+        "Punhos e barra inferior em canelado largo."
       ],
+      "styling": "Fica bem por cima de uma t-shirt branca ou de uma camisa.",
       "hashtags": [
         "#poloralphlauren",
         "#casacodemalha",
@@ -61,11 +62,12 @@
       "label": "Calças",
       "basic": "Calças de ganga azuis",
       "title": "Calças de ganga <mark>Levi’s 501</mark> de corte direito, <mark>lavagem clara</mark>, <mark>W30 L32</mark>",
-      "intro": "Calças de ganga Levi’s 501 azul-claras de corte direito com <mark>braguilha de botões</mark>.",
+      "intro": "Ganga azul-clara com pespontos contrastantes e a clássica <mark>braguilha de botões</mark>.",
       "bullets": [
         "Bolsos da frente com rebites em tom de cobre e um <mark>bolso para moedas</mark>.",
-        "Tamanho da etiqueta: <mark>W30 L32</mark> (30 polegadas de cintura e 32 de comprimento de perna pela costura interior)."
+        "Tamanho na etiqueta: <mark>W30 L32</mark> (30 polegadas de cintura e 32 de entreperna)."
       ],
+      "styling": "Ficam bem com uma t-shirt lisa e mocassins.",
       "hashtags": ["#levis501", "#calçasdeganga", "#cortedireito", "#w30l32"],
       "pins": ["Bolso para moedas", "Botões", "Lavagem clara"],
       "caption": "Levi’s 501 · W30 L32",
@@ -78,9 +80,10 @@
       "title": "Vestido <mark>Mango</mark> verde com <mark>margaridas</mark> e decote cruzado, <mark>EU 38</mark>",
       "intro": "Vestido verde-escuro da Mango com margaridas creme e <mark>decote em V</mark> cruzado.",
       "bullets": [
-        "Fita a condizer para atar <mark>de lado na cintura</mark>.",
-        "<mark>Mangas curtas e soltas</mark> e saia evasé."
+        "Fita a condizer, com laço <mark>de lado na cintura</mark>.",
+        "<mark>Mangas curtas e soltas</mark> e saia que alarga a partir da cintura."
       ],
+      "styling": "Fica bem com sandálias rasas e um casaco leve de ganga.",
       "hashtags": [
         "#mango",
         "#vestidoflorido",
@@ -96,10 +99,10 @@
       "label": "Livros",
       "basic": "Livro sobre animais",
       "title": "The Burgess Animal Book for Children, <mark>Thornton W. Burgess</mark>, <mark>capa dura, 1924</mark>",
-      "intro": "Livro em inglês de <mark>capa dura revestida a tecido</mark>, com ilustrações a cores de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit descobre os mamíferos da América do Norte.",
+      "intro": "Livro em inglês de <mark>capa dura revestida a tecido</mark>, com ilustrações a cores de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit vai à descoberta dos mamíferos da América do Norte.",
       "bullets": [
         "Capa verde com a ilustração de um alce.",
-        "As letras e a moldura douradas da capa estão gastas em vários pontos.",
+        "Letras douradas e uma moldura decorativa na capa.",
         "Publicado em Boston pela <mark>Little, Brown, and Company</mark> em <mark>1924</mark>."
       ],
       "hashtags": [

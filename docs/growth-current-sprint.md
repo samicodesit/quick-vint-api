@@ -1,5 +1,10 @@
 # AutoLister AI Growth Current Sprint
 
+## 2026-12-07. Homepage example listings (staged)
+
+- Expanded four localized sample drafts with details visible in the photos or labels. The three clothing examples include one short outfit suggestion each. The book covers the edition, illustrator, subject and cover details. Wear and defect remarks are omitted from the sample copy.
+- Verified all four carousel items and the matching jeans comparison across eight languages at 320, 390, 768 and 1280 pixels on the [review preview](https://6b17375cf734bf27bfe1bf6d--autolister-arch-review.netlify.app/). Reviewed wording in every locale. Checked manual scrolling and the style demo’s independent description language on mobile. Production verification passed with 2,008 tests and 26 optional skips.
+
 ## 2026-11-23. Coffee comparison experiment (local)
 
 - Split eligible free web accounts 50/50 by stable account UUID. Enrollment requires a full chooser with the €3.99 Starter price. The assignment applies worldwide. `PAYWALL_COFFEE_EXPERIMENT_ENABLED` defaults to false.

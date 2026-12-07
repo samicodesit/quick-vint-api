@@ -46,13 +46,14 @@
     "knitwear": {
       "label": "Breiwerk",
       "basic": "Crèmekleurig vest",
-      "title": "Crèmekleurig <mark>Polo Ralph Lauren</mark> vest met <mark>kabelpatroon</mark>, <mark>maat M</mark>",
-      "intro": "Crèmekleurig vest met een diepe <mark>V-hals</mark>, <mark>maat M</mark>.",
+      "title": "Crèmekleurig <mark>kabelvest</mark> van <mark>Polo Ralph Lauren</mark>, <mark>maat M</mark>",
+      "intro": "Crèmekleurig gebreid vest met een diepe <mark>V-hals</mark> en knopen aan de voorkant.",
       "bullets": [
         "Gebreide <mark>kabels</mark> op het voorpand en de mouwen.",
         "Bruin gemêleerde knopen aan de voorkant.",
         "Brede ribboorden aan de mouwen en de onderkant."
       ],
+      "styling": "Mooi over een wit T-shirt of een overhemd.",
       "hashtags": ["#poloralphlauren", "#vest", "#kabelpatroon", "#vhals"],
       "pins": ["Kabelpatroon", "V-hals", "Knoopsluiting"],
       "caption": "Polo Ralph Lauren · M",
@@ -63,11 +64,12 @@
       "label": "Jeans",
       "basic": "Blauwe spijkerbroek",
       "title": "<mark>Levi’s 501</mark> jeans met rechte pijpen, <mark>lichte wassing</mark>, <mark>W30 L32</mark>",
-      "intro": "Lichtblauwe Levi’s 501 met rechte pijpen en een <mark>knoopgulp</mark>.",
+      "intro": "Lichtblauwe denim met contrasterende stiksels en een klassieke <mark>knoopgulp</mark>.",
       "bullets": [
         "Voorzakken met koperkleurige klinknagels en een klein <mark>muntzakje</mark>.",
         "Labelmaat <mark>W30 L32</mark> (taille 30 inch, binnenbeenlengte 32 inch)."
       ],
+      "styling": "Combineer met een effen T-shirt en loafers.",
       "hashtags": [
         "#levis501",
         "#straightlegjeans",
@@ -88,6 +90,7 @@
         "Bijpassende strikband <mark>aan de zijkant van de taille</mark>.",
         "Korte <mark>vlindermouwen</mark> en een uitlopende rok."
       ],
+      "styling": "Mooi met platte sandalen en een licht spijkerjasje.",
       "hashtags": [
         "#mango",
         "#bloemenjurk",
@@ -103,17 +106,17 @@
       "label": "Boeken",
       "basic": "Dierenboek",
       "title": "The Burgess Animal Book for Children van <mark>Thornton W. Burgess</mark>, <mark>gebonden, 1924</mark>",
-      "intro": "Engelstalig boek met een <mark>stoffen band</mark> en kleurenillustraties van <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit maakt kennis met de zoogdieren van Noord-Amerika.",
+      "intro": "Engelstalig boek met een <mark>harde, met stof beklede kaft</mark> en kleurenillustraties van <mark>Louis Agassiz Fuertes</mark>. Volg Peter Rabbit terwijl hij de zoogdieren van Noord-Amerika ontdekt.",
       "bullets": [
         "Groene band met een eland op de voorkant.",
-        "De goudkleurige letters en sierrand op de voorkant zijn plaatselijk weggesleten.",
+        "Goudkleurige letters en een sierrand op de voorkant.",
         "In <mark>1924</mark> uitgegeven door <mark>Little, Brown, and Company</mark> in Boston."
       ],
       "hashtags": [
         "#thorntonwburgess",
         "#kinderboek",
-        "#natuurlijkehistorie",
-        "#geïllustreerd"
+        "#natuurhistorie",
+        "#geïllustreerdboek"
       ],
       "pins": ["Stoffen band", "Eland"],
       "caption": "Titelpagina · Boston, 1924",

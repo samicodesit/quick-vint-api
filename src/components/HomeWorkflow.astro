@@ -3,7 +3,8 @@ import { Hash, QrCode, ShieldCheck, Smile, StickyNote } from "@lucide/astro";
 import { getTranslation } from "../app/mobile-web/styleTranslations";
 import { HOME_WORKFLOW } from "../i18n/homeWorkflow";
 import type english from "../i18n/hero-examples/en.json";
-import type { SiteLocale } from "../i18n/site";
+import { SITE_COPY, SUPPORTED_SITE_LOCALES, type SiteLocale } from "../i18n/site";
+import { sharedWebCopy } from "../app/mobile-web/sharedUiBindings";
 import "../styles/home-workflow.css";
 
 interface Props { locale: SiteLocale }
@@ -11,18 +12,30 @@ const { locale } = Astro.props;
 const c = HOME_WORKFLOW[locale];
 const { ui } = getTranslation(locale);
 const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
-const listing = catalogs[`../i18n/hero-examples/${locale}.json`].items.knitwear;
 const plainText = (text: string) => text.replace(/<\/?mark>/g, "");
-const intro = plainText(listing.intro);
-const details = listing.bullets.map(plainText);
-const hashtags = listing.hashtags.slice(0, 3).join(" ");
+function cardigan(language: SiteLocale) {
+  const item = catalogs[`../i18n/hero-examples/${language}.json`].items.knitwear;
+  return {
+    title: plainText(item.title),
+    intro: plainText(item.intro),
+    friendlyIntro: HOME_WORKFLOW[language].friendlyIntro,
+    details: item.bullets.map(plainText),
+    hashtags: item.hashtags.slice(0, 3).join(" "),
+  };
+}
+const examples = Object.fromEntries(SUPPORTED_SITE_LOCALES.map(language => [language, cardigan(language)]));
+const { title, intro, details, hashtags } = examples[locale];
+const labels = sharedWebCopy(locale);
+const languageFields = [
+  { name: "titleLanguage", label: labels["Title language"] },
+  { name: "descriptionLanguage", label: labels["Description language"] },
+];
 const emoji = "🧶";
 const groups = [
   { key: "length", selected: "long", label: ui.length, options: [["short", ui.short], ["long", ui.long]] },
   { key: "tone", selected: "standard", label: c.tone, options: [["standard", c.standard], ["friendly", c.friendly]] },
   { key: "format", selected: "bullets", label: ui.format, options: [["bullets", c.bullets], ["paragraph", c.paragraph]] },
 ];
-const { friendlyIntro, note } = c;
 const switches = [
   { label: ui.emojis, key: "emojis", selected: true, Icon: Smile },
   { label: ui.note, key: "note", selected: false, Icon: StickyNote },
@@ -48,7 +61,7 @@ const switches = [
         <div class="workflow-caption"><h3>{c.phoneTitle}</h3><p>{c.phoneBody}</p></div>
       </article>
       <article class="workflow-card style-card">
-        <listing-style-demo class="style-demo" data-copy={JSON.stringify({intro, friendlyIntro, details, note, hashtags, emoji})}>
+        <listing-style-demo class="style-demo" data-copy={JSON.stringify(examples)} data-note={c.note} data-emoji={emoji} lang={locale}>
           <form class="style-form" aria-label={ui.heading}>
             {groups.map(group => <fieldset>
               <legend>{group.label}</legend>
@@ -59,6 +72,13 @@ const switches = [
                 </label>)}
               </div>
             </fieldset>)}
+            <div class="demo-languages">
+              {languageFields.map(field => <label>{field.label}
+                <select name={field.name}>
+                  {SUPPORTED_SITE_LOCALES.map(language => <option value={language} lang={language} selected={language === locale}>{SITE_COPY[language].languageName}</option>)}
+                </select>
+              </label>)}
+            </div>
             <div class="switch-row">
               {switches.map(({label, key, selected, Icon}) =>
                 <label class="style-switch"><Icon size={15} stroke-width={1.7} aria-hidden="true" /><span>{label}</span>
@@ -68,8 +88,8 @@ const switches = [
             </div>
           </form>
           <div class="workflow-draft">
-            <div class="draft-heading"><img src="/home-listings/optimized/knitwear-160.webp" alt="" width="160" height="213" loading="lazy" decoding="async" /><div><small>{ui.example}</small><h4>{plainText(listing.title)}</h4></div></div>
-            <div class="draft-body" aria-live="polite" aria-atomic="true">
+            <div class="draft-heading"><img src="/home-listings/optimized/knitwear-160.webp" alt="" width="160" height="213" loading="lazy" decoding="async" /><div><small>{ui.example}</small><h4 lang={locale} aria-live="polite">{title}</h4></div></div>
+            <div class="draft-body" lang={locale} aria-live="polite" aria-atomic="true">
               <p data-phrase="intro">{intro}{"\u00a0"}{emoji}</p>
               <ul>{details.map((detail, index) => <li data-phrase={`detail-${index}`}>{detail}</li>)}</ul>
               <p class="draft-hashtags" data-phrase="hashtags">{hashtags}</p>

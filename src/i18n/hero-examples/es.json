@@ -47,7 +47,7 @@
       "label": "Punto",
       "basic": "Cárdigan crema",
       "title": "Cárdigan <mark>Polo Ralph Lauren</mark> color crema de <mark>punto de ochos</mark>, <mark>talla M</mark>",
-      "intro": "Cárdigan color crema de Polo Ralph Lauren con <mark>escote de pico</mark> pronunciado. La etiqueta del cuello indica la <mark>talla M</mark>.",
+      "intro": "Cárdigan color crema con <mark>escote de pico</mark> pronunciado, <mark>talla M</mark>.",
       "bullets": [
         "<mark>Punto de ochos</mark> en el delantero y las mangas.",
         "Botones marrones jaspeados en la parte delantera.",
@@ -57,11 +57,7 @@
         "#poloralphlauren",
         "#cárdigan",
         "#puntodeochos",
-        "#chaquetadepunto",
-        "#escotedepico",
-        "#colorcrema",
-        "#botones",
-        "#canalé"
+        "#escotedepico"
       ],
       "pins": ["Punto de ochos", "Escote de pico", "Botones"],
       "caption": "Polo Ralph Lauren · M",
@@ -72,22 +68,12 @@
       "label": "Vaqueros",
       "basic": "Vaqueros azules",
       "title": "Vaqueros rectos <mark>Levi’s 501</mark> de <mark>lavado claro</mark>, <mark>W30 L32</mark>",
-      "intro": "Vaqueros Levi’s 501 azul claro con <mark>bragueta de botones</mark>. En el parche trasero de la cintura figura <mark>W30 L32</mark>.",
+      "intro": "Vaqueros rectos Levi’s 501 de color azul claro con <mark>bragueta de botones</mark>.",
       "bullets": [
-        "<mark>Bolsillo monedero</mark> dentro del bolsillo delantero derecho.",
-        "Remaches de color cobre y costuras en contraste en los bolsillos.",
-        "El bajo doblado deja ver el tono más claro del interior."
+        "Bolsillos delanteros con remaches de color cobre y un <mark>bolsillo monedero</mark>.",
+        "Talla de la etiqueta: <mark>W30 L32</mark> (30 pulgadas de cintura y 32 de entrepierna)."
       ],
-      "hashtags": [
-        "#levis",
-        "#levis501",
-        "#vaquerosrectos",
-        "#lavadoclaro",
-        "#braguetadebotones",
-        "#vaquerosazules",
-        "#w30l32",
-        "#vaqueroslevis"
-      ],
+      "hashtags": ["#levis501", "#vaquerosrectos", "#lavadoclaro", "#w30l32"],
       "pins": ["Bolsillo monedero", "Bragueta de botones", "Lavado claro"],
       "caption": "Levi’s 501 · W30 L32",
       "alt": "Vaqueros azul claro con bolsillo monedero, remaches y bragueta abierta con botones a la vista.",
@@ -96,22 +82,17 @@
     "dress": {
       "label": "Vestidos",
       "basic": "Vestido verde",
-      "title": "Vestido <mark>Mango</mark> verde con <mark>margaritas</mark> y escote cruzado, <mark>EUR 38</mark>",
-      "intro": "Vestido verde oscuro de Mango con margaritas color crema y una <mark>lazada lateral</mark> en la cintura. Talla EUR 38 en la etiqueta.",
+      "title": "Vestido <mark>Mango</mark> verde con <mark>margaritas</mark> y escote cruzado, <mark>EU 38</mark>",
+      "intro": "Vestido verde oscuro de Mango con margaritas color crema y <mark>escote de pico</mark> cruzado.",
       "bullets": [
-        "El delantero cruzado forma un <mark>escote de pico</mark>.",
-        "<mark>Mangas cortas con vuelo</mark>.",
-        "La falda se abre a partir de la cintura."
+        "Lazo a juego que se anuda <mark>a un lado de la cintura</mark>.",
+        "<mark>Mangas cortas con vuelo</mark> y falda acampanada."
       ],
       "hashtags": [
         "#mango",
         "#vestidodeflores",
         "#margaritas",
-        "#vestidoverde",
-        "#escotecruzado",
-        "#lazadalateral",
-        "#mangasconvuelo",
-        "#escotedepico"
+        "#escotecruzado"
       ],
       "pins": ["Margaritas", "Escote cruzado", "Lazada lateral"],
       "caption": "Mango · EUR 38",
@@ -125,18 +106,14 @@
       "intro": "Libro en inglés de <mark>tapa dura entelada</mark>, con ilustraciones en color de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit descubre los mamíferos de Norteamérica.",
       "bullets": [
         "Cubierta verde con la ilustración de un alce.",
-        "Las letras doradas de la cubierta están desgastadas en algunas zonas.",
-        "En la portada interior figura <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+        "Las letras y la orla doradas de la cubierta están desgastadas en varias zonas.",
+        "Publicado en Boston por <mark>Little, Brown, and Company</mark> en <mark>1924</mark>."
       ],
       "hashtags": [
         "#thorntonwburgess",
         "#libroinfantil",
-        "#librodeanimales",
         "#historianatural",
-        "#libroilustrado",
-        "#tapadura",
-        "#louisagassizfuertes",
-        "#libroantiguo"
+        "#libroilustrado"
       ],
       "pins": ["Tapa entelada", "Alce"],
       "caption": "Portada interior · Boston, 1924",

@@ -47,22 +47,13 @@
       "label": "Maille",
       "basic": "Gilet crème",
       "title": "Gilet <mark>Polo Ralph Lauren</mark> crème en <mark>maille torsadée</mark>, <mark>taille M</mark>",
-      "intro": "Gilet crème Polo Ralph Lauren avec un <mark>col V</mark> profond. L’étiquette au col indique une <mark>taille M</mark>.",
+      "intro": "Gilet crème à <mark>col V</mark> profond, <mark>taille M</mark>.",
       "bullets": [
         "<mark>Torsades</mark> en relief sur le devant et les manches.",
         "Boutons marron marbrés sur le devant.",
         "Larges bords-côtes aux poignets et au bas du gilet."
       ],
-      "hashtags": [
-        "#poloralphlauren",
-        "#gilet",
-        "#mailletorsadée",
-        "#gilettorsadé",
-        "#colv",
-        "#giletcrème",
-        "#giletboutonné",
-        "#maille"
-      ],
+      "hashtags": ["#poloralphlauren", "#gilet", "#mailletorsadée", "#colv"],
       "pins": ["Torsades", "Col V", "Boutons"],
       "caption": "Polo Ralph Lauren · M",
       "alt": "Gilet crème à torsades, avec un col V et des boutons marron marbrés.",
@@ -72,22 +63,12 @@
       "label": "Jeans",
       "basic": "Jean bleu",
       "title": "Jean droit <mark>Levi’s 501</mark> <mark>bleu clair délavé</mark>, <mark>W30 L32</mark>",
-      "intro": "Jean Levi’s 501 bleu clair à <mark>braguette boutonnée</mark>. Le patch à l’arrière de la ceinture indique <mark>W30 L32</mark>.",
+      "intro": "Jean droit Levi’s 501 bleu clair à <mark>braguette boutonnée</mark>.",
       "bullets": [
-        "Petite <mark>poche ticket</mark> dans la poche avant droite.",
-        "Rivets cuivrés et surpiqûres contrastées autour des poches.",
-        "Le revers laisse voir l’intérieur plus clair du denim."
+        "Poches avant à rivets cuivrés, avec une petite <mark>poche ticket</mark>.",
+        "Taille indiquée : <mark>W30 L32</mark> (tour de taille 30 pouces, entrejambe 32 pouces)."
       ],
-      "hashtags": [
-        "#levis",
-        "#levis501",
-        "#jeandroit",
-        "#jeandélavé",
-        "#braguetteboutonnée",
-        "#jeanbleu",
-        "#w30l32",
-        "#jeanlevis"
-      ],
+      "hashtags": ["#levis501", "#jeandroit", "#jeandélavé", "#w30l32"],
       "pins": ["Poche ticket", "Braguette boutonnée", "Délavage clair"],
       "caption": "Levi’s 501 · W30 L32",
       "alt": "Jean bleu clair avec une poche ticket rivetée et une braguette ouverte laissant voir les boutons.",
@@ -97,22 +78,12 @@
       "label": "Robes",
       "basic": "Robe verte",
       "title": "Robe <mark>Mango</mark> verte à <mark>marguerites</mark>, décolleté cache-cœur, <mark>taille 38</mark>",
-      "intro": "Robe Mango vert foncé à marguerites crème, avec un <mark>lien à nouer</mark> sur le côté de la taille. Taille indiquée sur l’étiquette : EUR 38.",
+      "intro": "Robe Mango vert foncé à marguerites crème et <mark>décolleté cache-cœur</mark>.",
       "bullets": [
-        "Le devant se croise pour former un <mark>décolleté en V</mark>.",
-        "Manches courtes <mark>volantées</mark>.",
-        "La jupe s’évase à partir de la taille."
+        "Lien assorti à nouer <mark>sur le côté</mark> à la taille.",
+        "Manches courtes <mark>évasées</mark> et jupe évasée."
       ],
-      "hashtags": [
-        "#mango",
-        "#robefleurie",
-        "#marguerites",
-        "#robeverte",
-        "#cachecœur",
-        "#tailleànouer",
-        "#manchesvolantées",
-        "#colv"
-      ],
+      "hashtags": ["#mango", "#robefleurie", "#marguerites", "#cachecœur"],
       "pins": ["Marguerites", "Cache-cœur", "Lien à nouer"],
       "caption": "Mango · EUR 38",
       "alt": "Robe vert foncé à marguerites crème, avec un devant croisé et un lien noué sur le côté.",
@@ -125,18 +96,14 @@
       "intro": "Livre en anglais, <mark>relié en toile</mark>, avec des illustrations en couleur de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit y découvre les mammifères d’Amérique du Nord.",
       "bullets": [
         "Couverture verte illustrée d’un élan.",
-        "Les lettres dorées sur la couverture sont effacées par endroits.",
-        "La page de titre indique <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+        "La dorure du titre et de la bordure est effacée par endroits sur la couverture.",
+        "Publié à Boston par <mark>Little, Brown, and Company</mark> en <mark>1924</mark>."
       ],
       "hashtags": [
         "#thorntonwburgess",
         "#livrejeunesse",
-        "#livreanimalier",
         "#histoirenaturelle",
-        "#livreillustré",
-        "#reliuretoile",
-        "#louisagassizfuertes",
-        "#livreancien"
+        "#livreillustré"
       ],
       "pins": ["Reliure toile", "Élan"],
       "caption": "Page de titre · Boston, 1924",

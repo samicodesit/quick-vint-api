@@ -8,7 +8,7 @@ export const HOME_WORKFLOW = {
     synced: "3 photos synced",
     styleTitle: "Sounds like you, not a robot.",
     styleBody:
-      "Pick your length, tone, and emoji style once. Seller notes attach automatically.",
+      "Choose one language for your title and another for your description.",
     tone: "Tone",
     standard: "Standard",
     friendly: "Friendly",
@@ -27,8 +27,7 @@ export const HOME_WORKFLOW = {
       "Scan een QR-code om foto’s naar je computer te sturen. AirDrop is niet nodig.",
     synced: "3 foto’s ontvangen",
     styleTitle: "Klinkt zoals jij.",
-    styleBody:
-      "Kies één keer de lengte, toon en emoji’s. Je verkopersnotitie wordt automatisch toegevoegd.",
+    styleBody: "Kies voor je titel en beschrijving elk een eigen taal.",
     tone: "Toon",
     standard: "Standaard",
     friendly: "Vriendelijk",
@@ -49,7 +48,7 @@ export const HOME_WORKFLOW = {
     synced: "3 photos reçues",
     styleTitle: "Des annonces qui vous ressemblent.",
     styleBody:
-      "Choisissez la longueur, le ton et les émojis une seule fois. Votre note s’ajoute automatiquement.",
+      "Choisissez la langue du titre et celle de la description séparément.",
     tone: "Ton",
     standard: "Standard",
     friendly: "Amical",
@@ -69,8 +68,7 @@ export const HOME_WORKFLOW = {
       "Scanne einen QR-Code und übertrage deine Fotos auf den Computer. Das geht ohne AirDrop.",
     synced: "3 Fotos übertragen",
     styleTitle: "Anzeigen, die nach dir klingen.",
-    styleBody:
-      "Wähle Länge, Ton und Emojis einmal aus. Deine Verkäufernotiz wird automatisch ergänzt.",
+    styleBody: "Wähle die Sprache für Titel und Beschreibung getrennt.",
     tone: "Ton",
     standard: "Standard",
     friendly: "Freundlich",
@@ -91,7 +89,7 @@ export const HOME_WORKFLOW = {
     synced: "3 fotos recibidas",
     styleTitle: "Anuncios que suenan a ti.",
     styleBody:
-      "Elige una vez la extensión, el tono y los emojis. Tu nota de venta se añade automáticamente.",
+      "Elige por separado el idioma del título y el de la descripción.",
     tone: "Tono",
     standard: "Estándar",
     friendly: "Cercano",
@@ -112,7 +110,7 @@ export const HOME_WORKFLOW = {
     synced: "3 foto ricevute",
     styleTitle: "Annunci che parlano come te.",
     styleBody:
-      "Scegli una volta sola lunghezza, tono ed emoji. La tua nota viene aggiunta automaticamente.",
+      "Scegli separatamente la lingua del titolo e quella della descrizione.",
     tone: "Tono",
     standard: "Standard",
     friendly: "Amichevole",
@@ -132,8 +130,7 @@ export const HOME_WORKFLOW = {
       "Zeskanuj kod QR i prześlij zdjęcia na komputer. AirDrop nie jest potrzebny.",
     synced: "Przesłano 3 zdjęcia",
     styleTitle: "Ogłoszenia napisane po Twojemu.",
-    styleBody:
-      "Raz wybierz długość, ton i emoji. Twoja notatka będzie dodawana automatycznie.",
+    styleBody: "Wybierz osobno język tytułu i język opisu.",
     tone: "Ton",
     standard: "Standardowy",
     friendly: "Przyjazny",
@@ -153,8 +150,7 @@ export const HOME_WORKFLOW = {
       "Lê um código QR para enviar as fotografias para o computador. Não precisas do AirDrop.",
     synced: "3 fotografias recebidas",
     styleTitle: "Anúncios que soam a ti.",
-    styleBody:
-      "Escolhe uma vez o comprimento, o tom e os emojis. A tua nota é adicionada automaticamente.",
+    styleBody: "Escolhe separadamente o idioma do título e o da descrição.",
     tone: "Tom",
     standard: "Normal",
     friendly: "Amigável",

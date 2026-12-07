@@ -3,18 +3,28 @@ type ExampleCopy = {
   friendlyIntro: string;
   details: string[];
   hashtags: string;
-  emoji: string;
-  note: string;
+  title: string;
 };
 
 class ListingStyleDemo extends HTMLElement {
-  private readonly onChange = () => this.update(true);
+  private examples?: Record<string, ExampleCopy>;
+  private readonly onChange = (event: Event) => {
+    const titleOnly =
+      event.target instanceof HTMLSelectElement &&
+      event.target.name === "titleLanguage";
+    this.update(true, titleOnly);
+  };
 
   connectedCallback() {
     // The server already rendered the default example. Only reconcile restored inputs.
     const inputs = this.querySelectorAll<HTMLInputElement>("input");
     if (
-      Array.from(inputs).some((input) => input.checked !== input.defaultChecked)
+      Array.from(inputs).some(
+        (input) => input.checked !== input.defaultChecked,
+      ) ||
+      Array.from(this.querySelectorAll("select")).some(
+        (select) => select.value !== this.lang,
+      )
     ) {
       this.update(false);
     }
@@ -25,12 +35,26 @@ class ListingStyleDemo extends HTMLElement {
     this.removeEventListener("change", this.onChange);
   }
 
-  private update(interactive: boolean) {
+  private update(interactive: boolean, titleOnly = false) {
     const body = this.querySelector<HTMLElement>(".draft-body");
     const form = this.querySelector("form");
     if (!form || !body || !this.dataset.copy) return;
-    const copy: ExampleCopy = JSON.parse(this.dataset.copy);
     const settings = new FormData(form);
+    const examples = (this.examples ??= JSON.parse(this.dataset.copy) as Record<
+      string,
+      ExampleCopy
+    >);
+    const titleLang = String(settings.get("titleLanguage"));
+    const heading = this.querySelector("h4");
+    if (heading && heading.lang !== titleLang && examples[titleLang]) {
+      heading.lang = titleLang;
+      heading.textContent = examples[titleLang].title;
+    }
+    if (titleOnly) return;
+    const descLang = String(settings.get("descriptionLanguage"));
+    const copy = examples[descLang];
+    if (!copy) return;
+    body.lang = descLang;
     const animate =
       interactive && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const earlier = new Map<string, DOMRect>();
@@ -66,7 +90,7 @@ class ListingStyleDemo extends HTMLElement {
       settings.get("tone") === "friendly" ? copy.friendlyIntro : copy.intro;
     intro.append(
       phrase(
-        opening + (settings.has("emojis") ? `\u00a0${copy.emoji}` : ""),
+        opening + (settings.has("emojis") ? `\u00a0${this.dataset.emoji}` : ""),
         "intro",
       ),
     );
@@ -91,7 +115,8 @@ class ListingStyleDemo extends HTMLElement {
     if (settings.has("note")) {
       const note = document.createElement("p");
       note.className = "seller-note";
-      note.append(phrase(copy.note, "note"));
+      note.lang = this.lang;
+      note.append(phrase(this.dataset.note || "", "note"));
       body.append(note);
     }
     if (settings.has("hashtags")) {

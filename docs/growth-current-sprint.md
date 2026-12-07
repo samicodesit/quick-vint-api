@@ -861,3 +861,9 @@ Clicked the store and web routes on owner preview `6b1708403899d0fdc94de2d6`. Ch
 Removed the full hero sentence containing the four-second claim and its layout slot in all eight languages. The heading now leads directly to the entry actions. The proof line describes drafts generated. The pricing cards use the billing catalog for their localized starting prices. Checked the public pricing page for the €3.99 monthly Starter tier and €5.99 one-time pack.
 
 With the real extension installed in an isolated Chromium profile, all eight marked entry links on the treatment homepage resolved to the same regional listing page across the header, menu, hero, batch and pricing sections. The control build excluded the treatment. The desktop preview web picker offers local file selection. Cross-device QR transfer requires a live upload session and is outside the sample workspace.
+
+### Localized listing examples and output languages, 7 December 2026
+
+Reviewed the four sample items against their photos. The jeans describe the labelled waist and inside leg. The book describes visible wear to the cover lettering. All eight site locales use the same revised examples across homepage placements.
+
+The cardigan demo has independent title and description language selectors using the site's eight sample languages. A seller note keeps its original language. The product offers 18 output languages. Browser checks on owner preview `6b1712a12d3bb1e89d667f1f` covered all eight routes, locale defaults, independently switching each field, and combining language changes with length, format, note and hashtag settings. Reviewed desktop and phone captures and checked the layout at 320, 390, 768 and 1280 px. The control build excludes the demo. This was an owner-preview release only.

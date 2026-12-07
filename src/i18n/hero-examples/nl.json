@@ -47,22 +47,13 @@
       "label": "Breiwerk",
       "basic": "Crèmekleurig vest",
       "title": "Crèmekleurig <mark>Polo Ralph Lauren</mark> vest met <mark>kabelpatroon</mark>, <mark>maat M</mark>",
-      "intro": "Crèmekleurig vest van Polo Ralph Lauren met een diepe <mark>V-hals</mark>. In het neklabel staat <mark>maat M</mark>.",
+      "intro": "Crèmekleurig vest met een diepe <mark>V-hals</mark>, <mark>maat M</mark>.",
       "bullets": [
         "Gebreide <mark>kabels</mark> op het voorpand en de mouwen.",
         "Bruin gemêleerde knopen aan de voorkant.",
         "Brede ribboorden aan de mouwen en de onderkant."
       ],
-      "hashtags": [
-        "#poloralphlauren",
-        "#vest",
-        "#kabelpatroon",
-        "#kabelvest",
-        "#vhals",
-        "#crèmekleurig",
-        "#knoopsluiting",
-        "#gebreidvest"
-      ],
+      "hashtags": ["#poloralphlauren", "#vest", "#kabelpatroon", "#vhals"],
       "pins": ["Kabelpatroon", "V-hals", "Knoopsluiting"],
       "caption": "Polo Ralph Lauren · M",
       "alt": "Crèmekleurig kabelvest met V-hals, ribboorden en bruin gemêleerde knopen.",
@@ -72,21 +63,16 @@
       "label": "Jeans",
       "basic": "Blauwe spijkerbroek",
       "title": "<mark>Levi’s 501</mark> jeans met rechte pijpen, <mark>lichte wassing</mark>, <mark>W30 L32</mark>",
-      "intro": "Lichtblauwe Levi’s 501 met <mark>knoopgulp</mark>. Op het label achter op de tailleband staat <mark>W30 L32</mark>.",
+      "intro": "Lichtblauwe Levi’s 501 met rechte pijpen en een <mark>knoopgulp</mark>.",
       "bullets": [
-        "Klein <mark>muntzakje</mark> in de rechtervoorzak.",
-        "Koperkleurige klinknagels en contrasterende stiksels bij de zakken.",
-        "Bij de omgeslagen pijp zie je de lichtere binnenkant van de denim."
+        "Voorzakken met koperkleurige klinknagels en een klein <mark>muntzakje</mark>.",
+        "Labelmaat <mark>W30 L32</mark> (taille 30 inch, binnenbeenlengte 32 inch)."
       ],
       "hashtags": [
-        "#levis",
         "#levis501",
         "#straightlegjeans",
         "#lichtewassing",
-        "#knoopgulp",
-        "#spijkerbroek",
-        "#w30l32",
-        "#levisjeans"
+        "#w30l32"
       ],
       "pins": ["Muntzakje", "Knoopgulp", "Lichte wassing"],
       "caption": "Levi’s 501 · W30 L32",
@@ -97,21 +83,16 @@
       "label": "Jurken",
       "basic": "Groene jurk",
       "title": "Groene <mark>Mango</mark> jurk met overslag en <mark>madeliefjesprint</mark>, <mark>EU 38</mark>",
-      "intro": "Donkergroene jurk van Mango met crèmekleurige madeliefjes en een <mark>strikband</mark> aan de zijkant van de taille. Op het label staat EU 38.",
+      "intro": "Donkergroene jurk van Mango met crèmekleurige madeliefjes en een <mark>V-hals</mark> met overslag.",
       "bullets": [
-        "De overslag aan de voorkant vormt een <mark>V-hals</mark>.",
-        "Korte, wijduitlopende <mark>vlindermouwen</mark>.",
-        "De rok loopt vanaf de taille wijder uit."
+        "Bijpassende strikband <mark>aan de zijkant van de taille</mark>.",
+        "Korte <mark>vlindermouwen</mark> en een uitlopende rok."
       ],
       "hashtags": [
         "#mango",
         "#bloemenjurk",
         "#madeliefjesprint",
-        "#groenejurk",
-        "#overslagjurk",
-        "#strikband",
-        "#vlindermouwen",
-        "#vhals"
+        "#overslagjurk"
       ],
       "pins": ["Madeliefjes", "Overslag", "Strikband"],
       "caption": "Mango · EUR 38",
@@ -122,25 +103,21 @@
       "label": "Boeken",
       "basic": "Dierenboek",
       "title": "The Burgess Animal Book for Children van <mark>Thornton W. Burgess</mark>, <mark>gebonden, 1924</mark>",
-      "intro": "Engelstalig boek met een <mark>linnen band</mark> en kleurenillustraties van <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit maakt kennis met de zoogdieren van Noord-Amerika.",
+      "intro": "Engelstalig boek met een <mark>stoffen band</mark> en kleurenillustraties van <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit maakt kennis met de zoogdieren van Noord-Amerika.",
       "bullets": [
         "Groene band met een eland op de voorkant.",
-        "De goudkleurige letters op de voorkant zijn plaatselijk afgesleten.",
-        "Op de titelpagina staat <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+        "De goudkleurige letters en sierrand op de voorkant zijn plaatselijk weggesleten.",
+        "In <mark>1924</mark> uitgegeven door <mark>Little, Brown, and Company</mark> in Boston."
       ],
       "hashtags": [
         "#thorntonwburgess",
         "#kinderboek",
-        "#dierenboek",
         "#natuurlijkehistorie",
-        "#geïllustreerd",
-        "#linnenband",
-        "#louisagassizfuertes",
-        "#antiquarisch"
+        "#geïllustreerd"
       ],
-      "pins": ["Linnen band", "Eland"],
+      "pins": ["Stoffen band", "Eland"],
       "caption": "Titelpagina · Boston, 1924",
-      "alt": "Groene linnen boekband met de Engelse titel en een kleurenillustratie van een eland.",
+      "alt": "Groene stoffen boekband met de Engelse titel en een kleurenillustratie van een eland.",
       "detailAlt": "Op de titelpagina staan Boston, Little, Brown, and Company en het jaartal 1924."
     }
   }

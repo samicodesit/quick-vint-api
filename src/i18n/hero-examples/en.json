@@ -47,7 +47,7 @@
       "label": "Knitwear",
       "basic": "Cream cardigan",
       "title": "<mark>Polo Ralph Lauren</mark> cream <mark>cable-knit</mark> cardigan, <mark>size M</mark>",
-      "intro": "Cream Polo Ralph Lauren cardigan with a deep <mark>V-neck</mark>. The neck label is marked <mark>M</mark>.",
+      "intro": "Cream cardigan with a deep <mark>V-neck</mark>, size <mark>M</mark>.",
       "bullets": [
         "Raised <mark>cable knit</mark> runs down the front and sleeves.",
         "Mottled brown buttons down the front.",
@@ -55,13 +55,9 @@
       ],
       "hashtags": [
         "#poloralphlauren",
-        "#cardigan",
         "#cableknit",
         "#vneckcardigan",
-        "#creamknitwear",
-        "#buttonfront",
-        "#ribbedcuffs",
-        "#knitwear"
+        "#creamknitwear"
       ],
       "pins": ["Cable knit", "V-neck", "Button front"],
       "caption": "Polo Ralph Lauren · M",
@@ -72,21 +68,16 @@
       "label": "Jeans",
       "basic": "Blue jeans",
       "title": "<mark>Levi’s 501</mark> straight-leg jeans, <mark>light wash</mark>, <mark>W30 L32</mark>",
-      "intro": "Light blue Levi’s 501s with a <mark>button fly</mark>. The waistband patch reads <mark>W30 L32</mark>.",
+      "intro": "Light blue, straight-leg Levi’s 501s with a <mark>button fly</mark>.",
       "bullets": [
-        "Small <mark>coin pocket</mark> inside the right front pocket.",
-        "Copper-tone rivets and contrast stitching around the pockets.",
-        "The turned-up cuff shows the paler underside of the denim."
+        "Front pockets with copper-tone rivets and a small <mark>coin pocket</mark>.",
+        "Label size <mark>W30 L32</mark> (30-inch waist, 32-inch inside leg)."
       ],
       "hashtags": [
-        "#levis",
         "#levis501",
         "#straightlegjeans",
         "#lightwashjeans",
-        "#buttonfly",
-        "#bluedenim",
-        "#w30l32",
-        "#levisjeans"
+        "#w30l32"
       ],
       "pins": ["Coin pocket", "Button fly", "Light wash"],
       "caption": "Levi’s 501 · W30 L32",
@@ -96,23 +87,13 @@
     "dress": {
       "label": "Dresses",
       "basic": "Green dress",
-      "title": "<mark>Mango</mark> green <mark>daisy-print</mark> wrap-front dress, <mark>EUR 38</mark>",
-      "intro": "Dark green Mango dress with cream daisies and a <mark>side tie</mark> at the waist. Labelled EUR 38.",
+      "title": "<mark>Mango</mark> green <mark>daisy-print</mark> wrap-front dress, <mark>EU 38</mark>",
+      "intro": "Dark green Mango dress with cream daisies and a crossover <mark>V-neck</mark>.",
       "bullets": [
-        "The front crosses over to form a <mark>V-neck</mark>.",
-        "Short <mark>flutter sleeves</mark>.",
-        "The skirt flares out from the waist."
+        "Matching tie at the <mark>side of the waist</mark>.",
+        "Short <mark>flutter sleeves</mark> and a flared skirt."
       ],
-      "hashtags": [
-        "#mango",
-        "#floraldress",
-        "#daisyprint",
-        "#greendress",
-        "#wrapfrontdress",
-        "#tiewaist",
-        "#fluttersleeves",
-        "#vneckdress"
-      ],
+      "hashtags": ["#mango", "#floraldress", "#daisyprint", "#wrapfrontdress"],
       "pins": ["Daisy print", "Wrap front", "Tie waist"],
       "caption": "Mango · EUR 38",
       "alt": "Green short-sleeve wrap dress with a cream daisy print and a knotted side tie.",
@@ -125,18 +106,14 @@
       "intro": "English-language <mark>cloth hardcover</mark> with colour illustrations by <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit meets the mammals of North America.",
       "bullets": [
         "Green cover with a moose illustration.",
-        "The gold lettering on the front cover is rubbed in places.",
-        "The title page reads <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+        "The gold lettering and border on the front cover are worn away in places.",
+        "Published in Boston by <mark>Little, Brown, and Company</mark> in <mark>1924</mark>."
       ],
       "hashtags": [
         "#thorntonwburgess",
         "#childrensbooks",
-        "#animalbooks",
         "#naturalhistory",
-        "#illustratedbooks",
-        "#clothbound",
-        "#louisagassizfuertes",
-        "#antiquarianbooks"
+        "#illustratedbooks"
       ],
       "pins": ["Cloth cover", "Moose illustration"],
       "caption": "Title page · Boston, 1924",

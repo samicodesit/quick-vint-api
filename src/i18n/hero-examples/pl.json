@@ -40,7 +40,7 @@
       "label": "Swetry",
       "basic": "Kremowy sweter",
       "title": "Kremowy kardigan <mark>Polo Ralph Lauren</mark> w <mark>warkocze</mark>, <mark>rozmiar M</mark>",
-      "intro": "Kremowy kardigan Polo Ralph Lauren z głębokim <mark>dekoltem w serek</mark>. Na metce przy karku widnieje <mark>rozmiar M</mark>.",
+      "intro": "Kremowy kardigan z głębokim <mark>dekoltem w serek</mark>, <mark>rozmiar M</mark>.",
       "bullets": [
         "Wypukły <mark>splot warkoczowy</mark> z przodu i na rękawach.",
         "Brązowe guziki z marmurkowym wzorem.",
@@ -50,11 +50,7 @@
         "#poloralphlauren",
         "#kardigan",
         "#splotwarkoczowy",
-        "#sweterwarkocze",
-        "#dekoltwserek",
-        "#kremowysweter",
-        "#sweterrozpinany",
-        "#dzianina"
+        "#dekoltwserek"
       ],
       "pins": ["Warkocze", "Dekolt w serek", "Guziki"],
       "caption": "Polo Ralph Lauren · M",
@@ -65,22 +61,12 @@
       "label": "Jeansy",
       "basic": "Niebieskie jeansy",
       "title": "Jeansy <mark>Levi’s 501</mark>, prosta nogawka, <mark>jasny denim</mark>, <mark>W30 L32</mark>",
-      "intro": "Jasnoniebieskie jeansy Levi’s 501 z <mark>rozporkiem na guziki</mark>. Na naszywce z tyłu pasa widnieje <mark>W30 L32</mark>.",
+      "intro": "Jasnoniebieskie jeansy Levi’s 501 z prostymi nogawkami i <mark>rozporkiem na guziki</mark>.",
       "bullets": [
-        "Mała <mark>kieszonka na monety</mark> w prawej przedniej kieszeni.",
-        "Nity w kolorze miedzi i kontrastowe przeszycia przy kieszeniach.",
-        "Na podwiniętej nogawce widać jaśniejszy spód denimu."
+        "Przednie kieszenie z nitami w kolorze miedzi i małą <mark>kieszonką na monety</mark>.",
+        "Rozmiar z metki <mark>W30 L32</mark> (30 cali w pasie, nogawka od kroku 32 cale)."
       ],
-      "hashtags": [
-        "#levis",
-        "#levis501",
-        "#prostejeansy",
-        "#jasnydenim",
-        "#rozporeknaguziki",
-        "#niebieskiejeansy",
-        "#w30l32",
-        "#jeansylevis"
-      ],
+      "hashtags": ["#levis501", "#prostejeansy", "#jasnydenim", "#w30l32"],
       "pins": ["Kieszonka", "Rozporek na guziki", "Jasny denim"],
       "caption": "Levi’s 501 · W30 L32",
       "alt": "Jasne jeansy z nitowaną kieszonką i rozpiętym rozporkiem na guziki.",
@@ -89,22 +75,17 @@
     "dress": {
       "label": "Sukienki",
       "basic": "Zielona sukienka",
-      "title": "Zielona sukienka <mark>Mango</mark> w <mark>stokrotki</mark>, dekolt kopertowy, <mark>EUR 38</mark>",
-      "intro": "Ciemnozielona sukienka Mango w kremowe stokrotki z <mark>wiązaniem z boku</mark> w talii. Rozmiar z metki to EUR 38.",
+      "title": "Zielona sukienka <mark>Mango</mark> w <mark>stokrotki</mark>, dekolt kopertowy, <mark>EU 38</mark>",
+      "intro": "Ciemnozielona sukienka Mango w kremowe stokrotki z <mark>kopertowym dekoltem</mark>.",
       "bullets": [
-        "Zakładany przód tworzy <mark>dekolt w kształcie litery V</mark>.",
-        "Krótkie, luźne <mark>rękawy motylkowe</mark>.",
-        "Spódnica rozszerza się od talii."
+        "Pasek z tego samego materiału wiązany <mark>z boku w talii</mark>.",
+        "Krótkie, <mark>rozkloszowane rękawy</mark> i spódnica rozszerzająca się od talii."
       ],
       "hashtags": [
         "#mango",
         "#sukienkawkwiaty",
         "#stokrotki",
-        "#zielonasukienka",
-        "#dekoltkopertowy",
-        "#wiązanie",
-        "#rękawymotylkowe",
-        "#dekoltv"
+        "#dekoltkopertowy"
       ],
       "pins": ["Stokrotki", "Zakładany przód", "Wiązanie"],
       "caption": "Mango · EUR 38",
@@ -118,18 +99,14 @@
       "intro": "Książka po angielsku w <mark>płóciennej oprawie</mark>, z kolorowymi ilustracjami autorstwa <mark>Louisa Agassiza Fuertesa</mark>. Peter Rabbit poznaje ssaki Ameryki Północnej.",
       "bullets": [
         "Zielona okładka z ilustracją łosia.",
-        "Złote litery na przedniej okładce są miejscami wytarte.",
-        "Na stronie tytułowej podano <mark>Little, Brown, and Company</mark>, Boston, <mark>1924</mark>."
+        "Złote litery i ozdobna ramka z przodu okładki są miejscami wytarte.",
+        "Wydana w Bostonie w <mark>1924</mark> roku przez <mark>Little, Brown, and Company</mark>."
       ],
       "hashtags": [
         "#thorntonwburgess",
         "#książkadladzieci",
-        "#zwierzęta",
         "#historianaturalna",
-        "#książkailustrowana",
-        "#oprawapłócienna",
-        "#louisagassizfuertes",
-        "#antykwariat"
+        "#książkailustrowana"
       ],
       "pins": ["Płócienna oprawa", "Łoś"],
       "caption": "Strona tytułowa · Boston, 1924",

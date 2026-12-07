@@ -606,16 +606,29 @@ async function handleOpenV2(req: VercelRequest, res: VercelResponse) {
     return res.status(401).json({ error: "Invalid or expired token" });
   }
 
-  const now = new Date();
   const client = getMobileWebClient(req.headers["x-autolister-client"]);
+  const prepareNow =
+    mode === "single" &&
+    client === MOBILE_WEB_CLIENT &&
+    req.query.prepare === "1";
+  const count = prepareNow ? parseExpectedCount(req.query.expectedCount) : null;
+  if (prepareNow) {
+    if (
+      !count ||
+      count > MAX_V2_UPLOAD_COUNT ||
+      !V2_SESSION_ID.test(String(req.query.uploaderId || ""))
+    )
+      return res.status(400).json({ error: "Invalid upload preparation" });
+  }
+  const now = new Date();
   const marker: V2SessionMarker = {
     v: 2,
     ownerId: user.id,
     ...(client ? { client } : {}),
     mode,
     source: "phone",
-    status: "open",
-    expectedCount: null,
+    status: prepareNow ? "uploading" : "open",
+    expectedCount: count,
     createdAt: now.toISOString(),
     lastActivityAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + V2_SESSION_IDLE_MS).toISOString(),
@@ -634,6 +647,13 @@ async function handleOpenV2(req: VercelRequest, res: VercelResponse) {
   }
   // Keep the serverless task alive without holding the customer's response.
   continueIncidentWork(registerPhoneEvidenceOwner(sessionId, user.id));
+  if (prepareNow && count) {
+    if (!(await acquireV2Uploader(sessionId, String(req.query.uploaderId))))
+      return res
+        .status(409)
+        .json({ error: "This upload is already open in another tab." });
+    await writeExpectedCountMarker(sessionId, count);
+  }
   return res.status(201).json({
     success: true,
     v: 2,
@@ -657,6 +677,16 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
       : 0;
     if (includeUrls && fromOrder === null) {
       return res.status(400).json({ error: "Invalid fromOrder" });
+    }
+    const cursor =
+      req.query.v === "2" ? req.query.readyUrlsFromOrder : undefined;
+    if (
+      cursor !== undefined &&
+      (typeof cursor !== "string" ||
+        !/^\d+$/.test(cursor) ||
+        Number(cursor) > MAX_V2_UPLOAD_COUNT)
+    ) {
+      return res.status(400).json({ error: "Invalid readyUrlsFromOrder" });
     }
     let v2Marker = req.query.v === "2" ? await readV2Session(sessionId) : null;
     if (v2Marker && !(await authorizeV2Session(req, res, v2Marker))) {
@@ -712,17 +742,45 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
           (file) => getStoredFileOrder(file.name) >= (fromOrder || 0),
         )
       : photoFiles;
-    const signedFiles = v2Marker
-      ? complete || includeUrls
-        ? await createStoredFileResponses(
-            sessionId,
-            responsePhotoFiles,
-            V2_SIGNED_URL_TTL_SECONDS,
-          )
-        : responsePhotoFiles.map((file) =>
-            createStoredFileMetadata(sessionId, file),
-          )
-      : await createStoredFileResponses(sessionId, photoFiles, 3600);
+    let signedFiles: StoredFileMetadata[];
+    if (cursor !== undefined && !includeUrls) {
+      // Give a polling receiver the new URLs on its first complete snapshot.
+      // Keep all metadata available to existing wave bookkeeping.
+      const first = Number(cursor);
+      const ordered = [...photoFiles].sort(
+        (a, b) => getStoredFileOrder(a.name) - getStoredFileOrder(b.name),
+      );
+      const ready =
+        expectedCount !== null &&
+        expectedCount > first &&
+        ordered.length === expectedCount &&
+        ordered.every((file, i) => getStoredFileOrder(file.name) === i);
+      const metadata = ordered.map((file) =>
+        createStoredFileMetadata(sessionId, file),
+      );
+      signedFiles = ready
+        ? [
+            ...metadata.slice(0, first),
+            ...(await createStoredFileResponses(
+              sessionId,
+              ordered.slice(first),
+              V2_SIGNED_URL_TTL_SECONDS,
+            )),
+          ]
+        : metadata;
+    } else {
+      signedFiles = v2Marker
+        ? complete || includeUrls
+          ? await createStoredFileResponses(
+              sessionId,
+              responsePhotoFiles,
+              V2_SIGNED_URL_TTL_SECONDS,
+            )
+          : responsePhotoFiles.map((file) =>
+              createStoredFileMetadata(sessionId, file),
+            )
+        : await createStoredFileResponses(sessionId, photoFiles, 3600);
+    }
     signedFiles.sort(
       (a, b) => a.order - b.order || a.name.localeCompare(b.name),
     );
@@ -831,7 +889,11 @@ async function handleUpload(req: VercelRequest, res: VercelResponse) {
 
   busboy.on("finish", async () => {
     try {
-      const finalSessionId = sessionId || (req.query.sessionId as string);
+      if (isV2 && sessionId && sessionId !== requestedSessionId)
+        return sendError(400, "Invalid sessionId");
+      const finalSessionId = isV2
+        ? requestedSessionId
+        : sessionId || (req.query.sessionId as string);
 
       if (!finalSessionId) {
         return sendError(400, "Missing sessionId");
@@ -1317,7 +1379,16 @@ async function handleComplete(req: VercelRequest, res: VercelResponse) {
       complete: true,
       count: manifestFiles.length,
       expectedCount,
-      files: manifestFiles,
+      files:
+        marker?.client === MOBILE_WEB_CLIENT && req.query.includeUrls === "1"
+          ? (
+              await createStoredFileResponses(
+                sessionId,
+                photoFiles,
+                V2_SIGNED_URL_TTL_SECONDS,
+              )
+            ).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+          : manifestFiles,
     });
   } catch (error: any) {
     return sendServiceError(res, error, "complete", sessionId);

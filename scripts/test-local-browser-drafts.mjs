@@ -654,6 +654,7 @@ try {
     await page.setViewportSize({ width, height: 844 });
     for (const mode of ["new", "bulk"]) {
       await click(mode);
+      await settled();
       const tab = page.locator(
         '.draft-mode:visible [data-draft-action="bulk"]',
       );
@@ -1482,7 +1483,22 @@ try {
   );
   await page.keyboard.press("Escape");
   await settled();
+  const uploadsBeforeBatch = uploadCount;
+  const generationsBeforeBatch = generations;
+  hold = true;
+  release = undefined;
   await click("generate-groups");
+  const waveDeadline = Date.now() + 10000;
+  while ((!release || uploadCount < uploadsBeforeBatch + 2) && Date.now() < waveDeadline)
+    await new Promise(resolve => setTimeout(resolve, 25));
+  assert.ok(release, "The first draft reached generation");
+  assert.equal(uploadCount, uploadsBeforeBatch + 2, "Only the next confirmed item stages while the first draft is generating");
+  assert.equal(generations, generationsBeforeBatch + 1, "Early photo transfer consumes no generation");
+  await click("pause");
+  release();
+  await action("resume").waitFor();
+  assert.equal(generations, generationsBeforeBatch + 1, "Pause preserves both remaining generations");
+  await click("resume");
   await page.waitForFunction(
     () =>
       [...document.querySelectorAll(".draft-group-card small")].length === 3 &&

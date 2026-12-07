@@ -128,7 +128,7 @@ export class DraftQueue {
   running = false;
   paused = false;
   constructor(
-    private generate: (id: string) => Promise<void>,
+    private generate: (id: string, nextAllowedId?: string) => Promise<void>,
     private changed: () => void,
   ) {}
   async start(ids: string[]) {
@@ -155,7 +155,9 @@ export class DraftQueue {
         this.active = this.remaining.shift()!;
         this.changed();
         try {
-          await this.generate(this.active);
+          const nextAllowedId =
+            attempted + 1 < limit ? this.remaining[0] : undefined;
+          await this.generate(this.active, nextAllowedId);
           this.completed.push(this.active);
         } catch (error) {
           this.failed.set(

@@ -580,6 +580,107 @@ describe("phone upload endpoint", () => {
     ).toBe(60 * 60 * 1000);
   });
 
+  it("atomically claims the web session name and prepares the uploader in one authenticated exchange", async () => {
+    const sessionId = "550e8400-e29b-41d4-a716-446655440000";
+    const uploaderId = "0bef9f64-778a-47a1-82fe-fe09a23c8c20";
+    getUserMock.mockResolvedValue({
+      data: { user: { id: "user-1" } },
+      error: null,
+    });
+    uploadMock.mockResolvedValue({ error: null });
+    const handler = (await import("../../../api/phone-upload.js"))
+      .default as any;
+    const res = createResponse();
+    await handler(
+      {
+        method: "POST",
+        headers: {
+          authorization: "Bearer test",
+          "x-autolister-client": "mobile_web",
+        },
+        query: {
+          v: "2",
+          action: "open",
+          mode: "single",
+          sessionId,
+          uploaderId,
+          prepare: "1",
+          expectedCount: "2",
+        },
+      } as any,
+      res as any,
+    );
+    expect(res.statusCode).toBe(201);
+    expect(res.body.status).toBe("uploading");
+    expect(getUserMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(uploadMock.mock.calls[0][1].toString())).toMatchObject({
+      ownerId: "user-1",
+      status: "uploading",
+      expectedCount: 2,
+    });
+    expect(
+      uploadMock.mock.calls.some(
+        ([, body]) => JSON.parse(body.toString()).uploaderId === uploaderId,
+      ),
+    ).toBe(true);
+    expect(uploadMock.mock.calls).toHaveLength(3);
+  });
+
+  it("includes ordered signed URLs after validating the exact mobile completion manifest", async () => {
+    const sessionId = "550e8400-e29b-41d4-a716-446655440000";
+    getUserMock.mockResolvedValue({
+      data: { user: { id: "user-1" } },
+      error: null,
+    });
+    mockV2Session({
+      client: "mobile_web",
+      status: "uploading",
+      expectedCount: 2,
+    });
+    const names = ["000001-upload.jpg", "000000-upload.jpg"];
+    listMock.mockResolvedValue({
+      data: names.map((name) => ({ name })),
+      error: null,
+    });
+    uploadMock.mockResolvedValue({ error: null });
+    createSignedUrlsMock.mockResolvedValue({
+      data: names.map((name) => ({
+        path: sessionId + "/" + name,
+        signedUrl: "https://signed.test/" + name,
+      })),
+      error: null,
+    });
+    const handler = (await import("../../../api/phone-upload.js"))
+      .default as any;
+    const res = createResponse();
+    await handler(
+      {
+        method: "POST",
+        headers: {
+          authorization: "Bearer test",
+          "content-type": "application/json",
+        },
+        query: {
+          v: "2",
+          action: "complete",
+          expectedCount: "2",
+          includeUrls: "1",
+          sessionId,
+        },
+        body: { orders: [0, 1] },
+      } as any,
+      res as any,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.body.files.map((x: any) => [x.order, x.url])).toEqual([
+      [0, "https://signed.test/000000-upload.jpg"],
+      [1, "https://signed.test/000001-upload.jpg"],
+    ]);
+    expect(listMock).toHaveBeenCalledTimes(1);
+    expect(createSignedUrlsMock).toHaveBeenCalledTimes(1);
+    expect(createSignedUrlsMock.mock.calls[0][1]).toBe(3600);
+  });
+
   it("marks mobile web sessions so follow-up operations require the owner", async () => {
     getUserMock.mockResolvedValue({
       data: { user: { id: "user-1" } },

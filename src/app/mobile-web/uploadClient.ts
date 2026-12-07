@@ -236,7 +236,7 @@ async function request(
 /** Sends already prepared local JPEGs without decoding or recompressing them. */
 export async function uploadPreparedPhotos(
   session: MobileUploadSession,
-  files: File[],
+  files: readonly (File | Promise<File>)[],
   signal: AbortSignal,
 ): Promise<string[]> {
   if (!files.length)
@@ -244,15 +244,17 @@ export async function uploadPreparedPhotos(
       "no_photos",
       uiText("Choose at least one photo."),
     );
-  const prepared = files.map((file) => ({
-    file,
-    previewUrl: "",
-    sourceType: "image/jpeg",
-    recoveredOrientation: true,
-  }));
   try {
-    await openSingleUpload(session, signal);
-    await prepareUpload(session, files.length, signal);
+    const opened = await request(
+      session,
+      "open",
+      `${API_UPLOAD}?action=open&v=2&mode=single&prepare=1&sessionId=${encodeURIComponent(session.sessionId)}&uploaderId=${encodeURIComponent(session.uploaderId)}&expectedCount=${files.length}`,
+      { method: "POST" },
+      signal,
+    );
+    // Older servers open the session without preparing it.
+    if (opened.status !== "uploading")
+      await prepareUpload(session, files.length, signal);
     let next = 0;
     let failure: unknown;
     await Promise.all(
@@ -262,7 +264,14 @@ export async function uploadPreparedPhotos(
           try {
             await uploadOne(
               session,
-              prepared[order],
+              {
+                file: new File([await files[order]], `photo-${order}.jpg`, {
+                  type: "image/jpeg",
+                }),
+                previewUrl: "",
+                sourceType: "image/jpeg",
+                recoveredOrientation: true,
+              },
               order,
               files.length,
               signal,
@@ -274,9 +283,15 @@ export async function uploadPreparedPhotos(
       }),
     );
     if (failure !== undefined) throw failure;
-    await completeUpload(session, files.length, signal);
+    const complete = await completeUpload(session, files.length, signal, true);
+    const signed =
+      Array.isArray(complete?.files) &&
+      complete.files.length === files.length &&
+      complete.files.every((file) => typeof file?.url === "string")
+        ? complete
+        : undefined;
     return (
-      await fetchSignedPhotos(session, files.length, prepared, signal)
+      await fetchSignedPhotos(session, files.length, [], signal, signed)
     ).map((photo) => photo.url);
   } catch (error) {
     await cleanupUploadSession(session, "cancelled").catch(() => undefined);
@@ -369,14 +384,15 @@ async function completeUpload(
   session: MobileUploadSession,
   expectedCount: number,
   signal: AbortSignal,
-): Promise<void> {
+  includeUrls = false,
+) {
   const orders = Array.from({ length: expectedCount }, (_, order) => order);
   for (let attempt = 0; attempt < 8; attempt += 1) {
     try {
-      await request(
+      const body = await request(
         session,
         "complete",
-        `${API_UPLOAD}?action=complete&sessionId=${encodeURIComponent(session.sessionId)}&expectedCount=${expectedCount}&v=2`,
+        `${API_UPLOAD}?action=complete${includeUrls ? "&includeUrls=1" : ""}&sessionId=${encodeURIComponent(session.sessionId)}&expectedCount=${expectedCount}&v=2`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -386,7 +402,7 @@ async function completeUpload(
         true,
         [202],
       );
-      return;
+      return body;
     } catch (error) {
       if (
         !(error instanceof MobileUploadError) ||
@@ -414,14 +430,17 @@ async function fetchSignedPhotos(
   expectedCount: number,
   prepared: (PreparedMobileImage | undefined)[],
   signal: AbortSignal,
+  combined?: Record<string, unknown>,
 ): Promise<UploadedMobilePhoto[]> {
-  const body = await request(
-    session,
-    "list",
-    `${API_UPLOAD}?v=2&includeUrls=1&sessionId=${encodeURIComponent(session.sessionId)}`,
-    { method: "GET" },
-    signal,
-  );
+  const body =
+    combined ??
+    (await request(
+      session,
+      "list",
+      `${API_UPLOAD}?v=2&includeUrls=1&sessionId=${encodeURIComponent(session.sessionId)}`,
+      { method: "GET" },
+      signal,
+    ));
   const files = Array.isArray(body.files) ? body.files : [];
   const byOrder = new Map<number, UploadedMobilePhoto>();
   for (const item of files) {

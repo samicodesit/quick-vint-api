@@ -31,7 +31,22 @@ export function selectDraftModel(
         .readUInt32BE(0) % 10000
     : 10000;
   const pilot = !internalTest && bucket < percentage * 100;
+  const terra =
+    Boolean(userId) &&
+    !internalTest &&
+    process.env.OPENAI_DRAFT_ROUTING !== "legacy";
+  if (terra) {
+    return {
+      arm: "terra",
+      percentage: 100,
+      model: "gpt-6.1-terra",
+      imageDetail: "high" as const,
+      experiment: "draft-terra-v1",
+      longOpenerEligible: pilot,
+    };
+  }
   return {
+    longOpenerEligible: pilot,
     arm: pilot ? "pilot" : "control",
     percentage,
     model: internalTest
@@ -58,6 +73,12 @@ export const OPENAI_MODEL_PRICING_USD_PER_MILLION: Record<
   string,
   OpenAIModelPricing
 > = {
+  "gpt-6.1-terra": {
+    inputPerMillion: 1,
+    cachedInputPerMillion: 0.05,
+    cacheWritePerMillion: 1.25,
+    outputPerMillion: 5,
+  },
   "gpt-6.1-sol": {
     inputPerMillion: 2,
     cachedInputPerMillion: 0.1,
@@ -143,10 +164,10 @@ export function estimateOpenAICostUsd({
   if (!pricing) {
     return null;
   }
-  // Sol's returned service tier is required. Never silently underprice Fast,
+  // Tiered models require the returned service tier to price Fast correctly,
   // including after old request metadata has been compacted.
   if (
-    normalizedModel === "gpt-6.1-sol" &&
+    ["gpt-6.1-sol", "gpt-6.1-terra"].includes(normalizedModel) &&
     !["fast", "priority", "default"].includes(serviceTier || "")
   )
     return null;

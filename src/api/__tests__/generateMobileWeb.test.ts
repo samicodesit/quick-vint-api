@@ -389,11 +389,15 @@ describe("mobile web generation idempotency", () => {
   });
 
   it.each([
-    [0, "short"],
-    [100, "long"],
+    [0, "short", "legacy", "manual", undefined, undefined],
+    [100, "long", "legacy", "manual", undefined, "default"],
+    [0, "short", undefined, "manual", undefined, "fast"],
+    [0, "long", undefined, "batch", "first", "fast"],
+    [0, "long", undefined, "batch", "later", "default"],
   ] as const)(
-    "returns both web description variants with provider arm at %i percent",
-    async (pilot, length) => {
+    "returns both web description variants for %i %s %s %s %s %s",
+    async (pilot, length, routing, generationMode, batchPosition, tier) => {
+      vi.stubEnv("OPENAI_DRAFT_ROUTING", routing);
       vi.stubEnv("OPENAI_DRAFT_PILOT_PERCENT", String(pilot));
       const variants = {
         shortTitle: "Black dress",
@@ -427,6 +431,8 @@ describe("mobile web generation idempotency", () => {
         const response = await invoke(mobileHeaders, {
           ...body,
           descriptionLength: length,
+          generationMode,
+          batchPosition,
           descriptionFooterText: "Happy to bundle.",
         });
         const expected = {
@@ -441,7 +447,13 @@ describe("mobile web generation idempotency", () => {
         };
         expect(response.statusCode).toBe(200);
         expect(response.body).toMatchObject(expected);
-        const schema = pilot
+        if (tier) {
+          expect(createResponseApi.mock.calls[0][1].body).toMatchObject({
+            model: routing === "legacy" ? "gpt-6.1-sol" : "gpt-6.1-terra",
+            service_tier: tier,
+          });
+        }
+        const schema = tier
           ? createResponseApi.mock.calls[0][1].body.text.format.schema
           : createCompletion.mock.calls[0][0].response_format.json_schema
               .schema;

@@ -232,6 +232,39 @@ describe("/api/generate remote image handling", () => {
     expect(sentPrompt).toContain("Use relevant emojis naturally");
   });
 
+  it.each([
+    ["manual", undefined, "fast"],
+    ["phone_upload", undefined, "fast"],
+    ["batch", "first", "fast"],
+    ["batch", "later", "default"],
+    ["batch", undefined, "default"],
+    ["batch", "invalid", "default"],
+  ])("routes Terra %s with position %s to %s", async (mode, position, tier) => {
+    vi.stubEnv("OPENAI_DRAFT_ROUTING", undefined);
+    try {
+      const module = await import("../../../api/generate.js");
+      const handler = (module as any).default;
+      const request = pilotRequest();
+      Object.assign(request.body, {
+        generationMode: mode,
+        batchPosition: position,
+        service_tier: "fast",
+      });
+      const res = createResponse();
+      await handler(request as any, res as any);
+      expect(res.statusCode).toBe(200);
+      expect(createResponseApi).toHaveBeenCalledOnce();
+      expect(createResponseApi.mock.calls[0][1].body).toMatchObject({
+        model: "gpt-6.1-terra",
+        service_tier: tier,
+        store: false,
+      });
+      expect(commitGenerationReservation).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("routes pilot accounts through standard Responses with identical prompt text and logs actual billing", async () => {
     const module = await import("../../../api/generate.js");
     const handler = (module as any).default;

@@ -125,14 +125,6 @@ html[data-home-redesign="b"] .listing-showcase h1 {
     sans-serif;
   letter-spacing: -0.035em;
 }
-html[data-home-redesign="b"] .listing-showcase .sub {
-  font:
-    400 18px/28px ListingInter,
-    Arial,
-    sans-serif;
-  letter-spacing: -0.01em;
-  color: var(--arch-muted);
-}
 html[data-home-redesign="b"]
   :is(.listing-showcase, .seller-proof, .home-workflow, .home-pricing-section)
   h2 {
@@ -331,10 +323,6 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
   html[data-home-redesign="b"] .listing-showcase h1 {
     font-size: 34px;
     line-height: 38px;
-  }
-  html[data-home-redesign="b"] .listing-showcase .sub {
-    font-size: 16px;
-    line-height: 24px;
   }
   html[data-home-redesign="b"] .ctas .primary.mobile {
     width: 100%;

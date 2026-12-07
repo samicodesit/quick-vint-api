@@ -30,12 +30,11 @@ const appHref = "/app?ref=home_hero";
         </span>
       )}</div>
       <h1 set:html={copy.page.heading} />
-      <p class="sub">{copy.page.sub}</p>
       <div class="ctas">
-        <a class="primary desktop" href={storeHref} aria-description={ARCH_COPY[locale].helper} data-track-event="chrome_store_click" data-track-context="home_hero_extension" target="_blank" rel="noopener noreferrer"><ChromeMark id="hero-chrome-seams" />{copy.page.chrome}</a>
+        <a class="primary desktop" data-installed-entry href={storeHref} aria-description={ARCH_COPY[locale].helper} data-track-event="chrome_store_click" data-track-context="home_hero_extension" target="_blank" rel="noopener noreferrer"><ChromeMark id="hero-chrome-seams" /><span data-entry-label>{copy.page.chrome}</span></a>
         <a class="primary mobile" href={appHref} data-track-event="web_app_click" data-track-context="home_hero_web"><Upload size={18} aria-hidden="true" />{copy.page.upload}</a>
         <span class="desktop secondary">{copy.page.or} <a href={appHref} data-track-event="web_app_click" data-track-context="home_hero_web_alternative">{copy.page.browser} <span aria-hidden="true">→</span></a></span>
-        <span class="arch-extension-alt secondary">{copy.page.or} <a href={storeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_hero_extension">{ARCH_COPY[locale].extension} <span aria-hidden="true">→</span></a></span>
+        <span class="arch-extension-alt secondary">{copy.page.or} <a data-installed-entry href={storeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_hero_extension"><span data-entry-label>{ARCH_COPY[locale].extension}</span> <span aria-hidden="true">→</span></a></span>
       </div>
       <div class="note desktop">{[copy.page.listings,copy.page.noLogin,copy.page.noCard].map(note => <span><b class="check" aria-hidden="true">✓</b> {note}</span>)}</div>
       <div class="note mobile">{[copy.page.mobileListings,copy.page.noLogin,copy.page.mobileCard].join(" · ")}</div>

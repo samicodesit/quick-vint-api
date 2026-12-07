@@ -288,7 +288,7 @@ const chromeHref =
             >
               {navAction}
             </a>
-            {isHomepage && <a href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension" data-track-copy-version="desktop_entry_v3" class="home-route-extension inline-flex items-center px-6 py-2.5 text-sm font-bold rounded-2xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
+            {isHomepage && <a data-installed-entry={endingEnabled || undefined} href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension" data-track-copy-version="desktop_entry_v3" class="home-route-extension inline-flex items-center px-6 py-2.5 text-sm font-bold rounded-2xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
             {!webPrimary && !isHomepage && (
               <a
                 href={`/app?ref=nav_tablet_${resolvedLocale}`}
@@ -304,7 +304,7 @@ const chromeHref =
           <!-- Mobile menu button -->
           {endingEnabled && isHomepage && <>
             <a class="arch-only arch-start home-route-web" href="/app?ref=home_nav" data-track-event="web_app_click" data-track-context="home_nav_web">{ARCH_COPY[resolvedLocale].start}</a>
-            <a class="arch-only arch-start home-route-extension" href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension">{ARCH_COPY[resolvedLocale].start}</a>
+            <a class="arch-only arch-start home-route-extension" data-installed-entry href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension">{ARCH_COPY[resolvedLocale].start}</a>
           </>}
           <div class="site-mobile-menu-toggle -mr-2 flex md:hidden">
             <button
@@ -391,7 +391,7 @@ const chromeHref =
             >
               {navAction}
             </a>
-            {isHomepage && <a href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_menu_extension" data-track-copy-version="desktop_entry_v3" class="home-route-extension block w-full text-center px-6 py-3 text-base font-bold rounded-xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
+            {isHomepage && <a data-installed-entry={endingEnabled || undefined} href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_menu_extension" data-track-copy-version="desktop_entry_v3" class="home-route-extension block w-full text-center px-6 py-3 text-base font-bold rounded-xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
           </div>
         </div>
       </div>

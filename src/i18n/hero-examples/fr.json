@@ -27,7 +27,6 @@
     "start": "Essayer 5 annonces offertes",
     "free": "5 offertes",
     "heading": "L’assistant IA pour vos annonces Vinted.",
-    "sub": "Ajoutez vos photos. En 4 secondes, obtenez un titre, une description et des hashtags avec les mots que recherchent les acheteurs.",
     "chrome": "Ajouter gratuitement à Chrome",
     "or": "ou",
     "browser": "essayer dans le navigateur",
@@ -39,7 +38,7 @@
     "mobileListings": "5 annonces offertes"
   },
   "stats": [
-    "Plus de 16 600 annonces Vinted créées",
+    "Plus de 16 600 brouillons Vinted générés",
     "27 fois plus de vues lors du test avec une photo portée générée par IA",
     "De 0 à 33 favoris lors du test avec la photo portée IA"
   ],

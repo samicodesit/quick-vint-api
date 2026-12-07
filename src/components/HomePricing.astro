@@ -1,4 +1,5 @@
 ---
+import { CREDIT_PACK_CONFIG, TIER_CONFIGS } from "../../utils/tierConfig";
 import { HOME_PRICING } from "../i18n/homePricing";
 import { ARCH_COPY } from "../i18n/arch";
 import { localizedPath } from "../i18n/routing";
@@ -6,26 +7,29 @@ import type { SiteLocale } from "../i18n/site";
 interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const c = HOME_PRICING[locale];
+const euro = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" });
+const starting = (amount: number) => c.starting.replace("{price}", euro.format(amount));
 const pricing = localizedPath(locale, "/pricing");
 ---
 <section class="home-pricing-section" id="pricing" aria-labelledby="home-pricing-title">
   <header>
     <h2 id="home-pricing-title">{c.heading}</h2>
-    <p>{c.subtitle} <span>{c.starting}</span></p>
+    <p>{c.subtitle}</p>
   </header>
   <div class="price-options">
     {[
-      { title: c.packs, body: c.packBody, link: c.packLink, href: pricing + "?billing=once" },
-      { title: c.monthly, body: c.monthlyBody, link: c.monthlyLink, href: pricing },
-    ].map(({ title, body, link, href }) => <article>
+      { title: c.packs, price: CREDIT_PACK_CONFIG.priceEur, body: c.packBody, link: c.packLink, href: pricing + "?billing=once" },
+      { title: c.monthly, price: TIER_CONFIGS.starter.monthlyPrice, body: c.monthlyBody, link: c.monthlyLink, href: pricing },
+    ].map(({ title, price, body, link, href }) => <article>
       <h3>{title}</h3>
+      <span class="plan-start">{starting(price)}</span>
       <p>{body}</p>
       <a href={href}>{link}<span aria-hidden="true"> →</span></a>
     </article>)}
   </div>
   <div class="arch-final">
     <a class="home-route-web" href="/app?ref=home_final" data-track-event="web_app_click" data-track-context="home_final_web">{ARCH_COPY[locale].final}</a>
-    <a class="home-route-extension" href="https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl" target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_final_extension">{ARCH_COPY[locale].final}</a>
+    <a class="home-route-extension" data-installed-entry href="https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl" target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_final_extension">{ARCH_COPY[locale].final}</a>
     <p>{ARCH_COPY[locale].trust}</p>
   </div>
 </section>
@@ -35,7 +39,7 @@ const pricing = localizedPath(locale, "/pricing");
   h2,h3 { margin:0; font-family:ListingJakarta,Arial,sans-serif; font-weight:600; }
   h2 { font-size:36px; letter-spacing:-.043em; line-height:1.16; text-wrap:balance; }
   header p { margin:12px 0 0; color:#5c5f66; }
-  header span { white-space:nowrap; }
+  .plan-start { margin-top: 6px; color:#1b4d3e; font-weight:500; }
   .price-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; max-width:912px; margin:auto; }
   article { display:flex; flex-direction:column; min-width:0; min-height:216px; padding:28px; background:white; border:1px solid #e5e4df; border-radius:16px; }
   article:last-child { border-color:#222522; box-shadow:inset 0 0 0 .5px #222522,0 5px 12px -8px #11131535; }

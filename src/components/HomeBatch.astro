@@ -74,19 +74,19 @@ const ids = ["knitwear", "jeans", "dress"] as const;
 
     </batch-listing-demo>
     <div class="batch-actions">
-      <a class="batch-cta home-route-extension" data-batch-extension data-open-label={c.openVinted}
+      <a class="batch-cta home-route-extension" data-installed-entry data-batch-extension data-open-label={c.openVinted}
         href={extensionStoreUrl} target="_blank" rel="noopener noreferrer"
         data-track-event="chrome_store_click" data-track-context="home_batch_extension">
-        <ChromeMark id="batch-chrome-seams" /><span>{page.chrome}</span>
+        <ChromeMark id="batch-chrome-seams" /><span data-entry-label>{page.chrome}</span>
       </a>
       <a class="batch-cta home-route-web" href="/app?ref=home_batch#batch" data-track-event="web_app_click" data-track-context="home_batch_web">
         {c.cta}<ArrowRight size={17} aria-hidden="true" />
       </a>
       <a class="batch-alternative home-route-extension" href="/app?ref=home_batch#batch"
         data-track-event="web_app_click" data-track-context="home_batch_web_alternative"><span class="link-label">{page.browser}</span> <span aria-hidden="true">→</span></a>
-      <a class="batch-alternative batch-store-alternative home-route-web" href={extensionStoreUrl}
+      <a class="batch-alternative batch-store-alternative home-route-web" data-installed-entry href={extensionStoreUrl}
         target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click"
-        data-track-context="home_batch_extension_alternative"><span class="link-label">{ARCH_COPY[locale].extension}</span> <span aria-hidden="true">→</span></a>
+        data-track-context="home_batch_extension_alternative"><span class="link-label" data-entry-label>{ARCH_COPY[locale].extension}</span> <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -673,12 +673,15 @@ batch-listing-demo { container-type: inline-size; }
   import { extensionInstalled } from "../utils/siteExtension";
   import { detectUserCountryAndGetVintedUrl } from "../../utils/vintedRedirect";
 
-  const extension = document.querySelector<HTMLAnchorElement>("[data-batch-extension]");
-  if (extension) void extensionInstalled().then((installed) => {
+  const batchEntry = document.querySelector<HTMLAnchorElement>("[data-batch-extension]");
+  if (batchEntry) void extensionInstalled().then((installed) => {
     if (!installed) return;
-    extension.href = detectUserCountryAndGetVintedUrl();
-    extension.querySelector("span")!.textContent = extension.dataset.openLabel!;
-    extension.dataset.trackEvent = "vinted_click";
-    extension.dataset.trackContext = "home_batch_installed";
+    const url = detectUserCountryAndGetVintedUrl();
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-installed-entry]")) {
+      link.href = url;
+      (link.querySelector("[data-entry-label]") ?? link).textContent = batchEntry.dataset.openLabel!;
+      link.dataset.trackEvent = "vinted_click";
+      link.dataset.trackContext = link.dataset.trackContext?.replace(/_extension(?:_alternative)?$/, "_installed");
+    }
   });
 </script>

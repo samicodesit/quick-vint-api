@@ -4,7 +4,7 @@ export const HOME_PRICING = {
   en: {
     heading: "Simple plans for every closet.",
     subtitle: "Start with 5 free listings. Upgrade only when you need more.",
-    starting: "Starting from 3,99",
+    starting: "Starting from {price}",
     packs: "One-Time Packs",
     packBody:
       "For casual closet clears. Pay once and use anytime. Credits never expire.",
@@ -21,7 +21,7 @@ export const HOME_PRICING = {
     heading: "Eenvoudige opties voor elke kledingkast.",
     subtitle:
       "Begin met 5 gratis advertenties. Upgrade pas als je meer nodig hebt.",
-    starting: "Vanaf 3,99",
+    starting: "Vanaf {price}",
     packs: "Eenmalige pakketten",
     packBody:
       "Voor wie af en toe de kast opruimt. Betaal één keer en gebruik je credits wanneer je wilt. Ze verlopen nooit.",
@@ -38,7 +38,7 @@ export const HOME_PRICING = {
     heading: "Des formules pour chaque dressing.",
     subtitle:
       "Commencez avec 5 annonces gratuites. Changez de formule quand vous en avez besoin.",
-    starting: "À partir de 3,99",
+    starting: "À partir de {price}",
     packs: "Packs à l’unité",
     packBody:
       "Pour faire du tri de temps en temps. Payez une fois et utilisez vos crédits quand vous voulez. Ils n’expirent jamais.",
@@ -55,7 +55,7 @@ export const HOME_PRICING = {
     heading: "Einfache Tarife für jeden Kleiderschrank.",
     subtitle:
       "Starte mit 5 kostenlosen Anzeigen. Wechsle erst, wenn du mehr brauchst.",
-    starting: "Ab 3,99",
+    starting: "Ab {price}",
     packs: "Einmalige Pakete",
     packBody:
       "Fürs gelegentliche Ausmisten. Einmal zahlen und das Guthaben jederzeit nutzen. Es verfällt nicht.",
@@ -72,7 +72,7 @@ export const HOME_PRICING = {
     heading: "Planes sencillos para cada armario.",
     subtitle:
       "Empieza con 5 anuncios gratis. Cambia de plan solo cuando necesites más.",
-    starting: "Desde 3,99",
+    starting: "Desde {price}",
     packs: "Packs de pago único",
     packBody:
       "Para hacer sitio en el armario de vez en cuando. Paga una vez y usa los créditos cuando quieras. No caducan.",
@@ -89,7 +89,7 @@ export const HOME_PRICING = {
     heading: "Piani semplici per ogni guardaroba.",
     subtitle:
       "Inizia con 5 annunci gratuiti. Cambia piano solo quando te ne servono altri.",
-    starting: "A partire da 3,99",
+    starting: "A partire da {price}",
     packs: "Pacchetti una tantum",
     packBody:
       "Per chi ogni tanto svuota l’armadio. Paga una volta e usa i crediti quando vuoi. Non scadono mai.",
@@ -107,7 +107,7 @@ export const HOME_PRICING = {
     heading: "Proste opcje dla każdej szafy.",
     subtitle:
       "Zacznij od 5 darmowych ogłoszeń. Zmień plan, gdy będziesz potrzebować więcej.",
-    starting: "Już od 3,99",
+    starting: "Już od {price}",
     packs: "Pakiety jednorazowe",
     packBody:
       "Gdy od czasu do czasu porządkujesz szafę. Płacisz raz i korzystasz z kredytów, kiedy chcesz. Nie tracą ważności.",
@@ -124,7 +124,7 @@ export const HOME_PRICING = {
     heading: "Planos simples para todos os armários.",
     subtitle:
       "Começa com 5 anúncios grátis. Muda de plano só quando precisares de mais.",
-    starting: "A partir de 3,99",
+    starting: "A partir de {price}",
     packs: "Packs de compra única",
     packBody:
       "Para quem arruma o armário de vez em quando. Paga uma vez e usa os créditos quando quiseres. Não têm prazo de validade.",

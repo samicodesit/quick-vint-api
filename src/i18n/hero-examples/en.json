@@ -27,7 +27,6 @@
     "start": "Start 5 free",
     "free": "5 free",
     "heading": "The AI listing<br>agent for Vinted.",
-    "sub": "Drop your item photos and get search-ready titles, descriptions, and hashtags in 4 seconds.",
     "chrome": "Add to Chrome for Free",
     "or": "or",
     "browser": "try in browser",
@@ -39,7 +38,7 @@
     "mobileListings": "5 free listings"
   },
   "stats": [
-    "16,600+ Vinted listings created",
+    "16,600+ Vinted drafts generated",
     "27× the views in an AI fit photo test",
     "0 to 33 favourites in an AI fit photo test"
   ],

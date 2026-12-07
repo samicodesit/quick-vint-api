@@ -68,14 +68,6 @@
     letter-spacing: -2.7px;
     margin: 18px 0;
   }
-  .sub {
-    font-size: 18px;
-    line-height: 1.55;
-    letter-spacing: -0.4px;
-    color: #494b4c;
-    margin: 0;
-    max-width: 465px;
-  }
   .ctas {
     gap: 19px;
     margin: 27px 0 15px;
@@ -299,11 +291,6 @@
       letter-spacing: -1.85px;
       line-height: 1.08;
       margin: 14px 0 10px;
-    }
-    .sub {
-      font-size: 16px;
-      line-height: 1.45;
-      letter-spacing: -0.25px;
     }
     .ctas {
       margin: 18px 0 8px;

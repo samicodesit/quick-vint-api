@@ -8,6 +8,7 @@ import { extensionStoreUrl as storeHref } from "../utils/siteExtension";
 import ListingFields from "./ListingFields.astro";
 import { heroImageSizes, homeItemMedia } from "../scripts/home-item-media";
 import { itemPhotos } from "../scripts/home-item-photos";
+import glassMap from "../assets/homepage/draft-glass-map.png?inline";
 import "../styles/listing-showcase.css";
 import "../styles/home-hero-preview.css";
 
@@ -22,6 +23,14 @@ const detailSizes = "(max-width: 640px) 40vw, 190px";
 const appHref = "/app?ref=home_hero";
 ---
 <div class="listing-showcase" data-home-hero>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" class="glass-filter">
+    <defs>
+      <filter id="arch-draft-glass" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+        <feImage href={glassMap} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="bevel" />
+        <feDisplacementMap in="SourceGraphic" in2="bevel" scale="0.11" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
   <div class="hero-grid wrap">
     <section class="copy">
       <div class="proof-rotator">{copy.stats.map((stat, i) =>

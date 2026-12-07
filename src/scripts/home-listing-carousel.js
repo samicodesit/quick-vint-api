@@ -2,12 +2,14 @@ import { itemPhotos } from "./home-item-photos";
 import { heroImageSizes, homeItemMedia } from "./home-item-media";
 import { startSectionMotion } from "./home-section-motion";
 
+const resumeDelay = 12_000;
 const ease = "cubic-bezier(.22, 1, .36, 1)";
 const smooth = (fraction) => (1 - Math.cos(Math.PI * fraction)) / 2;
 
 export function startListingCarousel(scope) {
   const find = (selector) => scope.querySelector(selector);
   const copy = JSON.parse(find("#home-listing-copy").textContent);
+  const showcase = find(".showcase");
   const demo = find(".demo");
   const shelf = find(".scene-shelf");
   const card = find(".card");
@@ -30,6 +32,8 @@ export function startListingCarousel(scope) {
   }
 
   let playing = !reduced.matches;
+  let interactionPaused = false;
+  let resumeTimer;
   let demoVisible = false;
   let proofVisible = false;
   let current = 0;
@@ -105,16 +109,20 @@ export function startListingCarousel(scope) {
     scheduleProof();
   }
 
+  function autoplayActive() {
+    return playing && !interactionPaused;
+  }
+
   function scheduleProof() {
     clearTimeout(flipTimer);
-    if (playing && proofVisible && !document.hidden)
+    if (autoplayActive() && proofVisible && !document.hidden)
       flipTimer = setTimeout(flipStat, 3700);
   }
 
   function syncMotion() {
     cancelAnimationFrame(scrollFrame);
     if (
-      playing &&
+      autoplayActive() &&
       demoVisible &&
       !document.hidden &&
       wanted === current &&
@@ -137,11 +145,13 @@ export function startListingCarousel(scope) {
       });
     clock.pause();
     clock.onfinish = () => {
-      if (playing) showItem(nextAuto, true);
+      if (autoplayActive()) showItem(nextAuto, true);
     };
   }
 
   function setPlayback(value) {
+    clearTimeout(resumeTimer);
+    interactionPaused = false;
     playing = value;
     examples.dataset.auto = String(value);
     const label = value ? copy.ui.pause : copy.ui.play;
@@ -152,9 +162,44 @@ export function startListingCarousel(scope) {
     scheduleProof();
   }
 
+  function restartFromTop() {
+    resetClock();
+    body.scrollTo({
+      top: 0,
+      behavior: reduced.matches ? "instant" : "smooth",
+    });
+  }
+
+  function scheduleResume() {
+    clearTimeout(resumeTimer);
+    if (!interactionPaused) return;
+    resumeTimer = setTimeout(() => {
+      const focused = document.activeElement;
+      if (
+        focused !== playback &&
+        showcase.contains(focused) &&
+        focused.matches(":focus-visible")
+      ) {
+        return;
+      }
+      restartFromTop();
+      setPlayback(true);
+    }, resumeDelay);
+  }
+
   function takeControl() {
-    if (playing) setPlayback(false);
     manualTarget = null;
+    if (!playing) return;
+    if (reduced.matches) {
+      setPlayback(false);
+      return;
+    }
+    if (!interactionPaused) {
+      interactionPaused = true;
+      syncMotion();
+      scheduleProof();
+    }
+    scheduleResume();
   }
 
   function setPhoto(image, media, alt) {
@@ -283,7 +328,7 @@ export function startListingCarousel(scope) {
     if (ticket !== revision) return;
     if (
       !ready ||
-      (automatic && (!playing || !demoVisible || document.hidden))
+      (automatic && (!autoplayActive() || !demoVisible || document.hidden))
     ) {
       discardStaged();
       wanted = current;
@@ -378,26 +423,30 @@ export function startListingCarousel(scope) {
   for (const event of ["pointerdown", "wheel", "focus", "keydown"]) {
     body.addEventListener(event, takeControl, { passive: true });
   }
-  body.addEventListener("scroll", updateArrows, { passive: true });
+  body.addEventListener(
+    "scroll",
+    () => {
+      updateArrows();
+      if (interactionPaused) scheduleResume();
+    },
+    { passive: true },
+  );
   body.addEventListener("scrollend", () => {
     manualTarget = null;
   });
-  find(".showcase").addEventListener("focusin", (event) => {
+  showcase.addEventListener("focusin", (event) => {
     if (event.target !== playback && event.target.matches(":focus-visible"))
       takeControl();
   });
+  showcase.addEventListener("focusout", () => {
+    if (interactionPaused) scheduleResume();
+  });
   playback.addEventListener("click", () => {
-    if (!playing) {
-      resetClock();
-      body.scrollTo({
-        top: 0,
-        behavior: reduced.matches ? "instant" : "smooth",
-      });
-    }
+    if (!playing) restartFromTop();
     setPlayback(!playing);
   });
   reduced.addEventListener("change", () => {
-    if (reduced.matches) takeControl();
+    if (reduced.matches) setPlayback(false);
   });
   document.addEventListener("visibilitychange", () => {
     syncMotion();

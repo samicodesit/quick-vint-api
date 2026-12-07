@@ -200,6 +200,10 @@
     width: 1px;
     bottom: 0;
   }
+  .glass-filter {
+    position: absolute;
+    overflow: hidden;
+  }
   .card {
     position: absolute;
     bottom: -20px;
@@ -208,32 +212,70 @@
     padding: 18px;
     background: #fbfbf9;
     border: 1px solid #e5e4df;
-    border-radius: 16px;
+    border-radius: 20px;
     box-shadow:
       0 10px 24px #24261e1c,
       0 1px 5px #24261e0b;
   }
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @supports (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
     @media not (prefers-reduced-transparency: reduce) {
       .card {
         background:
-          radial-gradient(ellipse at 8% 0%, #fff6 0%, transparent 64%),
-          linear-gradient(153deg, #fbfbf9d1 0%, #fbfbf9c0 46%, #f5f7efc7 70%, #fbfbf9e3 100%);
-        border-color: #ffffffa8;
-        -webkit-backdrop-filter: blur(13px) saturate(115%);
-        backdrop-filter: blur(13px) saturate(115%);
+          radial-gradient(ellipse at 4% 0%, #fff8, transparent 53%),
+          linear-gradient(
+            154deg,
+            #fcfcfac4 0%,
+            #fbfbf9b9 48%,
+            #f6f7f0bf 73%,
+            #fbfbf9df 100%
+          );
+        border-color: #ffffff70;
+        -webkit-backdrop-filter: blur(6px) saturate(114%);
+        backdrop-filter: blur(6px) saturate(114%);
         box-shadow:
-          inset 1px 1px 1px #ffffffd1,
-          inset -1px -1px 1px #ffffff5c,
-          0 0 0 1px #24372b16,
-          0 12px 30px #22282024,
-          0 3px 8px #22282012;
+          inset 0 1px 4px #ffffffbf,
+          inset 0 -3px 8px #fff9,
+          0 0 0 1px #30372b24,
+          0 10px 26px #22282029,
+          0 2px 6px #2228201a;
+      }
+      .card::after {
+        position: absolute;
+        inset: 0;
+        padding: 2px;
+        border-radius: inherit;
+        pointer-events: none;
+        content: "";
+        background: linear-gradient(
+          139deg,
+          #fff 1%,
+          #fffc 24%,
+          #fff1 47%,
+          #776e5c40 65%,
+          #fff 99%
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+      }
+      @supports (backdrop-filter: url("#arch-draft-glass")) and
+        (not (-webkit-touch-callout: none)) {
+        .card {
+          backdrop-filter: url("#arch-draft-glass") blur(4px) saturate(114%);
+        }
       }
     }
   }
   .card .field,
   .card .basic {
-    color: #40463e;
+    color: #333a32;
   }
   @media (forced-colors: active) {
     .card {
@@ -488,7 +530,8 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .item-scene[data-first-preview][data-ready] .scene-overlays {
-      animation: listing-overlay-arrive 460ms cubic-bezier(.4, 0, .2, 1) backwards;
+      animation: listing-overlay-arrive 460ms cubic-bezier(0.4, 0, 0.2, 1)
+        backwards;
     }
   }
   .item-scene picture {

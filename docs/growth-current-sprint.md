@@ -2,8 +2,8 @@
 
 ## 2026-12-07. Homepage example listings (staged)
 
-- Expanded four localized sample drafts with details visible in the photos or labels. The three clothing examples include one short outfit suggestion each. The book covers the edition, illustrator, subject and cover details. Wear and defect remarks are omitted from the sample copy.
-- Verified all four carousel items and the matching jeans comparison across eight languages at 320, 390, 768 and 1280 pixels on the [review preview](https://6b17375cf734bf27bfe1bf6d--autolister-arch-review.netlify.app/). Reviewed wording in every locale. Checked manual scrolling and the style demo’s independent description language on mobile. Production verification passed with 2,008 tests and 26 optional skips.
+- Varied the format and the order of the details. The cardigan opens with its V-neck and one outfit idea, then lists the knit and trim. The jeans put the label size before construction. The dress leads with its cut and tie, while the book starts with its subject and illustrator. The samples omit wear and defect remarks.
+- Verified all four carousel items and the matching jeans comparison across eight languages at 320, 390, 768 and 1280 pixels locally. Checked the English, French and Dutch drafts on phone and desktop in the [staged preview](https://6b1739909a230e2da289a7b4--autolister-arch-review.netlify.app/). Production verification passed with 2,008 tests and 26 optional skips.
 
 ## 2026-11-23. Coffee comparison experiment (local)
 

@@ -46,7 +46,7 @@
         "Brązowe guziki z marmurkowym wzorem.",
         "Szerokie ściągacze przy mankietach i u dołu."
       ],
-      "styling": "Dobrze wygląda na białym T-shircie lub koszuli.",
+      "showcaseIntro": "Kremowy kardigan z głębokim <mark>dekoltem w serek</mark>. Dobrze wygląda na gładkim białym T-shircie.",
       "hashtags": [
         "#poloralphlauren",
         "#kardigan",
@@ -62,12 +62,11 @@
       "label": "Jeansy",
       "basic": "Niebieskie jeansy",
       "title": "Jasnoniebieskie jeansy <mark>Levi’s 501</mark> z <mark>prostymi nogawkami</mark>, <mark>W30 L32</mark>",
-      "intro": "Jasnoniebieski denim z kontrastowymi przeszyciami i klasycznym <mark>rozporkiem na guziki</mark>.",
+      "intro": "Rozmiar z metki <mark>W30 L32</mark> (30 cali w pasie, nogawka od kroku 32 cale).",
       "bullets": [
-        "Przednie kieszenie z nitami w kolorze miedzi i małą <mark>kieszonką na monety</mark>.",
-        "Rozmiar z metki <mark>W30 L32</mark> (30 cali w pasie, nogawka od kroku 32 cale)."
+        "Jasnoniebieski denim z kontrastowymi przeszyciami i klasycznym <mark>rozporkiem na guziki</mark>.",
+        "Przednie kieszenie z nitami w kolorze miedzi i małą <mark>kieszonką na monety</mark>."
       ],
-      "styling": "Pasują do gładkiego T-shirtu i mokasynów.",
       "hashtags": ["#levis501", "#prostejeansy", "#jasnydenim", "#w30l32"],
       "pins": ["Kieszonka", "Rozporek na guziki", "Jasny denim"],
       "caption": "Levi’s 501 · W30 L32",
@@ -78,12 +77,8 @@
       "label": "Sukienki",
       "basic": "Zielona sukienka",
       "title": "Zielona sukienka <mark>Mango</mark> w <mark>stokrotki</mark>, dekolt kopertowy, <mark>EU 38</mark>",
-      "intro": "Ciemnozielona sukienka Mango w kremowe stokrotki z <mark>kopertowym dekoltem</mark>.",
-      "bullets": [
-        "Pasek w ten sam wzór wiązany <mark>z boku w talii</mark>.",
-        "Krótkie, <mark>rozkloszowane rękawy</mark> i dół rozszerzający się od talii."
-      ],
-      "styling": "Dobrze wygląda z płaskimi sandałami i lekką kurtką jeansową.",
+      "intro": "<mark>Kopertowy dekolt</mark> i pasek wiązany <mark>z boku w talii</mark>. Dół sukienki rozszerza się od pasa. Ciemnozielona, w drobne kremowe stokrotki, z krótkimi <mark>rozkloszowanymi rękawami</mark>.",
+      "bullets": [],
       "hashtags": [
         "#mango",
         "#sukienkawkwiaty",
@@ -99,12 +94,9 @@
       "label": "Książki",
       "basic": "Książka o zwierzętach",
       "title": "The Burgess Animal Book for Children, <mark>Thornton W. Burgess</mark>, <mark>1924, twarda oprawa</mark>",
-      "intro": "Książka po angielsku w <mark>twardej oprawie pokrytej płótnem</mark>, z kolorowymi ilustracjami <mark>Louisa Agassiza Fuertesa</mark>. Razem z Peterem Rabbitem poznajemy ssaki Ameryki Północnej.",
-      "bullets": [
-        "Zielona okładka z ilustracją łosia.",
-        "Złote litery i ozdobna ramka z przodu okładki.",
-        "Wydana w Bostonie w <mark>1924</mark> roku przez <mark>Little, Brown, and Company</mark>."
-      ],
+      "intro": "W tej anglojęzycznej książce Peter Rabbit poznaje ssaki Ameryki Północnej. Kolorowe ilustracje stworzył <mark>Louis Agassiz Fuertes</mark>.",
+      "bullets": [],
+      "detailParagraph": "Wydana w Bostonie w <mark>1924</mark> roku przez <mark>Little, Brown, and Company</mark>. <mark>Twarda oprawa pokryta zielonym płótnem</mark>, z ilustracją łosia i złotymi literami na okładce.",
       "hashtags": [
         "#thorntonwburgess",
         "#książkadladzieci",

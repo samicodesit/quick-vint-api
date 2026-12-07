@@ -53,7 +53,7 @@
         "Bottoni marroni screziati sul davanti.",
         "Polsini e bordo inferiore alti, lavorati a coste."
       ],
-      "styling": "Sta bene sopra una maglietta bianca o una camicia.",
+      "showcaseIntro": "Cardigan in maglia color crema con <mark>scollo a V</mark> profondo. Sta bene sopra una semplice maglietta bianca.",
       "hashtags": [
         "#poloralphlauren",
         "#cardigan",
@@ -69,12 +69,11 @@
       "label": "Jeans",
       "basic": "Jeans blu",
       "title": "Jeans <mark>Levi’s 501</mark> a gamba dritta, <mark>lavaggio chiaro</mark>, <mark>W30 L32</mark>",
-      "intro": "Denim azzurro con cuciture a contrasto e la classica <mark>chiusura a bottoni</mark>.",
+      "intro": "Taglia in etichetta <mark>W30 L32</mark> (vita 30 pollici, interno gamba 32 pollici).",
       "bullets": [
-        "Tasche anteriori con rivetti color rame e <mark>taschino portamonete</mark>.",
-        "Taglia in etichetta <mark>W30 L32</mark> (vita 30 pollici, interno gamba 32 pollici)."
+        "Denim azzurro con cuciture a contrasto e la classica <mark>chiusura a bottoni</mark>.",
+        "Tasche anteriori con rivetti color rame e <mark>taschino portamonete</mark>."
       ],
-      "styling": "Da abbinare a una maglietta tinta unita e a un paio di mocassini.",
       "hashtags": ["#levis501", "#jeansdritti", "#lavaggiochiaro", "#w30l32"],
       "pins": ["Taschino", "Bottoni", "Lavaggio chiaro"],
       "caption": "Levi’s 501 · W30 L32",
@@ -85,12 +84,8 @@
       "label": "Abiti",
       "basic": "Vestito verde",
       "title": "Abito <mark>Mango</mark> verde a <mark>margherite</mark> con scollo incrociato, <mark>EU 38</mark>",
-      "intro": "Abito verde scuro di Mango con margherite color crema e <mark>scollo a V</mark> incrociato.",
-      "bullets": [
-        "Laccio coordinato da annodare <mark>sul fianco, all’altezza della vita</mark>.",
-        "<mark>Maniche corte a farfalla</mark> e gonna svasata."
-      ],
-      "styling": "Sta bene con sandali bassi e una giacca di jeans leggera.",
+      "intro": "<mark>Scollo a V incrociato</mark> con laccio coordinato da annodare <mark>di lato in vita</mark>. La gonna si allarga dalla vita in giù. Fondo verde scuro a piccole margherite color crema e <mark>maniche corte a farfalla</mark>.",
+      "bullets": [],
       "hashtags": [
         "#mango",
         "#abitofloreale",
@@ -106,12 +101,9 @@
       "label": "Libri",
       "basic": "Libro sugli animali",
       "title": "The Burgess Animal Book for Children di <mark>Thornton W. Burgess</mark>, <mark>rilegato, 1924</mark>",
-      "intro": "Libro in inglese con <mark>copertina rigida rivestita in tela</mark> e illustrazioni a colori di <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit va alla scoperta dei mammiferi del Nord America.",
-      "bullets": [
-        "Sulla copertina verde è raffigurato un alce.",
-        "Scritte dorate e una cornice decorativa sulla copertina.",
-        "Pubblicato a Boston da <mark>Little, Brown, and Company</mark> nel <mark>1924</mark>."
-      ],
+      "intro": "In questo libro in inglese, Peter Rabbit va alla scoperta dei mammiferi del Nord America. Le illustrazioni a colori sono di <mark>Louis Agassiz Fuertes</mark>.",
+      "bullets": [],
+      "detailParagraph": "Pubblicato a Boston nel <mark>1924</mark> da <mark>Little, Brown, and Company</mark>. <mark>Copertina rigida rivestita in tela verde</mark>, con un alce e scritte dorate.",
       "hashtags": [
         "#thorntonwburgess",
         "#libroperbambini",

@@ -53,7 +53,7 @@
         "Bruin gemêleerde knopen aan de voorkant.",
         "Brede ribboorden aan de mouwen en de onderkant."
       ],
-      "styling": "Mooi over een wit T-shirt of een overhemd.",
+      "showcaseIntro": "Crèmekleurig gebreid vest met een diepe <mark>V-hals</mark>. Mooi over een effen wit T-shirt.",
       "hashtags": ["#poloralphlauren", "#vest", "#kabelpatroon", "#vhals"],
       "pins": ["Kabelpatroon", "V-hals", "Knoopsluiting"],
       "caption": "Polo Ralph Lauren · M",
@@ -64,12 +64,11 @@
       "label": "Jeans",
       "basic": "Blauwe spijkerbroek",
       "title": "<mark>Levi’s 501</mark> jeans met rechte pijpen, <mark>lichte wassing</mark>, <mark>W30 L32</mark>",
-      "intro": "Lichtblauwe denim met contrasterende stiksels en een klassieke <mark>knoopgulp</mark>.",
+      "intro": "Labelmaat <mark>W30 L32</mark> (taille 30 inch, binnenbeenlengte 32 inch).",
       "bullets": [
-        "Voorzakken met koperkleurige klinknagels en een klein <mark>muntzakje</mark>.",
-        "Labelmaat <mark>W30 L32</mark> (taille 30 inch, binnenbeenlengte 32 inch)."
+        "Lichtblauwe denim met contrasterende stiksels en een klassieke <mark>knoopgulp</mark>.",
+        "Voorzakken met koperkleurige klinknagels en een klein <mark>muntzakje</mark>."
       ],
-      "styling": "Combineer met een effen T-shirt en loafers.",
       "hashtags": [
         "#levis501",
         "#straightlegjeans",
@@ -85,12 +84,8 @@
       "label": "Jurken",
       "basic": "Groene jurk",
       "title": "Groene <mark>Mango</mark> jurk met overslag en <mark>madeliefjesprint</mark>, <mark>EU 38</mark>",
-      "intro": "Donkergroene jurk van Mango met crèmekleurige madeliefjes en een <mark>V-hals</mark> met overslag.",
-      "bullets": [
-        "Bijpassende strikband <mark>aan de zijkant van de taille</mark>.",
-        "Korte <mark>vlindermouwen</mark> en een uitlopende rok."
-      ],
-      "styling": "Mooi met platte sandalen en een licht spijkerjasje.",
+      "intro": "<mark>V-hals met overslag</mark> en een bijpassende band die je <mark>aan de zijkant van je taille</mark> strikt. De rok loopt uit vanaf de taille. Donkergroen met kleine crèmekleurige madeliefjes en korte <mark>vlindermouwen</mark>.",
+      "bullets": [],
       "hashtags": [
         "#mango",
         "#bloemenjurk",
@@ -106,12 +101,9 @@
       "label": "Boeken",
       "basic": "Dierenboek",
       "title": "The Burgess Animal Book for Children van <mark>Thornton W. Burgess</mark>, <mark>gebonden, 1924</mark>",
-      "intro": "Engelstalig boek met een <mark>harde, met stof beklede kaft</mark> en kleurenillustraties van <mark>Louis Agassiz Fuertes</mark>. Volg Peter Rabbit terwijl hij de zoogdieren van Noord-Amerika ontdekt.",
-      "bullets": [
-        "Groene band met een eland op de voorkant.",
-        "Goudkleurige letters en een sierrand op de voorkant.",
-        "In <mark>1924</mark> uitgegeven door <mark>Little, Brown, and Company</mark> in Boston."
-      ],
+      "intro": "In dit Engelstalige boek ontdekt Peter Rabbit de zoogdieren van Noord-Amerika. De kleurenillustraties zijn van <mark>Louis Agassiz Fuertes</mark>.",
+      "bullets": [],
+      "detailParagraph": "In <mark>1924</mark> uitgegeven door <mark>Little, Brown, and Company</mark> in Boston. <mark>Harde kaft bekleed met groene stof</mark>, met een eland en goudkleurige letters op de voorkant.",
       "hashtags": [
         "#thorntonwburgess",
         "#kinderboek",

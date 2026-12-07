@@ -53,7 +53,7 @@
         "Braun marmorierte Knöpfe vorne.",
         "Breite Rippbündchen an Ärmeln und Saum."
       ],
-      "styling": "Passt gut über ein weißes T-Shirt oder ein Hemd.",
+      "showcaseIntro": "Cremefarbene Strickjacke mit tiefem <mark>V-Ausschnitt</mark>. Sieht über einem schlichten weißen T-Shirt gut aus.",
       "hashtags": [
         "#poloralphlauren",
         "#strickjacke",
@@ -69,12 +69,11 @@
       "label": "Jeans",
       "basic": "Blaue Jeans",
       "title": "<mark>Levi’s 501</mark> Jeans mit geradem Bein, <mark>helle Waschung</mark>, <mark>W30 L32</mark>",
-      "intro": "Hellblauer Denim mit Kontrastnähten und klassischem <mark>Knopfverschluss</mark>.",
+      "intro": "Etikettgröße <mark>W30 L32</mark> (Bundweite 30 Zoll, Innenbeinlänge 32 Zoll).",
       "bullets": [
-        "Vordertaschen mit kupferfarbenen Nieten und kleiner <mark>Münztasche</mark>.",
-        "Etikettgröße <mark>W30 L32</mark> (Bundweite 30 Zoll, Innenbeinlänge 32 Zoll)."
+        "Hellblauer Denim mit Kontrastnähten und klassischem <mark>Knopfverschluss</mark>.",
+        "Vordertaschen mit kupferfarbenen Nieten und kleiner <mark>Münztasche</mark>."
       ],
-      "styling": "Dazu passen ein schlichtes T-Shirt und Loafer.",
       "hashtags": [
         "#levis501",
         "#straightlegjeans",
@@ -90,12 +89,8 @@
       "label": "Kleider",
       "basic": "Grünes Kleid",
       "title": "Grünes <mark>Mango</mark> Kleid in Wickeloptik mit <mark>Blümchenmuster</mark>, <mark>EU 38</mark>",
-      "intro": "Dunkelgrünes Kleid von Mango mit cremefarbenen Gänseblümchen und <mark>V-Ausschnitt</mark> in Wickeloptik.",
-      "bullets": [
-        "Passendes Bindeband <mark>seitlich an der Taille</mark>.",
-        "Kurze <mark>Flügelärmel</mark> und ausgestellter Rock."
-      ],
-      "styling": "Passt gut zu flachen Sandalen und einer leichten Jeansjacke.",
+      "intro": "<mark>V-Ausschnitt in Wickeloptik</mark> mit passendem Bindeband <mark>seitlich an der Taille</mark>. Der Rock ist ab der Taille ausgestellt. Dunkelgrün mit kleinen cremefarbenen Gänseblümchen und kurzen <mark>Flügelärmeln</mark>.",
+      "bullets": [],
       "hashtags": ["#mango", "#blumenkleid", "#gänseblümchen", "#wickeloptik"],
       "pins": ["Blümchenmuster", "Wickeloptik", "Bindeband"],
       "caption": "Mango · EUR 38",
@@ -106,12 +101,9 @@
       "label": "Bücher",
       "basic": "Tierbuch",
       "title": "The Burgess Animal Book for Children von <mark>Thornton W. Burgess</mark>, <mark>1924, gebunden</mark>",
-      "intro": "Englischsprachiges Buch mit <mark>festem Stoffeinband</mark> und farbigen Illustrationen von <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit lernt darin die Säugetiere Nordamerikas kennen.",
-      "bullets": [
-        "Grüner Einband mit einem Elch auf der Vorderseite.",
-        "Goldene Schrift und ein Zierrahmen auf dem Vorderdeckel.",
-        "<mark>1924</mark> bei <mark>Little, Brown, and Company</mark> in Boston erschienen."
-      ],
+      "intro": "In diesem englischsprachigen Buch lernt Peter Rabbit die Säugetiere Nordamerikas kennen. Die farbigen Illustrationen stammen von <mark>Louis Agassiz Fuertes</mark>.",
+      "bullets": [],
+      "detailParagraph": "<mark>1924</mark> bei <mark>Little, Brown, and Company</mark> in Boston erschienen. <mark>Fester Einband mit grünem Stoffbezug</mark> mit einem Elch und goldener Schrift auf der Vorderseite.",
       "hashtags": [
         "#thorntonwburgess",
         "#kinderbuch",

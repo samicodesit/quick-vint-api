@@ -53,7 +53,7 @@
         "Boutons marron marbrés sur le devant.",
         "Larges bords-côtes aux poignets et au bas du gilet."
       ],
-      "styling": "À porter sur un t-shirt blanc ou une chemise.",
+      "showcaseIntro": "Gilet en maille crème à <mark>col V</mark> profond, joli par-dessus un t-shirt blanc tout simple.",
       "hashtags": ["#poloralphlauren", "#gilet", "#mailletorsadée", "#colv"],
       "pins": ["Torsades", "Col V", "Boutons"],
       "caption": "Polo Ralph Lauren · M",
@@ -64,12 +64,11 @@
       "label": "Jeans",
       "basic": "Jean bleu",
       "title": "Jean droit <mark>Levi’s 501</mark> <mark>bleu clair délavé</mark>, <mark>W30 L32</mark>",
-      "intro": "Denim bleu clair à surpiqûres contrastées et <mark>braguette boutonnée</mark>.",
+      "intro": "Taille indiquée : <mark>W30 L32</mark> (tour de taille 30 pouces, entrejambe 32 pouces).",
       "bullets": [
-        "Poches avant à rivets cuivrés, avec une petite <mark>poche ticket</mark>.",
-        "Taille indiquée : <mark>W30 L32</mark> (tour de taille 30 pouces, entrejambe 32 pouces)."
+        "Denim bleu clair à surpiqûres contrastées et <mark>braguette boutonnée</mark>.",
+        "Poches avant à rivets cuivrés, avec une petite <mark>poche ticket</mark>."
       ],
-      "styling": "Va bien avec un t-shirt uni et des mocassins.",
       "hashtags": ["#levis501", "#jeandroit", "#jeandélavé", "#w30l32"],
       "pins": ["Poche ticket", "Braguette boutonnée", "Délavage clair"],
       "caption": "Levi’s 501 · W30 L32",
@@ -80,12 +79,8 @@
       "label": "Robes",
       "basic": "Robe verte",
       "title": "Robe <mark>Mango</mark> verte à <mark>marguerites</mark>, décolleté cache-cœur, <mark>taille 38</mark>",
-      "intro": "Robe Mango vert foncé à marguerites crème et <mark>décolleté cache-cœur</mark>.",
-      "bullets": [
-        "Lien assorti à nouer <mark>sur le côté</mark> à la taille.",
-        "<mark>Manches courtes volantées</mark> et jupe qui s’évase à partir de la taille."
-      ],
-      "styling": "À porter avec des sandales plates et une veste en jean légère.",
+      "intro": "<mark>Décolleté cache-cœur</mark> et lien assorti qui se noue <mark>sur le côté, à la taille</mark>. La jupe s’évase à partir de la taille. Petites marguerites crème sur fond vert foncé et <mark>manches courtes volantées</mark>.",
+      "bullets": [],
       "hashtags": ["#mango", "#robefleurie", "#marguerites", "#cachecœur"],
       "pins": ["Marguerites", "Cache-cœur", "Lien à nouer"],
       "caption": "Mango · EUR 38",
@@ -96,12 +91,9 @@
       "label": "Livres",
       "basic": "Livre sur les animaux",
       "title": "The Burgess Animal Book for Children de <mark>Thornton W. Burgess</mark>, <mark>relié, 1924</mark>",
-      "intro": "Livre en anglais, <mark>relié en toile</mark>, illustré en couleurs par <mark>Louis Agassiz Fuertes</mark>. On y suit Peter Rabbit à la découverte des mammifères d’Amérique du Nord.",
-      "bullets": [
-        "Couverture verte illustrée d’un élan.",
-        "Lettres dorées et bordure décorative sur la couverture.",
-        "Publié à Boston par <mark>Little, Brown, and Company</mark> en <mark>1924</mark>."
-      ],
+      "intro": "On suit Peter Rabbit à la découverte des mammifères d’Amérique du Nord dans ce livre en anglais, illustré en couleurs par <mark>Louis Agassiz Fuertes</mark>.",
+      "bullets": [],
+      "detailParagraph": "Publié à Boston en <mark>1924</mark> par <mark>Little, Brown, and Company</mark>. <mark>Reliure en toile verte</mark>, avec un élan et des lettres dorées sur la couverture.",
       "hashtags": [
         "#thorntonwburgess",
         "#livrejeunesse",

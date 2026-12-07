@@ -53,7 +53,7 @@
         "Mottled brown buttons down the front.",
         "Wide ribbed cuffs and a matching ribbed hem."
       ],
-      "styling": "Layer it over a white tee or a collared shirt.",
+      "showcaseIntro": "Cream cable knit with a deep <mark>V-neck</mark> that looks good layered over a plain white tee.",
       "hashtags": [
         "#poloralphlauren",
         "#cableknit",
@@ -69,12 +69,11 @@
       "label": "Jeans",
       "basic": "Blue jeans",
       "title": "<mark>Levi’s 501</mark> straight-leg jeans, <mark>light wash</mark>, <mark>W30 L32</mark>",
-      "intro": "Light-wash blue denim with contrast stitching and a classic <mark>button fly</mark>.",
+      "intro": "Label size <mark>W30 L32</mark> (30-inch waist, 32-inch inside leg).",
       "bullets": [
-        "Front pockets with copper-tone rivets and a small <mark>coin pocket</mark>.",
-        "Label size <mark>W30 L32</mark> (30-inch waist, 32-inch inside leg)."
+        "Light-wash blue denim with contrast stitching and a classic <mark>button fly</mark>.",
+        "Front pockets with copper-tone rivets and a small <mark>coin pocket</mark>."
       ],
-      "styling": "Try them with a plain tee and loafers.",
       "hashtags": [
         "#levis501",
         "#straightlegjeans",
@@ -90,12 +89,8 @@
       "label": "Dresses",
       "basic": "Green dress",
       "title": "<mark>Mango</mark> green <mark>daisy-print</mark> wrap-front dress, <mark>EU 38</mark>",
-      "intro": "Dark green Mango dress with cream daisies and a crossover <mark>V-neck</mark>.",
-      "bullets": [
-        "A matching tie fastens <mark>at the side of the waist</mark>.",
-        "Short <mark>flutter sleeves</mark> and a skirt that flares out from the waist."
-      ],
-      "styling": "Pair it with flat sandals and a light denim jacket.",
+      "intro": "Wrap front with a <mark>crossover V-neck</mark> and a matching tie <mark>at the side of the waist</mark>. The skirt flares out below the tie. Dark green with little cream daisies and short <mark>flutter sleeves</mark>.",
+      "bullets": [],
       "hashtags": ["#mango", "#floraldress", "#daisyprint", "#wrapfrontdress"],
       "pins": ["Daisy print", "Wrap front", "Tie waist"],
       "caption": "Mango · EUR 38",
@@ -106,12 +101,9 @@
       "label": "Books",
       "basic": "Animal book",
       "title": "The Burgess Animal Book for Children by <mark>Thornton W. Burgess</mark>, <mark>1924 hardcover</mark>",
-      "intro": "English-language <mark>cloth hardcover</mark> with colour illustrations by <mark>Louis Agassiz Fuertes</mark>. Follow Peter Rabbit as he discovers the mammals of North America.",
-      "bullets": [
-        "Green cover with a moose illustration.",
-        "Gold lettering and a decorative border on the front cover.",
-        "Published in Boston by <mark>Little, Brown, and Company</mark> in <mark>1924</mark>."
-      ],
+      "intro": "Peter Rabbit discovers the mammals of North America in this English-language book, with colour illustrations by <mark>Louis Agassiz Fuertes</mark>.",
+      "bullets": [],
+      "detailParagraph": "Published in Boston in <mark>1924</mark> by <mark>Little, Brown, and Company</mark>. Green <mark>cloth hardcover</mark> with a moose illustration and gold lettering on the front.",
       "hashtags": [
         "#thorntonwburgess",
         "#childrensbooks",

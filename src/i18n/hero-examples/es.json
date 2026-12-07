@@ -53,7 +53,7 @@
         "Botones marrones jaspeados en la parte delantera.",
         "Puños y bajo anchos de canalé."
       ],
-      "styling": "Queda bien sobre una camiseta blanca o una camisa.",
+      "showcaseIntro": "Cárdigan de punto color crema con <mark>escote de pico</mark> pronunciado. Queda bien sobre una camiseta blanca lisa.",
       "hashtags": [
         "#poloralphlauren",
         "#cárdigan",
@@ -69,12 +69,11 @@
       "label": "Vaqueros",
       "basic": "Vaqueros azules",
       "title": "Vaqueros rectos <mark>Levi’s 501</mark> de <mark>lavado claro</mark>, <mark>W30 L32</mark>",
-      "intro": "Denim azul claro con costuras en contraste y la clásica <mark>bragueta de botones</mark>.",
+      "intro": "Talla de la etiqueta: <mark>W30 L32</mark> (30 pulgadas de cintura y 32 de entrepierna).",
       "bullets": [
-        "Bolsillos delanteros con remaches de color cobre y un <mark>bolsillo monedero</mark>.",
-        "Talla de la etiqueta: <mark>W30 L32</mark> (30 pulgadas de cintura y 32 de entrepierna)."
+        "Denim azul claro con costuras en contraste y la clásica <mark>bragueta de botones</mark>.",
+        "Bolsillos delanteros con remaches de color cobre y un <mark>bolsillo monedero</mark>."
       ],
-      "styling": "Van bien con una camiseta lisa y mocasines.",
       "hashtags": ["#levis501", "#vaquerosrectos", "#lavadoclaro", "#w30l32"],
       "pins": ["Bolsillo monedero", "Bragueta de botones", "Lavado claro"],
       "caption": "Levi’s 501 · W30 L32",
@@ -85,12 +84,8 @@
       "label": "Vestidos",
       "basic": "Vestido verde",
       "title": "Vestido <mark>Mango</mark> verde con <mark>margaritas</mark> y escote cruzado, <mark>EU 38</mark>",
-      "intro": "Vestido verde oscuro de Mango con margaritas color crema y <mark>escote de pico</mark> cruzado.",
-      "bullets": [
-        "Lazo a juego que se anuda <mark>a un lado de la cintura</mark>.",
-        "<mark>Mangas cortas con vuelo</mark> y falda acampanada."
-      ],
-      "styling": "Queda bien con sandalias planas y una cazadora vaquera ligera.",
+      "intro": "<mark>Escote de pico cruzado</mark> con lazo a juego que se anuda <mark>a un lado de la cintura</mark>. La falda se abre desde la cintura. Verde oscuro con margaritas color crema y <mark>mangas cortas con vuelo</mark>.",
+      "bullets": [],
       "hashtags": [
         "#mango",
         "#vestidodeflores",
@@ -106,12 +101,9 @@
       "label": "Libros",
       "basic": "Libro de animales",
       "title": "The Burgess Animal Book for Children, <mark>Thornton W. Burgess</mark>, <mark>tapa dura, 1924</mark>",
-      "intro": "Libro en inglés de <mark>tapa dura forrada en tela</mark>, con ilustraciones en color de <mark>Louis Agassiz Fuertes</mark>. Peter Rabbit va descubriendo los mamíferos de Norteamérica.",
-      "bullets": [
-        "Cubierta verde con la ilustración de un alce.",
-        "Letras y orla doradas en la cubierta.",
-        "Publicado en Boston por <mark>Little, Brown, and Company</mark> en <mark>1924</mark>."
-      ],
+      "intro": "Peter Rabbit descubre los mamíferos de Norteamérica en este libro en inglés con ilustraciones en color de <mark>Louis Agassiz Fuertes</mark>.",
+      "bullets": [],
+      "detailParagraph": "Publicado en Boston por <mark>Little, Brown, and Company</mark> en <mark>1924</mark>. <mark>Tapa dura verde forrada en tela</mark>, con un alce y letras doradas en la cubierta.",
       "hashtags": [
         "#thorntonwburgess",
         "#libroinfantil",

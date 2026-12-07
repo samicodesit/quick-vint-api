@@ -1412,14 +1412,14 @@ html:has([data-drafts-enabled="true"]) {
   isolation: isolate;
   overflow: hidden;
   background: linear-gradient(108deg, var(--autolister-arch-action, #2144cf) 5%, var(--autolister-arch-action, #395aef) 57%, var(--autolister-arch-action, #2b44cc) 100%);
-  box-shadow: 0 0 0 2px #5874f88c, 0 0 17px 3px #3458e996;
+  box-shadow: 0 0 0 2px rgba(var(--autolister-arch-positive-rgb, 88, 116, 248), 0.55), 0 0 17px 3px rgba(var(--autolister-arch-positive-rgb, 52, 88, 233), 0.59);
   animation: draft-generate-glow 2.6s ease-in-out infinite;
 }
 .draft-generate[data-ready-glow]:enabled::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(112deg, transparent 36%, #ced9ff5a 50%, transparent 64%);
+  background: linear-gradient(112deg, transparent 36%, rgba(var(--autolister-arch-positive-rgb, 206, 217, 255), 0.35) 50%, transparent 64%);
   transform: translateX(-100%);
   animation: draft-generate-sheen 2.6s ease-in-out infinite;
   pointer-events: none;
@@ -1427,10 +1427,10 @@ html:has([data-drafts-enabled="true"]) {
 }
 @keyframes draft-generate-glow {
   0%, 100% {
-    box-shadow: 0 0 0 2px #5874f88c, 0 0 17px 3px #3458e996;
+    box-shadow: 0 0 0 2px rgba(var(--autolister-arch-positive-rgb, 88, 116, 248), 0.55), 0 0 17px 3px rgba(var(--autolister-arch-positive-rgb, 52, 88, 233), 0.59);
   }
   45% {
-    box-shadow: 0 0 0 4px #738aff80, 0 0 30px 7px #526effcc;
+    box-shadow: 0 0 0 4px rgba(var(--autolister-arch-positive-rgb, 115, 138, 255), 0.50), 0 0 30px 7px rgba(var(--autolister-arch-positive-rgb, 82, 110, 255), 0.80);
   }
 }
 @keyframes draft-generate-sheen {

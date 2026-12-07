@@ -11,6 +11,11 @@
 - Manual selection or scrolling pauses playback, which resumes after five idle seconds. Explicit Pause freezes the bar and auto-scroll, and Play continues the reading pass. The current item stays selected until both incoming photos decode. A separate loading indicator appears on the requested item if decoding takes more than 180 ms. Paused automatic swaps and failed or superseded loads clear the indicator.
 - Verified timer resets, keyboard focus, reduced motion, explicit Pause and Play, delayed and failed photos, and rapid item changes on phone and desktop in the [staged preview](https://6b173fcc2cb955ff6cc9cbb7--autolister-arch-review.netlify.app/). Reviewed recorded playback through a slow photo swap. Production verification passed with 2,008 tests and 26 optional skips.
 
+## 2026-12-08. Web app primary buttons (staged)
+
+- Matched the homepage sizing for primary actions in the redesigned web app. Buttons have a minimum height of 48px on desktop and 50px on mobile, with 10px corners and 15px labels. Generate uses the redesign’s pine accent for the ready glow.
+- Compared homepage and web app button sizing at 320, 390, 767, 768 and 1280 pixels locally. Checked sign-in, draft generation, adding drafts, batch grouping and generation, settings and model setup with fixtures. Captured phone and desktop layouts in the [staged preview](https://6b1747f8e87aae98e946ee2a--autolister-arch-review.netlify.app/app/). Production verification passed with 2,008 tests and 26 optional skips.
+
 ## 2026-11-23. Coffee comparison experiment (local)
 
 - Split eligible free web accounts 50/50 by stable account UUID. Enrollment requires a full chooser with the €3.99 Starter price. The assignment applies worldwide. `PAYWALL_COFFEE_EXPERIMENT_ENABLED` defaults to false.

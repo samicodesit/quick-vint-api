@@ -1,4 +1,4 @@
-/* Opt-in palette. Keep component dimensions, type sizes, and feedback states. */
+/* Opt-in appearance for the redesigned homepage and customer pages. */
 @font-face {
   font-family: "Arch Heading";
   src: url("/home-listings/jakarta.woff2") format("woff2");
@@ -118,6 +118,25 @@ html[data-autolister-appearance="b"] {
   --text: #111315;
   --text-sub: #5c5f66;
   --border: #e5e4df;
+}
+html[data-autolister-appearance="b"] {
+  --autolister-app-action-height: 48px;
+}
+@media (max-width: 767px) {
+  html[data-autolister-appearance="b"] {
+    --autolister-app-action-height: 50px;
+  }
+}
+html[data-autolister-appearance="b"] .mobile-workspace-shell
+  :is(.mobile-primary-button, .mobile-google-button, .draft-primary),
+html[data-autolister-appearance="b"] .um-modal .um-view .um-primary {
+  min-height: var(--autolister-app-action-height);
+  padding: 10px 19px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.005em;
 }
 html[data-autolister-appearance="b"]:not([data-home-redesign]) body:has(#navbar) :is(h1,h2,h3) {
   font-family: "Arch Heading", var(--autolister-font-ui, sans-serif);

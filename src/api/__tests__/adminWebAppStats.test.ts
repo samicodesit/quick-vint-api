@@ -29,7 +29,7 @@ const event = (
 });
 function query(data: any[], error: any = null) {
   const q: any = {};
-  for (const method of ["select", "gte", "lte", "order", "or", "in"])
+  for (const method of ["select", "gte", "lte", "order", "or", "in", "eq"])
     q[method] = vi.fn(() => q);
   q.range = vi.fn((start, end) => {
     q.start = start;
@@ -306,4 +306,87 @@ describe("web app admin endpoint", () => {
       0,
     );
   });
+});
+
+it("reads first paid and repeat seller outcomes from projected activity and signed billing evidence", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+  vi.stubEnv("ADMIN_SECRET", "secret");
+  vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
+  try {
+    const exposure = {
+      id: "ex",
+      endpoint: "/event/home_hero_exposure",
+      created_at: "2026-12-07T08:00:00Z",
+      response_status: 204,
+      source: "website",
+      context: {
+        analyticsClientId: "client",
+        heroExperiment: "landing-redesign-v1",
+        heroVariant: "b",
+      },
+    };
+    const generated = {
+      id: "draft",
+      endpoint: "/api/generate",
+      created_at: "2026-12-07T14:00:00Z",
+      user_id: "seller",
+      client: "extension",
+      generationCommitted: true,
+      requestId: "r1",
+      analyticsClientId: "client",
+      response_status: 200,
+    };
+    const activity = query([
+      exposure,
+      generated,
+      {
+        ...generated,
+        id: "draft2",
+        requestId: "r2",
+        created_at: "2026-12-09T14:00:00Z",
+      },
+    ]);
+    const payment = query([
+      {
+        stripe_customer_id: "cus_seller",
+        stripe_event_created_at: "2026-12-08T14:00:00Z",
+        event_type: "checkout.session.completed",
+        live: true,
+        payment_status: "paid",
+        amount_total: 599,
+        purchase_type: "credit_pack",
+      },
+    ]);
+    from.mockImplementation((table: string) => {
+      if (table === "api_logs") return activity;
+      if (table === "billing_events") return payment;
+      if (table === "profiles")
+        return query([
+          {
+            id: "seller",
+            created_at: "2026-12-07T09:00:00Z",
+            stripe_customer_id: "cus_seller",
+          },
+        ]);
+      throw new Error(table);
+    });
+    const result = await request();
+    expect(result.statusCode).toBe(200);
+    expect(result.body.homepageExperiment.arms[1]).toMatchObject({
+      firstChromeDrafts: 1,
+      firstPackPayments: 1,
+      firstSubscriptionPayments: 0,
+      paidReturningSellers: 1,
+    });
+    expect(activity.select.mock.calls[0][0]).not.toMatch(
+      /(?:^|,)full_request_body(?:,|$)/,
+    );
+    expect(payment.in).toHaveBeenCalledWith("stripe_customer_id", [
+      "cus_seller",
+    ]);
+  } finally {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  }
 });

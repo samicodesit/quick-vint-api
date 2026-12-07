@@ -244,3 +244,123 @@ describe("homepage seven-day experiment cohorts", () => {
     ).toBe(0);
   });
 });
+
+describe("redesign seller outcomes", () => {
+  const signup = "2026-12-06T12:05:00Z";
+  const cohortTime = "2026-12-06T12:00:00Z";
+  const finish = Date.parse("2026-12-14T12:00:00Z");
+  const enroll = (browser: string, variant = "a") => {
+    const row = exposure(browser, variant, cohortTime);
+    row.full_request_body.context.heroExperiment = "landing-redesign-v1";
+    return row;
+  };
+  const draft = (
+    browser: string,
+    surface: string,
+    request: string,
+    day: number,
+  ) => ({
+    ...generation(
+      browser,
+      request,
+      `2026-12-${String(day).padStart(2, "0")}T14:00:00Z`,
+    ),
+    full_request_body: {
+      analyticsClientId: browser,
+      client: surface,
+      requestId: request,
+      generationCommitted: true,
+    },
+  });
+  const payment = (kind: "subscription" | "pack", day = 7) => ({
+    userId: "seller",
+    kind,
+    time: Date.parse(`2026-12-${String(day).padStart(2, "0")}T15:00:00Z`),
+  });
+  const run = (logs: any[], payments = [payment("pack")], createdAt = signup) =>
+    buildHomepageExperimentStats(
+      logs,
+      [{ id: "seller", created_at: createdAt }],
+      finish,
+      payments,
+    );
+
+  it("counts a first Chrome draft, distinct first payment and a later-day paid draft once", () => {
+    vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
+    try {
+      const first = draft("site-a", "extension", "first", 7);
+      const next = draft("", "mobile_web", "later", 9);
+      const result = run(
+        [enroll("site-a"), first, next, first],
+        [payment("pack"), payment("subscription", 8)],
+      );
+      expect(result.arms[0]).toMatchObject({
+        firstWebDrafts: 0,
+        firstChromeDrafts: 1,
+        firstSubscriptionPayments: 0,
+        firstPackPayments: 1,
+        paidReturningSellers: 1,
+        matureGenerated: 1,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("keeps activity with no unique browser or an existing account out of first draft counts", () => {
+    vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
+    try {
+      const first = draft("site-a", "mobile_web", "first", 7);
+      const duplicate = draft("site-b", "extension", "duplicate", 8);
+      const result = run([
+        enroll("site-a"),
+        enroll("site-b", "b"),
+        first,
+        duplicate,
+      ]);
+      expect(result.arms[0]).toMatchObject({
+        firstWebDrafts: 0,
+        firstPackPayments: 0,
+      });
+      expect(result.coverage?.ambiguousAccounts).toBe(1);
+      expect(
+        run([enroll("site-a"), first], [], "2026-12-05T00:00:00Z").arms[0]
+          .firstWebDrafts,
+      ).toBe(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("excludes uncommitted drafts, same-day retries and activity beyond seven days", () => {
+    vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
+    try {
+      const first = draft("site-a", "mobile_web", "first", 7);
+      const retry = draft("site-a", "mobile_web", "first", 9);
+      const result = run(
+        [
+          enroll("site-a"),
+          first,
+          retry,
+          draft("site-a", "extension", "late", 14),
+          {
+            ...draft("site-a", "extension", "failed", 8),
+            full_request_body: {
+              client: "extension",
+              generationCommitted: false,
+            },
+          },
+        ],
+        [payment("subscription")],
+      );
+      expect(result.arms[0]).toMatchObject({
+        firstWebDrafts: 1,
+        firstChromeDrafts: 0,
+        firstSubscriptionPayments: 1,
+        paidReturningSellers: 0,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

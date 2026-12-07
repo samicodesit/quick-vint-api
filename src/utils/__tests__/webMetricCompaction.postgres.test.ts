@@ -30,6 +30,76 @@ describe("web metric compaction in PostgreSQL", () => {
       await db.exec(
         readFileSync("migrations/2026-12-01_long_opener_trial.sql", "utf8"),
       );
+      await db.exec(
+        readFileSync(
+          "migrations/2026-12-07_homepage_redesign_measurement.sql",
+          "utf8",
+        ),
+      );
+      const browserId = "00000000-0000-4000-8000-000000000001";
+      const receipt = {
+        client: "extension",
+        requestId: "00000000-0000-4000-8000-000000000021",
+        analyticsClientId: browserId,
+        generationCommitted: true,
+        generationStartedAt: "2026-12-07T10:00:00Z",
+      };
+      const expose = {
+        event: "home_hero_exposure",
+        source: "website",
+        context: {
+          analyticsClientId: browserId,
+          heroExperiment: "landing-redesign-v1",
+          heroVariant: "b",
+        },
+      };
+      const restore = {
+        event: "session_restored",
+        source: "mobile_web",
+        context: { analyticsClientId: browserId },
+      };
+      for (const [endpoint, body] of [
+        ["/api/generate", receipt],
+        ["/event/home_hero_exposure", expose],
+        ["/event/session_restored", restore],
+      ]) {
+        const {
+          rows: [row],
+        } = await db.query<{ id: string }>(
+          "INSERT INTO api_logs(endpoint,full_request_body,created_at,response_status) VALUES($1,$2,now()-interval '8 days',200) RETURNING id",
+          [
+            endpoint,
+            JSON.stringify({
+              ...(body as object),
+              imageUrls: ["private-photo"],
+              description: "private-copy",
+            }),
+          ],
+        );
+        await db.query("SELECT compact_api_logs_for_web_metrics($1::uuid[])", [
+          [row.id],
+        ]);
+        const read = async () =>
+          (
+            await db.query<{ full_request_body: unknown }>(
+              "SELECT full_request_body FROM api_logs WHERE id=$1",
+              [row.id],
+            )
+          ).rows[0].full_request_body;
+        expect(await read()).toMatchObject({
+          ...(body as object),
+          analyticsOnly: true,
+        });
+        expect(JSON.stringify(await read())).not.toContain("private");
+        await db.query(
+          "UPDATE api_logs SET created_at=now()-interval '31 days' WHERE id=$1",
+          [row.id],
+        );
+        await db.query("SELECT compact_api_logs_for_web_metrics($1::uuid[])", [
+          [row.id],
+        ]);
+        expect(await read()).toBeNull();
+      }
       const bodies = [
         [
           "/api/generate",

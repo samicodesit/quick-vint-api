@@ -112,6 +112,11 @@ function buildBillingEvidence(
       sha256: object.metadata?.billing_policy_sha256 || null,
     },
     amount_total: object.amount_total ?? null,
+    ...(object.object === "checkout.session" &&
+    object.mode === "payment" &&
+    object.metadata?.purchase_type === "credit_pack"
+      ? { purchase_type: "credit_pack" }
+      : {}),
     amount_paid: object.amount_paid ?? null,
     amount_refunded: object.amount_refunded ?? null,
     currency: object.currency || null,

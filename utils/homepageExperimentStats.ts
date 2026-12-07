@@ -3,6 +3,10 @@ import {
   LANDING_REDESIGN,
 } from "../src/scripts/homepageExperiment";
 import { ApiLogger } from "./apiLogger";
+import {
+  buildRedesignOutcomes,
+  type FirstPaymentEvidence,
+} from "./homepageRedesignOutcomes";
 
 export function reportedHomepageExperiment(now: number) {
   return process.env.PUBLIC_HOME_REDESIGN_TEST === "1" &&
@@ -21,7 +25,7 @@ type Log = {
   created_at: string;
   full_request_body?: any;
 };
-type Profile = { id: string; email?: string };
+type Profile = { id: string; email?: string; created_at?: string };
 const clientOf = (l: Log): string =>
   l.full_request_body?.analyticsClientId ||
   l.full_request_body?.context?.analyticsClientId ||
@@ -38,6 +42,7 @@ export function buildHomepageExperimentStats(
   logs: Log[],
   profiles: Profile[],
   now: number,
+  payments: FirstPaymentEvidence[] = [],
 ) {
   const config = reportedHomepageExperiment(now);
   const excludedUsers = new Set(
@@ -96,11 +101,33 @@ export function buildHomepageExperimentStats(
       paid: false,
     });
   }
+  const redesigned = config.id === LANDING_REDESIGN.id;
   const observedAccounts = new Map<string, Map<string, number>>();
+  const drafts: Parameters<typeof buildRedesignOutcomes>[3] = [];
   for (const log of safe) {
     const b = log.full_request_body || {},
       cohort = cohorts.get(clientOf(log)),
       time = timeOf(log);
+    const isCommittedDraft =
+      (b.client === "mobile_web" || b.client === "extension") &&
+      ["/api/generate", "/api/generation-result"].includes(log.endpoint) &&
+      b.generationCommitted === true &&
+      typeof b.requestId === "string" &&
+      b.requestId.length > 0;
+    if (
+      redesigned &&
+      isCommittedDraft &&
+      log.user_id &&
+      Number.isFinite(time) &&
+      time <= now
+    ) {
+      drafts.push({
+        userId: log.user_id,
+        client: b.client,
+        requestId: b.requestId,
+        time,
+      });
+    }
     if (
       !cohort ||
       !Number.isFinite(time) ||
@@ -110,7 +137,7 @@ export function buildHomepageExperimentStats(
       continue;
     if (
       log.user_id &&
-      (b.client === "mobile_web" ||
+      ((redesigned ? isCommittedDraft : b.client === "mobile_web") ||
         (b.source === "mobile_web" &&
           ["/event/auth_complete", "/event/session_restored"].includes(
             log.endpoint,
@@ -144,7 +171,7 @@ export function buildHomepageExperimentStats(
   }
   // Stripe is authoritative. Never infer a payment from a browser return or
   // pick a variant when an account has multiple eligible exposed browsers.
-  for (const log of safe) {
+  for (const log of redesigned ? [] : safe) {
     const body = log.full_request_body || {},
       context = body.context || {},
       time = timeOf(log);
@@ -163,9 +190,29 @@ export function buildHomepageExperimentStats(
     );
     if (candidates.length === 1) cohorts.get(candidates[0][0])!.paid = true;
   }
+  const outcomes = redesigned
+    ? buildRedesignOutcomes(
+        cohorts,
+        observedAccounts,
+        new Map(
+          profiles
+            .filter((p) => !excludedUsers.has(p.id))
+            .map((p) => [p.id, Date.parse(p.created_at || "")] as const)
+            .filter(([, created]) => created >= config.start && created <= now),
+        ),
+        drafts,
+        payments,
+        now,
+      )
+    : null;
   const arms = (["a", "b"] as const).map((variant) => {
-    const values = [...cohorts.values()].filter((c) => c.variant === variant),
-      mature = values.filter((c) => c.time + WEEK <= now);
+    const values = [...cohorts.entries()]
+      .filter(([, c]) => c.variant === variant)
+      .map(([browser, c]) => ({
+        ...c,
+        generated: outcomes ? outcomes.converted.has(browser) : c.generated,
+      }));
+    const mature = values.filter((c) => c.time + WEEK <= now);
     const successes = mature.filter((c) => c.generated).length,
       n = mature.length,
       p = n ? successes / n : 0,
@@ -188,7 +235,11 @@ export function buildHomepageExperimentStats(
       extensionClicks: values.filter((c) => c.extension).length,
       generated: values.filter((c) => c.generated).length,
       copied: values.filter((c) => c.copied).length,
-      paid: values.filter((c) => c.paid).length,
+      paid: outcomes
+        ? outcomes.arms[variant].firstSubscriptionPayments +
+          outcomes.arms[variant].firstPackPayments
+        : values.filter((c) => c.paid).length,
+      ...outcomes?.arms[variant],
       mature: n,
       matureGenerated: successes,
       conversionRate: n ? 100 * p : null,
@@ -209,6 +260,7 @@ export function buildHomepageExperimentStats(
         : null,
     end: config.end !== null ? new Date(config.end).toISOString() : null,
     arms,
+    ...(outcomes ? { coverage: outcomes.coverage } : {}),
     status:
       now < config.start
         ? "Not started"
@@ -217,10 +269,8 @@ export function buildHomepageExperimentStats(
           : now < (config.end ?? Infinity)
             ? "Collecting outcomes"
             : "Ended",
-    definition:
-      (config.mobileOnly
-        ? "50/50 phone browsers. "
-        : "50/50 across phone and desktop browsers. ") +
-      "First observed exposure, then seven days for an authenticated web API success. Rates use only complete seven-day cohorts. Paid means Stripe activation after a verified same-browser account visit; ambiguous multi-browser accounts are excluded. Tracking may be blocked. No automatic winner. Export results before 30-day cleanup.",
+    definition: redesigned
+      ? "50/50 browser assignment. Seven days from exposure for new accounts. First drafts require a committed generation. First payments use positive Stripe payments. Paid returners draft on a later UTC day than both their first draft and first payment. Draft rates use complete seven-day cohorts."
+      : "50/50 phone browsers. First observed exposure, then seven days for an authenticated web API success. Rates use only complete seven-day cohorts. Paid means Stripe activation after a verified same-browser account visit. Ambiguous multi-browser accounts are excluded. Export results before 30-day cleanup.",
   };
 }

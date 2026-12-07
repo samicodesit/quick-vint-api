@@ -11,6 +11,12 @@ it("keeps bounded photo proof until 24 hours while clearing other private eviden
     await db.exec(
       readFileSync("migrations/2026-11-02_input_photo_review.sql", "utf8"),
     );
+    await db.exec(
+      readFileSync(
+        "migrations/2026-12-07_homepage_redesign_measurement.sql",
+        "utf8",
+      ),
+    );
     for (const client of ["mobile_web", "extension"]) {
       const proof = {
         v: 1,

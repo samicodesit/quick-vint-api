@@ -182,6 +182,18 @@ function runCors(req: VercelRequest, res: VercelResponse) {
   });
 }
 
+function deferGenerationReport(report: () => Promise<unknown>) {
+  // Reuse the tracked response lifecycle without holding delivery for the write.
+  const reporting = new Promise<void>((resolve) => setImmediate(resolve))
+    .then(report)
+    .catch(() => console.warn("Generation reporting write failed"));
+  try {
+    waitUntil(reporting);
+  } catch {
+    // Local runners do not have a Vercel request context.
+  }
+}
+
 const openai = new OpenAI({ apiKey: process.env.VERCEL_APP_OPENAI_API_KEY });
 
 function getDebugImageExtension(mimeType: string) {
@@ -291,6 +303,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     extensionVersion,
   });
 
+  const analyticsBrowserId = req.body?.analyticsClientId;
+  const analyticsClientId =
+    typeof analyticsBrowserId === "string" &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(analyticsBrowserId)
+      ? analyticsBrowserId
+      : undefined;
   const redactedRequestBody = redactDescriptionFooterFromBody(req.body);
   const mobileSafeRequestBody =
     isMobileWebRequest &&
@@ -305,13 +323,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             workspaceItemId: isValidMobileRequestId(safeBody.workspaceItemId)
               ? safeBody.workspaceItemId
               : undefined,
-            analyticsClientId:
-              typeof safeBody.analyticsClientId === "string" &&
-              /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
-                safeBody.analyticsClientId,
-              )
-                ? safeBody.analyticsClientId
-                : undefined,
+            analyticsClientId,
             generationStartedAt: new Date(startTime).toISOString(),
             imageCount: Array.isArray(req.body?.imageUrls)
               ? req.body.imageUrls.length
@@ -330,6 +342,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   };
   // This evidence is server-authored only, including on legacy/error paths.
   if (logData.fullRequestBody && typeof logData.fullRequestBody === "object") {
+    delete logData.fullRequestBody.generationCommitted;
     delete logData.fullRequestBody.inputPhotoReview;
     delete logData.fullRequestBody.draftLongOpenerArm;
   }
@@ -342,6 +355,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         typeof mobileRequestId === "string"
           ? mobileRequestId.slice(0, 80)
           : undefined,
+      ...(client === "extension"
+        ? {
+            analyticsClientId,
+            generationStartedAt: new Date(startTime).toISOString(),
+          }
+        : {}),
       generationCommitted: false,
       openaiActualModel: undefined,
       generationSourceCommit: /^[a-f0-9]{40}$/i.test(
@@ -842,6 +861,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
+      deferGenerationReport(() =>
+        ApiLogger.logRequest({
+          ...requestMetadata,
+          endpoint: "/api/generate",
+          userId: user.id,
+          userEmail: user.email,
+          responseStatus: 200,
+          fullRequestBody: {
+            client: idempotencyClient,
+            requestId: mobileRequestId,
+            analyticsClientId,
+            generationCommitted: true,
+            generationStartedAt: new Date(startTime).toISOString(),
+          },
+        }),
+      );
       return res.status(200).json(claim.response);
     }
     if (claim.kind === "in_progress") {
@@ -1532,25 +1567,14 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
           code: "generation_commit_pending",
         });
       }
-      {
-        // The result and allowance are already committed. Reporting must not
-        // delay delivery, and Vercel keeps this write alive after the response.
-        const reporting = new Promise<void>((resolve) => setImmediate(resolve))
-          .then(async () => {
-            logData.fullRequestBody.inputPhotoReview = buildInputPhotoReview(
-              imageUrls,
-              openAIImageUrls,
-              startTime,
-            );
-            await ApiLogger.logRequest(logData);
-          })
-          .catch(() => console.warn("Generation reporting write failed"));
-        try {
-          waitUntil(reporting);
-        } catch {
-          // Local runners do not have a Vercel request context.
-        }
-      }
+      deferGenerationReport(async () => {
+        logData.fullRequestBody.inputPhotoReview = buildInputPhotoReview(
+          imageUrls,
+          openAIImageUrls,
+          startTime,
+        );
+        await ApiLogger.logRequest(logData);
+      });
       return res.status(200).json(responseBody);
     } else {
       await ApiLogger.logRequest(logData);

@@ -696,6 +696,22 @@ describe("mobile web generation idempotency", () => {
     },
   );
 
+  it("ignores a claimed generation receipt in an uninstrumented request body", async () => {
+    const response = await invoke(
+      { authorization: "Bearer token" },
+      {
+        ...body,
+        client: "extension",
+        requestId,
+        generationCommitted: true,
+      },
+    );
+    expect(response.statusCode).toBe(200);
+    expect(
+      logRequest.mock.calls[0][0].fullRequestBody.generationCommitted,
+    ).toBeUndefined();
+  });
+
   it("does not invent a verified request or receipt for legacy extension generation", async () => {
     process.env.VERCEL_GIT_COMMIT_SHA = "a".repeat(40);
     const { "x-autolister-request-id": _request, ...legacyHeaders } =
@@ -1115,6 +1131,16 @@ describe("mobile web generation idempotency", () => {
         attemptId: "attempt-1",
         reservationId: "reservation-1",
         response: { title: "Saved title", description: "Saved description" },
+      }),
+    );
+    expect(logRequest).not.toHaveBeenCalled();
+    await Promise.all(backgroundWork.splice(0));
+    expect(logRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fullRequestBody: expect.objectContaining({
+          client: "mobile_web",
+          generationCommitted: true,
+        }),
       }),
     );
   });

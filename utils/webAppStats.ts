@@ -7,6 +7,10 @@ import {
   reportedHomepageExperiment,
 } from "./homepageExperimentStats";
 
+import { LANDING_REDESIGN } from "../src/scripts/homepageExperiment";
+import { readHomepagePayments } from "./homepageRedesignPayments";
+import type { FirstPaymentEvidence } from "./homepageRedesignOutcomes";
+
 const DAY = 86400000;
 const MAX_LOGS = 50000;
 type Log = {
@@ -18,12 +22,15 @@ type Log = {
   created_at: string;
   full_request_body?: any;
 };
+const reportColumns =
+  "id,user_id,user_email,endpoint,response_status,created_at,analyticsClientId:full_request_body->analyticsClientId,generationStartedAt:full_request_body->generationStartedAt,occurredAt:full_request_body->occurredAt,automatedTraffic:full_request_body->automatedTraffic,client:full_request_body->client,source:full_request_body->source,generationCommitted:full_request_body->generationCommitted,requestId:full_request_body->requestId,transportEventId:full_request_body->transportEventId,event:full_request_body->event,context:full_request_body->context";
 type Profile = {
   id: string;
   email?: string;
   created_at?: string;
   subscription_status?: string;
   subscription_tier?: string;
+  stripe_customer_id?: string | null;
 };
 const emptyDay = (date: string) => ({
   date,
@@ -41,6 +48,7 @@ export function buildWebAppStats(
   start: string,
   end: string,
   days: number,
+  payments: FirstPaymentEvidence[] = [],
 ) {
   const profileById = new Map(profiles.map((p) => [p.id, p]));
   const excluded = new Set(
@@ -222,6 +230,7 @@ export function buildWebAppStats(
       logs,
       profiles,
       Date.parse(end),
+      payments,
     ),
     window: { start, end, days },
     totals: {
@@ -283,6 +292,7 @@ export async function handleWebAppStats(
   // While the fixed experiment is reportable, load its cohorts even in the
   // seven-day activity view. Always stay within existing thirty-day retention.
   const experiment = reportedHomepageExperiment(now.getTime());
+  const redesigned = experiment.id === LANDING_REDESIGN.id;
   const queryStart =
     now.getTime() <= (experiment.end ?? Infinity) + DAY
       ? new Date(
@@ -299,12 +309,22 @@ export async function handleWebAppStats(
       const { data, error } = await supabase
         .from("api_logs")
         .select(
-          "id,user_id,user_email,endpoint,response_status,created_at,full_request_body",
+          redesigned
+            ? reportColumns
+            : "id,user_id,user_email,endpoint,response_status,created_at,full_request_body",
         )
         .gte("created_at", queryStart)
         .lte("created_at", end)
         .or(
-          `full_request_body->>client.eq.mobile_web,full_request_body->>source.eq.mobile_web,and(endpoint.eq./event/web_app_click,full_request_body->>source.eq.website),and(endpoint.in.(/event/home_hero_exposure,/event/chrome_store_click),full_request_body->>source.eq.website,full_request_body->context->>heroExperiment.eq.${experiment.id}),and(endpoint.eq./event/subscription_started,full_request_body->>source.eq.stripe_webhook)`,
+          [
+            "full_request_body->>client.eq.mobile_web",
+            "full_request_body->>source.eq.mobile_web",
+            "and(endpoint.eq./event/web_app_click,full_request_body->>source.eq.website)",
+            `and(endpoint.in.(/event/home_hero_exposure,/event/chrome_store_click),full_request_body->>source.eq.website,full_request_body->context->>heroExperiment.eq.${experiment.id})`,
+            redesigned
+              ? "and(endpoint.eq./api/generate,full_request_body->>client.eq.extension,full_request_body->>generationCommitted.eq.true)"
+              : "and(endpoint.eq./event/subscription_started,full_request_body->>source.eq.stripe_webhook)",
+          ].join(","),
         )
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
@@ -314,7 +334,30 @@ export async function handleWebAppStats(
         truncated = Boolean(data?.length);
         break;
       }
-      logs.push(...(data || []));
+      const rows = (data || []) as unknown as (Log & Record<string, unknown>)[];
+      if (redesigned) {
+        for (const {
+          id,
+          user_id,
+          user_email,
+          endpoint,
+          response_status,
+          created_at,
+          ...body
+        } of rows) {
+          logs.push({
+            id,
+            user_id,
+            user_email,
+            endpoint,
+            response_status,
+            created_at,
+            full_request_body: body,
+          });
+        }
+      } else {
+        logs.push(...rows);
+      }
       if (!data || data.length < 1000) break;
     }
     const ids = [
@@ -326,13 +369,28 @@ export async function handleWebAppStats(
     for (let offset = 0; offset < ids.length; offset += 250) {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id,email,created_at,subscription_status,subscription_tier")
+        .select(
+          redesigned
+            ? "id,email,created_at,subscription_status,subscription_tier,stripe_customer_id"
+            : "id,email,created_at,subscription_status,subscription_tier",
+        )
         .in("id", ids.slice(offset, offset + 250));
       if (error) throw error;
-      profiles.push(...(data || []));
+      profiles.push(...((data || []) as unknown as Profile[]));
     }
+    const payments =
+      redesigned &&
+      logs.some((log) => log.endpoint === "/event/home_hero_exposure")
+        ? await readHomepagePayments(
+            profiles,
+            new Date(
+              Math.max(Date.parse(queryStart), experiment.start),
+            ).toISOString(),
+            end,
+          )
+        : [];
     return res.status(200).json({
-      ...buildWebAppStats(logs, profiles, start, end, days),
+      ...buildWebAppStats(logs, profiles, start, end, days, payments),
       completeness: { truncated, rows: logs.length },
     });
   } catch {

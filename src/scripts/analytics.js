@@ -167,7 +167,11 @@ try {
     if (queued)
       void Promise.resolve(queued)
         .then((result) => {
-          if (result?.queued) localStorage.setItem(key, "1");
+          if (!result?.queued) return;
+          localStorage.setItem(key, "1");
+          if (experiment === LANDING_REDESIGN) {
+            document.dispatchEvent(new Event("autolister:homepage-exposure"));
+          }
         })
         .catch(() => {});
   }

@@ -3,6 +3,8 @@ import type { SiteLocale } from "../i18n/site";
 import { ARCH_COPY } from "../i18n/arch";
 import { Upload } from "@lucide/astro";
 import type english from "../i18n/hero-examples/en.json";
+import ChromeMark from "./ChromeMark.astro";
+import { extensionStoreUrl as storeHref } from "../utils/siteExtension";
 import ListingFields from "./ListingFields.astro";
 import { heroImageSizes, homeItemMedia } from "../scripts/home-item-media";
 import { itemPhotos } from "../scripts/home-item-photos";
@@ -16,7 +18,7 @@ const copy = catalogs[`../i18n/hero-examples/${locale}.json`];
 const first = copy.items.knitwear;
 const media = homeItemMedia("knitwear");
 const detailSizes = "(max-width: 640px) 40vw, 190px";
-const storeHref = "https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl";
+
 const appHref = "/app?ref=home_hero";
 ---
 <div class="listing-showcase" data-home-hero>
@@ -30,16 +32,7 @@ const appHref = "/app?ref=home_hero";
       <h1 set:html={copy.page.heading} />
       <p class="sub">{copy.page.sub}</p>
       <div class="ctas">
-        <a class="primary desktop" href={storeHref} aria-description={ARCH_COPY[locale].helper} data-track-event="chrome_store_click" data-track-context="home_hero_extension" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <defs><mask id="hero-chrome-seams">
-            <circle cx="12" cy="12" r="11.5" fill="white" />
-            <g fill="none" stroke="black" stroke-width="1.5">
-              <circle cx="12" cy="12" r="4.65" />
-              <path d="M12 7.35h11 M16.03 14.33l-5.5 9.53 M7.97 14.33l-5.5-9.53" />
-            </g>
-          </mask></defs>
-          <circle cx="12" cy="12" r="11.5" mask="url(#hero-chrome-seams)" />
-        </svg>{copy.page.chrome}</a>
+        <a class="primary desktop" href={storeHref} aria-description={ARCH_COPY[locale].helper} data-track-event="chrome_store_click" data-track-context="home_hero_extension" target="_blank" rel="noopener noreferrer"><ChromeMark id="hero-chrome-seams" />{copy.page.chrome}</a>
         <a class="primary mobile" href={appHref} data-track-event="web_app_click" data-track-context="home_hero_web"><Upload size={18} aria-hidden="true" />{copy.page.upload}</a>
         <span class="desktop secondary">{copy.page.or} <a href={appHref} data-track-event="web_app_click" data-track-context="home_hero_web_alternative">{copy.page.browser} <span aria-hidden="true">→</span></a></span>
         <span class="arch-extension-alt secondary">{copy.page.or} <a href={storeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_hero_extension">{ARCH_COPY[locale].extension} <span aria-hidden="true">→</span></a></span>

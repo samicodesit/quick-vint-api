@@ -1,7 +1,10 @@
 import { trackMobileEvent } from "./analytics";
 import { localizeUiFragment } from "./ui";
+import {
+  extensionInstalled,
+  extensionStoreUrl,
+} from "../../utils/siteExtension";
 
-const extensionId = "mommklhpammnlojjobejddmidmdcalcl";
 const week = 7 * 86400000;
 
 export function canSuggestExtension(
@@ -17,30 +20,6 @@ export function canSuggestExtension(
     Number.isFinite(until) &&
     until <= now
   );
-}
-
-async function extensionInstalled(): Promise<boolean> {
-  const runtime = (window as any).chrome?.runtime;
-  if (!runtime?.sendMessage) return false;
-  return new Promise((resolve) => {
-    let timer: ReturnType<typeof setTimeout>;
-    const finish = (value: boolean) => {
-      clearTimeout(timer);
-      resolve(value);
-    };
-    timer = setTimeout(() => finish(false), 900);
-    try {
-      runtime.sendMessage(
-        extensionId,
-        { type: "PING" },
-        (response: unknown) => {
-          finish(!runtime.lastError && Boolean(response));
-        },
-      );
-    } catch {
-      finish(false);
-    }
-  });
 }
 
 export function mountExtensionSuggestion(
@@ -135,7 +114,7 @@ export function mountExtensionSuggestion(
           "aria-label",
           "Prefer to work directly inside Vinted?",
         );
-        notice.innerHTML = `<a href="https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/${extensionId}?utm_source=mobile_web&utm_medium=app&utm_campaign=extension_suggestion" target="_blank" rel="noopener noreferrer">Install Chrome extension</a><button type="button">Not now</button>`;
+        notice.innerHTML = `<a href="${extensionStoreUrl}?utm_source=mobile_web&utm_medium=app&utm_campaign=extension_suggestion" target="_blank" rel="noopener noreferrer">Install Chrome extension</a><button type="button">Not now</button>`;
         localizeUiFragment(notice);
         notice.querySelector("button")!.addEventListener("click", close);
         notice.querySelector("a")!.addEventListener("click", () => {

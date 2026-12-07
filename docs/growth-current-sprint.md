@@ -849,3 +849,9 @@ An independent design review of the phone and desktop recordings found that the 
 In the sample web workspace, the CTA opened Several items on phone and desktop. On each, six local photos could be grouped into three pairs and the workspace offered “Generate 3 drafts”. This exercised photo selection and grouping without spending credits or creating marketplace listings. The review clips are available at `/review/batch-390.mp4` and `/review/batch-1280.mp4` in the owner preview. Public allocation remains off.
 
 Owner preview `6b170640440f032c8f2459ca` contains both review recordings. The normal build excludes this section. During verification three unrelated database tests hit their five-second time limit. All three passed when rerun individually in sequence.
+
+### Desktop extension entry from batch listing, 7 December 2026
+
+Desktop Chrome offers the Web Store first and keeps a direct link to the multi-item web picker. The install link carries the existing campaign attribution and the placement `home_batch_extension`. When the extension answers its existing installation check, the primary action opens the seller's regional Vinted listing page, where the extension provides batch tools. The web CTA stays primary on phones and other desktop browsers. Other desktop browsers also show the extension link.
+
+Clicked the store and web routes on owner preview `6b1708403899d0fdc94de2d6`. Checked Chrome, phone, Safari, Firefox and Edge routing and all eight localized action pairs at 768 px. An isolated Chromium profile loaded the real extension, signed out, against the locally served version of its allowed site origin. It detected the installed extension and navigated to the Dutch listing URL. This check used a local destination fixture. It did not initiate a live marketplace listing. The review domain can demonstrate installation and web entry. Installed-extension detection is restricted by the extension manifest to autolister.app.

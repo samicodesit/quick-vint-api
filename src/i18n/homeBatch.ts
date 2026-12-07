@@ -5,6 +5,7 @@ interface BatchCopy {
   heading: string;
   body: string;
   cta: string;
+  openVinted: string;
   gallery: string;
   selected: string;
   groupPrompt: string;
@@ -18,6 +19,7 @@ export const HOME_BATCH = {
     heading: "Draft several Vinted listings at once.",
     body: "Add photos from your phone or computer and group them by item. AutoLister writes a separate title and description for each one, ready for you to review.",
     cta: "Try it with your photos",
+    openVinted: "Open on Vinted",
     gallery: "Photo library",
     selected: "6 selected",
     groupPrompt: "You group the photos by item",
@@ -29,6 +31,7 @@ export const HOME_BATCH = {
     heading: "Préparez plusieurs annonces Vinted en une fois.",
     body: "Ajoutez vos photos depuis votre téléphone ou votre ordinateur, puis regroupez-les par article. AutoLister rédige pour chacun un titre et une description que vous pouvez relire.",
     cta: "Essayer avec mes photos",
+    openVinted: "Ouvrir sur Vinted",
     gallery: "Photothèque",
     selected: "6 sélectionnées",
     groupPrompt: "Vous regroupez les photos par article",
@@ -40,6 +43,7 @@ export const HOME_BATCH = {
     heading: "Erstelle mehrere Vinted-Entwürfe auf einmal.",
     body: "Lade Fotos vom Handy oder Computer hoch und gruppiere sie nach Artikel. AutoLister schreibt für jeden Artikel einen eigenen Titel und eine Beschreibung. Beides kannst du in Ruhe prüfen.",
     cta: "Mit eigenen Fotos ausprobieren",
+    openVinted: "Auf Vinted öffnen",
     gallery: "Fotomediathek",
     selected: "6 ausgewählt",
     groupPrompt: "Du gruppierst die Fotos nach Artikel",
@@ -51,6 +55,7 @@ export const HOME_BATCH = {
     heading: "Maak meerdere Vinted-advertenties in één keer.",
     body: "Voeg foto’s toe vanaf je telefoon of computer en groepeer ze per item. AutoLister schrijft voor elk item een eigen titel en beschrijving die je kunt nalezen.",
     cta: "Probeer het met je eigen foto’s",
+    openVinted: "Openen op Vinted",
     gallery: "Fotobibliotheek",
     selected: "6 geselecteerd",
     groupPrompt: "Jij groepeert de foto’s per item",
@@ -62,6 +67,7 @@ export const HOME_BATCH = {
     heading: "Prepara varios anuncios de Vinted a la vez.",
     body: "Añade las fotos desde el móvil o el ordenador y agrúpalas por artículo. AutoLister redacta un título y una descripción para cada uno, listos para que los revises.",
     cta: "Pruébalo con tus fotos",
+    openVinted: "Abrir en Vinted",
     gallery: "Fototeca",
     selected: "6 seleccionadas",
     groupPrompt: "Tú agrupas las fotos por artículo",
@@ -73,6 +79,7 @@ export const HOME_BATCH = {
     heading: "Prepara più annunci Vinted in una volta sola.",
     body: "Carica le foto dal telefono o dal computer e raggruppale per articolo. AutoLister scrive un titolo e una descrizione per ciascuno, pronti da rivedere.",
     cta: "Prova con le tue foto",
+    openVinted: "Apri su Vinted",
     gallery: "Libreria foto",
     selected: "6 selezionate",
     groupPrompt: "Raggruppa le foto per articolo",
@@ -84,6 +91,7 @@ export const HOME_BATCH = {
     heading: "Przygotuj kilka ogłoszeń na Vinted naraz.",
     body: "Dodaj zdjęcia z telefonu lub komputera i pogrupuj je według przedmiotów. AutoLister napisze dla każdej rzeczy osobny tytuł i opis. Możesz je sprawdzić przed publikacją.",
     cta: "Wypróbuj na swoich zdjęciach",
+    openVinted: "Otwórz na Vinted",
     gallery: "Biblioteka zdjęć",
     selected: "Wybrano 6",
     groupPrompt: "Grupujesz zdjęcia według przedmiotu",
@@ -95,6 +103,7 @@ export const HOME_BATCH = {
     heading: "Prepara vários anúncios para a Vinted de uma só vez.",
     body: "Adiciona fotos do telemóvel ou do computador e agrupa-as por artigo. O AutoLister escreve um título e uma descrição para cada um, prontos para reveres.",
     cta: "Experimenta com as tuas fotos",
+    openVinted: "Abrir na Vinted",
     gallery: "Fototeca",
     selected: "6 selecionadas",
     groupPrompt: "Agrupa as fotos por artigo",

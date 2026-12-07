@@ -1,5 +1,8 @@
 ---
 import { Layers2, Pause, Play, FileText, ArrowRight, Images, Upload, Check, Pencil } from "@lucide/astro";
+import ChromeMark from "./ChromeMark.astro";
+import { extensionStoreUrl } from "../utils/siteExtension";
+import { ARCH_COPY } from "../i18n/arch";
 import { HOME_BATCH } from "../i18n/homeBatch";
 import type { SiteLocale } from "../i18n/site";
 import { homeItemMedia } from "../scripts/home-item-media";
@@ -9,7 +12,7 @@ interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const c = HOME_BATCH[locale];
 const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
-const { items, ui } = catalogs[`../i18n/hero-examples/${locale}.json`];
+const { items, ui, page } = catalogs[`../i18n/hero-examples/${locale}.json`];
 const captureSizes = "(max-width: 559px) calc(100vw - 72px), (max-width: 767px) 480px, (max-width: 1199px) 43vw, 540px";
 const captureSources = (format: "avif" | "webp") => [440,720,1080].map(w => `/home-listings/optimized/batch-capture-${w}.${format} ${w}w`).join(", ");
 const thumbnailSizes = "(max-width: 520px) 20vw, 125px";
@@ -70,9 +73,21 @@ const ids = ["knitwear", "jeans", "dress"] as const;
       </div>
 
     </batch-listing-demo>
-    <a class="batch-cta" href="/app?ref=home_batch#batch" data-track-event="web_app_click" data-track-context="home_batch_web">
-      {c.cta}<ArrowRight size={17} aria-hidden="true" />
-    </a>
+    <div class="batch-actions">
+      <a class="batch-cta home-route-extension" data-batch-extension data-open-label={c.openVinted}
+        href={extensionStoreUrl} target="_blank" rel="noopener noreferrer"
+        data-track-event="chrome_store_click" data-track-context="home_batch_extension">
+        <ChromeMark id="batch-chrome-seams" /><span>{page.chrome}</span>
+      </a>
+      <a class="batch-cta home-route-web" href="/app?ref=home_batch#batch" data-track-event="web_app_click" data-track-context="home_batch_web">
+        {c.cta}<ArrowRight size={17} aria-hidden="true" />
+      </a>
+      <a class="batch-alternative home-route-extension" href="/app?ref=home_batch#batch"
+        data-track-event="web_app_click" data-track-context="home_batch_web_alternative"><span class="link-label">{page.browser}</span> <span aria-hidden="true">→</span></a>
+      <a class="batch-alternative batch-store-alternative home-route-web" href={extensionStoreUrl}
+        target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click"
+        data-track-context="home_batch_extension_alternative"><span class="link-label">{ARCH_COPY[locale].extension}</span> <span aria-hidden="true">→</span></a>
+    </div>
   </div>
 </section>
 <style>
@@ -97,14 +112,31 @@ const ids = ["knitwear", "jeans", "dress"] as const;
 }
 .batch-layout header { grid-area: 2 / 1; }
 batch-listing-demo { grid-area: 1 / 2 / -1 / 3; }
-.batch-cta {
+.batch-actions {
   grid-area: 3 / 1;
-  justify-self: start;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 24px;
+}
+.batch-alternative {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: #414744;
+  font: 500 14px/20px ListingInter, Arial, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-label::first-letter { text-transform: uppercase; }
+.batch-alternative:focus-visible { outline: 2px solid #1b4d3e; outline-offset: 3px; }
+.batch-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-top: 24px;
   min-height: 48px;
   padding: 10px 20px;
   border-radius: 10px;
@@ -516,10 +548,11 @@ batch-listing-demo {
     display: block;
     padding: 24px 16px 20px;
   }
+  .batch-actions { margin-top: 20px; }
+  .batch-store-alternative { display: none; }
   .batch-cta {
     width: 100%;
     min-height: 50px;
-    margin-top: 20px;
   }
   .batch-layout header {
     padding: 0 4px;
@@ -637,4 +670,15 @@ batch-listing-demo { container-type: inline-size; }
 </style>
 <script>
   import "../scripts/home-batch-demo";
+  import { extensionInstalled } from "../utils/siteExtension";
+  import { detectUserCountryAndGetVintedUrl } from "../../utils/vintedRedirect";
+
+  const extension = document.querySelector<HTMLAnchorElement>("[data-batch-extension]");
+  if (extension) void extensionInstalled().then((installed) => {
+    if (!installed) return;
+    extension.href = detectUserCountryAndGetVintedUrl();
+    extension.querySelector("span")!.textContent = extension.dataset.openLabel!;
+    extension.dataset.trackEvent = "vinted_click";
+    extension.dataset.trackContext = "home_batch_installed";
+  });
 </script>

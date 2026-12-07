@@ -1,5 +1,5 @@
 ---
-import { Layers2, Pause, Play, FileText } from "@lucide/astro";
+import { Layers2, Pause, Play, FileText, ArrowRight } from "@lucide/astro";
 import { HOME_BATCH } from "../i18n/homeBatch";
 import type { SiteLocale } from "../i18n/site";
 import { homeItemMedia } from "../scripts/home-item-media";
@@ -49,6 +49,9 @@ const ids = ["knitwear", "jeans", "dress"] as const;
       </div>
 
     </batch-listing-demo>
+    <a class="batch-cta" href="/app?ref=home_batch#batch" data-track-event="web_app_click" data-track-context="home_batch_web">
+      {c.cta}<ArrowRight size={17} aria-hidden="true" />
+    </a>
   </div>
 </section>
 <style>
@@ -68,7 +71,32 @@ const ids = ["knitwear", "jeans", "dress"] as const;
   display: grid;
   grid-template-columns: 0.87fr 1.13fr;
   align-items: center;
-  gap: clamp(24px, 5vw, 76px);
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: clamp(24px, 5vw, 76px);
+}
+.batch-layout header { grid-area: 2 / 1; }
+batch-listing-demo { grid-area: 1 / 2 / -1 / 3; }
+.batch-cta {
+  grid-area: 3 / 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: #111315;
+  color: #fff;
+  text-decoration: none;
+  text-align: center;
+  font: 500 15px/20px ListingInter, Arial, sans-serif;
+}
+.batch-cta:hover { background: #26292e; }
+.batch-cta:focus-visible {
+  outline: 2px solid #1b4d3e;
+  outline-offset: 3px;
 }
 .batch-label {
   display: flex;
@@ -311,7 +339,12 @@ batch-listing-demo {
   }
   .batch-layout {
     display: block;
-    padding: 24px 16px 14px;
+    padding: 24px 16px 20px;
+  }
+  .batch-cta {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 20px;
   }
   .batch-layout header {
     padding: 0 4px;

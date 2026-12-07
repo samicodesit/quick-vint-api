@@ -1132,8 +1132,17 @@ export function mountMobileWebApp(
     };
     shell.dataset.draftsEnabled = "true";
     const owner = session.user.id;
+    const batchEntry = window.location.hash === "#batch";
+    if (batchEntry) {
+      // Use the workspace's normal history restoration for this explicit entry.
+      window.history.replaceState(
+        { ...window.history.state, draftWorkspace: { owner, bulk: true } },
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
     draftWorkspace = mountDraftWorkspace(workspace, {
-      ...(photoFirstPendingHint()
+      ...(!batchEntry && photoFirstPendingHint()
         ? {
             importFirstItem: async (settings: DraftSettings) => {
               const { importPhotoFirstDraft } =

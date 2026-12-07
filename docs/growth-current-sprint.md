@@ -833,3 +833,9 @@ Recorded complete phone and desktop cycles and verified initial loading, a delay
 The owner preview reveals the pins, label photo and listing card on one layer once the first photos settle. Subsequent examples dissolve as complete scenes. The desktop extension action has a filled monochrome Chrome mark. The separate 4:5 colour comparison is available at /review/palette.png in the owner preview.
 
 Recorded a full four-item autoplay loop at 390 × 844 and 1280 × 800. The card position held through all four items. Manual selection, rapid reversals, keyboard navigation, draft scrolling and reduced motion passed. A delayed detail response on the hosted preview held all three overlays until the common reveal. Confirmed the filled Chrome mark on the hosted desktop button and the upload destination on phone. The preview and default builds each generated 146 pages. Public enrollment remains off.
+
+### Batch demo entry, 7 December 2026
+
+The localized “Try it with your photos” link opens the web workspace in Several items mode on phone and desktop. It appears beneath the copy on wide screens and after the demonstration on phones. The link uses the existing web-app click event with the home_batch_web context and home_batch referral.
+
+On owner preview 6b1702057f57dae4f86ea96b, Chromium at 390 and 1280 px opened the multi-file picker and grouped two sample photos into two local items without an extension. Verified the button in all eight languages at 320 px. Local simulated sign-ins covered the inline email code, an email link in a second tab of the same browser, and a Google return. Live provider sign-in and AI generation were outside this check. Preview and default builds each generated 146 pages. The default homepages exclude the treatment.

@@ -85,13 +85,17 @@ const contentSecurityPolicy = [
     {
       buildConfig.enabled && (
         <script>
+          import { consumeBatchReturn } from "../../../app/mobile-web/batchEntry";
           import { completeMobileAuthCallback } from "../../../app/mobile-web/authCallback";
           import { initializeUiLocale, uiText } from "../../../app/mobile-web/ui";
 
           initializeUiLocale(document);
 
           completeMobileAuthCallback(new URL(window.location.href))
-            .then(() => window.location.replace("/app"))
+            .then(({ user }) => {
+              const email = user.app_metadata?.provider === "email" ? user.email : undefined;
+              window.location.replace(consumeBatchReturn(email));
+            })
             .catch(() => {
               const copy = document.querySelector("[data-mobile-web='callback-status'] p");
               if (copy) copy.textContent = uiText("Please sign in again to continue.");

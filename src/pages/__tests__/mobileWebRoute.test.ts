@@ -32,7 +32,9 @@ describe("private mobile web documents", () => {
     expect(callbackSource).not.toContain("public/auth-callback.js");
     expect(callbackSource).not.toContain("chrome-extension://");
     expect(callbackSource).toContain("completeMobileAuthCallback");
-    expect(callbackSource).toContain('window.location.replace("/app")');
+    expect(callbackSource).toContain(
+      "window.location.replace(consumeBatchReturn(email))",
+    );
   });
 
   it("renders a disabled state without loading client modules when the rollout flag is off", () => {

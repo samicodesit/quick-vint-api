@@ -411,7 +411,11 @@ export function createDraftClient(userId: string) {
           401,
         );
       const staged = quick
-        ? await quick.claim(current, userId)
+        ? await quick.claim(current, userId).catch((error: unknown) => {
+            if (quick.cancelled) throw error;
+            quick.cancel();
+            return undefined;
+          })
         : batch
           ? await batchPhotoPrefetch.claim(current)
           : undefined;

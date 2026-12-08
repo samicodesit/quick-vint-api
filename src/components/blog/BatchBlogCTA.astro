@@ -1,0 +1,56 @@
+---
+import type { BlogLocale } from "../../i18n/blog.js";
+
+interface Props {
+  locale: BlogLocale;
+  topic: "workflow" | "multiple";
+  placement?: "inline" | "end";
+}
+
+const { locale, topic, placement = "inline" } = Astro.props;
+const context = `blog_batch_${topic}_${locale}_${placement}`;
+const copy = {
+  en: {
+    title: "Try it with your photos",
+    body: "Group your photos and make one editable draft per item on your phone or computer.",
+    action: "Create batch drafts",
+    offer: "5 free drafts with an account. No card required.",
+  },
+  nl: {
+    title: "Probeer het met je eigen foto’s",
+    body: "Groepeer je foto’s en maak per item een bewerkbaar concept op je telefoon of computer.",
+    action: "Maak meerdere concepten",
+    offer: "5 gratis concepten met een account. Geen betaalgegevens nodig.",
+  },
+  de: {
+    title: "Probiere es mit deinen Fotos aus",
+    body: "Ordne deine Fotos und erstelle auf dem Handy oder Computer einen bearbeitbaren Entwurf pro Artikel.",
+    action: "Mehrere Entwürfe erstellen",
+    offer: "5 kostenlose Entwürfe mit einem Konto. Keine Kreditkarte nötig.",
+  },
+  fr: {
+    title: "Essayez avec vos propres photos",
+    body: "Regroupez vos photos et créez un brouillon modifiable par article sur téléphone ou ordinateur.",
+    action: "Créer plusieurs brouillons",
+    offer: "5 brouillons gratuits avec un compte. Aucune carte bancaire requise.",
+  },
+}[locale];
+---
+
+<aside class="my-8 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-label={copy.title}>
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <strong class="block text-lg font-bold text-slate-900">{copy.title}</strong>
+      <span class="mt-1 block text-sm leading-6 text-slate-600">{copy.body}</span>
+    </div>
+    <a
+      href={`/app?ref=${context}#batch`}
+      data-track-event="web_app_click"
+      data-track-context={context}
+      class="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-center text-sm font-bold text-white no-underline hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600 sm:shrink-0"
+    >
+      {copy.action}
+    </a>
+  </div>
+  <small class="mt-3 block text-xs leading-5 text-slate-600">{copy.offer}</small>
+</aside>

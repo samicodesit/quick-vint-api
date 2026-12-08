@@ -9,6 +9,7 @@ import {
   type BlogPost,
 } from "../utils/blog.js";
 import BlogCard from "../components/blog/BlogCard.astro";
+import BatchBlogCTA from "../components/blog/BatchBlogCTA.astro";
 import CategoryBadge from "../components/blog/CategoryBadge.astro";
 import EndOfPostCTA from "../components/blog/EndOfPostCTA.astro";
 import ListingDraftCTA from "../components/blog/ListingDraftCTA.astro";
@@ -35,7 +36,11 @@ const caseEntry = post.data.translationKey === "model-photos-four-listings";
 const speedEntry = post.data.translationKey === "how-to-sell-faster-on-vinted";
 const modelEntry = post.data.releaseGroup === "model-photos";
 const descriptionEntry = post.data.translationKey === "vinted-descriptions-that-sell" && ["en", "de"].includes(locale);
-const batchEntry = locale === "en" && ["sell-many-items-at-once", "batch-generate-vinted-listings"].includes(post.data.translationKey);
+const batchTopic = post.data.translationKey === "batch-generate-vinted-listings"
+  ? "workflow"
+  : post.data.translationKey === "sell-many-items-at-once"
+    ? "multiple"
+    : null;
 const beginnerEntry = locale === "en" && post.data.translationKey === "what-is-vinted-how-it-works";
 const copy = BLOG_COPY[locale];
 const canonicalUrl = new URL(getPostUrl(post), Astro.site || "https://autolister.app").toString();
@@ -150,10 +155,10 @@ const faqSchema = post.data.faqItems?.length
   </Fragment>
 
   <main class:list={["bg-white pt-28", { "model-article": modelEntry }]}>
-    <section class="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-brand-50 via-white to-indigo-50 py-16 sm:py-20">
+    <section class:list={["relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-brand-50 via-white to-indigo-50 sm:py-20", batchTopic ? "py-8" : "py-16"]}>
       <div class="absolute left-1/2 top-0 h-80 w-80 -translate-x-1/2 rounded-full bg-brand-200/40 blur-3xl"></div>
       <div class="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <a href={blogUrl} class="mb-8 inline-flex items-center text-sm font-black text-brand-700 no-underline hover:text-brand-800">
+        <a href={blogUrl} class:list={["inline-flex items-center text-sm font-black text-brand-700 no-underline hover:text-brand-800", batchTopic ? "mb-5 sm:mb-8" : "mb-8"]}>
           ← {copy.backToBlog}
         </a>
         <div class="mb-5 flex flex-wrap items-center gap-3">
@@ -165,10 +170,10 @@ const faqSchema = post.data.faqItems?.length
         <h1 class="max-w-4xl text-4xl font-black tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
           {post.data.title}
         </h1>
-        <p class="mt-6 max-w-3xl text-lg font-medium leading-8 text-slate-600 sm:text-xl">
+        <p class:list={["max-w-3xl text-lg font-medium leading-8 text-slate-600 sm:text-xl", batchTopic ? "mt-4 sm:mt-6" : "mt-6"]}>
           {post.data.description}
         </p>
-        <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-bold text-slate-500">
+        <div class:list={["flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-bold text-slate-500", batchTopic ? "mt-5 sm:mt-8" : "mt-8"]}>
           <span>{post.data.author}</span>
           <span aria-hidden="true">•</span>
           <time datetime={post.data.publishDate.toISOString()}>
@@ -196,22 +201,22 @@ const faqSchema = post.data.faqItems?.length
       </div>
     )}
 
-    <section class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
+    <section class:list={["mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8", batchTopic ? "py-8 sm:py-14" : "py-14"]}>
       <article class="min-w-0">
         <div class="blog-content mx-auto max-w-3xl">
           <slot />
         </div>
         <div class="mx-auto max-w-3xl">
+          {batchTopic && <BatchBlogCTA locale={locale} topic={batchTopic} placement="end" />}
           <div class="mt-12 border-t border-slate-200 pt-8">
             <TagList tags={post.data.tags} />
           </div>
           <div class="mt-8 lg:hidden">
             <ShareButtons title={post.data.title} url={canonicalUrl} locale={locale} />
           </div>
-          {!modelEntry && !speedEntry && !caseEntry && (descriptionEntry || batchEntry || beginnerEntry ? (
+          {!batchTopic && !modelEntry && !speedEntry && !caseEntry && (descriptionEntry || beginnerEntry ? (
             <ListingDraftCTA
               locale={locale === "de" ? "de" : "en"}
-              intent={batchEntry ? "batch" : "single"}
               context={`blog_${post.data.slug}_end`}
             />
           ) : <EndOfPostCTA locale={locale} />)}

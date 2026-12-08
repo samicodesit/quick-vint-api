@@ -1,6 +1,100 @@
 const WEEK = 7 * 86_400_000;
 const ARTICLE_PATH = /^\/(?:de\/|fr\/|nl\/)?blog\/[a-z0-9-]+$/;
 
+// Compacted website clicks retain their button reference without the page.
+// Shared references such as blog_end_en cannot identify an article.
+const articleByReference = new Map([
+  ["blog_items_not_selling_en", "/blog/why-are-my-vinted-items-not-selling"],
+  [
+    "blog_items_not_selling_fr",
+    "/fr/blog/pourquoi-mes-articles-vinted-ne-se-vendent-pas",
+  ],
+  [
+    "blog_items_not_selling_de",
+    "/de/blog/warum-verkaufen-sich-meine-vinted-artikel-nicht",
+  ],
+  [
+    "blog_items_not_selling_nl",
+    "/nl/blog/waarom-verkopen-mijn-vinted-items-niet",
+  ],
+  ["blog_christmas_gifts_en", "/blog/sell-unwanted-christmas-gifts-on-vinted"],
+  ["blog_christmas_gifts_fr", "/fr/blog/revendre-cadeaux-noel-vinted"],
+  [
+    "blog_christmas_gifts_de",
+    "/de/blog/ungewollte-weihnachtsgeschenke-auf-vinted-verkaufen",
+  ],
+  [
+    "blog_christmas_gifts_nl",
+    "/nl/blog/ongewenste-kerstcadeaus-verkopen-op-vinted",
+  ],
+  [
+    "blog_description_formula",
+    "/blog/how-to-write-vinted-descriptions-that-sell",
+  ],
+  [
+    "blog_how-to-write-vinted-descriptions-that-sell_end",
+    "/blog/how-to-write-vinted-descriptions-that-sell",
+  ],
+  [
+    "blog_de_description_formula",
+    "/de/blog/vinted-beschreibungen-die-verkaufen",
+  ],
+  [
+    "blog_vinted-beschreibungen-die-verkaufen_end",
+    "/de/blog/vinted-beschreibungen-die-verkaufen",
+  ],
+  ["blog_vinted_beginner_seller", "/blog/what-is-vinted-how-it-works"],
+  ["blog_what-is-vinted-how-it-works_end", "/blog/what-is-vinted-how-it-works"],
+  [
+    "blog_de_vinted_beginner_seller",
+    "/de/blog/was-ist-vinted-wie-funktioniert-es",
+  ],
+  ["blog_photo_guide_draft", "/blog/vinted-photos-that-sell"],
+  ["blog_many_items_workflow", "/blog/fastest-way-to-sell-many-items-at-once"],
+  [
+    "blog_fastest-way-to-sell-many-items-at-once_end",
+    "/blog/fastest-way-to-sell-many-items-at-once",
+  ],
+  ["blog_batch_workflow", "/blog/batch-generate-vinted-listings"],
+  [
+    "blog_batch-generate-vinted-listings_end",
+    "/blog/batch-generate-vinted-listings",
+  ],
+]);
+for (const [locale, workflow, multiple] of [
+  [
+    "en",
+    "/blog/batch-generate-vinted-listings",
+    "/blog/fastest-way-to-sell-many-items-at-once",
+  ],
+  [
+    "fr",
+    "/fr/blog/generer-annonces-vinted-en-lot",
+    "/fr/blog/vendre-plusieurs-articles-vinted-rapidement",
+  ],
+  [
+    "de",
+    "/de/blog/vinted-angebote-im-batch-erstellen",
+    "/de/blog/viele-artikel-auf-vinted-schnell-verkaufen",
+  ],
+  [
+    "nl",
+    "/nl/blog/vinted-advertenties-in-batches-genereren",
+    "/nl/blog/snel-veel-items-op-vinted-verkopen",
+  ],
+]) {
+  for (const placement of ["inline", "end"]) {
+    articleByReference.set(
+      `blog_batch_workflow_${locale}_${placement}`,
+      workflow,
+    );
+    articleByReference.set(
+      `blog_batch_multiple_${locale}_${placement}`,
+      multiple,
+    );
+  }
+}
+
 type Activity = {
   user_id?: string;
   endpoint: string;
@@ -10,7 +104,7 @@ type Activity = {
     page?: string;
     occurredAt?: string;
     automatedTraffic?: boolean;
-    context?: { analyticsClientId?: string };
+    context?: { analyticsClientId?: string; source?: string };
     client?: string;
     analyticsClientId?: string;
     generationCommitted?: boolean;
@@ -54,8 +148,10 @@ export function buildBlogDraftStats(
         time > end
       )
         continue;
-      const path =
-        typeof body.page === "string" ? body.page.replace(/\/$/, "") : "";
+      const observedPath = typeof body.page === "string" ? body.page : "";
+      const path = observedPath
+        ? observedPath.replace(/\/$/, "")
+        : (articleByReference.get(body.context?.source ?? "") ?? "");
       const browserClicks = clicks.get(browser) ?? [];
       browserClicks.push({ path, time });
       clicks.set(browser, browserClicks);

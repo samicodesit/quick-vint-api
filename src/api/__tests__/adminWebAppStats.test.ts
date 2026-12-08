@@ -399,6 +399,7 @@ it("credits completed first web drafts to the same browser's last app click befo
   try {
     const english = "/blog/why-are-my-vinted-items-not-selling";
     const french = "/fr/blog/pourquoi-mes-articles-vinted-ne-se-vendent-pas";
+    const dutch = "/nl/blog/waarom-verkopen-mijn-vinted-items-niet";
     const click = (browser: string, page: string, time: string) => ({
       id: browser + page + time,
       endpoint: "/event/web_app_click",
@@ -449,6 +450,24 @@ it("credits completed first web drafts to the same browser's last app click befo
       },
       click("browser-g", french, "2026-12-08T09:00:00Z"),
       generate("late", "browser-g", "2026-12-17T11:00:00Z"),
+      {
+        ...click("browser-nl", "", "2026-12-12T09:00:00Z"),
+        page: null,
+        context: {
+          analyticsClientId: "browser-nl",
+          source: "blog_items_not_selling_nl",
+        },
+      },
+      generate("retained", "browser-nl", "2026-12-12T12:00:00Z"),
+      {
+        ...click("browser-shared", "", "2026-12-12T09:00:00Z"),
+        page: null,
+        context: {
+          analyticsClientId: "browser-shared",
+          source: "blog_end_en",
+        },
+      },
+      generate("shared", "browser-shared", "2026-12-12T12:00:00Z"),
     ]);
     from.mockImplementation((table: string) => {
       if (table === "api_logs") return activity;
@@ -462,6 +481,8 @@ it("credits completed first web drafts to the same browser's last app click befo
             "extension-first",
             "uncommitted",
             "late",
+            "retained",
+            "shared",
           ].map((id) => ({
             id,
             created_at:
@@ -483,6 +504,7 @@ it("credits completed first web drafts to the same browser's last app click befo
     );
     expect(result.body.blogDrafts).toEqual([
       { path: english, clickedBrowsers: 1, firstDrafts: 1 },
+      { path: dutch, clickedBrowsers: 1, firstDrafts: 1 },
       { path: french, clickedBrowsers: 7, firstDrafts: 0 },
     ]);
     expect(result.body.homepageExperiment.arms[0].firstWebDrafts).toBe(0);

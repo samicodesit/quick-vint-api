@@ -31,7 +31,7 @@
     "mobileListings": "5 bezpłatnych ogłoszeń"
   },
   "stats": [
-    "Ponad 16 600 szkiców ogłoszeń na Vinted",
+    "Ponad {count} wygenerowanych szkiców",
     "27 razy więcej wyświetleń w teście ze zdjęciem stylizacji AI",
     "Od 0 do 33 polubień w teście ze zdjęciem stylizacji AI"
   ],

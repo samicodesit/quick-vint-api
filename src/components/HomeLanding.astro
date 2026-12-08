@@ -734,60 +734,29 @@ const subtitleParts =
   const publicStatsRoot = document.querySelector(
     "[data-public-stats]",
   ) as HTMLElement | null;
-  function formatPublicStat(value: unknown) {
-    const number = Number(value);
-    if (!Number.isFinite(number) || number <= 0) {
-      return "";
-    }
-
-    const formatted = new Intl.NumberFormat(
-      document.documentElement.lang || undefined,
-      {
-        maximumFractionDigits: 0,
-      },
-    ).format(Math.floor(number));
-
-    return `${formatted}+`;
-  }
-
-  function setPublicStatNumber(element: Element | null, value: number) {
-    if (!element) return false;
-    const text = formatPublicStat(value);
-    if (!text) return false;
-    element.textContent = text;
-    return true;
-  }
+  const heroDraftCount = document.querySelector("[data-hero-draft-count]");
+  const publicStatsNumber =
+    heroDraftCount || publicStatsRoot?.querySelector("[data-stat-generations]");
 
   async function loadPublicStats() {
-    if (!publicStatsRoot) return;
+    if (!publicStatsNumber) return;
 
-    const endpoint = publicStatsRoot.dataset.statsEndpoint || "/api/public-stats";
-
+    const endpoint = publicStatsRoot?.dataset.statsEndpoint || "/api/public-stats";
     try {
-      const response = await fetch(endpoint, {
-        headers: { Accept: "application/json" },
-      });
+      const response = await fetch(endpoint, { priority: "low" });
+      if (!response.ok) return;
+      const { totalGenerations } = await response.json();
+      const generations = Number(totalGenerations);
+      if (!Number.isSafeInteger(generations) || generations <= 0) return;
 
-      if (!response.ok) {
-        throw new Error(`Stats request failed: ${response.status}`);
-      }
-
-      const stats = await response.json();
-      const generations = Number(stats.totalGenerations);
-
-      if (!Number.isFinite(generations) || generations <= 0) {
-        return;
-      }
-
-      const generationsEl = publicStatsRoot.querySelector(
-        "[data-stat-generations]",
-      );
-
-      setPublicStatNumber(generationsEl, Math.floor(generations));
-    } catch (error) {
-      // Keep the stable placeholder when live stats are unavailable.
+      const formatted = new Intl.NumberFormat(
+        document.documentElement.lang || undefined,
+      ).format(generations);
+      publicStatsNumber.textContent = heroDraftCount ? formatted : formatted + "+";
+    } catch {
+      // Keep the initial counter when public usage cannot be loaded.
     } finally {
-      publicStatsRoot.setAttribute("aria-busy", "false");
+      publicStatsRoot?.setAttribute("aria-busy", "false");
     }
   }
 
@@ -799,7 +768,7 @@ const subtitleParts =
     scheduleHeroVideoLoad();
   }
 
-  if (publicStatsRoot) {
+  if (publicStatsNumber) {
     schedulePublicStatsLoad();
   }
 </script>

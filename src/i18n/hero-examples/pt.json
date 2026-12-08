@@ -31,7 +31,7 @@
     "mobileListings": "5 anúncios grátis"
   },
   "stats": [
-    "Mais de 16 600 rascunhos gerados para a Vinted",
+    "Mais de {count} rascunhos gerados",
     "27 vezes mais visualizações no teste com uma fotografia da peça vestida gerada por IA",
     "De 0 a 33 favoritos no teste com a fotografia gerada por IA"
   ],

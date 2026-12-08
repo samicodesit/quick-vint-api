@@ -38,7 +38,7 @@
     "mobileListings": "5 anuncios gratis"
   },
   "stats": [
-    "Más de 16.600 borradores generados para Vinted",
+    "Más de {count} borradores generados",
     "27 veces más visitas en la prueba con una foto de la prenda puesta generada por IA",
     "De 0 a 33 favoritos en la prueba con la foto de IA"
   ],

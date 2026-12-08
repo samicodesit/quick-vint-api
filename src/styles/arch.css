@@ -73,6 +73,9 @@ html:is([data-home-redesign="b"], [data-blog-redesign="b"])
   span {
   display: none;
 }
+html[data-home-redesign="b"] {
+  --autolister-font-ui: ListingInter, system-ui, sans-serif;
+}
 html[data-home-redesign="b"] .home-navbar {
   background: #fbfbf9f5;
   border-color: var(--arch-line);

@@ -2,6 +2,8 @@ import type { SiteLocale } from "./site";
 
 export const HOME_PRICING = {
   en: {
+    portraitNote:
+      "I first built AutoLister for my girlfriend. She’s a huge Vinted fan.",
     heading: "Simple plans for every closet.",
     subtitle: "Start with 5 free listings. Upgrade only when you need more.",
     starting: "Starting from {price}",
@@ -18,6 +20,8 @@ export const HOME_PRICING = {
     withdrawal: "Withdraw from contract",
   },
   nl: {
+    portraitNote:
+      "Ik maakte AutoLister eerst voor mijn vriendin. Ze is gek op Vinted.",
     heading: "Eenvoudige opties voor elke kledingkast.",
     subtitle:
       "Begin met 5 gratis advertenties. Upgrade pas als je meer nodig hebt.",
@@ -35,6 +39,8 @@ export const HOME_PRICING = {
     withdrawal: "Overeenkomst herroepen",
   },
   fr: {
+    portraitNote:
+      "Au départ, j’ai créé AutoLister pour ma copine. Elle adore Vinted.",
     heading: "Des formules pour chaque dressing.",
     subtitle:
       "Commencez avec 5 annonces gratuites. Changez de formule quand vous en avez besoin.",
@@ -52,6 +58,8 @@ export const HOME_PRICING = {
     withdrawal: "Se rétracter du contrat",
   },
   de: {
+    portraitNote:
+      "Am Anfang habe ich AutoLister für meine Freundin gebaut. Sie liebt Vinted.",
     heading: "Einfache Tarife für jeden Kleiderschrank.",
     subtitle:
       "Starte mit 5 kostenlosen Anzeigen. Wechsle erst, wenn du mehr brauchst.",
@@ -69,6 +77,8 @@ export const HOME_PRICING = {
     withdrawal: "Vertrag widerrufen",
   },
   es: {
+    portraitNote:
+      "Al principio creé AutoLister para mi novia. Le encanta Vinted.",
     heading: "Planes sencillos para cada armario.",
     subtitle:
       "Empieza con 5 anuncios gratis. Cambia de plan solo cuando necesites más.",
@@ -86,6 +96,8 @@ export const HOME_PRICING = {
     withdrawal: "Desistir del contrato",
   },
   it: {
+    portraitNote:
+      "All’inizio ho creato AutoLister per la mia ragazza. Adora Vinted.",
     heading: "Piani semplici per ogni guardaroba.",
     subtitle:
       "Inizia con 5 annunci gratuiti. Cambia piano solo quando te ne servono altri.",
@@ -104,6 +116,8 @@ export const HOME_PRICING = {
     withdrawal: "Recedi dal contratto",
   },
   pl: {
+    portraitNote:
+      "Na początku stworzyłem AutoLister dla mojej dziewczyny. Uwielbia Vinted.",
     heading: "Proste opcje dla każdej szafy.",
     subtitle:
       "Zacznij od 5 darmowych ogłoszeń. Zmień plan, gdy będziesz potrzebować więcej.",
@@ -121,6 +135,8 @@ export const HOME_PRICING = {
     withdrawal: "Odstąp od umowy",
   },
   pt: {
+    portraitNote:
+      "Comecei por criar o AutoLister para a minha namorada. Ela adora a Vinted.",
     heading: "Planos simples para todos os armários.",
     subtitle:
       "Começa com 5 anúncios grátis. Muda de plano só quando precisares de mais.",

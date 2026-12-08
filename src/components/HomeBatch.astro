@@ -39,7 +39,7 @@ const ids = ["knitwear", "jeans", "dress"] as const;
           <picture>
             <source type="image/avif" srcset={captureSources("avif")} sizes={captureSizes} />
             <img src="/home-listings/optimized/batch-capture-720.webp" srcset={captureSources("webp")}
-              sizes={captureSizes} width="720" height="438" alt="" loading="lazy" decoding="async" />
+              sizes={captureSizes} width="720" height="438" alt="" loading="lazy" fetchpriority="low" decoding="async" />
           </picture>
           <div class="camera-focus"></div><i class="camera-shutter"></i>
         </div>
@@ -65,7 +65,7 @@ const ids = ["knitwear", "jeans", "dress"] as const;
             <img src={homeItemMedia(id)[detail ? "detail" : "main"].src}
             srcset={homeItemMedia(id)[detail ? "detail" : "main"].srcset}
             sizes={thumbnailSizes}
-            width="160" height="213" alt="" loading="lazy" decoding="async" />
+            width="160" height="213" alt="" loading="lazy" fetchpriority="low" decoding="async" />
           </picture>
           <i class="photo-selected"><Check size={12} stroke-width={3} /></i>
         </div>))}

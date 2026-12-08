@@ -21,6 +21,17 @@
 - The pricing navigation and free, subscription and credit-pack buttons route phones, tablets and unsupported desktop browsers to the web app. Desktop Chrome offers the Web Store when the extension is missing and retains its existing billing actions when installed. Plan buttons sit beneath their prices and above the feature lists.
 - Verified both homepage experiment groups on Chrome, phone, desktop Safari and iPad desktop mode. Checked the full pricing handoff into the plan and credit-pack chooser with fixture accounts, plus the safety block in all eight website locales. Existing test fixtures cover installed Chrome billing and the return after sign-in. No live accounts or payments were used.
 
+## 2026-12-08. Homepage draft count and mobile loading (local)
+
+- Both arms use the existing public lifetime draft generation total. The public endpoint returned 17,115 on December 8, including 3,542 generations before committed reservation tracking began. The treatment shows a 17,100+ snapshot immediately, then refreshes it via one low-priority request after page load.
+- Five alternating cold runs per build on a 390px mobile viewport with 3× pixel density, 150ms latency, 1.6 Mbps download and 4× CPU throttling measured median treatment LCP of 1.50s before and 0.96s after. The primary photo fell from 72,348 to 55,554 bytes. The treatment avoids loading both Geist and Inter, and secondary photos yield bandwidth to the hero. All mobile treatment runs had CLS below 0.002. These are local Chromium measurements.
+- All eight locales accepted a new count at 320px without moving the headline. Verified the fallback, the control behavior and both rendered preview sizes. The public allocator yielded 10,039 control and 9,961 treatment assignments in 20,000 simulated browsers. Live Chromium recorded one exposure per browser in both arms with delivery intercepted.
+
+## 2026-12-08. Personal pricing photo (local)
+
+- The homepage treatment uses the selected skating-day portrait and a first-person caption in all eight website languages. The portrait sits behind the cards with a soft fade, while the caption stays in normal reading order.
+- Verified the two pricing destinations, portrait placement and caption clearance from 320 to 1440 pixels. Confirmed the responsive 20 KB or 37 KB portrait loads only when the pricing section comes into view. The control route has no portrait request.
+
 ## 2026-11-23. Coffee comparison experiment (local)
 
 - Split eligible free web accounts 50/50 by stable account UUID. Enrollment requires a full chooser with the €3.99 Starter price. The assignment applies worldwide. `PAYWALL_COFFEE_EXPERIMENT_ENABLED` defaults to false.

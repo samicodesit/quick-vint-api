@@ -17,6 +17,9 @@ const { locale } = Astro.props;
 const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
 const copy = catalogs[`../i18n/hero-examples/${locale}.json`];
 const first = copy.items.knitwear;
+const [draftCountLead, draftCountTail] = copy.stats[0].split("{count}");
+// Conservative snapshot of the same public usage total used by the control.
+const fallbackDraftCount = new Intl.NumberFormat(locale).format(17100);
 const media = homeItemMedia("knitwear");
 const detailSizes = "(max-width: 640px) 40vw, 190px";
 
@@ -35,7 +38,8 @@ const appHref = "/app?ref=home_hero";
     <section class="copy">
       <div class="proof-rotator">{copy.stats.map((stat, i) =>
         <span class="proof" data-active={i === 0} aria-hidden={i !== 0}>
-          <i class="dot" aria-hidden="true"></i>{stat}
+          <i class="dot" aria-hidden="true"></i>
+          {i === 0 ? <span>{draftCountLead}<span class="draft-proof-number" data-hero-draft-count>{fallbackDraftCount}</span>{draftCountTail}</span> : stat}
         </span>
       )}</div>
       <h1 set:html={copy.page.heading} />
@@ -59,7 +63,7 @@ const appHref = "/app?ref=home_hero";
             <div class="photo-frame"><picture><source type="image/avif" srcset={media.main.avifSrcset} sizes={heroImageSizes} /><img class="item-photo" src={media.main.src} srcset={media.main.srcset} sizes={heroImageSizes} width={media.main.width} height={media.main.height} alt={first.alt} fetchpriority="high" /></picture></div>
             <div class="scene-overlays">
               <figure class="patch">
-                <picture><source type="image/avif" srcset={media.detail.avifSrcset} sizes={detailSizes} /><img class="patch-photo" src={media.detail.src} srcset={media.detail.srcset} sizes={detailSizes} width={media.detail.width} height={media.detail.height} alt={first.detailAlt} style={`object-position:center ${itemPhotos[0].detailY}`} /></picture>
+                <picture><source type="image/avif" srcset={media.detail.avifSrcset} sizes={detailSizes} /><img class="patch-photo" src={media.detail.src} srcset={media.detail.srcset} sizes={detailSizes} width={media.detail.width} height={media.detail.height} alt={first.detailAlt} fetchpriority="low" decoding="async" style={`object-position:center ${itemPhotos[0].detailY}`} /></picture>
                 <figcaption>{first.caption}</figcaption>
               </figure>
               <div class="pins">{itemPhotos[0].pins.map(([direction,x,y],i) =>

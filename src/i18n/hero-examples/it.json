@@ -38,7 +38,7 @@
     "mobileListings": "5 annunci gratis"
   },
   "stats": [
-    "Oltre 16.600 bozze generate per Vinted",
+    "Oltre {count} bozze generate",
     "27 volte più visualizzazioni nel test con la foto del capo indossato generata dall’IA",
     "Da 0 a 33 preferiti nel test con la foto generata dall’IA"
   ],

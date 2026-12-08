@@ -16,16 +16,34 @@ const pricing = localizedPath(locale, "/pricing");
     <h2 id="home-pricing-title">{c.heading}</h2>
     <p>{c.subtitle}</p>
   </header>
-  <div class="price-options">
-    {[
-      { title: c.packs, price: CREDIT_PACK_CONFIG.priceEur, body: c.packBody, link: c.packLink, href: pricing + "?billing=once" },
-      { title: c.monthly, price: TIER_CONFIGS.starter.monthlyPrice, body: c.monthlyBody, link: c.monthlyLink, href: pricing },
-    ].map(({ title, price, body, link, href }) => <article>
-      <h3>{title}</h3>
-      <span class="plan-start">{starting(price)}</span>
-      <p>{body}</p>
-      <a href={href}>{link}<span aria-hidden="true"> →</span></a>
-    </article>)}
+  <div class="price-scene">
+    <figure class="pricing-person">
+      <div class="pricing-portrait" aria-hidden="true">
+        <img
+          data-src="/home-listings/optimized/pricing-skating-240.webp"
+          data-srcset="/home-listings/optimized/pricing-skating-240.webp 240w, /home-listings/optimized/pricing-skating-360.webp 360w"
+          sizes="(max-width: 760px) clamp(113px, 34vw, 136px), (max-width: 1040px) 138px, 166px"
+          width="240"
+          height="530"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          fetchpriority="low"
+        />
+      </div>
+      <figcaption>{c.portraitNote}</figcaption>
+    </figure>
+    <div class="price-options">
+      {[
+        { title: c.packs, price: CREDIT_PACK_CONFIG.priceEur, body: c.packBody, link: c.packLink, href: pricing + "?billing=once" },
+        { title: c.monthly, price: TIER_CONFIGS.starter.monthlyPrice, body: c.monthlyBody, link: c.monthlyLink, href: pricing },
+      ].map(({ title, price, body, link, href }) => <article>
+        <h3>{title}</h3>
+        <span class="plan-start">{starting(price)}</span>
+        <p>{body}</p>
+        <a href={href}>{link}<span aria-hidden="true"> →</span></a>
+      </article>)}
+    </div>
   </div>
   <div class="arch-final">
     <a class="home-route-web" href="/app?ref=home_final" data-track-event="web_app_click" data-track-context="home_final_web">{ARCH_COPY[locale].final}</a>
@@ -40,6 +58,72 @@ const pricing = localizedPath(locale, "/pricing");
   h2 { font-size:36px; letter-spacing:-.043em; line-height:1.16; text-wrap:balance; }
   header p { margin:12px 0 0; color:#5c5f66; }
   .plan-start { margin-top: 6px; color:#1b4d3e; font-weight:500; }
+  .price-scene {
+    --portrait-width: 166px;
+    --portrait-end: clamp(-50px, calc((1040px - 100vw) / 2), 0px);
+    position: relative;
+    isolation: isolate;
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  .pricing-person {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    margin: 0 0 14px;
+    min-block-size: 46px;
+    padding-inline: 16px calc(var(--portrait-width) + var(--portrait-end) + 22px);
+  }
+  .pricing-person figcaption {
+    position: relative;
+    max-inline-size: 220px;
+    color: #355347;
+    font-size: 13px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .pricing-portrait {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -110px;
+    inset-inline-end: var(--portrait-end);
+    inline-size: var(--portrait-width);
+    pointer-events: none;
+  }
+  .pricing-portrait img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    mask-image: linear-gradient(#000 52%, #000e 64%, #0008 79%, transparent 98%);
+  }
+  .pricing-portrait img:not([src]) { visibility: hidden; }
+  @media (max-width: 1040px) {
+    .home-pricing-section header { margin-bottom: 20px; }
+    .price-scene {
+      --portrait-width: 138px;
+      --portrait-end: 0px;
+    }
+    .pricing-person {
+      align-items: center;
+      min-block-size: 184px;
+      margin-bottom: 0;
+    }
+    .pricing-portrait { inset-block-start: -6px; }
+  }
+  @media (max-width: 760px) {
+    .home-pricing-section header { margin-bottom: 16px; }
+    .price-scene {
+      --portrait-width: clamp(113px, 34vw, 136px);
+      --portrait-end: max(-18px, calc((100% - 552px) / 2));
+    }
+    .pricing-person {
+      max-inline-size: 520px;
+      margin-inline: auto;
+      min-block-size: clamp(176px, 55vw, 224px);
+      padding-inline: 14px calc(var(--portrait-width) + 4px);
+    }
+    .pricing-portrait { inset-block-start: -10px; }
+  }
   .price-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; max-width:912px; margin:auto; }
   article { display:flex; flex-direction:column; min-width:0; min-height:216px; padding:28px; background:white; border:1px solid #e5e4df; border-radius:16px; }
   article:last-child { border-color:#222522; box-shadow:inset 0 0 0 .5px #222522,0 5px 12px -8px #11131535; }

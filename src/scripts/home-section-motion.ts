@@ -4,10 +4,20 @@ export function startSectionMotion(
   onVisibility: (target: Element, visible: boolean) => void,
   proof: Element,
 ) {
+  const portrait = document.querySelector<HTMLImageElement>(
+    ".pricing-portrait img[data-src][data-srcset]",
+  );
+  function loadPortrait() {
+    if (!portrait?.dataset.src || !portrait.dataset.srcset) return;
+    portrait.srcset = portrait.dataset.srcset;
+    portrait.src = portrait.dataset.src;
+  }
+
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   if (!("IntersectionObserver" in window)) {
     onVisibility(hero, true);
     onVisibility(proof, true);
+    loadPortrait();
     return;
   }
   const observer = new IntersectionObserver(
@@ -19,6 +29,10 @@ export function startSectionMotion(
           onVisibility(section, visible);
         } else if (visible) {
           observer.unobserve(section);
+          if (section === portrait) {
+            loadPortrait();
+            continue;
+          }
           if (reduced.matches) continue;
           section.classList.add("arch-revealed");
           const values = section.querySelectorAll<HTMLElement>("[data-count]");
@@ -46,6 +60,7 @@ export function startSectionMotion(
   );
   observer.observe(hero);
   observer.observe(proof);
+  if (portrait) observer.observe(portrait);
   for (const section of document.querySelectorAll(
     ".comparison-grid, .proof-layout, .transfer-art",
   ))

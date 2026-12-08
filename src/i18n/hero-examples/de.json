@@ -38,7 +38,7 @@
     "mobileListings": "5 kostenlose Anzeigen"
   },
   "stats": [
-    "Über 16.600 Entwürfe für Vinted erstellt",
+    "Über {count} Entwürfe erstellt",
     "27-mal so viele Aufrufe im Test mit KI-Tragefoto",
     "Von 0 auf 33 Favoriten im Test mit KI-Tragefoto"
   ],

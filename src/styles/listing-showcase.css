@@ -591,6 +591,9 @@
     opacity: 0;
     pointer-events: none;
   }
+  .draft-proof-number {
+    font-variant-numeric: tabular-nums;
+  }
   .proof-rotator .proof[data-active="true"] {
     opacity: 1;
   }

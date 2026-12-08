@@ -38,7 +38,7 @@
     "mobileListings": "5 free listings"
   },
   "stats": [
-    "16,600+ Vinted drafts generated",
+    "{count}+ drafts generated",
     "27× the views in an AI fit photo test",
     "0 to 33 favourites in an AI fit photo test"
   ],

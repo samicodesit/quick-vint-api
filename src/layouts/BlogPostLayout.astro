@@ -42,6 +42,8 @@ const batchTopic = post.data.translationKey === "batch-generate-vinted-listings"
     ? "multiple"
     : null;
 const beginnerEntry = locale === "en" && post.data.translationKey === "what-is-vinted-how-it-works";
+const christmasGiftEntry = post.data.translationKey === "unwanted-christmas-gifts-vinted";
+const christmasGiftHeroSize = christmasGiftEntry ? { width: 1440, height: 720 } : undefined;
 const copy = BLOG_COPY[locale];
 const canonicalUrl = new URL(getPostUrl(post), Astro.site || "https://autolister.app").toString();
 const readingTime = estimateReadingTime(post.body || "");
@@ -131,8 +133,8 @@ const faqSchema = post.data.faqItems?.length
   ogType="article"
   socialImage={heroImage}
   socialImageAlt={post.data.heroImageAlt || post.data.title}
-  socialImageWidth={modelEntry ? 1280 : (caseEntry || speedEntry) ? 268 : 1200}
-  socialImageHeight={modelEntry ? 936 : (caseEntry || speedEntry) ? 455 : 630}
+  socialImageWidth={christmasGiftHeroSize?.width ?? (modelEntry ? 1280 : (caseEntry || speedEntry) ? 268 : 1200)}
+  socialImageHeight={christmasGiftHeroSize?.height ?? (modelEntry ? 936 : (caseEntry || speedEntry) ? 455 : 630)}
   htmlLang={locale}
   currentLocale={locale}
   localeBasePath={`/blog/${post.data.slug}`}
@@ -196,6 +198,8 @@ const faqSchema = post.data.faqItems?.length
         <img
           src={post.data.heroImage}
           alt={post.data.heroImageAlt || post.data.title}
+          width={christmasGiftHeroSize?.width}
+          height={christmasGiftHeroSize?.height}
           class="h-auto w-full rounded-2xl border border-slate-200 object-cover"
         />
       </div>
@@ -203,7 +207,7 @@ const faqSchema = post.data.faqItems?.length
 
     <section class:list={["mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8", batchTopic ? "py-8 sm:py-14" : "py-14"]}>
       <article class="min-w-0">
-        <div class="blog-content mx-auto max-w-3xl">
+        <div class:list={["blog-content mx-auto max-w-3xl", { "numbered-steps": christmasGiftEntry }]}>
           <slot />
         </div>
         <div class="mx-auto max-w-3xl">
@@ -214,7 +218,7 @@ const faqSchema = post.data.faqItems?.length
           <div class="mt-8 lg:hidden">
             <ShareButtons title={post.data.title} url={canonicalUrl} locale={locale} />
           </div>
-          {!batchTopic && !modelEntry && !speedEntry && !caseEntry && (descriptionEntry || beginnerEntry ? (
+          {!batchTopic && !modelEntry && !speedEntry && !caseEntry && !christmasGiftEntry && (descriptionEntry || beginnerEntry ? (
             <ListingDraftCTA
               locale={locale === "de" ? "de" : "en"}
               context={`blog_${post.data.slug}_end`}
@@ -304,6 +308,10 @@ const faqSchema = post.data.faqItems?.length
 
   .blog-content :global(li) {
     margin: 0.6rem 0;
+  }
+
+  .blog-content.numbered-steps :global(ol) {
+    list-style-type: decimal;
   }
 
   .blog-content :global(> p a),

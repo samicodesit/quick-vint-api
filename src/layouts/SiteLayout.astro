@@ -9,7 +9,7 @@ import { SITE_COPY, SITE_EXTRA_COPY, normalizeSiteLocale } from "../i18n/site.js
 import { HOME_ENTRY_ROUTES } from "../i18n/homeEntryRoutes";
 import { bootstrapHomepageEntryRoute } from "../scripts/homepageEntryRoute";
 import { blogPath, normalizeBlogLocale } from "../i18n/blog";
-import { bootstrapHomepageExperiment, HOMEPAGE_EXPERIMENT, LANDING_REDESIGN, readHomepageAssignment } from "../scripts/homepageExperiment";
+import { bootstrapHomepageExperiment, HOMEPAGE_EXPERIMENT, LANDING_REDESIGN } from "../scripts/homepageExperiment";
 import { HOME_PRICING } from "../i18n/homePricing";
 import { ARCH_COPY } from "../i18n/arch";
 import "../styles/arch.css";
@@ -105,7 +105,7 @@ const chromeHref =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline set:html={`if((${isPhoneOrTablet.toString()})(navigator))document.documentElement.dataset.clientDevice='phone';`} />
     {isHomepage && !reviewHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(homeExperiment)});`} />}
-    {isBlog && endingEnabled && !reviewHomepage && <script is:inline set:html={`if ((${readHomepageAssignment.toString()})(undefined, Date.now(), ${JSON.stringify(LANDING_REDESIGN)})?.variant === "b") document.documentElement.dataset.blogRedesign = "b";`} />}
+    {isBlog && endingEnabled && !reviewHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(LANDING_REDESIGN)});`} />}
     {adaptiveNav && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window,${isPricing});`} />}
     {isHomepage && includeHomepageRedesign && <script is:inline define:vars={{ responsiveSrc: homeItemMedia("knitwear").main.avifSrcset, displaySizes: heroImageSizes }}>
       if (document.documentElement.dataset.homeRedesign === "b") {

@@ -15,7 +15,10 @@ function fixture(bit = 1, path = "/", width = 390) {
   };
   const win = {
     Uint32Array,
-    document: { documentElement: { dataset: {} as Record<string, string> } },
+    document: {
+      referrer: "",
+      documentElement: { dataset: {} as Record<string, string> },
+    },
     location: { pathname: path },
     matchMedia: () => ({ matches: width < 768 }),
     localStorage: storage,
@@ -90,6 +93,58 @@ describe("mobile homepage assignment", () => {
 });
 
 describe("landing redesign enrollment", () => {
+  it.each([
+    [0, "/blog/batch-generate-vinted-listings", "https://www.google.com/", "a"],
+    [1, "/nl/blog/", "https://www.google.nl/", "b"],
+    [1, "/fr/blog/category/selling-tips", "https://www.google.co.uk/", "b"],
+  ] as const)(
+    "assigns Google entry with bit %s on %s and keeps it on home",
+    (bit, path, referrer, variant) => {
+      const { win, storage } = fixture(bit, path);
+      win.Date.now = () => LANDING_REDESIGN.start + 1;
+      win.document.referrer = referrer;
+      bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+      expect(win.document.documentElement.dataset.blogRedesign).toBe(variant);
+      expect(
+        readHomepageAssignment(storage, win.Date.now(), LANDING_REDESIGN),
+      ).toEqual({ variant, entry: "blog" });
+      win.location.pathname = "/";
+      win.crypto.getRandomValues = (array) => array.fill(bit ? 0 : 1);
+      bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+      expect(win.document.documentElement.dataset.homeRedesign).toBe(variant);
+      expect(
+        readHomepageAssignment(storage, win.Date.now(), LANDING_REDESIGN)
+          ?.entry,
+      ).toBe("blog");
+    },
+  );
+
+  it.each([
+    "",
+    "https://autolister.app/",
+    "https://google.com.example.org/",
+    "https://www.bing.com/",
+  ])("does not enroll an unassigned blog arrival from %s", (referrer) => {
+    const { win, values } = fixture(1, "/de/blog/");
+    win.Date.now = () => LANDING_REDESIGN.start + 1;
+    win.document.referrer = referrer;
+    bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+    expect(values.size).toBe(0);
+  });
+
+  it("preserves an existing homepage assignment on a later Google blog visit", () => {
+    const { win, storage } = fixture(1);
+    win.Date.now = () => LANDING_REDESIGN.start + 1;
+    bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+    win.location.pathname = "/blog/";
+    win.document.referrer = "https://www.google.com/";
+    bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+    expect(win.document.documentElement.dataset.blogRedesign).toBe("b");
+    expect(
+      readHomepageAssignment(storage, win.Date.now(), LANDING_REDESIGN),
+    ).toEqual({ variant: "b" });
+  });
+
   it.each([
     [390, 0, "a"],
     [390, 1, "b"],

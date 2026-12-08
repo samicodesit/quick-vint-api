@@ -80,6 +80,7 @@ export function buildHomepageExperimentStats(
       log.endpoint !== "/event/home_hero_exposure" ||
       b.automatedTraffic === true ||
       b.source !== "website" ||
+      c.source === "blog_entry" ||
       c.heroExperiment !== config.id ||
       !["a", "b"].includes(c.heroVariant) ||
       typeof client !== "string" ||

@@ -285,6 +285,27 @@ describe("redesign seller outcomes", () => {
       payments,
     );
 
+  it("keeps Google blog exposures out of homepage counts and conversions", () => {
+    vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
+    try {
+      const blog = enroll("blog-b", "b");
+      Object.assign(blog.full_request_body.context, { source: "blog_entry" });
+      const result = run([
+        enroll("home-a"),
+        blog,
+        draft("blog-b", "mobile_web", "first", 9),
+      ]);
+      expect(
+        result.arms.map(({ exposed, generated }) => [exposed, generated]),
+      ).toEqual([
+        [1, 0],
+        [0, 0],
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("counts attribution gaps only for sellers who signed up after launch", () => {
     vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
     try {

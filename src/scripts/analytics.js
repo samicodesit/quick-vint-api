@@ -58,7 +58,11 @@ function trackEventUnsafe(event, properties) {
     };
   }
   if (typeof window.gtag === "function") {
-    window.gtag("event", event, payload);
+    const name =
+      event === "home_hero_exposure" && payload.context?.source === "blog_entry"
+        ? "blog_redesign_exposure"
+        : event;
+    window.gtag("event", name, payload);
   }
 
   return globalThis.AutoListerWebsiteTelemetry.track(event, payload);
@@ -149,27 +153,30 @@ document.addEventListener("astro:page-load", bindTrackedClicks);
 
 // One durable exposure per assigned browser, not one event per page render.
 try {
-  const experiment = document.documentElement.dataset.homeRedesign
-    ? LANDING_REDESIGN
-    : HOMEPAGE_EXPERIMENT;
+  const { homeRedesign, blogRedesign } = document.documentElement.dataset;
+  const experiment =
+    homeRedesign || blogRedesign ? LANDING_REDESIGN : HOMEPAGE_EXPERIMENT;
   const assignment = readHomepageAssignment(undefined, Date.now(), experiment);
-  const key = `${experiment.key}.exposed`;
+  const blogEntry =
+    experiment === LANDING_REDESIGN && assignment?.entry === "blog";
+  const key = `${experiment.key}.${blogEntry ? "blog-exposed" : "exposed"}`;
   if (
     assignment &&
-    document.querySelector("[data-home-hero]") &&
+    (blogEntry ? blogRedesign : document.querySelector("[data-home-hero]")) &&
     (!experiment.mobileOnly ||
       window.matchMedia("(max-width: 767px)").matches) &&
     !localStorage.getItem(key)
   ) {
+    // Keep the existing transport event so the current retention rule applies.
     const queued = trackEvent("home_hero_exposure", {
-      context: { source: "home_hero" },
+      context: { source: blogEntry ? "blog_entry" : "home_hero" },
     });
     if (queued)
       void Promise.resolve(queued)
         .then((result) => {
           if (!result?.queued) return;
           localStorage.setItem(key, "1");
-          if (experiment === LANDING_REDESIGN) {
+          if (experiment === LANDING_REDESIGN && !blogEntry) {
             document.dispatchEvent(new Event("autolister:homepage-exposure"));
           }
         })

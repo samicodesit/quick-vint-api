@@ -82,8 +82,11 @@ function availablePhotos(state: any): { slot: ModelPhotoSlot; url: string }[] {
 }
 
 /** One account and lifetime per workspace, never a global mutable account binding. */
-export function createDraftClient(userId: string) {
-  const store = new LocalDraftStore(userId);
+export function createDraftClient(
+  userId: string,
+  options: { storageScope?: string; marketplace?: "shopify" } = {},
+) {
+  const store = new LocalDraftStore(options.storageScope ?? userId);
   const edits = trackSavedDrafts(store);
   const batchPhotoPrefetch = createBatchPhotoPrefetch(userId, store);
   const controller = new AbortController();
@@ -443,11 +446,14 @@ export function createDraftClient(userId: string) {
         imageUrls,
         workspaceItemId: current.id,
         modelPhotoSourceKey: sourcePhotoSignature(current.photos),
-        modelPhotosEligible: !(
-          current.modelPhotos?.attached &&
-          current.modelPhotos.sourceSignature ===
-            sourcePhotoSignature(current.photos)
-        ),
+        marketplace: options.marketplace,
+        modelPhotosEligible:
+          options.marketplace !== "shopify" &&
+          !(
+            current.modelPhotos?.attached &&
+            current.modelPhotos.sourceSignature ===
+              sourcePhotoSignature(current.photos)
+          ),
         titleLanguageCode: settings.titleLanguageCode,
         descriptionLanguageCode: settings.descriptionLanguageCode,
         descriptionLength: settings.descriptionLength,

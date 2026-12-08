@@ -5,6 +5,7 @@ export type MobileGenerationMode = "manual" | "phone_upload" | "batch";
 
 export type MobileGenerationRequestBody = {
   imageUrls: string[];
+  marketplace?: "shopify";
   modelPhotoSourceKey?: string;
   modelPhotosEligible?: boolean;
   languageCode?: string;

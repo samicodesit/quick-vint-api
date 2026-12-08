@@ -87,6 +87,7 @@ export function normalizeMobileGenerationRequest(
 
   const normalizedFields = {
     languageCode: body.languageCode,
+    marketplace: body.marketplace === "shopify" ? "shopify" : undefined,
     titleLanguageCode: body.titleLanguageCode,
     descriptionLanguageCode: body.descriptionLanguageCode,
     tone: body.tone,

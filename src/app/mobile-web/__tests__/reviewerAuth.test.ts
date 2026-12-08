@@ -37,3 +37,18 @@ it("does not expose provider details on failed sign-in", async () => {
     "Check the reviewer password",
   );
 });
+it("keeps Shopify reviewer sign-in on its own account", async () => {
+  const shopifyReviewer = "shopify-review@autolister.app";
+  const session = { user: { email: shopifyReviewer } };
+  const auth = {
+    getSession: vi.fn(async () => ({ data: { session: null } })),
+    signInWithPassword: vi.fn(async () => ({ data: { session } })),
+  };
+  await expect(
+    signInReviewer({ auth } as any, "password", shopifyReviewer),
+  ).resolves.toBe(session);
+  expect(auth.signInWithPassword).toHaveBeenCalledWith({
+    email: shopifyReviewer,
+    password: "password",
+  });
+});

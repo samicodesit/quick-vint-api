@@ -1,14 +1,18 @@
 import { uiText } from "./ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 export const REVIEWER_EMAIL = "chatgpt-review@autolister.app";
-export async function signInReviewer(client: SupabaseClient, password: string) {
+export async function signInReviewer(
+  client: SupabaseClient,
+  password: string,
+  email = REVIEWER_EMAIL,
+) {
   const { data: current, error: sessionError } = await client.auth.getSession();
   if (sessionError)
     throw Error(
       uiText("Could not check the current account. Reload to try again."),
     );
   if (current.session) {
-    if (current.session.user.email?.toLowerCase() !== REVIEWER_EMAIL)
+    if (current.session.user.email?.toLowerCase() !== email)
       throw Error(
         uiText(
           "A different account is signed in. Use a private window for reviewer access.",
@@ -17,13 +21,13 @@ export async function signInReviewer(client: SupabaseClient, password: string) {
     return current.session;
   }
   const { data, error } = await client.auth.signInWithPassword({
-    email: REVIEWER_EMAIL,
+    email,
     password,
   });
   if (
     error ||
     !data.session ||
-    data.session.user.email?.toLowerCase() !== REVIEWER_EMAIL
+    data.session.user.email?.toLowerCase() !== email
   )
     throw Error(uiText("Check the reviewer password and try again."));
   return data.session;

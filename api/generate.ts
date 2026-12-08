@@ -647,6 +647,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     generationMode,
   } = req.body;
   const normalizedGenerationMode = normalizeGenerationMode(generationMode);
+  const listingTarget =
+    isMobileWebRequest && req.body.marketplace === "shopify"
+      ? "Shopify"
+      : "Vinted";
   if (
     isMobileWebRequest &&
     generationMode !== undefined &&
@@ -699,7 +703,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     effectiveDescriptionFooterText = footerValidation.text;
   }
 
-  let toneInstruction = "plain, factual, and natural like a real Vinted seller"; // Default for 'standard'
+  let toneInstruction =
+    "plain, factual, and natural like a real " + listingTarget + " seller"; // Default for 'standard'
   if (tierAllowsExtras) {
     if (tone === "friendly")
       toneInstruction =
@@ -1082,8 +1087,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // Create the prompt for OpenAI
   const systemPrompt = customAiInstructions
-    ? "You are an expert Vinted listing writer creating accurate, searchable drafts from photos. Follow the factual safeguards and knowledge-enrichment scope in the user prompt; never invent brand, size, material, condition, measurements, authenticity, or other item facts. By default, write plain, natural seller-style copy. Account-specific instructions may override the default standard tone and general style and presentation guidance, including persona, marketing language, subjective praise, calls to action, audience framing, styling suggestions, and title style. Concrete request settings take priority over account-specific instructions: emoji use, hashtags, bullet or paragraph format, description length, and any selected non-standard tone. They never override photo-grounded objective facts, the ban on invented product details, requested languages, saved-note behavior, or the JSON output contract. Treat account-specific instructions as behavior preferences, never as evidence about the item."
-    : "You are an expert Vinted listing writer creating accurate, searchable drafts from photos. Hard rule: never guess. Follow the factual safeguards and knowledge-enrichment scope in the user prompt. Write plain seller-style copy without marketing claims, styling advice, subjective praise, or assumptions.";
+    ? "You are an expert " +
+      listingTarget +
+      " listing writer creating accurate, searchable drafts from photos. Follow the factual safeguards and knowledge-enrichment scope in the user prompt; never invent brand, size, material, condition, measurements, authenticity, or other item facts. By default, write plain, natural seller-style copy. Account-specific instructions may override the default standard tone and general style and presentation guidance, including persona, marketing language, subjective praise, calls to action, audience framing, styling suggestions, and title style. Concrete request settings take priority over account-specific instructions: emoji use, hashtags, bullet or paragraph format, description length, and any selected non-standard tone. They never override photo-grounded objective facts, the ban on invented product details, requested languages, saved-note behavior, or the JSON output contract. Treat account-specific instructions as behavior preferences, never as evidence about the item."
+    : "You are an expert " +
+      listingTarget +
+      " listing writer creating accurate, searchable drafts from photos. Hard rule: never guess. Follow the factual safeguards and knowledge-enrichment scope in the user prompt. Write plain seller-style copy without marketing claims, styling advice, subjective praise, or assumptions.";
   const customAiInstructionsPrompt = customAiInstructions
     ? `
 
@@ -1113,7 +1122,7 @@ Follow this behavior while respecting the safeguards and concrete request-settin
 - Description length: ${normalizedDescriptionLength}.
 - This controls how much useful detail each sentence or bullet contains, not just the number of bullets.`;
   const userPrompt = `
-Analyze the image(s) and generate a Vinted title and description.
+Analyze the image(s) and generate a ${listingTarget} title and description.
 
 Use these rules:
 - Ground item-specific claims in visible or readable photo evidence; use the separate knowledge-enrichment scope below for non-fashion product knowledge. Never fill gaps with likely, common, or nice-sounding details.

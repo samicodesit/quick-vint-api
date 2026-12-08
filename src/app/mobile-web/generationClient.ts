@@ -11,6 +11,7 @@ export type BatchPosition = "first" | "later";
 export interface MobileGenerationInput {
   imageUrls: string[];
   modelPhotoSourceKey?: string;
+  marketplace?: "shopify";
   workspaceItemId?: string;
   modelPhotosEligible?: boolean;
   titleLanguageCode: string;
@@ -121,6 +122,7 @@ export async function generateListing(
   const body = {
     analyticsClientId: getWebAnalyticsContext().analyticsClientId,
     imageUrls: input.imageUrls,
+    ...(input.marketplace ? { marketplace: input.marketplace } : {}),
     ...(input.workspaceItemId
       ? { workspaceItemId: input.workspaceItemId }
       : {}),

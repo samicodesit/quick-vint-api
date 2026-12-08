@@ -121,6 +121,23 @@ function transferHarness(upstream: () => Response) {
   return { downloads, operations };
 }
 const jpeg = new Uint8Array([255, 216, 255, 224, 0, 0, 0, 0, 0, 0, 0, 0]);
+it("uses the new server secret as an API key on the hosted handoff", async () => {
+  vi.stubEnv("SUPABASE_SERVER_SECRET_KEY", "sb_secret_test");
+  const ledger = vi.fn(async (_url: string, _init: RequestInit) =>
+    Response.json({}),
+  );
+  vi.stubGlobal("fetch", ledger);
+
+  const result = await prepare(
+    "https://oaisdmntprnortheu.blob.core.windows.net/photo",
+  );
+
+  expect(result.isError).not.toBe(true);
+  const headers = new Headers(ledger.mock.calls[0][1].headers);
+  expect(headers.get("apikey")).toBe("sb_secret_test");
+  expect(headers.has("authorization")).toBe(false);
+});
+
 it.each([
   "oaisdmntprnortheu.blob.core.windows.net",
   "oaisdmntprsoutheastus3.blob.core.windows.net",

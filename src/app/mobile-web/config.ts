@@ -51,11 +51,18 @@ export function getMobileWebBuildConfig(
   const publicSupabaseUrl =
     env.PUBLIC_SUPABASE_URL ||
     (isVercelPreview ? env.VERCEL_APP_SUPABASE_URL : undefined);
-  const publicSupabaseAnonKey =
-    env.PUBLIC_SUPABASE_ANON_KEY ||
-    (isVercelPreview ? env.VERCEL_APP_SUPABASE_ANON_KEY : undefined);
+  const publishableKey = env.PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const legacyPublicKey =
+    env.PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    (isVercelPreview ? env.VERCEL_APP_SUPABASE_ANON_KEY?.trim() : undefined);
   const supabaseUrl = validateSupabaseUrl(publicSupabaseUrl);
-  const supabaseAnonKey = publicSupabaseAnonKey?.trim();
+  if (
+    (publishableKey && !publishableKey.startsWith("sb_publishable_")) ||
+    legacyPublicKey?.startsWith("sb_secret_")
+  ) {
+    throw configError("invalid_supabase_public_key");
+  }
+  const supabaseAnonKey = publishableKey || legacyPublicKey;
   if (!supabaseAnonKey) throw configError("missing_supabase_anon_key");
 
   return { enabled: true, supabaseUrl, supabaseAnonKey };

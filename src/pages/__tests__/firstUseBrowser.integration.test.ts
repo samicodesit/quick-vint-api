@@ -266,7 +266,7 @@ it.skipIf(!enabled).each([false, true])(
   async (pending) => {
     const { context, page, creates } = await fixture(390, "unseen", false);
     try {
-      await page.goto(base + "/app");
+      await page.goto(base + "/app?signin=1");
       await page.addStyleTag({
         content: "astro-dev-toolbar{display:none!important}",
       });

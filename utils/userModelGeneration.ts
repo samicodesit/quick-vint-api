@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { getSupabaseServerKey } from "./supabaseServerKey";
 import {
   compileModelPrompt,
   type ModelPreferences,
@@ -249,6 +250,8 @@ export async function checkModelImage(bytes: Buffer) {
   };
 }
 export async function uploadModelImage(key: string, bytes: Buffer) {
+  const apiKey = getSupabaseServerKey();
+  if (!apiKey) throw new Error("model_storage_missing_supabase_key");
   const response = await fetch(
     process.env.VERCEL_APP_SUPABASE_URL +
       "/storage/v1/object/" +
@@ -258,8 +261,10 @@ export async function uploadModelImage(key: string, bytes: Buffer) {
     {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY,
-        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY || "",
+        apikey: apiKey,
+        ...(apiKey.startsWith("sb_secret_")
+          ? {}
+          : { Authorization: "Bearer " + apiKey }),
         "Content-Type": "image/jpeg",
         "x-upsert": "false",
       },

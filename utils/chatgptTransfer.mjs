@@ -345,7 +345,9 @@ async function ledger(env, op, seller, id, payload = null, amount = null) {
       headers: {
         "Content-Type": "application/json",
         apikey: env.LEDGER_ANON_KEY,
-        Authorization: "Bearer " + env.LEDGER_ANON_KEY,
+        ...(env.LEDGER_ANON_KEY.startsWith("sb_secret_")
+          ? {}
+          : { Authorization: "Bearer " + env.LEDGER_ANON_KEY }),
         "x-autolister-worker": env.LEDGER_WORKER_KEY,
       },
       body: JSON.stringify({

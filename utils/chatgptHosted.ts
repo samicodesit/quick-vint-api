@@ -5,6 +5,7 @@ import { pipeline } from "node:stream/promises";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { fetchChatGPTPhoto } from "./chatgptPhotoFetch";
 import { supabase } from "./supabaseClient";
+import { getSupabaseServerKey } from "./supabaseServerKey";
 import { getDirectUser } from "./directUser";
 import {
   isPluginUserAllowed,
@@ -66,7 +67,7 @@ export async function hostedPluginRequest(
   if (!body || Buffer.byteLength(body) > 96 * 1024)
     return res.status(413).json({ error: "Request too large." });
   const origin = process.env.VERCEL_APP_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = getSupabaseServerKey();
   const secret = process.env.ADMIN_SECRET;
   if (!origin || !serviceKey || !secret)
     return res.status(503).json({ error: "Temporarily unavailable." });

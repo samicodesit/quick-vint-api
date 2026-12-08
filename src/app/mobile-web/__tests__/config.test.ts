@@ -2,6 +2,26 @@ import { describe, expect, it } from "vitest";
 import { getMobileWebBuildConfig } from "../config";
 
 describe("mobile web build configuration", () => {
+  it("uses the publishable key ahead of the legacy public key", () => {
+    const config = getMobileWebBuildConfig({
+      PUBLIC_MOBILE_WEB_APP_ENABLED: "true",
+      PUBLIC_SUPABASE_URL: "https://project.supabase.co",
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      PUBLIC_SUPABASE_ANON_KEY: "legacy-anon",
+    });
+    expect(config.supabaseAnonKey).toBe("sb_publishable_test");
+  });
+
+  it("refuses to serialize a backend secret into the web build", () => {
+    expect(() =>
+      getMobileWebBuildConfig({
+        PUBLIC_MOBILE_WEB_APP_ENABLED: "true",
+        PUBLIC_SUPABASE_URL: "https://project.supabase.co",
+        PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_secret_test",
+      }),
+    ).toThrow("invalid_supabase_public_key");
+  });
+
   it("accepts an enabled build with a root HTTPS Supabase origin", () => {
     expect(
       getMobileWebBuildConfig({

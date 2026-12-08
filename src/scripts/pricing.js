@@ -15,6 +15,13 @@ const SIGN_IN_REFRESH_INTERVAL_MS = 1500;
 const SIGN_IN_REFRESH_TIMEOUT_MS = 5 * 60 * 1000;
 
 const PRICING_MESSAGES = {
+  el: {
+    openingBilling: "Άνοιγμα χρέωσης…",
+    openingSignIn: "Άνοιγμα AutoLister…",
+    popupOpened: "Συνδέσου και μετά γύρνα εδώ.",
+    manualSignIn: "Άνοιξε το AutoLister στο Chrome, συνδέσου και γύρνα εδώ.",
+    signedIn: "Συνδέθηκες. Διάλεξε πρόγραμμα.",
+  },
   en: {
     openingBilling: "Opening billing…",
     openingSignIn: "Opening AutoLister AI...",
@@ -121,6 +128,7 @@ async function openWebApp(mode) {
     ...getUtmParams(),
     ref: "pricing_" + getPricingLocale(),
   }).toString();
+  if (getPricingLocale() === "el") url.searchParams.set("lang", "el");
   if (mode) url.searchParams.set("plans", mode);
   const queued = trackEvent("web_app_click", {
     context:

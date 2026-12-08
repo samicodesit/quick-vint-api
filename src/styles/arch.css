@@ -1,4 +1,13 @@
 @font-face {
+  font-family: ListingInter;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  src: url(@fontsource-variable/inter/files/inter-greek-wght-normal.woff2)
+    format("woff2");
+  unicode-range: U+0370-03FF;
+}
+@font-face {
   font-family: ListingJakarta;
   src: url(/home-listings/jakarta.woff2) format("woff2");
   font-display: swap;
@@ -516,5 +525,18 @@ html[data-autolister-appearance="b"] #mobile-menu-toggle[aria-expanded="true"] p
   html[data-autolister-appearance="b"] #mobile-menu.hidden,
   html[data-autolister-appearance="b"] #mobile-menu-toggle path {
     transition: none;
+  }
+}
+
+@media (max-width: 374px) {
+  html[data-home-redesign="b"] .home-navbar > div:first-child {
+    padding-inline: 12px;
+  }
+  html[data-home-redesign="b"] .home-navbar .site-navbar-row {
+    gap: 6px;
+  }
+  html[data-home-redesign="b"] .arch-start {
+    padding-inline: 8px;
+    text-align: center;
   }
 }

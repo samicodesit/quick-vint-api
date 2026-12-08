@@ -1,0 +1,103 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import PhonePhotoTransfer from "../../components/PhonePhotoTransfer.astro";
+import { LISTING_GUIDE_COPY } from "../../i18n/listingGuides";
+import { localizedAppPath } from "../../i18n/routing";
+
+const title = "Βοήθεια και υποστήριξη | AutoLister";
+const description = "Μάθε πώς να χρησιμοποιείς το AutoLister από κινητό ή υπολογιστή, να εγκαταστήσεις την επέκταση και να διαχειριστείς τη συνδρομή σου.";
+const copy = LISTING_GUIDE_COPY.el.ui;
+const appHref = localizedAppPath("el");
+const store = "https://chromewebstore.google.com/detail/autolister-ai-listing-ass/mommklhpammnlojjobejddmidmdcalcl";
+---
+
+<SiteLayout title={title} description={description} htmlLang="el" currentLocale="el" localeBasePath="/support" switcherLocales={["en", "el"]} canonical="https://autolister.app/el/support" ogUrl="https://autolister.app/el/support" includeWebApplication>
+  <Fragment slot="head">
+    <link rel="alternate" hreflang="el" href="https://autolister.app/el/support" />
+    <link rel="alternate" hreflang="en" href="https://autolister.app/support" />
+    <link rel="alternate" hreflang="x-default" href="https://autolister.app/support" />
+  </Fragment>
+  <main class="bg-gray-50 px-4 pt-28 pb-20 md:pt-36">
+    <div class="mx-auto max-w-[900px]">
+      <header class="mb-10 text-center">
+        <h1 class="text-3xl font-bold text-slate-900">Βοήθεια και υποστήριξη</h1>
+        <p class="mt-3 text-slate-600">Απαντήσεις για τη χρήση του AutoLister, τις αγγελίες και τη συνδρομή σου.</p>
+      </header>
+
+      <div class="grid gap-6">
+        <section id="phone-only" class="scroll-mt-28 rounded-2xl border border-brand-200 bg-brand-50 p-6 sm:p-8">
+          <h2 class="text-xl font-bold text-slate-900">{copy.phoneQuestion}</h2>
+          <p class="mt-3 leading-relaxed text-slate-600">{copy.phoneBody}</p>
+          <a href={appHref} data-track-event="web_app_click" data-track-context="support_phone_web" class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-5 py-3 font-bold text-white no-underline hover:bg-brand-700">{copy.webAction}</a>
+        </section>
+
+        <PhonePhotoTransfer locale="el" />
+
+        <section class="support-answer" id="chatgpt-plugin">
+          <h2>Πώς ανοίγω στο AutoLister ένα προσχέδιο από το ChatGPT;</h2>
+          <p>Στο AutoLister μέσα στο ChatGPT, επίλεξε έως τέσσερις φωτογραφίες του ίδιου είδους και ζήτησε ένα προσχέδιο για το Vinted. Ακολούθησε τον σύνδεσμο και πάτησε «Άνοιγμα στο AutoLister». Αν έχεις ενεργή σημείωση πωλητή για αυτόν τον λογαριασμό στον ίδιο browser, προστίθεται στο προσχέδιο.</p>
+          <p>Ο σύνδεσμος ισχύει για 15 λεπτά. Αν λήξει, ετοίμασε ξανά το προσχέδιο στο ChatGPT. Αν δεν μεταφερθούν αυτόματα οι φωτογραφίες, επίλεξέ τες στη σελίδα μεταφοράς.</p>
+        </section>
+
+        <section class="support-answer">
+          <h2>Πώς εγκαθιστώ την επέκταση;</h2>
+          <p>Άνοιξε τη σελίδα του <a href={store}>AutoLister στο Chrome Web Store</a> από τον browser όπου θέλεις να το χρησιμοποιείς. Ο browser πρέπει να υποστηρίζει επεκτάσεις Chrome. Μετά την εγκατάσταση, άνοιξε το AutoLister και συνδέσου.</p>
+        </section>
+
+        <section class="support-answer" id="iphone-ipad">
+          <h2>Χρήση της επέκτασης σε iPhone ή iPad με το Orion</h2>
+          <p>Αν θέλεις να δουλεύεις από το κινητό χωρίς εγκατάσταση, άνοιξε την <a href={appHref}>εφαρμογή AutoLister</a>. Για να δουλεύεις μέσα στη σελίδα της αγγελίας:</p>
+          <ol class="list-decimal space-y-2 pl-5">
+            <li>Εγκατάστησε το <a href="https://apps.apple.com/app/orion-browser-by-kagi/id1484498200">Orion από το App Store</a> και άνοιξε αυτή τη σελίδα στο Orion.</li>
+            <li>Άνοιξε τις ρυθμίσεις από το μενού με τις τρεις τελείες και ενεργοποίησε τις επεκτάσεις Chrome στην ενότητα επεκτάσεων.</li>
+            <li>Στο Orion, άνοιξε τη <a href={store}>σελίδα του AutoLister</a> και εγκατάστησε την επέκταση.</li>
+            <li>Ξεκίνα μια αγγελία, συνδέσου στο AutoLister και διάλεξε τις φωτογραφίες του είδους σου. Έλεγξε το προσχέδιο πριν δημοσιεύσεις.</li>
+          </ol>
+          <p>Μπορείς να επιλέξεις φωτογραφίες απευθείας από το ίδιο τηλέφωνο. Ο κωδικός QR χρησιμοποιείται για μεταφορά από δεύτερη συσκευή. Η υποστήριξη επεκτάσεων στο Orion είναι σε δοκιμαστική έκδοση. Δες τον <a href="https://help.kagi.com/orion/browser-extensions/ios-ipados-extensions.html" hreflang="en">εικονογραφημένο οδηγό του Orion (στα αγγλικά)</a>.</p>
+        </section>
+
+        <section class="support-answer">
+          <h2>Γιατί δεν βλέπω το εικονίδιο του AutoLister;</h2>
+          <p>Ανανέωσε τη σελίδα στο Vinted. Αν το εικονίδιο συνεχίζει να λείπει, άνοιξε το <code>chrome://extensions</code> και βεβαιώσου ότι η επέκταση είναι ενεργή. Αν χρειάζεσαι βοήθεια, <a href="mailto:support@autolister.app">στείλε μας email</a>.</p>
+        </section>
+
+        <section class="support-answer">
+          <h2>Πώς αλλάζω πρόγραμμα ή ακυρώνω τη συνδρομή μου;</h2>
+          <p>Μπορείς να <a href="https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00">διαχειριστείς τη συνδρομή σου ή να ακυρώσεις την ανανέωση</a>. Στην εφαρμογή, βρες τη διαχείριση του προγράμματος στο μενού του προφίλ σου. Στην επέκταση, άνοιξε το AutoLister από τη γραμμή εργαλείων και επίλεξε τη διαχείριση συνδρομής.</p>
+          <p>Με την ακύρωση σταματούν οι επόμενες χρεώσεις και κρατάς την πρόσβαση μέχρι να λήξει η περίοδος που πλήρωσες. Δεν επιστρέφονται χρήματα για χρόνο που δεν χρησιμοποίησες ή για μέρος του μήνα, εκτός αν ισχύει σχετικό νόμιμο δικαίωμα. Για να ασκήσεις το δικαίωμα υπαναχώρησης, δες τη <a href="/withdraw" hreflang="en">σελίδα υπαναχώρησης (στα αγγλικά)</a>. Μπορείς επίσης να δεις τις <a href="/el/pricing">διαθέσιμες τιμές</a> ή να <a href="mailto:support@autolister.app">επικοινωνήσεις μαζί μας</a>.</p>
+        </section>
+
+        <section class="support-answer">
+          <h2>Τι κάνω αν το AI δώσει λάθος κείμενο ή φωτογραφία;</h2>
+          <p>Σύγκρινε το προσχέδιο και τις εικόνες με το πραγματικό είδος. Διόρθωσε τις ανακρίβειες και αφαίρεσε τυχόν παραπλανητικές εικόνες πριν δημοσιεύσεις. Οι φωτογραφίες με μοντέλο AI είναι ενδεικτικές και δεν αποδεικνύουν την εφαρμογή ή την κατάσταση του είδους.</p>
+          <p>Αν κάτι πήγε στραβά, <a href="mailto:support@autolister.app">επικοινώνησε μαζί μας</a>. Εξετάζουμε τα προβλήματα και τυχόν επιστροφές βάσει των <a href="/terms#refunds" hreflang="en">δικαιωμάτων σου και των όρων επιστροφής (στα αγγλικά)</a>. Ένα σφάλμα AI δεν αποτελεί από μόνο του λόγο απόρριψης ενός έγκυρου αιτήματος.</p>
+        </section>
+
+        <section class="support-answer">
+          <h2>Έχει επίσημη σχέση το AutoLister με το Vinted;</h2>
+          <p>Το AutoLister είναι ανεξάρτητο εργαλείο. Δεν συνδέεται επίσημα με το Vinted και δεν υποστηρίζεται από αυτό.</p>
+        </section>
+      </div>
+
+      <section class="mt-12 text-center">
+        <h2 class="text-2xl font-bold text-slate-900">Χρειάζεσαι βοήθεια;</h2>
+        <a class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-5 py-3 font-bold text-white no-underline hover:bg-brand-700" href="mailto:support@autolister.app">Στείλε μας email</a>
+      </section>
+    </div>
+  </main>
+</SiteLayout>
+
+<style>
+  .support-answer {
+    scroll-margin-top: 7rem;
+    padding: clamp(24px, 5vw, 32px);
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    background: white;
+    color: #475569;
+    line-height: 1.65;
+  }
+  .support-answer h2 { color: #0f172a; font-size: 1.25rem; font-weight: 700; }
+  .support-answer :is(p, ol) { margin-top: 12px; }
+  .support-answer a { color: #4338ca; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+</style>

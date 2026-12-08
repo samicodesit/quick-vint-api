@@ -35,14 +35,7 @@ const canonical = `${baseUrl}${welcomePath}`;
 >
   <Fragment slot="head">
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="alternate" hreflang="en" href={`${baseUrl}/welcome/en`} />
-    <link rel="alternate" hreflang="fr" href={`${baseUrl}/welcome/fr`} />
-    <link rel="alternate" hreflang="de" href={`${baseUrl}/welcome/de`} />
-    <link rel="alternate" hreflang="nl" href={`${baseUrl}/welcome/nl`} />
-    <link rel="alternate" hreflang="pl" href={`${baseUrl}/welcome/pl`} />
-    <link rel="alternate" hreflang="es" href={`${baseUrl}/welcome/es`} />
-    <link rel="alternate" hreflang="it" href={`${baseUrl}/welcome/it`} />
-    <link rel="alternate" hreflang="pt" href={`${baseUrl}/welcome/pt`} />
+    {SUPPORTED_WELCOME_LOCALES.map(lang => <link rel="alternate" hreflang={lang} href={baseUrl + "/welcome/" + lang} />)}
     <link rel="alternate" hreflang="x-default" href={`${baseUrl}/welcome/en`} />
   </Fragment>
 

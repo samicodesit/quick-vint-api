@@ -6,8 +6,43 @@ import {
 } from "./styleTranslations";
 import { UI_LOCALES, workspaceCopy, type UiLocale } from "./uiCopy";
 
+const UI_LOCALE_STORAGE_KEY = "autolister.app.ui-locale";
+let entryLocale: UiLocale | null | undefined;
+
+function getEntryLocale(): UiLocale | null {
+  if (typeof window === "undefined" || !window.location) return null;
+  if (entryLocale !== undefined) return entryLocale;
+
+  const requested = new URLSearchParams(window.location.search).get("lang");
+  entryLocale = requested === "el" ? "el" : null;
+  try {
+    if (entryLocale) {
+      window.sessionStorage.setItem(UI_LOCALE_STORAGE_KEY, entryLocale);
+    } else {
+      const referrer = window.document?.referrer;
+      const source = referrer ? new URL(referrer) : null;
+      if (
+        source?.origin === window.location.origin &&
+        !source.pathname.startsWith("/app")
+      ) {
+        window.sessionStorage.removeItem(UI_LOCALE_STORAGE_KEY);
+      }
+      if (window.sessionStorage.getItem(UI_LOCALE_STORAGE_KEY) === "el") {
+        entryLocale = "el";
+      }
+    }
+  } catch {
+    // The URL still works when browser storage is unavailable.
+  }
+  return entryLocale;
+}
+
 /** Interface locale never reads selected title/description languages or user content. */
 export function getUiLocale(languages?: readonly string[]): UiLocale {
+  if (languages === undefined) {
+    const preferred = getEntryLocale();
+    if (preferred) return preferred;
+  }
   return detectLanguage(
     languages ??
       (typeof navigator === "undefined"

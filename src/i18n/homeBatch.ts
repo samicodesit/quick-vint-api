@@ -110,4 +110,16 @@ export const HOME_BATCH = {
     generate: "Gerar 3 rascunhos",
     stages: ["Fotos", "Enviar", "Agrupar", "Rascunhos"],
   },
+  el: {
+    label: "Πολλές αγγελίες μαζί",
+    heading: "Ετοιμάστε πολλές αγγελίες για το Vinted ταυτόχρονα.",
+    body: "Προσθέστε φωτογραφίες από το κινητό ή τον υπολογιστή και ομαδοποιήστε τες ανά είδος. Το AutoLister γράφει ξεχωριστό τίτλο και περιγραφή για καθένα, έτοιμα για έλεγχο.",
+    cta: "Δοκιμάστε με δικές σας φωτογραφίες",
+    openVinted: "Άνοιγμα στο Vinted",
+    gallery: "Συλλογή φωτογραφιών",
+    selected: "6 επιλεγμένες",
+    groupPrompt: "Ομαδοποιείτε τις φωτογραφίες ανά είδος",
+    generate: "Δημιουργία 3 προσχεδίων",
+    stages: ["Λήψη", "Ανέβασμα", "Ομάδες", "Προσχέδια"],
+  },
 } satisfies Record<SiteLocale, BatchCopy>;

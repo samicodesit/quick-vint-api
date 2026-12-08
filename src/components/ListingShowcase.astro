@@ -1,4 +1,5 @@
 ---
+import { localizedAppPath } from "../i18n/routing";
 import type { SiteLocale } from "../i18n/site";
 import { ARCH_COPY } from "../i18n/arch";
 import { Upload } from "@lucide/astro";
@@ -23,7 +24,7 @@ const fallbackDraftCount = new Intl.NumberFormat(locale).format(17100);
 const media = homeItemMedia("knitwear");
 const detailSizes = "(max-width: 640px) 40vw, 190px";
 
-const appHref = "/app?ref=home_hero";
+const appHref = localizedAppPath(locale, "/app?ref=home_hero");
 ---
 <div class="listing-showcase" data-home-hero>
   <svg width="0" height="0" aria-hidden="true" focusable="false" class="glass-filter">

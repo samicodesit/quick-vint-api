@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCALE_FLAGS, localizedPath } from "../routing.js";
+import { LOCALE_FLAGS, localizedAppPath, localizedPath } from "../routing.js";
 import { SUPPORTED_SITE_LOCALES } from "../site.js";
 
 describe("localized routing", () => {
@@ -31,6 +31,15 @@ describe("localized routing", () => {
         expect(result.includes("//"), `${locale} ${path}`).toBe(false);
       }
     }
+  });
+
+  it("carries Greek to the web app and preserves attribution and batch entry", () => {
+    expect(localizedAppPath("el", "/app?ref=home_batch#batch")).toBe(
+      "/app?ref=home_batch&lang=el#batch",
+    );
+    expect(localizedAppPath("en", "/app?ref=home_batch#batch")).toBe(
+      "/app?ref=home_batch#batch",
+    );
   });
 
   it("defines one non-empty flag for every supported locale", () => {

@@ -57,4 +57,10 @@ export const HOME_ENTRY_ROUTES: Record<
     webAlternative: "Experimenta um rascunho grátis sem instalar nada",
     webNote: "Sem instalação. Copia o teu rascunho para o Vinted.",
   },
+  el: {
+    extensionAction: "Δωρεάν προσθήκη στο Chrome",
+    extensionNote: "Δημιουργήστε προσχέδια απευθείας στο Vinted.",
+    webAlternative: "Δοκιμάστε δωρεάν χωρίς εγκατάσταση",
+    webNote: "Χωρίς εγκατάσταση. Αντιγράψτε το προσχέδιο στο Vinted.",
+  },
 };

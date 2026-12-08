@@ -26,6 +26,7 @@ describe("site localization", () => {
       ["De", "de"],
       ["fr-FR", "fr"],
       ["pt-BR", "pt"],
+      ["el-GR", "el"],
       ["nl_NL", "nl"],
       ["xx-XX", "en"],
     ];
@@ -46,6 +47,7 @@ describe("site localization", () => {
       "es",
       "it",
       "pt",
+      "el",
     ]);
   });
 

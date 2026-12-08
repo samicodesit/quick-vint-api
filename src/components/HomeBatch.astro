@@ -1,4 +1,5 @@
 ---
+import { localizedAppPath } from "../i18n/routing";
 import { Layers2, Pause, Play, FileText, ArrowRight, Images, Upload, Check, Pencil } from "@lucide/astro";
 import ChromeMark from "./ChromeMark.astro";
 import { extensionStoreUrl } from "../utils/siteExtension";
@@ -79,10 +80,10 @@ const ids = ["knitwear", "jeans", "dress"] as const;
         data-track-event="chrome_store_click" data-track-context="home_batch_extension">
         <ChromeMark id="batch-chrome-seams" /><span data-entry-label>{page.chrome}</span>
       </a>
-      <a class="batch-cta home-route-web" href="/app?ref=home_batch#batch" data-track-event="web_app_click" data-track-context="home_batch_web">
+      <a class="batch-cta home-route-web" href={localizedAppPath(locale, "/app?ref=home_batch#batch")} data-track-event="web_app_click" data-track-context="home_batch_web">
         {c.cta}<ArrowRight size={17} aria-hidden="true" />
       </a>
-      <a class="batch-alternative home-route-extension" href="/app?ref=home_batch#batch"
+      <a class="batch-alternative home-route-extension" href={localizedAppPath(locale, "/app?ref=home_batch#batch")}
         data-track-event="web_app_click" data-track-context="home_batch_web_alternative"><span class="link-label">{page.browser}</span> <span aria-hidden="true">→</span></a>
       <a class="batch-alternative batch-store-alternative home-route-web" data-installed-entry href={extensionStoreUrl}
         target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click"

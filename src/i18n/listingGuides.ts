@@ -6,6 +6,7 @@ import pl from "./listing-guides/pl.json";
 import es from "./listing-guides/es.json";
 import it from "./listing-guides/it.json";
 import pt from "./listing-guides/pt.json";
+import el from "./listing-guides/el.json";
 import type { SiteLocale } from "./site.js";
 
 export const LISTING_GUIDE_SLUGS = [
@@ -41,4 +42,5 @@ export const LISTING_GUIDE_COPY: Record<SiteLocale, ListingGuideCopy> = {
   es,
   it,
   pt,
+  el,
 };

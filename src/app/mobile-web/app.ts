@@ -4,7 +4,7 @@ import {
   photoFirstIntentInTab,
   photoFirstPendingHint,
 } from "./photoFirstFlags";
-import { initializeUiLocale, uiFormat, uiText } from "./ui";
+import { getUiLocale, initializeUiLocale, uiFormat, uiText } from "./ui";
 import { trackResultEdits, sendResultEdit } from "./resultEditTracking";
 import { mountDraftWorkspace } from "./draftWorkspace";
 import { mountUserModels } from "./userModels";
@@ -346,7 +346,14 @@ function safeLanguagePreferences(): MobileLanguagePreferences {
     storage: adapter,
     hostname: typeof window === "undefined" ? "" : window.location.hostname,
     navigatorLanguages:
-      typeof navigator === "undefined" ? [] : navigator.languages,
+      getUiLocale() === "el"
+        ? [
+            "el",
+            ...(typeof navigator === "undefined" ? [] : navigator.languages),
+          ]
+        : typeof navigator === "undefined"
+          ? []
+          : navigator.languages,
     navigatorLanguage:
       typeof navigator === "undefined" ? undefined : navigator.language,
   });

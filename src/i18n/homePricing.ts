@@ -153,4 +153,23 @@ export const HOME_PRICING = {
     independence: "Sem afiliação nem patrocínio da Vinted.",
     withdrawal: "Resolver o contrato",
   },
+  el: {
+    portraitNote:
+      "Έφτιαξα το AutoLister αρχικά για την κοπέλα μου. Λατρεύει το Vinted.",
+    heading: "Απλά πακέτα για κάθε ντουλάπα.",
+    subtitle:
+      "Ξεκινήστε με 5 δωρεάν αγγελίες. Αναβαθμίστε μόνο αν χρειαστείτε περισσότερες.",
+    starting: "Από {price}",
+    packs: "Εφάπαξ πακέτα",
+    packBody:
+      "Για όταν θέλετε να αδειάσετε λίγο την ντουλάπα σας. Πληρώνετε μία φορά και χρησιμοποιείτε τις πιστώσεις όποτε θέλετε. Δεν λήγουν.",
+    packLink: "Δείτε τα πακέτα",
+    monthly: "Μηνιαίες συνδρομές",
+    monthlyBody:
+      "Για όσους πουλούν συχνά. Κάθε μήνα έχετε νέο όριο αγγελιών. Ακυρώνετε όποτε θέλετε.",
+    monthlyLink: "Δείτε τις συνδρομές",
+    assistant: "Ανεξάρτητος βοηθός για αγγελίες μεταχειρισμένων ειδών.",
+    independence: "Δεν συνδέεται με το Vinted και δεν έχει την έγκρισή του.",
+    withdrawal: "Υπαναχώρηση από τη σύμβαση",
+  },
 } satisfies Record<SiteLocale, Record<string, string>>;

@@ -110,4 +110,16 @@ export const HOME_SELLER_PROOF = {
     beforeCounts: "5 visualizações · 0 favoritos",
     afterCounts: "135 visualizações · 33 favoritos",
   },
+  el: {
+    badge: "Πειραματική λειτουργία",
+    heading: "Δείξτε στους αγοραστές πώς φαίνεται φορεμένο.",
+    body: "Προσθέστε μια φωτογραφία με μοντέλο AI δίπλα στις δικές σας για να φαίνεται η γραμμή και το μήκος. Δοκιμάσαμε το ίδιο φόρεμα με και χωρίς αυτή τη φωτογραφία.",
+    views: "περισσότερες προβολές",
+    favourites: "αγαπημένα",
+    sold: "Πωλήθηκε",
+    before: "Μόνο φωτογραφία του είδους",
+    after: "Με φωτογραφία μοντέλου AI",
+    beforeCounts: "5 προβολές · 0 αγαπημένα",
+    afterCounts: "135 προβολές · 33 αγαπημένα",
+  },
 } satisfies Record<SiteLocale, SellerProofCopy>;

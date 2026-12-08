@@ -7,6 +7,7 @@ export const SUPPORTED_SITE_LOCALES = [
   "es",
   "it",
   "pt",
+  "el",
 ] as const;
 
 export type SiteLocale = (typeof SUPPORTED_SITE_LOCALES)[number];
@@ -362,6 +363,46 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       headingAccent: "Precos",
       subtitle: "Escolha o plano ideal para o seu ritmo de vendas.",
       subtitleLine2: "Mude de plano quando quiser.",
+    },
+  },
+  el: {
+    languageName: "Ελληνικά",
+    nav: {
+      features: "Λειτουργίες",
+      pricing: "Τιμές",
+      blog: "Ιστολόγιο",
+      support: "Υποστήριξη",
+      contact: "Επικοινωνία",
+      cta: "Ξεκινήστε δωρεάν",
+      switcherLabel: "Γλώσσα",
+      privacy: "Πολιτική απορρήτου",
+      terms: "Όροι χρήσης",
+      copyright: "Με επιφύλαξη παντός δικαιώματος.",
+      independence:
+        "Το AutoLister AI είναι ανεξάρτητο εργαλείο. Δεν συνδέεται με το Vinted και δεν έχει την έγκριση ή τη χορηγία του.",
+      ebayAccessNote: "* Η πρόσβαση στο eBay είναι περιορισμένη.",
+    },
+    home: {
+      seoTitle: "Αγγελίες Vinted από φωτογραφίες με AI | AutoLister",
+      seoDescription:
+        "Φτιάξε τίτλους, περιγραφές και hashtags για αγγελίες στο Vinted από τις φωτογραφίες σου. Δοκίμασε 5 δωρεάν προσχέδια από κινητό ή υπολογιστή.",
+      heroTitle:
+        "Μετατρέψτε τις φωτογραφίες σας σε προσχέδια αγγελιών για το Vinted.",
+      heroSubtitle:
+        "Ο βοηθός AI για τις αγγελίες σας στο Vinted. Δημιουργήστε τίτλους, περιγραφές και hashtags από τις φωτογραφίες σας, μαζί με τη σημείωσή σας. Για ένα ή περισσότερα είδη.",
+      heroMobileSubtitle:
+        "Ο βοηθός AI για τις αγγελίες σας στο Vinted. Δημιουργήστε τίτλους, περιγραφές και hashtags από τις φωτογραφίες σας, μαζί με τη σημείωσή σας. Για ένα ή περισσότερα είδη.",
+      heroIndependence: "Ανεξάρτητο εργαλείο. Δεν συνδέεται με το Vinted.",
+      heroAction: "Δημιουργήστε δωρεάν προσχέδιο",
+    },
+    pricing: {
+      seoTitle: "Τιμές και πακέτα για αγγελίες Vinted | AutoLister",
+      seoDescription:
+        "Ξεκίνα με 5 δωρεάν προσχέδια αγγελιών για το Vinted. Σύγκρινε μηνιαίες συνδρομές και εφάπαξ πακέτα για να διαλέξεις αυτό που σου ταιριάζει.",
+      heading: "Απλές και ξεκάθαρες",
+      headingAccent: "τιμές",
+      subtitle: "Διαλέξτε το πακέτο που ταιριάζει στον τρόπο που πουλάτε.",
+      subtitleLine2: "Αλλάξτε πακέτο όποτε θέλετε.",
     },
   },
 };
@@ -1544,6 +1585,138 @@ export const SITE_EXTRA_COPY: Record<
       instantAccess: "Acesso imediato a funcionalidades gratuitas.",
       helpChoosing: "Precisa de ajuda para escolher?",
       emailSupport: "Enviar email ao suporte ->",
+    },
+  },
+  el: {
+    home: {
+      heroBadgePrimary: "Βοηθός AI για αγγελίες · Εσείς έχετε τον έλεγχο",
+      watchDemo: "Δείτε την επίδειξη",
+      videoCaption: "Δείτε πώς λειτουργεί σε 15 δευτερόλεπτα",
+      publicStatsAriaLabel: "Δημόσια στατιστικά χρήσης του AutoLister",
+      publicStatsGenerationsLabel: "αγγελίες ετοιμάστηκαν",
+      screenshotPreviewLabel: "Στιγμιότυπα της νέας έκδοσης",
+      screenshotPreviewHint: "Άνοιγμα σε πλήρες μέγεθος",
+      screenshotPreviewBadge: "Νέο",
+      screenshotPreviewPrimary: "Στιγμιότυπο της νέας αρχικής οθόνης",
+      screenshotPreviewSecondary: "Στιγμιότυπο της νέας λειτουργίας",
+      screenshotModalEyebrow: "Νέα στιγμιότυπα του AutoLister",
+      screenshotModalHint:
+        "Κλείστε την προεπισκόπηση για να συνεχίσετε στη σελίδα.",
+      screenshotModalClose: "Κλείσιμο προεπισκόπησης",
+      screenshotModalCta: "Δωρεάν προσθήκη στο Chrome",
+      heroBullet1:
+        "Δημιουργεί τίτλους, περιγραφές και hashtags από τις φωτογραφίες σας",
+      heroBullet2:
+        "Χωρίς αντιγραφή και επικόλληση ή αποστολή φωτογραφιών με email.",
+      heroBullet3: "Ελέγχετε κάθε αγγελία πριν τη δημοσιεύσετε",
+      addToChrome: "Εγκαταστήστε την επέκταση AutoLister",
+      addToChromeNote: "Δωρεάν",
+      testimonialQuote:
+        "Γίνεται πολύ πιο γρήγορα όταν ανεβάζω πολλά είδη. Το πρώτο προσχέδιο είναι έτοιμο σε δευτερόλεπτα.",
+      testimonialAuthor: "Otília N., πωλήτρια",
+      tierProof: {
+        ariaLabel: "Σύγκριση πακέτων AutoLister",
+        tierLabel: "Πακέτο",
+        chooseTier: "Δοκιμάστε πρώτα δωρεάν",
+        noCardRequired: "Δεν χρειάζεται πιστωτική κάρτα",
+        priceLabel: "τον μήνα",
+        comparisonLabel: "σε σύγκριση με το ChatGPT Plus",
+        listingsLabel: "περιλαμβάνονται κάθε μήνα",
+        speedLabel: "από τις φωτογραφίες στο προσχέδιο",
+        tiers: {
+          starter: {
+            name: "Starter",
+            priceValue: "3,99 €",
+            comparisonValue: "Περίπου 80% οικονομικότερο",
+            listingsValue: "75 αγγελίες",
+            speedValue: "5 δευτερόλεπτα κατά μέσο όρο",
+          },
+          pro: {
+            name: "Pro",
+            priceValue: "9,99 €",
+            comparisonValue: "Περίπου 50% οικονομικότερο",
+            listingsValue: "250 αγγελίες",
+            speedValue: "5 δευτερόλεπτα κατά μέσο όρο",
+          },
+          business: {
+            name: "Business",
+            priceValue: "19,99 €",
+            comparisonValue: "Παρόμοια τιμή",
+            listingsValue: "600 αγγελίες",
+            speedValue: "5 δευτερόλεπτα κατά μέσο όρο",
+          },
+        },
+      },
+      featuresTitle: "Περιγραφές αγγελιών για το Vinted με AI",
+      featuresSubtitle:
+        "Από τις φωτογραφίες σας σε τίτλους και περιγραφές που μπορείτε να ελέγξετε και να επεξεργαστείτε.",
+      feature1Title: "Ξεκάθαρα προσχέδια αγγελιών",
+      feature1Body:
+        "Δημιουργήστε τίτλο και περιγραφή από τις λεπτομέρειες που φαίνονται στις φωτογραφίες σας.",
+      feature2Title: "Οργανώστε τις φωτογραφίες ανά είδος",
+      feature2Body:
+        "Ομαδοποιήστε τις φωτογραφίες σας ανά είδος πριν δημιουργήσετε τα προσχέδια.",
+      feature3Title: "Εντοπισμός λεπτομερειών με AI",
+      feature3Body:
+        "Το AI εντοπίζει τις ορατές λεπτομέρειες του είδους και ετοιμάζει κείμενο αγγελίας που μπορείτε να επεξεργαστείτε.",
+      howItWorksTitle: "Πώς λειτουργεί",
+      howItWorksSubtitle: "Ετοιμάστε τις αγγελίες σας σε τρία απλά βήματα",
+      step1Title: "Εγκαταστήστε την επέκταση",
+      step1Body:
+        "Προσθέστε τον βοηθό αγγελιών στον browser σας. Ξεκινάτε δωρεάν.",
+      step2Title: "Προσθέστε φωτογραφίες",
+      step2Body:
+        "Ανεβάστε φωτογραφίες στη φόρμα αγγελίας ή στείλτε τες από το κινητό σας. Στη συνέχεια, πατήστε «Δημιουργία».",
+      step3Title: "Ελέγξτε και δημοσιεύστε",
+      step3Body:
+        "Ελέγξτε το προσχέδιο, διορθώστε ό,τι χρειάζεται και δημοσιεύστε το όταν είστε έτοιμοι.",
+      finalCtaTitle: "Ετοιμάζετε την επόμενη αγγελία σας;",
+      finalCtaBody:
+        "Χρησιμοποιήστε το AutoLister για να φτιάξετε τίτλους και περιγραφές που μπορείτε να επεξεργαστείτε, απευθείας από τις φωτογραφίες σας.",
+      getStartedFree: "Ξεκινήστε δωρεάν",
+    },
+    pricing: {
+      safetyTitle: "Δεν χρειάζεται λογαριασμός Vinted",
+      safetyBody: "Εσείς ελέγχετε και δημοσιεύετε τις αγγελίες σας.",
+      mostPopular: "Πιο δημοφιλές",
+      perMonth: "/μήνα",
+      perForever: "χωρίς λήξη",
+      freePlanName: "Δωρεάν δοκιμή",
+      freePlanSubtitle: "Γνωρίστε το AutoLister AI",
+      freePlanCta: "Δοκιμάστε δωρεάν",
+      starterPlanName: "Starter",
+      starterPlanSubtitle: "Για πωλήσεις πού και πού",
+      starterPlanCta: "Επιλέξτε Starter",
+      proPlanName: "Pro",
+      proPlanSubtitle: "Για όσους πουλούν συχνά",
+      proPlanCta: "Επιλέξτε Pro",
+      businessPlanName: "Business",
+      businessPlanSubtitle: "Για μεταπωλητές και πολλές αγγελίες",
+      businessPlanCta: "Επιλέξτε Business",
+      creditPackEyebrow: "Εφάπαξ αγορά",
+      creditPackTitle: "Χρειάζεστε επιπλέον αγγελίες;",
+      creditPackBody:
+        "Αγοράστε {credits} πιστώσεις για {price}. Μία πληρωμή, χωρίς δέσμευση.",
+      creditPackCta: "Αγορά {credits} πιστώσεων",
+      aiGeneratedTitles: "Τίτλοι και περιγραφές με AI",
+      savedNote: "Επαναχρησιμοποιήσιμη σημείωση πωλητή",
+      phoneUpload: "Ανέβασμα από κινητό (σύντομα μόνο για Pro και Business)",
+      seeIfYouLikeIt: "Δοκιμάστε το πρώτα",
+      everythingInStarter: "Όλα όσα περιλαμβάνει το Starter",
+      changeAiTone: "Αλλαγή ύφους γραφής",
+      emojiSupport: "Υποστήριξη emoji",
+      noDailyLimit: "Χωρίς ημερήσιο όριο",
+      listingsPerDay: "/ ημέρα",
+      listingsPerMonth: "/ μήνα",
+      lifetimeListings: "αγγελίες συνολικά",
+      everythingInPro: "Όλα όσα περιλαμβάνει το Pro",
+      highestDailyLimits: "Υψηλότερα ημερήσια όρια",
+      dedicatedSupport: "Εξειδικευμένη υποστήριξη",
+      priorityProcessing: "Επεξεργασία κατά προτεραιότητα",
+      noCard: "Δεν χρειάζεται πιστωτική κάρτα",
+      instantAccess: "Άμεση πρόσβαση στις δωρεάν λειτουργίες.",
+      helpChoosing: "Χρειάζεστε βοήθεια για να διαλέξετε;",
+      emailSupport: "Στείλτε μας email →",
     },
   },
 };

@@ -1,4 +1,5 @@
 ---
+import { localizedAppPath } from "../i18n/routing";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { MODEL_PHOTO_COPY } from "../i18n/modelPhotos";
 import { CHROME_WEB_STORE_URL } from "../utils/blog";
@@ -10,17 +11,17 @@ const canonical = `https://autolister.app${prefix}/ai-model-photos`;
 ---
 <SiteLayout title={c.title} description={c.description} canonical={canonical} ogUrl={canonical}
   htmlLang={locale} currentLocale={locale} localeBasePath="/ai-model-photos"
-  switcherLocales={['en','nl','fr','de']} includeWebApplication webPrimary
+  switcherLocales={['en','nl','fr','de','el']} includeWebApplication webPrimary
   socialImage="/images/model-feature/v2/comparison.webp" socialImageAlt={c.example} socialImageWidth={1280} socialImageHeight={936}>
   <Fragment slot="head">
-    {['en','nl','fr','de'].map(lang => <link rel="alternate" hreflang={lang} href={`https://autolister.app${lang === 'en' ? '' : '/' + lang}/ai-model-photos`} />)}
+    {['en','nl','fr','de','el'].map(lang => <link rel="alternate" hreflang={lang} href={`https://autolister.app${lang === 'en' ? '' : '/' + lang}/ai-model-photos`} />)}
     <link rel="alternate" hreflang="x-default" href="https://autolister.app/ai-model-photos" />
   </Fragment>
   <main class="model-page">
     <section class="model-hero">
       <div class="hero-copy">
         <h1>{c.heading}</h1><p class="intro">{c.intro}</p>
-        <a class="primary" href={`/app?ref=model_feature_${locale}`} data-track-event="web_app_click" data-track-context={`model_feature_${locale}_hero`}>{c.web}</a>
+        <a class="primary" href={localizedAppPath(locale, `/app?ref=model_feature_${locale}`)} data-track-event="web_app_click" data-track-context={`model_feature_${locale}_hero`}>{c.web}</a>
         <p class="access">{c.access}</p>
         <a class="secondary" href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context={`model_feature_${locale}_hero`}>{c.extension}</a>
       </div>
@@ -40,7 +41,7 @@ const canonical = `https://autolister.app${prefix}/ai-model-photos`;
     </section>
     <section class="model-use"><div><h2>{c.useTitle}</h2><p>{c.useBody}</p></div><div><h2>{c.detailTitle}</h2><p>{c.detailBody}</p></div></section>
     <section class="model-links"><h2>{c.more}</h2><a href={`${prefix}/blog/ai-model-photos-vinted`}>{c.howto}</a><a href={`${prefix}/blog/model-photos-four-listings`}>{c.results}</a></section>
-    <div class="model-bottom"><a class="primary" href={`/app?ref=model_feature_${locale}_end`} data-track-event="web_app_click" data-track-context={`model_feature_${locale}_end`}>{c.web}</a><a class="secondary" href={`${prefix}/pricing`}>{c.pricing}</a></div>
+    <div class="model-bottom"><a class="primary" href={localizedAppPath(locale, `/app?ref=model_feature_${locale}_end`)} data-track-event="web_app_click" data-track-context={`model_feature_${locale}_end`}>{c.web}</a><a class="secondary" href={`${prefix}/pricing`}>{c.pricing}</a></div>
   </main>
 </SiteLayout>
 <style>

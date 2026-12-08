@@ -1,4 +1,5 @@
 ---
+import { localizedPath } from "../../i18n/routing.js";
 import PricingPage from "../../components/PricingPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import {
@@ -44,14 +45,7 @@ const {
   localeBasePath="/pricing"
 >
   <Fragment slot="head">
-    <link rel="alternate" hreflang="en" href={`${baseUrl}/pricing`} />
-    <link rel="alternate" hreflang="fr" href={`${baseUrl}/fr/pricing`} />
-    <link rel="alternate" hreflang="de" href={`${baseUrl}/de/pricing`} />
-    <link rel="alternate" hreflang="nl" href={`${baseUrl}/nl/pricing`} />
-    <link rel="alternate" hreflang="pl" href={`${baseUrl}/pl/pricing`} />
-    <link rel="alternate" hreflang="es" href={`${baseUrl}/es/pricing`} />
-    <link rel="alternate" hreflang="it" href={`${baseUrl}/it/pricing`} />
-    <link rel="alternate" hreflang="pt" href={`${baseUrl}/pt/pricing`} />
+    {SUPPORTED_SITE_LOCALES.map(lang => <link rel="alternate" hreflang={lang} href={baseUrl + localizedPath(lang, "/pricing")} />)}
     <link rel="alternate" hreflang="x-default" href={`${baseUrl}/pricing`} />
   </Fragment>
 

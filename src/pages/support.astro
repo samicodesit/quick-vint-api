@@ -4,7 +4,12 @@ import PhoneWorkflow from "../components/PhoneWorkflow.astro";
 import PhonePhotoTransfer from "../components/PhonePhotoTransfer.astro";
 ---
 
-<SiteLayout includeWebApplication>
+<SiteLayout includeWebApplication currentLocale="en" localeBasePath="/support" switcherLocales={["en", "el"]} canonical="https://autolister.app/support">
+  <Fragment slot="head">
+    <link rel="alternate" hreflang="en" href="https://autolister.app/support" />
+    <link rel="alternate" hreflang="el" href="https://autolister.app/el/support" />
+    <link rel="alternate" hreflang="x-default" href="https://autolister.app/support" />
+  </Fragment>
   <main
     class="bg-gray-50 py-24 mt-8 pb-24 transition-all duration-[360ms] ease-[cubic-bezier(0.2,0.9,0.2,1)] origin-top"
   >

@@ -9,6 +9,7 @@ interface Props {
 }
 const { locale, heading } = Astro.props;
 const labels = {
+  el: ["Προηγούμενη εικόνα", "Επόμενη εικόνα", "Προσχέδια αγγελιών από φωτογραφίες", "Φωτογραφίες από το κινητό στον υπολογιστή", "Πολλές αγγελίες μαζί", "Αποθηκευμένες σημειώσεις πωλητή"],
   en: ["Previous image", "Next image", "Listing drafts from photos", "Phone photos to your computer", "Batch listing drafts", "Saved seller notes"],
   fr: ["Image précédente", "Image suivante", "Brouillons d’annonces à partir de photos", "Photos du téléphone vers l’ordinateur", "Brouillons d’annonces par lot", "Notes vendeur enregistrées"],
   de: ["Vorheriges Bild", "Nächstes Bild", "Anzeigenentwürfe aus Fotos", "Handyfotos auf den Computer übertragen", "Mehrere Anzeigenentwürfe erstellen", "Gespeicherte Verkäufernotizen"],
@@ -20,6 +21,7 @@ const labels = {
 }[locale];
 const modelCopy = HOME_MODEL_COPY[locale];
 const modelSlide = {
+  el: ["Δείξε τα ρούχα σου στο μοντέλο AI.", "Δημιούργησέ το μία φορά και χρησιμοποίησέ το ξανά."],
   en: ["Show clothes on your AI model.", "Create once. Reuse for your listings."],
   fr: ["Vos vêtements sur votre modèle IA.", "Créez-le une fois. Réutilisez-le."],
   de: ["Kleidung an deinem KI-Model.", "Einmal erstellen. Immer wieder nutzen."],
@@ -31,6 +33,7 @@ const modelSlide = {
 }[locale];
 const promos = ["model-v2", "model-photos", "listing-drafts", "phone-qr", "batch-listing", "saved-notes"];
 const sellerLabel = {
+  el: "Το πριν και το μετά μιας πωλήτριας",
   en: "A seller’s before and after", fr: "Avant et après d’une vendeuse", de: "Vorher und nachher bei einer Verkäuferin", nl: "Voor en na bij een verkoper",
   es: "Antes y después de una vendedora", it: "Prima e dopo di una venditrice", pl: "Przed i po u sprzedającej", pt: "Antes e depois de uma vendedora",
 }[locale];

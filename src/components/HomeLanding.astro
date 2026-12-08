@@ -1,4 +1,5 @@
 ---
+import { localizedAppPath } from "../i18n/routing";
 import HomeBatch from "./HomeBatch.astro";
 import ListingShowcase from "./ListingShowcase.astro";
 import type { SiteCopy, SiteExtraHomeCopy } from "../i18n/site.js";
@@ -385,7 +386,7 @@ const subtitleParts =
         {extra.screenshotModalCta}
       </a>
       <a
-        href="/app?ref=screenshot_preview_mobile"
+        href={localizedAppPath(normalizeSiteLocale(locale), "/app?ref=screenshot_preview_mobile")}
         data-track-event="web_app_click"
         data-track-context="screenshot_preview_mobile"
         class="home-modal-web min-h-11 items-center justify-center rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-black text-white no-underline shadow-lg shadow-brand-600/20 focus:outline-none focus:ring-2 focus:ring-brand-500"

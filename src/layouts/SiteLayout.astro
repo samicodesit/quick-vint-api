@@ -1,4 +1,5 @@
 ---
+import { localizedAppPath } from "../i18n/routing";
 import { homeItemMedia, heroImageSizes } from "../scripts/home-item-media";
 import SiteAppearance from "../components/SiteAppearance.astro";
 import { includeHomepageRedesign, reviewHomepage } from "../scripts/homepageRedesignBuild";
@@ -85,6 +86,7 @@ const navArea = isPricing ? "pricing" : isHomepage ? "home" : "model";
 const navAction = adaptiveNav ? SITE_COPY[resolvedLocale].home.heroAction : webPrimary ? modelCopy.web : navCopy.cta;
 const homeExtra = SITE_EXTRA_COPY[resolvedLocale].home;
 const featuresHref = `${localePrefix}/#features`;
+const supportHref = resolvedLocale === "el" ? "/el/support" : "/support";
 const pricingHref = `${localePrefix}/pricing`;
 const blogHref = blogPath(normalizeBlogLocale(resolvedLocale));
 const chromeHref =
@@ -235,7 +237,7 @@ const chromeHref =
           )}
 
           <!-- Desktop Menu -->
-          <div class="site-desktop-nav hidden md:block">
+          <div class="site-desktop-nav hidden xl:block">
             <div class="ml-10 flex items-center space-x-8">
               <a
                 href={featuresHref}
@@ -253,7 +255,7 @@ const chromeHref =
                 >{navCopy.blog}</a
               >
               <a
-                href="/support"
+                href={supportHref}
                 class="text-base font-bold text-slate-700 hover:text-brand-600 transition-colors no-underline"
                 >{navCopy.support}</a
               >
@@ -267,7 +269,7 @@ const chromeHref =
 
           {
             showLanguageSwitcher && (
-              <div class="site-desktop-nav hidden md:block">
+              <div class="site-desktop-nav hidden xl:block">
                 <LanguageSwitcher
                   currentLocale={resolvedLocale}
                   basePath={localeBasePath}
@@ -280,9 +282,9 @@ const chromeHref =
           }
 
           <!-- CTA -->
-          <div class="site-desktop-nav hidden md:block">
+          <div class="site-desktop-nav hidden xl:block">
             <a
-              href={navWebPrimary ? `/app?ref=${navArea}_nav_${resolvedLocale}` : chromeHref}
+              href={navWebPrimary ? localizedAppPath(resolvedLocale, `/app?ref=${navArea}_nav_${resolvedLocale}`) : chromeHref}
               target={navWebPrimary ? undefined : "_blank"}
               rel={navWebPrimary ? undefined : "noopener noreferrer"}
               data-track-event={navWebPrimary ? "web_app_click" : "chrome_store_click"}
@@ -294,7 +296,7 @@ const chromeHref =
             {adaptiveNav && <a data-installed-entry={endingEnabled || undefined} href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context={navArea + "_nav_extension"} data-track-copy-version={isHomepage ? "desktop_entry_v3" : undefined} class="home-route-extension inline-flex items-center px-6 py-2.5 text-sm font-bold rounded-2xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
             {!navWebPrimary && (
               <a
-                href={`/app?ref=nav_tablet_${resolvedLocale}`}
+                href={localizedAppPath(resolvedLocale, `/app?ref=nav_tablet_${resolvedLocale}`)}
                 data-track-event="web_app_click"
                 data-track-context="nav_tablet"
                 class="site-nav-tablet-web items-center px-6 py-2.5 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-brand-600/20 text-white bg-brand-600 hover:bg-brand-700 no-underline"
@@ -306,16 +308,24 @@ const chromeHref =
 
           <!-- Mobile menu button -->
           {endingEnabled && isHomepage && <>
-            <a class="arch-only arch-start home-route-web" href="/app?ref=home_nav" data-track-event="web_app_click" data-track-context="home_nav_web">{ARCH_COPY[resolvedLocale].start}</a>
+            <a class="arch-only arch-start home-route-web" href={localizedAppPath(resolvedLocale, "/app?ref=home_nav")} data-track-event="web_app_click" data-track-context="home_nav_web">{ARCH_COPY[resolvedLocale].start}</a>
             <a class="arch-only arch-start home-route-extension" data-installed-entry href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension">{ARCH_COPY[resolvedLocale].start}</a>
           </>}
-          <div class="site-mobile-menu-toggle -mr-2 flex md:hidden">
+          <div class="site-mobile-menu-toggle -mr-2 flex shrink-0 items-center xl:hidden">
+            {showLanguageSwitcher && <LanguageSwitcher
+              currentLocale={resolvedLocale}
+              basePath={localeBasePath}
+              pathPattern={pathPattern}
+              switcherLocales={switcherLocales}
+              localizedUrls={localizedUrls}
+              flagOnly
+            />}
             <button
               type="button"
               id="mobile-menu-toggle"
               aria-expanded="false"
               aria-controls="mobile-menu"
-              class="inline-flex items-center justify-center p-2 rounded-md text-slate-600 hover:text-brand-600 hover:bg-slate-100 focus:outline-none"
+              class="inline-flex items-center justify-center size-11 rounded-md text-slate-600 hover:text-brand-600 hover:bg-slate-100 focus:outline-none"
             >
               <span class="sr-only">{ARCH_COPY[resolvedLocale].menu}</span>
               <svg
@@ -341,7 +351,7 @@ const chromeHref =
       <div
         id="mobile-menu"
         inert
-        class="hidden md:hidden absolute top-20 left-0 w-full max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white border-b border-gray-100 shadow-xl transition-all duration-300 origin-top transform"
+        class="hidden xl:hidden absolute top-20 left-0 w-full max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white border-b border-gray-100 shadow-xl transition-all duration-300 origin-top transform"
       >
         <div class="px-4 pt-2 pb-6 space-y-2">
           <a
@@ -360,7 +370,7 @@ const chromeHref =
             >{navCopy.blog}</a
           >
           <a
-            href="/support"
+            href={supportHref}
             class="block px-3 py-3 rounded-lg text-base font-semibold text-slate-600 hover:text-brand-600 hover:bg-brand-50 transition-colors no-underline"
             >{navCopy.support}</a
           >
@@ -370,24 +380,9 @@ const chromeHref =
             >{navCopy.contact}</a
           >
 
-          {
-            showLanguageSwitcher && (
-              <div class="px-3 py-2">
-                <LanguageSwitcher
-                  currentLocale={resolvedLocale}
-                  basePath={localeBasePath}
-                  className="w-full"
-                  pathPattern={pathPattern}
-                  switcherLocales={switcherLocales}
-                  localizedUrls={localizedUrls}
-                />
-              </div>
-            )
-          }
-
           <div class="pt-4 mt-4 border-t border-gray-100">
             <a
-              href={`/app?ref=nav_mobile_${resolvedLocale}`}
+              href={localizedAppPath(resolvedLocale, `/app?ref=nav_mobile_${resolvedLocale}`)}
               data-track-event="web_app_click"
               data-track-context="nav_mobile"
               class:list={["block w-full text-center px-6 py-3 border border-transparent text-base font-bold rounded-xl text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20 no-underline", {"home-route-web": adaptiveNav}]}
@@ -442,7 +437,7 @@ const chromeHref =
               >{navCopy.terms}</a
             >
             <a
-              href="/support"
+              href={supportHref}
               class="text-sm font-semibold text-slate-600 hover:text-brand-600 transition-colors"
               >{navCopy.support}</a
             >
@@ -478,6 +473,7 @@ const chromeHref =
           mobileMenu.classList.toggle("hidden", !open);
         };
         menuToggle.addEventListener("click", () => setMenu(menuToggle.getAttribute("aria-expanded") !== "true"));
+        menuToggle.parentElement?.querySelector("[data-lang-trigger]")?.addEventListener("click", () => setMenu(false));
         mobileMenu.addEventListener("click", event => {
           if (event.target instanceof Element && event.target.closest("a")) setMenu(false);
         });
@@ -490,7 +486,7 @@ const chromeHref =
         document.addEventListener("pointerdown", event => {
           if (!mobileMenu.inert && event.target instanceof Node && !mobileMenu.contains(event.target) && !menuToggle.contains(event.target)) setMenu(false);
         });
-        const breakpoint = matchMedia(menuToggle.closest(".home-navbar") ? "(min-width: 1280px)" : "(min-width: 768px)");
+        const breakpoint = matchMedia("(min-width: 1280px)");
         breakpoint.addEventListener("change", () => { if (breakpoint.matches) setMenu(false); });
       }
 
@@ -522,10 +518,8 @@ const chromeHref =
   html[data-client-device="phone"] .site-nav-tablet-web { display: inline-flex; }
   .home-public-stats { flex-direction: column; justify-content: center; align-items: center; width: 108px; min-width: 0; height: 38px; flex-shrink: 0; color: #64748b; font-size: 10px; line-height: 1.15; text-align: center; }
   .home-public-stats .public-stat-number { color: #4338ca; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
-  @media (max-width: 1279px) {
-    .home-navbar .site-desktop-nav { display: none; }
-    .home-navbar .site-mobile-menu-toggle { display: flex; }
-    .home-navbar #mobile-menu:not(.hidden) { display: block; }
+  @media (max-width: 420px) {
+    .home-public-stats { width: auto; flex: 0 1 108px; }
   }
   @media (max-width: 1023px) {
     .home-navbar .site-navbar-row { height: 64px; }

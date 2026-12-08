@@ -11,6 +11,13 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
+      serialize: (item) => {
+        const { pathname } = new URL(item.url);
+        if (pathname.startsWith("/el/") && pathname !== "/el/") {
+          item.url = item.url.replace(/\/$/, "");
+        }
+        return item;
+      },
       filter: (page) => {
         const pathname = new URL(page).pathname.replace(/\/+$/, "") || "/";
         const excludedPaths = new Set([
@@ -32,11 +39,14 @@ export default defineConfig({
           "/uninstall",
           "/unsubscribe",
           "/updates/latest",
+          "/updates/1-4-0",
           "/welcome",
         ]);
 
         return (
-          !excludedPaths.has(pathname) && !pathname.startsWith("/welcome/")
+          !excludedPaths.has(pathname) &&
+          !pathname.startsWith("/welcome/") &&
+          !pathname.startsWith("/updates/1-4-0/")
         );
       },
     }),

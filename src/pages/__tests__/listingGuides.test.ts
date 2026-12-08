@@ -9,6 +9,6 @@ describe("localized listing guides", () => {
     const output = execFileSync(process.execPath, args, {
       encoding: "utf8",
     });
-    expect(output).toContain("Verified 24 translated listing guides");
+    expect(output).toContain("Verified 27 translated listing guides");
   });
 });

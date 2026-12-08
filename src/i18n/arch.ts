@@ -65,4 +65,12 @@ export const ARCH_COPY = {
     helper: "Ajuda no preenchimento com um clique no Chrome",
     trust: "Sem iniciar sessão na Vinted · Sem cartão de crédito",
   },
+  el: {
+    menu: "Κύριο μενού",
+    start: "5 δωρεάν",
+    final: "Ξεκινήστε με 5 δωρεάν αγγελίες",
+    extension: "πάρτε την επέκταση Chrome",
+    helper: "Βοηθός συμπλήρωσης φόρμας με ένα κλικ στο Chrome",
+    trust: "Χωρίς σύνδεση στο Vinted · Χωρίς πιστωτική κάρτα",
+  },
 } satisfies Record<SiteLocale, Record<string, string>>;

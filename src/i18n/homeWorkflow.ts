@@ -146,4 +146,22 @@ export const HOME_WORKFLOW = {
       "Gosto muito do decote em V deste casaco de malha creme da Polo Ralph Lauren. A etiqueta indica o tamanho M.",
     note: "Casa sem fumo nem animais. Envio em 24 h.",
   },
+  el: {
+    styleTitle: "Γράψτε τις αγγελίες όπως σας ταιριάζει.",
+    transferTitle: "Δύο τρόποι να χρησιμοποιήσετε το AutoLister",
+    extensionLabel: "Επέκταση Chrome",
+    extensionBody:
+      "Ετοιμάστε το προσχέδιο στη φόρμα της πλατφόρμας. Σαρώστε τον κωδικό QR για να στείλετε φωτογραφίες από το κινητό.",
+    webLabel: "Εφαρμογή web",
+    webBody: "Δημιουργήστε ένα προσχέδιο και αντιγράψτε το στην αγγελία σας.",
+    synced: "3 φωτογραφίες συγχρονίστηκαν",
+    tone: "Ύφος",
+    standard: "Ουδέτερο",
+    friendly: "Φιλικό",
+    bullets: "Κουκκίδες",
+    paragraph: "Παράγραφος",
+    friendlyIntro:
+      "Μου αρέσει πολύ η βαθιά λαιμόκοψη V σε αυτή την κρεμ ζακέτα Polo Ralph Lauren. Η ετικέτα γράφει M.",
+    note: "Από σπίτι χωρίς καπνό και κατοικίδια. Αποστολή εντός 24 ωρών.",
+  },
 } satisfies Record<SiteLocale, Record<string, string>>;

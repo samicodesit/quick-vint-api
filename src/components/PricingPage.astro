@@ -112,6 +112,7 @@ const featureCopy: Record<string, { upload: string; languages: string; model: st
   pl: { upload: "Zdjęcia z telefonu i przesyłanie grupowe", languages: "Treść ogłoszeń w 18 językach", model: "Zdjęcia z modelem AI dla odpowiednich przedmiotów" },
   es: { upload: "Subida de fotos desde el móvil y por lotes", languages: "Textos de anuncios en 18 idiomas", model: "Fotos con modelo de IA para artículos aptos" },
   it: { upload: "Caricamento foto da telefono e in gruppo", languages: "Testi degli annunci in 18 lingue", model: "Foto con modella IA per articoli idonei" },
+  el: { upload: "Ανέβασμα φωτογραφιών από κινητό και για πολλά είδη μαζί", languages: "Κείμενα αγγελιών σε 18 γλώσσες", model: "Φωτογραφίες με μοντέλο AI για κατάλληλα είδη" },
   pt: { upload: "Envio de fotos por telemóvel e em lote", languages: "Textos de anúncios em 18 idiomas", model: "Fotos com modelo de IA para artigos elegíveis" },
 };
 const currentFeatures = featureCopy[locale] || featureCopy.en;
@@ -123,10 +124,11 @@ const featureStatusCopy: Record<string, Record<FeatureState, string>> = {
   pl: { included: "W pakiecie: ", unavailable: "Poza pakietem: " },
   es: { included: "Incluido: ", unavailable: "No incluido: " },
   it: { included: "Incluso: ", unavailable: "Non incluso: " },
+  el: { included: "Περιλαμβάνεται: ", unavailable: "Δεν περιλαμβάνεται: " },
   pt: { included: "Incluído: ", unavailable: "Não incluído: " },
 };
 const featureStatus = featureStatusCopy[locale] || featureStatusCopy.en;
-const customLimitsFeature = "Custom limits available - email us";
+const customLimitsFeature = locale === "el" ? "Για μεγαλύτερα όρια, στείλε μας email" : "Custom limits available - email us";
 const starterSubtitle = extra.starterPlanSubtitle;
 const installLabel = HOME_ENTRY_ROUTES[normalizeSiteLocale(locale)].extensionAction;
 

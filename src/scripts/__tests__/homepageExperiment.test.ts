@@ -93,6 +93,18 @@ describe("mobile homepage assignment", () => {
 });
 
 describe("landing redesign enrollment", () => {
+  it.each([0, 1])(
+    "uses either random assignment on the Greek homepage (%s)",
+    (bit) => {
+      const { win } = fixture(bit, "/el/");
+      win.Date.now = () => LANDING_REDESIGN.start + 1;
+      bootstrapHomepageExperiment(win as any, LANDING_REDESIGN);
+      expect(win.document.documentElement.dataset.homeRedesign).toBe(
+        bit ? "b" : "a",
+      );
+    },
+  );
+
   it.each([
     [0, "/blog/batch-generate-vinted-listings", "https://www.google.com/", "a"],
     [1, "/nl/blog/", "https://www.google.nl/", "b"],

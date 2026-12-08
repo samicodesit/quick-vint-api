@@ -3,7 +3,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import ListingGuideLinks from "./ListingGuideLinks.astro";
 import { LISTING_GUIDE_COPY } from "../i18n/listingGuides.js";
 import type { ListingGuideSlug } from "../i18n/listingGuides.js";
-import { localizedPath } from "../i18n/routing.js";
+import { localizedAppPath, localizedPath } from "../i18n/routing.js";
 import { SUPPORTED_SITE_LOCALES } from "../i18n/site.js";
 import type { SiteLocale } from "../i18n/site.js";
 import { WEB_ENTRY_COPY } from "../i18n/webEntry";
@@ -94,7 +94,7 @@ const structuredData = {
         </div>
         <aside class="rounded-2xl border border-brand-100 bg-brand-50 p-6">
           <h2 class="text-xl font-bold tracking-tight text-slate-900">{ui.ctaTitle}</h2>
-          <a href="/app" data-track-event="web_app_click" data-track-context={`guide_${slug}_web`} class="mt-5 flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-5 py-3 text-center text-sm font-bold text-white no-underline hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">{ui.webAction}</a>
+          <a href={localizedAppPath(locale, "/app")} data-track-event="web_app_click" data-track-context={`guide_${slug}_web`} class="mt-5 flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-5 py-3 text-center text-sm font-bold text-white no-underline hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">{ui.webAction}</a>
           <p class="mt-2 text-sm leading-relaxed text-slate-600">{ui.webDetail}</p>
           <div class="mt-5 border-t border-brand-200 pt-5">
             <a href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context={`guide_${slug}_hero`} class="flex min-h-12 items-center justify-center rounded-xl border border-brand-300 px-5 py-3 text-center text-sm font-bold text-brand-700 no-underline hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">{ui.extensionAction}</a>

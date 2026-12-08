@@ -1,4 +1,6 @@
 ---
+import { localizedPath } from "../i18n/routing.js";
+import { SUPPORTED_SITE_LOCALES } from "../i18n/site.js";
 import PricingPage from "../components/PricingPage.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { getPricingDisplay } from "../utils/pricingDisplay.js";
@@ -70,14 +72,7 @@ const extra = {
   localeBasePath="/pricing"
 >
   <Fragment slot="head">
-    <link rel="alternate" hreflang="en" href="https://autolister.app/pricing" />
-    <link rel="alternate" hreflang="fr" href="https://autolister.app/fr/pricing" />
-    <link rel="alternate" hreflang="de" href="https://autolister.app/de/pricing" />
-    <link rel="alternate" hreflang="nl" href="https://autolister.app/nl/pricing" />
-    <link rel="alternate" hreflang="pl" href="https://autolister.app/pl/pricing" />
-    <link rel="alternate" hreflang="es" href="https://autolister.app/es/pricing" />
-    <link rel="alternate" hreflang="it" href="https://autolister.app/it/pricing" />
-    <link rel="alternate" hreflang="pt" href="https://autolister.app/pt/pricing" />
+    {SUPPORTED_SITE_LOCALES.map(lang => <link rel="alternate" hreflang={lang} href={"https://autolister.app" + localizedPath(lang, "/pricing")} />)}
     <link rel="alternate" hreflang="x-default" href="https://autolister.app/pricing" />
   </Fragment>
 

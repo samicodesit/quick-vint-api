@@ -30,9 +30,8 @@ export function bootstrapHomepageExperiment(
   try {
     const now = w.Date.now();
     const path = w.location.pathname;
-    const onHome = /^\/(?:fr\/?|de\/?|nl\/?|pl\/?|es\/?|it\/?|pt\/?)?$/.test(
-      path,
-    );
+    const onHome =
+      /^\/(?:fr\/?|de\/?|nl\/?|pl\/?|es\/?|it\/?|pt\/?|el\/?)?$/.test(path);
     const onBlog =
       config.includeGoogleBlogEntry &&
       /^\/(?:fr\/|de\/|nl\/)?blog(?:\/|$)/.test(path);

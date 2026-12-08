@@ -1,4 +1,6 @@
 ---
+import { localizedPath } from "../i18n/routing.js";
+import { SUPPORTED_SITE_LOCALES } from "../i18n/site.js";
 import { includeHomepageRedesign } from "../scripts/homepageRedesignBuild";
 import HomeLanding from "../components/HomeLanding.astro";
 import ListingGuideLinks from "../components/ListingGuideLinks.astro";
@@ -38,14 +40,7 @@ const extra = SITE_EXTRA_COPY.en;
   marketplaceAccessNote={isUS ? "* Depop, Poshmark and eBay are available with limited access." : undefined}
 >
   <Fragment slot="head">
-    <link rel="alternate" hreflang="en" href={`${baseUrl}/`} />
-    <link rel="alternate" hreflang="fr" href={`${baseUrl}/fr/`} />
-    <link rel="alternate" hreflang="de" href={`${baseUrl}/de/`} />
-    <link rel="alternate" hreflang="nl" href={`${baseUrl}/nl/`} />
-    <link rel="alternate" hreflang="pl" href={`${baseUrl}/pl/`} />
-    <link rel="alternate" hreflang="es" href={`${baseUrl}/es/`} />
-    <link rel="alternate" hreflang="it" href={`${baseUrl}/it/`} />
-    <link rel="alternate" hreflang="pt" href={`${baseUrl}/pt/`} />
+    {SUPPORTED_SITE_LOCALES.map(lang => <link rel="alternate" hreflang={lang} href={baseUrl + localizedPath(lang, "/")} />)}
     <link rel="alternate" hreflang="x-default" href={`${baseUrl}/`} />
   </Fragment>
 

@@ -4,13 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const locales = ['en', 'fr', 'de', 'nl', 'pl', 'es', 'it', 'pt'];
+const locales = ['en', 'fr', 'de', 'nl', 'pl', 'es', 'it', 'pt', 'el'];
 const slugs = ['vinted-description-template', 'vinted-listing-checklist', 'vinted-photo-to-listing'];
 const titles = new Set();
 const headings = new Set();
 const directory = path.join(root, 'src/i18n/listing-guides');
 const files = existsSync(directory) ? readdirSync(directory).filter(name => name.endsWith('.json')) : [];
-assert.equal(files.length, locales.length, 'Each of the eight site languages needs a real translation');
+assert.equal(files.length, locales.length, 'Each supported site language needs a real translation');
 const text = (value, label) => assert.ok(typeof value === 'string' && value.trim().length > 0, `${label} must contain text`);
 for (const locale of locales) {
   const copy = JSON.parse(readFileSync(path.join(directory, `${locale}.json`), 'utf8'));
@@ -78,7 +78,8 @@ if (process.argv.includes('--built')) {
       const webApp = applications.find(item => item['@type'] === 'WebApplication');
       assert.ok(webApp, `${url}: missing web application structured data`);
       assert.ok(!webApp.aggregateRating, `${url}: extension ratings must not be assigned to the web app`);
-      assert.ok(html.includes('href="/app"') && html.includes('data-track-event="web_app_click"'), `${url}: accessible phone workflow entry`);
+      const webPath = locale === 'el' ? '/app?lang=el' : '/app';
+      assert.ok(html.includes('href="' + webPath + '"') && html.includes('data-track-event="web_app_click"'), `${url}: accessible phone workflow entry`);
       assert.ok(html.includes('href="/vinted-extension-iphone-orion"'), `${url}: retain an explicit iPhone extension path`);
       assert.equal(/<section\b[^>]*\bdata-listing-checklist(?:\s|=|>)/.test(html), slug !== 'vinted-photo-to-listing', `${url}: interactive checklist belongs on checklist/template pages only`);
       const graph = schemas.find(schema => Array.isArray(schema['@graph']))?.['@graph'];

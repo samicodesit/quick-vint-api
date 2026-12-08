@@ -7,6 +7,7 @@ export const SUPPORTED_WELCOME_LOCALES = [
   "es",
   "it",
   "pt",
+  "el",
 ] as const;
 
 export type WelcomeLocale = (typeof SUPPORTED_WELCOME_LOCALES)[number];
@@ -387,6 +388,49 @@ export const WELCOME_COPY: Record<WelcomeLocale, WelcomeCopy> = {
     compliance:
       "O AutoLister AI é uma ferramenta independente e não é afiliada ao Vinted.",
     switcherLabel: "Idioma",
+  },
+  el: {
+    languageName: "Ελληνικά",
+    seoTitle:
+      "Καλώς ήρθατε στο AutoLister AI | Οι πρώτες σας αγγελίες στο Vinted",
+    seoDescription:
+      "Καλώς ήρθατε στο AutoLister AI. Καρφιτσώστε την επέκταση, ανοίξτε το Vinted και πατήστε «Δημιουργία» για να ετοιμάσετε την αγγελία σας.",
+    heroBadge: "Η επέκταση εγκαταστάθηκε",
+    heroTitle: "Τρία κλικ από την πρώτη σας αγγελία",
+    heroSubtitle:
+      "Καρφιτσώστε το AutoLister AI, ανοίξτε το Vinted και δημιουργήστε την αγγελία σας.",
+    installTitle: "Η εγκατάσταση ολοκληρώθηκε.",
+    installSubtitle: "Το AutoLister προστέθηκε στον browser σας.",
+    planBadge: "Το δωρεάν πακέτο είναι ενεργό",
+    pinBadge: "Προαιρετικό",
+    pinTitle: "Καρφιτσώστε την επέκταση",
+    pinBody:
+      "Πατήστε το εικονίδιο παζλ στη γραμμή εργαλείων και καρφιτσώστε το AutoLister για γρήγορη πρόσβαση.",
+    stepsTitle: "Πώς λειτουργεί",
+    steps: [
+      "Καρφιτσώστε την επέκταση στη γραμμή εργαλείων του Chrome",
+      "Ανοίξτε τη φόρμα νέας αγγελίας στο Vinted",
+      "Πατήστε «Δημιουργία» για να ετοιμάσετε τίτλο και περιγραφή",
+    ],
+    labelTipBadge: "Συμβουλή",
+    labelTipTitle: "Φωτογραφίστε τις ετικέτες",
+    labelTipBody:
+      "Προσθέστε καθαρές φωτογραφίες από τις ετικέτες μεγέθους και σύνθεσης για ακριβέστερες περιγραφές.",
+    primaryCta: "Ανοίξτε το Vinted και δημιουργήστε αγγελία",
+    secondaryCta: "Δείτε τα πακέτα",
+    selectedPlanTemplate: "Επιλέχθηκε το {plan}",
+    continuePlanTemplate: "Συνέχεια με {plan}",
+    openingSignIn: "Άνοιγμα του AutoLister AI…",
+    finishSignIn: "Ολοκληρώστε τη σύνδεση για να συνεχίσετε.",
+    openingCheckout: "Άνοιγμα ασφαλούς πληρωμής…",
+    checkoutError: "Δεν ήταν δυνατή η συνέχεια. Δοκιμάστε ξανά.",
+    whatsNewBadge: "Νέο",
+    whatsNewLink: "Δείτε τι νέο υπάρχει στο AutoLister 1.4",
+    fallbackCta: "Άνοιγμα της προεπιλεγμένης φόρμας αγγελίας Vinted",
+    reassurance: "Περιλαμβάνεται δωρεάν πακέτο. Αναβαθμίστε όποτε θέλετε.",
+    compliance:
+      "Το AutoLister AI είναι ανεξάρτητο εργαλείο και δεν συνδέεται με το Vinted.",
+    switcherLabel: "Γλώσσα",
   },
 };
 

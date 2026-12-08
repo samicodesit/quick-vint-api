@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bootstrapHomepageEntryRoute } from "../homepageEntryRoute";
 
-function browser(ua: string, wide = true) {
+function browser(ua: string, wide = true, pricing = false, clientDevice = "") {
   let resize = () => {};
   const media = {
     matches: wide,
@@ -11,10 +11,15 @@ function browser(ua: string, wide = true) {
   };
   const w = {
     navigator: { userAgent: ua },
-    document: { documentElement: { dataset: {} as Record<string, string> } },
+    document: {
+      documentElement: { dataset: { clientDevice } as Record<string, string> },
+    },
     matchMedia: () => media,
   };
-  bootstrapHomepageEntryRoute(w as unknown as Window & typeof globalThis);
+  bootstrapHomepageEntryRoute(
+    w as unknown as Window & typeof globalThis,
+    pricing,
+  );
   return {
     route: () => w.document.documentElement.dataset.homeEntryRoute,
     resize: (value: boolean) => {
@@ -46,4 +51,10 @@ describe("homepage entry compatibility", () => {
     expect(() =>
       bootstrapHomepageEntryRoute({} as Window & typeof globalThis),
     ).not.toThrow());
+});
+
+it("routes pricing by device even in a narrow desktop window", () => {
+  const desktopChrome = "Mozilla/5.0 Macintosh Chrome/142.0 Safari/537.36";
+  expect(browser(desktopChrome, false, true).route()).toBe("extension");
+  expect(browser(desktopChrome, true, true, "phone").route()).toBe("web");
 });

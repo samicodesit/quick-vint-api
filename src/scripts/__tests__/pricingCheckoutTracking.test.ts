@@ -50,7 +50,10 @@ function fixture(outcome = "success", signedOut = false) {
       return [
         `btn-${plan}`,
         {
-          dataset: { loggedOutLabel: "Choose" },
+          dataset: {
+            baseLabel: "Choose",
+            installLabel: "Add to Chrome for free",
+          },
           disabled: false,
           classList: { add() {}, remove() {} },
           addEventListener(_type: string, handler: () => Promise<void>) {
@@ -83,7 +86,11 @@ function fixture(outcome = "success", signedOut = false) {
   const button = { disabled: false, querySelector: () => label };
   const packs = ["credits_20", "credits_50", "credits_100"].map((packId) => ({
     ...button,
-    dataset: { creditPack: packId },
+    dataset: {
+      creditPack: packId,
+      baseLabel: "Buy credits",
+      installLabel: "Add to Chrome for free",
+    },
     addEventListener(_type: string, handler: () => Promise<void>) {
       selectPack[packId] = handler;
     },
@@ -113,7 +120,7 @@ function fixture(outcome = "success", signedOut = false) {
       return new Promise(() => {});
     },
     document: {
-      documentElement: { lang: "en" },
+      documentElement: { lang: "en", dataset: { homeEntryRoute: "extension" } },
       getElementById(id: string) {
         return id === "btn-credit-pack"
           ? button

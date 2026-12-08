@@ -78,8 +78,11 @@ const isBlog = /^(?:\/(?:fr|de|nl))?\/blog(?:\/|$)/.test(Astro.url.pathname);
 const endingEnabled = includeHomepageRedesign && (isHomepage || isBlog);
 const endingCopy = HOME_PRICING[resolvedLocale];
 const homeExperiment = import.meta.env.PUBLIC_HOME_REDESIGN_TEST === "1" ? LANDING_REDESIGN : HOMEPAGE_EXPERIMENT;
-const navWebPrimary = webPrimary || isHomepage;
-const navAction = isHomepage ? SITE_COPY[resolvedLocale].home.heroAction : webPrimary ? modelCopy.web : navCopy.cta;
+const isPricing = localeBasePath === "/pricing";
+const adaptiveNav = isHomepage || isPricing;
+const navWebPrimary = webPrimary || adaptiveNav;
+const navArea = isPricing ? "pricing" : isHomepage ? "home" : "model";
+const navAction = adaptiveNav ? SITE_COPY[resolvedLocale].home.heroAction : webPrimary ? modelCopy.web : navCopy.cta;
 const homeExtra = SITE_EXTRA_COPY[resolvedLocale].home;
 const featuresHref = `${localePrefix}/#features`;
 const pricingHref = `${localePrefix}/pricing`;
@@ -103,7 +106,7 @@ const chromeHref =
     <script is:inline set:html={`if((${isPhoneOrTablet.toString()})(navigator))document.documentElement.dataset.clientDevice='phone';`} />
     {isHomepage && !reviewHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(homeExperiment)});`} />}
     {isBlog && endingEnabled && !reviewHomepage && <script is:inline set:html={`if ((${readHomepageAssignment.toString()})(undefined, Date.now(), ${JSON.stringify(LANDING_REDESIGN)})?.variant === "b") document.documentElement.dataset.blogRedesign = "b";`} />}
-    {isHomepage && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window);`} />}
+    {adaptiveNav && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window,${isPricing});`} />}
     {isHomepage && includeHomepageRedesign && <script is:inline define:vars={{ responsiveSrc: homeItemMedia("knitwear").main.avifSrcset, displaySizes: heroImageSizes }}>
       if (document.documentElement.dataset.homeRedesign === "b") {
         const preload = document.createElement("link");
@@ -279,17 +282,17 @@ const chromeHref =
           <!-- CTA -->
           <div class="site-desktop-nav hidden md:block">
             <a
-              href={navWebPrimary ? `/app?ref=${isHomepage ? 'home' : 'model'}_nav_${resolvedLocale}` : chromeHref}
+              href={navWebPrimary ? `/app?ref=${navArea}_nav_${resolvedLocale}` : chromeHref}
               target={navWebPrimary ? undefined : "_blank"}
               rel={navWebPrimary ? undefined : "noopener noreferrer"}
               data-track-event={navWebPrimary ? "web_app_click" : "chrome_store_click"}
               data-track-context="nav_desktop"
-              class:list={["site-nav-main inline-flex items-center px-6 py-2.5 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-brand-600/20 text-white bg-brand-600 hover:bg-brand-700 transition-all hover:scale-105 active:scale-95 no-underline", {"home-route-web": isHomepage}]}
+              class:list={["site-nav-main inline-flex items-center px-6 py-2.5 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-brand-600/20 text-white bg-brand-600 hover:bg-brand-700 transition-all hover:scale-105 active:scale-95 no-underline", {"home-route-web": adaptiveNav}]}
             >
               {navAction}
             </a>
-            {isHomepage && <a data-installed-entry={endingEnabled || undefined} href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension" data-track-copy-version="desktop_entry_v3" class="home-route-extension inline-flex items-center px-6 py-2.5 text-sm font-bold rounded-2xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
-            {!webPrimary && !isHomepage && (
+            {adaptiveNav && <a data-installed-entry={endingEnabled || undefined} href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context={navArea + "_nav_extension"} data-track-copy-version={isHomepage ? "desktop_entry_v3" : undefined} class="home-route-extension inline-flex items-center px-6 py-2.5 text-sm font-bold rounded-2xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
+            {!navWebPrimary && (
               <a
                 href={`/app?ref=nav_tablet_${resolvedLocale}`}
                 data-track-event="web_app_click"
@@ -387,11 +390,11 @@ const chromeHref =
               href={`/app?ref=nav_mobile_${resolvedLocale}`}
               data-track-event="web_app_click"
               data-track-context="nav_mobile"
-              class:list={["block w-full text-center px-6 py-3 border border-transparent text-base font-bold rounded-xl text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20 no-underline", {"home-route-web": isHomepage}]}
+              class:list={["block w-full text-center px-6 py-3 border border-transparent text-base font-bold rounded-xl text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20 no-underline", {"home-route-web": adaptiveNav}]}
             >
               {navAction}
             </a>
-            {isHomepage && <a data-installed-entry={endingEnabled || undefined} href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_menu_extension" data-track-copy-version="desktop_entry_v3" class="home-route-extension block w-full text-center px-6 py-3 text-base font-bold rounded-xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
+            {adaptiveNav && <a data-installed-entry={endingEnabled || undefined} href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context={navArea + "_menu_extension"} data-track-copy-version={isHomepage ? "desktop_entry_v3" : undefined} class="home-route-extension block w-full text-center px-6 py-3 text-base font-bold rounded-xl text-white bg-brand-600 hover:bg-brand-700 no-underline">{HOME_ENTRY_ROUTES[resolvedLocale].extensionAction}</a>}
           </div>
         </div>
       </div>

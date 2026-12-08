@@ -21,7 +21,10 @@ it("keeps a background-installed extension detected when focus checks overlap", 
       return [
         `btn-${plan}`,
         {
-          dataset: { loggedOutLabel: text.textContent },
+          dataset: {
+            baseLabel: text.textContent,
+            installLabel: "Add to Chrome for free",
+          },
           disabled: false,
           classList: { add() {}, remove() {} },
           addEventListener(event: string, handler: () => Promise<void>) {
@@ -49,7 +52,7 @@ it("keeps a background-installed extension detected when focus checks overlap", 
     setTimeout,
     clearTimeout,
     document: {
-      documentElement: { lang: "en" },
+      documentElement: { lang: "en", dataset: { homeEntryRoute: "extension" } },
       addEventListener() {},
       getElementById(id: string) {
         if (id === "pricing-status-message") return status;
@@ -90,9 +93,7 @@ it("keeps a background-installed extension detected when focus checks overlap", 
   vm.createContext(context);
   vm.runInContext(outputFiles[0].text, context);
   await handlers.DOMContentLoaded();
-  expect(buttons.get("btn-business")?.text.textContent).toBe(
-    "Get AutoLister AI",
-  );
+  expect(buttons.get("btn-business")?.text.textContent).toBe("Choose");
   await buttons.get("btn-business")?.listeners.click();
   expect(opened).toHaveLength(1);
   expect(

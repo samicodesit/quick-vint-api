@@ -446,12 +446,9 @@ export type SiteExtraHomeCopy = {
 };
 
 type SiteExtraPricingCopy = {
-  safetyBannerTitle: string;
-  safetyZeroMass: string;
-  safetyZeroApi: string;
-  safetyZeroBan: string;
+  safetyTitle: string;
+  safetyBody: string;
   // Plan badges
-  accountSafe: string;
   mostPopular: string;
   // Period labels
   perMonth: string;
@@ -591,11 +588,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Get Started Free",
     },
     pricing: {
-      safetyBannerTitle: "An AI listing assistant that keeps you in control.",
-      safetyZeroMass: "No marketplace account connection needed",
-      safetyZeroApi: "You publish each draft yourself",
-      safetyZeroBan: "Review before publishing",
-      accountSafe: "Seller-Controlled",
+      safetyTitle: "No Vinted account needed",
+      safetyBody: "You review and publish your listings yourself.",
       mostPopular: "Most Popular",
       perMonth: "/month",
       perForever: "/forever",
@@ -724,11 +718,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Commencer gratuitement",
     },
     pricing: {
-      safetyBannerTitle: "Un assistant IA qui vous laisse le contrôle.",
-      safetyZeroMass: "Aucune connexion à un compte marketplace nécessaire",
-      safetyZeroApi: "Vous publiez vous-même chaque brouillon",
-      safetyZeroBan: "À vérifier avant publication",
-      accountSafe: "Sous votre contrôle",
+      safetyTitle: "Aucun compte Vinted nécessaire",
+      safetyBody: "Vous relisez et publiez vous-même vos annonces.",
       mostPopular: "Le plus populaire",
       perMonth: "/mois",
       perForever: "/à vie",
@@ -859,11 +850,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Kostenlos starten",
     },
     pricing: {
-      safetyBannerTitle: "Ein KI-Assistent, bei dem du entscheidest.",
-      safetyZeroMass: "Keine Verbindung mit einem Marktplatzkonto nötig",
-      safetyZeroApi: "Du veröffentlichst jeden Entwurf selbst",
-      safetyZeroBan: "Vor Veröffentlichung prüfen",
-      accountSafe: "Unter deiner Kontrolle",
+      safetyTitle: "Kein Vinted-Konto nötig",
+      safetyBody: "Du prüfst und veröffentlichst deine Anzeigen selbst.",
       mostPopular: "Beliebteste Wahl",
       perMonth: "/Monat",
       perForever: "/dauerhaft",
@@ -992,11 +980,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Gratis beginnen",
     },
     pricing: {
-      safetyBannerTitle: "Een AI-assistent waarbij jij beslist.",
-      safetyZeroMass: "Je hoeft geen marketplace-account te koppelen",
-      safetyZeroApi: "Je publiceert elk concept zelf",
-      safetyZeroBan: "Controleren vóór publicatie",
-      accountSafe: "Onder jouw controle",
+      safetyTitle: "Geen Vinted-account nodig",
+      safetyBody: "Je controleert en plaatst je advertenties zelf.",
       mostPopular: "Meest populair",
       perMonth: "/maand",
       perForever: "/altijd",
@@ -1126,11 +1111,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Zacznij za darmo",
     },
     pricing: {
-      safetyBannerTitle: "Asystent AI, nad którym masz kontrolę.",
-      safetyZeroMass: "Nie musisz laczyc konta marketplace",
-      safetyZeroApi: "Każdą wersję roboczą publikujesz samodzielnie",
-      safetyZeroBan: "Sprawdź przed publikacją",
-      accountSafe: "Pod Twoją kontrolą",
+      safetyTitle: "Nie potrzebujesz konta na Vinted",
+      safetyBody: "Samodzielnie sprawdzasz i publikujesz swoje ogłoszenia.",
       mostPopular: "Najpopularniejszy",
       perMonth: "/miesiac",
       perForever: "/zawsze",
@@ -1259,11 +1241,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Empieza gratis",
     },
     pricing: {
-      safetyBannerTitle: "Un asistente de IA donde tú decides.",
-      safetyZeroMass: "No necesitas conectar una cuenta del marketplace",
-      safetyZeroApi: "Tú publicas cada borrador",
-      safetyZeroBan: "Revisa antes de publicar",
-      accountSafe: "Bajo tu control",
+      safetyTitle: "No necesitas una cuenta de Vinted",
+      safetyBody: "Tú revisas y publicas tus anuncios.",
       mostPopular: "Mas popular",
       perMonth: "/mes",
       perForever: "/siempre",
@@ -1392,11 +1371,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Inizia gratis",
     },
     pricing: {
-      safetyBannerTitle: "Un assistente AI in cui decidi tu.",
-      safetyZeroMass: "Non devi collegare un account del marketplace",
-      safetyZeroApi: "Pubblichi personalmente ogni bozza",
-      safetyZeroBan: "Controlla prima di pubblicare",
-      accountSafe: "Sotto il tuo controllo",
+      safetyTitle: "Non serve un account Vinted",
+      safetyBody: "Controlli e pubblichi tu i tuoi annunci.",
       mostPopular: "Piu popolare",
       perMonth: "/mese",
       perForever: "/a vita",
@@ -1527,11 +1503,8 @@ export const SITE_EXTRA_COPY: Record<
       getStartedFree: "Comecar gratis",
     },
     pricing: {
-      safetyBannerTitle: "Um assistente de IA em que você decide.",
-      safetyZeroMass: "Nao precisa ligar uma conta do marketplace",
-      safetyZeroApi: "Publica pessoalmente cada rascunho",
-      safetyZeroBan: "Reveja antes de publicar",
-      accountSafe: "Sob o seu controlo",
+      safetyTitle: "Não precisas de uma conta Vinted",
+      safetyBody: "És tu que revês e publicas os teus anúncios.",
       mostPopular: "Mais popular",
       perMonth: "/mes",
       perForever: "/para sempre",

@@ -16,6 +16,11 @@
 - Matched the homepage sizing for primary actions in the redesigned web app. Buttons have a minimum height of 48px on desktop and 50px on mobile, with 10px corners and 15px labels. Generate uses the redesign’s pine accent for the ready glow.
 - Compared homepage and web app button sizing at 320, 390, 767, 768 and 1280 pixels locally. Checked sign-in, draft generation, adding drafts, batch grouping and generation, settings and model setup with fixtures. Captured phone and desktop layouts in the [staged preview](https://6b1747f8e87aae98e946ee2a--autolister-arch-review.netlify.app/app/). Production verification passed with 2,008 tests and 26 optional skips.
 
+## 2026-12-08. Pricing entry and safety copy (local)
+
+- The pricing navigation and free, subscription and credit-pack buttons route phones, tablets and unsupported desktop browsers to the web app. Desktop Chrome offers the Web Store when the extension is missing and retains its existing billing actions when installed. Plan buttons sit beneath their prices and above the feature lists.
+- Verified both homepage experiment groups on Chrome, phone, desktop Safari and iPad desktop mode. Checked the full pricing handoff into the plan and credit-pack chooser with fixture accounts, plus the safety block in all eight website locales. Existing test fixtures cover installed Chrome billing and the return after sign-in. No live accounts or payments were used.
+
 ## 2026-11-23. Coffee comparison experiment (local)
 
 - Split eligible free web accounts 50/50 by stable account UUID. Enrollment requires a full chooser with the €3.99 Starter price. The assignment applies worldwide. `PAYWALL_COFFEE_EXPERIMENT_ENABLED` defaults to false.

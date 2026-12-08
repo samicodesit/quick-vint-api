@@ -111,6 +111,33 @@ function getUtmParams() {
   }, {});
 }
 
+function usesChromeStore() {
+  return document.documentElement.dataset?.homeEntryRoute === "extension";
+}
+
+async function openWebApp(mode) {
+  const url = new URL("/app", API_BASE);
+  url.search = new URLSearchParams({
+    ...getUtmParams(),
+    ref: "pricing_" + getPricingLocale(),
+  }).toString();
+  if (mode) url.searchParams.set("plans", mode);
+  const queued = trackEvent("web_app_click", {
+    context:
+      mode === "credits"
+        ? "pricing_credit_packs"
+        : mode
+          ? "pricing_plans"
+          : "pricing_free",
+  });
+  // Match the site's CTA queue budget and never wait for network delivery.
+  await Promise.race([
+    Promise.resolve(queued),
+    new Promise((resolve) => setTimeout(resolve, 16)),
+  ]);
+  window.location.assign(url.href);
+}
+
 function normalizeTier(tier) {
   return normalizePricingPlanTier(tier);
 }
@@ -375,8 +402,7 @@ function updateButtonStates() {
 
     const textSpan = button.querySelector(".btn-text");
     const statusSpan = button.querySelector(".btn-status");
-    const loggedOutLabel =
-      button.dataset.loggedOutLabel || textSpan.textContent;
+    const baseLabel = button.dataset.baseLabel || textSpan.textContent;
 
     // Remove all state classes
     button.classList.remove(
@@ -396,12 +422,14 @@ function updateButtonStates() {
 
     if (!hasExtension) {
       textSpan.textContent =
-        plan === "free" ? loggedOutLabel : "Get AutoLister AI";
+        plan === "free" && usesChromeStore()
+          ? button.dataset.installLabel
+          : baseLabel;
       statusSpan.textContent = "";
-      button.classList.add("state-download");
+      if (plan === "free") button.classList.add("state-download");
     } else if (!currentUser) {
       textSpan.textContent =
-        plan === "free" ? loggedOutLabel : "Sign in to continue";
+        plan === "free" ? baseLabel : "Sign in to continue";
       statusSpan.textContent = "";
       button.classList.add("state-signin");
     } else if (
@@ -430,6 +458,14 @@ function updateButtonStates() {
         statusSpan.textContent = "";
       }
     }
+  });
+  document.querySelectorAll("[data-credit-pack]").forEach((button) => {
+    button.disabled = isPricingStateLoading;
+    const label = button.querySelector(".btn-text");
+    label.textContent =
+      !hasExtension && usesChromeStore()
+        ? button.dataset.installLabel
+        : button.dataset.baseLabel;
   });
 }
 
@@ -544,18 +580,11 @@ async function handlePlanClick(planName) {
 
   try {
     if (!hasExtension) {
-      // Download extension
-      try {
-        saveInstallPlanIntent(window.localStorage, planName, {
-          utm: getUtmParams(),
-        });
-      } catch {}
-      showStatusMessage(
-        "Install AutoLister AI to start free or choose a plan.",
-        "info",
-      );
-      trackEvent("pricing_install_required", { plan: planName });
-      downloadExtension();
+      if (!usesChromeStore()) {
+        await openWebApp(planName === "free" ? null : "1");
+        return;
+      }
+      downloadExtension(planName);
       return;
     }
 
@@ -723,12 +752,11 @@ async function handleCreditPackClick(
 
   try {
     if (!hasExtension) {
-      showStatusMessage(
-        "Install AutoLister AI to start free, choose a plan, or buy credits.",
-        "info",
-      );
-      trackEvent("pricing_install_required", { plan: "credit_pack" });
-      downloadExtension();
+      if (!usesChromeStore()) {
+        await openWebApp("credits");
+        return;
+      }
+      downloadExtension("credit_pack");
       return;
     }
 
@@ -881,7 +909,13 @@ async function openCustomerPortal() {
 }
 
 // Download extension
-function downloadExtension() {
+function downloadExtension(plan) {
+  try {
+    saveInstallPlanIntent(window.localStorage, plan, { utm: getUtmParams() });
+  } catch {
+    // The store link works even if browser storage is unavailable.
+  }
+  trackEvent("pricing_install_required", { plan });
   trackEvent("chrome_store_click", { context: "pricing_page" });
   window.open(
     "https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl?utm_source=autolister_site&utm_medium=website&utm_campaign=pricing_cta&utm_content=pricing_page",
@@ -972,7 +1006,7 @@ async function initializePage() {
   }
 
   // If no extension context found, fallback to extension detection for direct visits
-  if (!hasTrustedExtensionContext) {
+  if (!hasTrustedExtensionContext && usesChromeStore()) {
     hasExtension = await checkExtensionInstalled();
 
     if (hasExtension) {
@@ -1022,6 +1056,7 @@ window.addEventListener("DOMContentLoaded", initializePage);
 // Refresh user data when page gains focus (in case user signed in through extension)
 window.addEventListener("focus", async () => {
   if (!hasExtension) {
+    if (!usesChromeStore()) return;
     const extensionInstalled = await checkExtensionInstalled();
     if (!extensionInstalled) return;
     hasExtension = true;

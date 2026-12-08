@@ -1,4 +1,7 @@
-import { rememberBatchReturn, consumeBatchReturn } from "./batchEntry";
+import {
+  rememberAppEntryReturn,
+  consumeAppEntryReturn,
+} from "./appEntryReturn";
 import { uiText } from "./ui";
 import {
   createClient,
@@ -136,7 +139,7 @@ export function createBrowserSupabaseClient(): SupabaseClient {
 }
 
 export async function signInWithGoogle() {
-  rememberBatchReturn();
+  rememberAppEntryReturn();
   const { data, error } =
     await createBrowserSupabaseClient().auth.signInWithOAuth({
       provider: "google",
@@ -149,7 +152,7 @@ export async function signInWithGoogle() {
 export async function requestMagicLink(email: string) {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail) throw authError("invalid_email");
-  rememberBatchReturn(normalizedEmail);
+  rememberAppEntryReturn(normalizedEmail);
 
   let response: Response;
   try {
@@ -189,7 +192,7 @@ export async function verifyEmailOtp(
   });
   if (error || !data.session)
     throw authError("email_otp_verification_failed", error);
-  consumeBatchReturn(email);
+  consumeAppEntryReturn(email);
   return data.session;
 }
 

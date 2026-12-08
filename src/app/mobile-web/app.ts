@@ -1,3 +1,4 @@
+import { getAppEntryBilling } from "./appEntryReturn";
 import {
   isPhotoFirstEntryEligible,
   photoFirstIntentInTab,
@@ -1219,6 +1220,16 @@ export function mountMobileWebApp(
         state = { status: "idle" };
       }
       applyGenerationState();
+      const url = new URL(window.location.href);
+      const billing = getAppEntryBilling(url.searchParams);
+      if (billing && showPaywall(usage, billing, "plans_link")) {
+        url.searchParams.delete("plans");
+        window.history.replaceState(
+          {},
+          "",
+          url.pathname + url.search + url.hash,
+        );
+      }
       return usage;
     } catch (error) {
       if (disposed) return null;
@@ -2189,18 +2200,6 @@ export function mountMobileWebApp(
         await refreshUsage(checkoutReturnStatus === "success");
       } else {
         await refreshUsage();
-      }
-      const plansRequested =
-        new URL(window.location.href).searchParams.get("plans") === "1";
-      if (plansRequested && latestUsage) {
-        const url = new URL(window.location.href);
-        url.searchParams.delete("plans");
-        window.history.replaceState(
-          {},
-          "",
-          `${url.pathname}${url.search}${url.hash}`,
-        );
-        showPaywall(latestUsage, "plans", "plans_link");
       }
     } catch {
       if (disposed) return;

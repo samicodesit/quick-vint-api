@@ -33,7 +33,7 @@ describe("private mobile web documents", () => {
     expect(callbackSource).not.toContain("chrome-extension://");
     expect(callbackSource).toContain("completeMobileAuthCallback");
     expect(callbackSource).toContain(
-      "window.location.replace(consumeBatchReturn(email))",
+      "window.location.replace(consumeAppEntryReturn(email))",
     );
   });
 

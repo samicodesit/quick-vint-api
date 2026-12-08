@@ -99,6 +99,12 @@
     grid-auto-flow: row;
   }
 }
+@media (360px < width <= 400px) and (pointer: coarse) {
+  html:lang(el) .photo-first-picker {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+  }
+}
 .photo-first-photos:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));

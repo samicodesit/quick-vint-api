@@ -310,14 +310,14 @@ describe("web app admin endpoint", () => {
 
 it("reads first paid and repeat seller outcomes from projected activity and signed billing evidence", async () => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+  vi.setSystemTime(new Date("2026-12-17T12:00:00Z"));
   vi.stubEnv("ADMIN_SECRET", "secret");
   vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
   try {
     const exposure = {
       id: "ex",
       endpoint: "/event/home_hero_exposure",
-      created_at: "2026-12-07T08:00:00Z",
+      created_at: "2026-12-09T08:00:00Z",
       response_status: 204,
       source: "website",
       context: {
@@ -329,7 +329,7 @@ it("reads first paid and repeat seller outcomes from projected activity and sign
     const generated = {
       id: "draft",
       endpoint: "/api/generate",
-      created_at: "2026-12-07T14:00:00Z",
+      created_at: "2026-12-09T14:00:00Z",
       user_id: "seller",
       client: "extension",
       generationCommitted: true,
@@ -344,13 +344,13 @@ it("reads first paid and repeat seller outcomes from projected activity and sign
         ...generated,
         id: "draft2",
         requestId: "r2",
-        created_at: "2026-12-09T14:00:00Z",
+        created_at: "2026-12-11T14:00:00Z",
       },
     ]);
     const payment = query([
       {
         stripe_customer_id: "cus_seller",
-        stripe_event_created_at: "2026-12-08T14:00:00Z",
+        stripe_event_created_at: "2026-12-10T14:00:00Z",
         event_type: "checkout.session.completed",
         live: true,
         payment_status: "paid",
@@ -365,7 +365,7 @@ it("reads first paid and repeat seller outcomes from projected activity and sign
         return query([
           {
             id: "seller",
-            created_at: "2026-12-07T09:00:00Z",
+            created_at: "2026-12-09T09:00:00Z",
             stripe_customer_id: "cus_seller",
           },
         ]);

@@ -246,9 +246,9 @@ describe("homepage seven-day experiment cohorts", () => {
 });
 
 describe("redesign seller outcomes", () => {
-  const signup = "2026-12-06T12:05:00Z";
-  const cohortTime = "2026-12-06T12:00:00Z";
-  const finish = Date.parse("2026-12-14T12:00:00Z");
+  const signup = "2026-12-08T12:05:00Z";
+  const cohortTime = "2026-12-08T12:00:00Z";
+  const finish = Date.parse("2026-12-16T12:00:00Z");
   const enroll = (browser: string, variant = "a") => {
     const row = exposure(browser, variant, cohortTime);
     row.full_request_body.context.heroExperiment = "landing-redesign-v1";
@@ -272,7 +272,7 @@ describe("redesign seller outcomes", () => {
       generationCommitted: true,
     },
   });
-  const payment = (kind: "subscription" | "pack", day = 7) => ({
+  const payment = (kind: "subscription" | "pack", day = 9) => ({
     userId: "seller",
     kind,
     time: Date.parse(`2026-12-${String(day).padStart(2, "0")}T15:00:00Z`),
@@ -285,14 +285,31 @@ describe("redesign seller outcomes", () => {
       payments,
     );
 
+  it("counts attribution gaps only for sellers who signed up after launch", () => {
+    vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
+    try {
+      const unlinked = draft("", "mobile_web", "unlinked", 9);
+      expect(
+        run([unlinked], [], "2026-12-08T07:05:31.955Z").coverage
+          ?.newDraftersWithoutCohort,
+      ).toBe(0);
+      expect(
+        run([unlinked], [], "2026-12-08T07:05:31.956Z").coverage
+          ?.newDraftersWithoutCohort,
+      ).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("counts a first Chrome draft, distinct first payment and a later-day paid draft once", () => {
     vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
     try {
-      const first = draft("site-a", "extension", "first", 7);
-      const next = draft("", "mobile_web", "later", 9);
+      const first = draft("site-a", "extension", "first", 9);
+      const next = draft("", "mobile_web", "later", 11);
       const result = run(
         [enroll("site-a"), first, next, first],
-        [payment("pack"), payment("subscription", 8)],
+        [payment("pack"), payment("subscription", 10)],
       );
       expect(result.arms[0]).toMatchObject({
         firstWebDrafts: 0,
@@ -310,8 +327,8 @@ describe("redesign seller outcomes", () => {
   it("keeps activity with no unique browser or an existing account out of first draft counts", () => {
     vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
     try {
-      const first = draft("site-a", "mobile_web", "first", 7);
-      const duplicate = draft("site-b", "extension", "duplicate", 8);
+      const first = draft("site-a", "mobile_web", "first", 9);
+      const duplicate = draft("site-b", "extension", "duplicate", 10);
       const result = run([
         enroll("site-a"),
         enroll("site-b", "b"),
@@ -335,16 +352,16 @@ describe("redesign seller outcomes", () => {
   it("excludes uncommitted drafts, same-day retries and activity beyond seven days", () => {
     vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
     try {
-      const first = draft("site-a", "mobile_web", "first", 7);
-      const retry = draft("site-a", "mobile_web", "first", 9);
+      const first = draft("site-a", "mobile_web", "first", 9);
+      const retry = draft("site-a", "mobile_web", "first", 11);
       const result = run(
         [
           enroll("site-a"),
           first,
           retry,
-          draft("site-a", "extension", "late", 14),
+          draft("site-a", "extension", "late", 16),
           {
-            ...draft("site-a", "extension", "failed", 8),
+            ...draft("site-a", "extension", "failed", 10),
             full_request_body: {
               client: "extension",
               generationCommitted: false,

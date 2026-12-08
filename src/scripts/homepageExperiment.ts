@@ -14,7 +14,8 @@ export const LANDING_REDESIGN: Experiment = {
   id: "landing-redesign-v1",
   key: "autolister.landing-redesign.v1",
   mobileOnly: false,
-  start: Date.parse("2026-12-06T00:00:00Z"),
+  // First production deployment with enrollment enabled, before the alias switched.
+  start: Date.parse("2026-12-08T07:05:31.956Z"),
   enrollmentEnd: null,
   end: null,
 };

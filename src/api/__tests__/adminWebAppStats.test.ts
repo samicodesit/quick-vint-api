@@ -57,13 +57,13 @@ const res = () => {
   };
   return r;
 };
-async function request(auth = "Bearer secret") {
+async function request(auth = "Bearer secret", days = "7") {
   const r = res();
   await handler(
     {
       method: "GET",
       headers: { authorization: auth },
-      query: { action: "web-app-stats", days: "7" },
+      query: { action: "web-app-stats", days },
     } as any,
     r,
   );
@@ -388,5 +388,107 @@ it("reads first paid and repeat seller outcomes from projected activity and sign
   } finally {
     vi.unstubAllEnvs();
     vi.useRealTimers();
+  }
+});
+
+it("credits completed first web drafts to the same browser's last app click before signup", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-17T12:00:00Z"));
+  vi.stubEnv("ADMIN_SECRET", "secret");
+  vi.stubEnv("PUBLIC_HOME_REDESIGN_TEST", "1");
+  try {
+    const english = "/blog/why-are-my-vinted-items-not-selling";
+    const french = "/fr/blog/pourquoi-mes-articles-vinted-ne-se-vendent-pas";
+    const click = (browser: string, page: string, time: string) => ({
+      id: browser + page + time,
+      endpoint: "/event/web_app_click",
+      created_at: time,
+      occurredAt: time,
+      response_status: 204,
+      event: "web_app_click",
+      source: "website",
+      page,
+      context: { analyticsClientId: browser },
+    });
+    const generate = (user: string, browser: string, time: string) => ({
+      id: user + time,
+      user_id: user,
+      endpoint: "/api/generate",
+      response_status: 200,
+      created_at: time,
+      generationStartedAt: time,
+      generationCommitted: true,
+      client: "mobile_web",
+      requestId: user + time,
+      analyticsClientId: browser,
+    });
+    const activity = query([
+      click("browser-a", french, "2026-12-12T08:00:00Z"),
+      click("browser-a", english + "/", "2026-12-12T09:00:00Z"),
+      click("browser-a", english, "2026-12-12T09:05:00Z"),
+      click("browser-a", french, "2026-12-12T11:00:00Z"),
+      generate("new", "browser-a", "2026-12-12T12:00:00Z"),
+      generate("new", "browser-a", "2026-12-13T12:00:00Z"),
+      click("browser-b", french, "2026-12-12T09:00:00Z"),
+      click("browser-b", "/", "2026-12-12T09:30:00Z"),
+      generate("homepage", "browser-b", "2026-12-12T12:00:00Z"),
+      click("browser-c", french, "2026-12-12T09:00:00Z"),
+      generate("existing", "browser-c", "2026-12-12T12:00:00Z"),
+      click("browser-d", french, "2026-12-12T09:00:00Z"),
+      generate("other-device", "different-browser", "2026-12-12T12:00:00Z"),
+      click("browser-e", french, "2026-12-12T09:00:00Z"),
+      {
+        ...generate("extension-first", "other-browser", "2026-12-12T11:00:00Z"),
+        client: "extension",
+      },
+      generate("extension-first", "browser-e", "2026-12-12T12:00:00Z"),
+      click("browser-f", french, "2026-12-12T09:00:00Z"),
+      {
+        ...generate("uncommitted", "browser-f", "2026-12-12T12:00:00Z"),
+        generationCommitted: false,
+      },
+      click("browser-g", french, "2026-12-08T09:00:00Z"),
+      generate("late", "browser-g", "2026-12-17T11:00:00Z"),
+    ]);
+    from.mockImplementation((table: string) => {
+      if (table === "api_logs") return activity;
+      if (table === "profiles")
+        return query(
+          [
+            "new",
+            "homepage",
+            "existing",
+            "other-device",
+            "extension-first",
+            "uncommitted",
+            "late",
+          ].map((id) => ({
+            id,
+            created_at:
+              id === "existing"
+                ? "2026-10-12T10:00:00Z"
+                : id === "late"
+                  ? "2026-12-08T10:00:00Z"
+                  : "2026-12-12T10:00:00Z",
+          })),
+        );
+      throw new Error(table);
+    });
+
+    const result = await request("Bearer secret", "30");
+
+    expect(result.statusCode).toBe(200);
+    expect(activity.select.mock.calls[0][0]).toContain(
+      "page:full_request_body->page",
+    );
+    expect(result.body.blogDrafts).toEqual([
+      { path: english, clickedBrowsers: 1, firstDrafts: 1 },
+      { path: french, clickedBrowsers: 7, firstDrafts: 0 },
+    ]);
+    expect(result.body.homepageExperiment.arms[0].firstWebDrafts).toBe(0);
+    expect(result.body.homepageExperiment.arms[1].firstWebDrafts).toBe(0);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
   }
 });

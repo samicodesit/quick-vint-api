@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { supabase } from "./supabaseClient";
 import { ApiLogger } from "./apiLogger";
 import { hasPaidEntitlementStatus } from "../src/utils/subscriptionStatus";
+import { buildBlogDraftStats } from "./blogDraftStats";
 import {
   buildHomepageExperimentStats,
   reportedHomepageExperiment,
@@ -23,7 +24,7 @@ type Log = {
   full_request_body?: any;
 };
 const reportColumns =
-  "id,user_id,user_email,endpoint,response_status,created_at,analyticsClientId:full_request_body->analyticsClientId,generationStartedAt:full_request_body->generationStartedAt,occurredAt:full_request_body->occurredAt,automatedTraffic:full_request_body->automatedTraffic,client:full_request_body->client,source:full_request_body->source,generationCommitted:full_request_body->generationCommitted,requestId:full_request_body->requestId,transportEventId:full_request_body->transportEventId,event:full_request_body->event,context:full_request_body->context";
+  "id,user_id,user_email,endpoint,response_status,created_at,analyticsClientId:full_request_body->analyticsClientId,generationStartedAt:full_request_body->generationStartedAt,occurredAt:full_request_body->occurredAt,automatedTraffic:full_request_body->automatedTraffic,client:full_request_body->client,source:full_request_body->source,generationCommitted:full_request_body->generationCommitted,requestId:full_request_body->requestId,transportEventId:full_request_body->transportEventId,event:full_request_body->event,page:full_request_body->page,context:full_request_body->context";
 type Profile = {
   id: string;
   email?: string;
@@ -232,6 +233,12 @@ export function buildWebAppStats(
       Date.parse(end),
       payments,
     ),
+    blogDrafts: buildBlogDraftStats(
+      safe,
+      profileById,
+      Date.parse(start),
+      Date.parse(end),
+    ),
     window: { start, end, days },
     totals: {
       homepageClicks,
@@ -321,9 +328,12 @@ export async function handleWebAppStats(
             "full_request_body->>source.eq.mobile_web",
             "and(endpoint.eq./event/web_app_click,full_request_body->>source.eq.website)",
             `and(endpoint.in.(/event/home_hero_exposure,/event/chrome_store_click),full_request_body->>source.eq.website,full_request_body->context->>heroExperiment.eq.${experiment.id})`,
-            redesigned
-              ? "and(endpoint.eq./api/generate,full_request_body->>client.eq.extension,full_request_body->>generationCommitted.eq.true)"
-              : "and(endpoint.eq./event/subscription_started,full_request_body->>source.eq.stripe_webhook)",
+            "and(endpoint.in.(/api/generate,/api/generation-result),full_request_body->>client.eq.extension,full_request_body->>generationCommitted.eq.true)",
+            ...(!redesigned
+              ? [
+                  "and(endpoint.eq./event/subscription_started,full_request_body->>source.eq.stripe_webhook)",
+                ]
+              : []),
           ].join(","),
         )
         .order("created_at", { ascending: false })

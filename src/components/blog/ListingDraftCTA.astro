@@ -1,8 +1,9 @@
 ---
 import { CHROME_WEB_STORE_URL } from "../../utils/blog.js";
+import type { BlogLocale } from "../../i18n/blog.js";
 
 interface Props {
-  locale?: "en" | "de";
+  locale?: BlogLocale;
   intent?: "single" | "batch";
   context: string;
   showTitle?: boolean;
@@ -25,6 +26,22 @@ const copy = {
     extension: "Chrome-Erweiterung installieren",
     extensionDetail: "Am Computer direkt in Vinted erstellen, ohne Kopieren und Einfügen.",
     offer: "Mit einem Konto erhältst du 5 kostenlose Generierungen.",
+  },
+  fr: {
+    title: "Essayez avec vos propres photos",
+    web: "Créer un brouillon",
+    webDetail: "Ajoutez vos photos sur votre téléphone ou votre ordinateur, puis relisez et copiez le titre et la description.",
+    extension: "Installer l’extension Chrome",
+    extensionDetail: "Créez le texte directement dans Vinted sur votre ordinateur.",
+    offer: "5 brouillons gratuits avec un compte.",
+  },
+  nl: {
+    title: "Probeer het met je eigen foto’s",
+    web: "Maak een concept",
+    webDetail: "Upload foto’s op je telefoon of computer. Lees de titel en beschrijving na en kopieer ze naar Vinted.",
+    extension: "Installeer de Chrome-extensie",
+    extensionDetail: "Maak op je computer direct in Vinted een titel en beschrijving.",
+    offer: "5 gratis concepten met een account.",
   },
 }[locale];
 ---

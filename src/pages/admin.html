@@ -425,7 +425,8 @@
             justify-content: space-between;
         }
 
-        .homepage-outcomes {
+        .homepage-outcomes,
+        .blog-draft-outcomes {
             width: 100%;
             table-layout: fixed;
         }
@@ -434,16 +435,20 @@
             width: 48%;
         }
 
-        .homepage-outcomes :is(th, td) {
+        :is(.homepage-outcomes, .blog-draft-outcomes) :is(th, td) {
             white-space: normal;
             padding: 9px 14px;
             vertical-align: middle;
         }
 
-        .homepage-outcomes tbody th {
+        :is(.homepage-outcomes, .blog-draft-outcomes) tbody th {
             text-transform: none;
             letter-spacing: normal;
             font-size: inherit;
+        }
+
+        .blog-draft-outcomes tbody th {
+            overflow-wrap: anywhere;
         }
 
         .table-container {
@@ -3040,6 +3045,17 @@
                 </table>
                 ${coverageHtml}
             </div>` : '';
+            const blogRows = Array.isArray(data.blogDrafts) ? data.blogDrafts : [];
+            const blogDraftsHtml = `<div class="card" data-blog-draft-report style="margin-bottom:1rem">
+                <div style="padding:1rem">
+                    <div class="card-title">Blog first drafts</div>
+                    <div class="text-sm text-muted">Credits the last app button clicked before signup when a new seller completes a first web draft within seven days of the click in the same browser.</div>
+                </div>
+                ${blogRows.length ? `<table class="blog-draft-outcomes">
+                    <thead><tr><th scope="col">Article</th><th scope="col">Browsers that clicked</th><th scope="col">Completed first drafts</th></tr></thead>
+                    <tbody>${blogRows.map(row => `<tr><th scope="row">${escapeHtml(row.path)}</th><td>${count(row.clickedBrowsers)}</td><td>${count(row.firstDrafts)}</td></tr>`).join('')}</tbody>
+                </table>` : '<p class="text-sm text-muted" style="padding:0 1rem 1rem">No tracked article clicks in this window.</p>'}
+            </div>`;
             const cards = [
                 ['Browser visits',t.visits,'Client-reported sessions, not unique people'],
                 ['Signed-in users',t.signedInUsers,'Verified accounts seen in the web app'],
@@ -3055,6 +3071,7 @@
                 ${data.completeness.truncated ? '<div class="card" style="padding:1rem;margin-bottom:1rem;color:var(--danger-text)">Incomplete sample. Compare variants after the full sample loads.</div>' : ''}
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.85rem;margin-bottom:1rem">${cards.map(([label,value,note])=>`<div class="card" style="padding:1rem"><div class="text-sm text-muted">${label}</div><div style="font-size:1.8rem;font-weight:800;margin:0.3rem 0">${count(value)}</div><div class="text-sm text-muted">${note}</div></div>`).join('')}</div>
                 ${experimentHtml}
+                ${blogDraftsHtml}
                 <div class="card" style="margin-bottom:1rem"><div style="padding:1rem"><div class="card-title">Daily activity</div><div class="text-sm text-muted">UTC days. ${count(t.homepageClicks)} homepage app clicks, ${count(t.checkoutStarts)} checkout starts, ${count(t.failedGenerations)} failed generation requests.</div></div><div class="table-container"><table><thead><tr><th>Day</th><th>Visits</th><th>New signups</th><th>Drafts</th><th>Copies</th><th>Failed requests</th></tr></thead><tbody>${data.daily.slice().reverse().map(d=>`<tr><td>${escapeHtml(d.date)}</td><td>${count(d.visits)}</td><td>${count(d.newSignups)}</td><td>${count(d.generations)}</td><td>${count(d.copies)}</td><td>${count(d.failedGenerations)}</td></tr>`).join('')}</tbody></table></div></div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem"><div class="card" style="padding:1rem"><div class="card-title">App entry points</div>${data.entrySources.length ? data.entrySources.map(s=>`<div style="display:flex;justify-content:space-between;margin-top:0.5rem"><span>${escapeHtml(s.source)}</span><strong>${count(s.visits)}</strong></div>`).join('') : '<p class="text-sm text-muted">No recorded visits yet.</p>'}</div><div class="card" style="padding:1rem"><div class="card-title">Measurement limits</div><p class="text-sm text-muted">Tracking can be blocked or unavailable. Cross-device signups are not attributed. ${count(data.measurement.unidentifiedViews)} views had no usable session ID. Metrics start with this release and are kept for 30 days. Checkout starts and current paid users do not prove new payments or revenue.</p></div></div>`;
         }

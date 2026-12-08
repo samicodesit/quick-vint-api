@@ -22,7 +22,7 @@ const pricing = localizedPath(locale, "/pricing");
         <img
           data-src="/home-listings/optimized/pricing-skating-240.webp"
           data-srcset="/home-listings/optimized/pricing-skating-240.webp 240w, /home-listings/optimized/pricing-skating-360.webp 360w"
-          sizes="(max-width: 760px) clamp(113px, 34vw, 136px), (max-width: 1040px) 138px, 166px"
+          sizes="(max-width: 760px) clamp(90px, 27vw, 108px), (max-width: 1040px) 112px, 136px"
           width="240"
           height="530"
           alt=""
@@ -59,7 +59,7 @@ const pricing = localizedPath(locale, "/pricing");
   header p { margin:12px 0 0; color:#5c5f66; }
   .plan-start { margin-top: 6px; color:#1b4d3e; font-weight:500; }
   .price-scene {
-    --portrait-width: 166px;
+    --portrait-width: 136px;
     --portrait-end: clamp(-50px, calc((1040px - 100vw) / 2), 0px);
     position: relative;
     isolation: isolate;
@@ -85,7 +85,7 @@ const pricing = localizedPath(locale, "/pricing");
   .pricing-portrait {
     position: absolute;
     z-index: -1;
-    inset-block-start: -110px;
+    inset-block-start: -74px;
     inset-inline-end: var(--portrait-end);
     inline-size: var(--portrait-width);
     pointer-events: none;
@@ -100,12 +100,12 @@ const pricing = localizedPath(locale, "/pricing");
   @media (max-width: 1040px) {
     .home-pricing-section header { margin-bottom: 20px; }
     .price-scene {
-      --portrait-width: 138px;
+      --portrait-width: 112px;
       --portrait-end: 0px;
     }
     .pricing-person {
       align-items: center;
-      min-block-size: 184px;
+      min-block-size: 144px;
       margin-bottom: 0;
     }
     .pricing-portrait { inset-block-start: -6px; }
@@ -113,13 +113,13 @@ const pricing = localizedPath(locale, "/pricing");
   @media (max-width: 760px) {
     .home-pricing-section header { margin-bottom: 16px; }
     .price-scene {
-      --portrait-width: clamp(113px, 34vw, 136px);
+      --portrait-width: clamp(90px, 27vw, 108px);
       --portrait-end: max(-18px, calc((100% - 552px) / 2));
     }
     .pricing-person {
       max-inline-size: 520px;
       margin-inline: auto;
-      min-block-size: clamp(176px, 55vw, 224px);
+      min-block-size: clamp(132px, 40vw, 164px);
       padding-inline: 14px calc(var(--portrait-width) + 4px);
     }
     .pricing-portrait { inset-block-start: -10px; }

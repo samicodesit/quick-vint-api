@@ -1,20 +1,28 @@
 ---
-import { localizedAppPath } from "../i18n/routing";
+import { normalizeBlogLocale } from "../i18n/blog";
+import { SUPPORTED_SITE_LOCALES, type SiteLocale } from "../i18n/site";
+import { localizedAppPath, localizedPath } from "../i18n/routing";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { MODEL_PHOTO_COPY } from "../i18n/modelPhotos";
 import { CHROME_WEB_STORE_URL } from "../utils/blog";
 import ModelPhotoExample from "./ModelPhotoExample.astro";
-const { locale = "en" } = Astro.props as { locale: keyof typeof MODEL_PHOTO_COPY };
+const { locale = "en" } = Astro.props as { locale: SiteLocale };
 const c = MODEL_PHOTO_COPY[locale];
-const prefix = locale === "en" ? "" : `/${locale}`;
-const canonical = `https://autolister.app${prefix}/ai-model-photos`;
+const canonical = new URL(localizedPath(locale, "/ai-model-photos"), Astro.site).href;
+const articleLocale = normalizeBlogLocale(locale);
+const articlePrefix = articleLocale === "en" ? "" : "/" + articleLocale;
+const articleLanguage = articleLocale !== locale ? " (" + new Intl.DisplayNames(locale, { type: "language" }).of("en") + ")" : "";
+const guideHref = articlePrefix + "/blog/ai-model-photos-vinted";
+const resultsHref = articlePrefix + "/blog/model-photos-four-listings";
+// Use only real, localized screenshots of the setup controls.
+const hasSetupImage = articleLocale === locale;
 ---
 <SiteLayout title={c.title} description={c.description} canonical={canonical} ogUrl={canonical}
   htmlLang={locale} currentLocale={locale} localeBasePath="/ai-model-photos"
-  switcherLocales={['en','nl','fr','de','el']} includeWebApplication webPrimary
+  switcherLocales={SUPPORTED_SITE_LOCALES} includeWebApplication webPrimary
   socialImage="/images/model-feature/v2/comparison.webp" socialImageAlt={c.example} socialImageWidth={1280} socialImageHeight={936}>
   <Fragment slot="head">
-    {['en','nl','fr','de','el'].map(lang => <link rel="alternate" hreflang={lang} href={`https://autolister.app${lang === 'en' ? '' : '/' + lang}/ai-model-photos`} />)}
+    {SUPPORTED_SITE_LOCALES.map(lang => <link rel="alternate" hreflang={lang} href={new URL(localizedPath(lang, "/ai-model-photos"), Astro.site).href} />)}
     <link rel="alternate" hreflang="x-default" href="https://autolister.app/ai-model-photos" />
   </Fragment>
   <main class="model-page">
@@ -27,21 +35,21 @@ const canonical = `https://autolister.app${prefix}/ai-model-photos`;
       </div>
       <figure><ModelPhotoExample locale={locale} eager /><figcaption>{c.exampleNote}</figcaption></figure>
     </section>
-    <section class="model-how" aria-labelledby="model-how-heading">
+    <section class:list={["model-how", { "model-how-text": !hasSetupImage }]} aria-labelledby="model-how-heading">
       <div><h2 id="model-how-heading">{c.how}</h2>
         <ol>{c.steps.map(([title, body]) => <li><h3>{title}</h3><p>{body}</p></li>)}</ol>
       </div>
-      <img class="setup" src={`/images/model-guides/setup-ui-${locale}.png`} alt={c.setupAlt} width="686" height="1456" loading="lazy" />
+      {hasSetupImage && <img class="setup" src={"/images/model-guides/setup-ui-" + locale + ".png"} alt={c.setupAlt} width="686" height="1456" loading="lazy" decoding="async" />}
     </section>
     <section class="seller-example">
       <h2>{c.sellerExample}</h2>
       <figure><a class="hero-proof" href="/images/model-guides/comparison-beige.png" target="_blank" rel="noopener" aria-label={c.open}>
         <img src="/images/model-guides/comparison-beige.png" alt={c.comparison} width="1280" height="936" loading="lazy" />
-      </a><figcaption>{c.counts} <a class="secondary" href={`${prefix}/blog/model-photos-four-listings`}>{c.results}</a></figcaption></figure>
+      </a><figcaption>{c.counts} <a class="secondary" href={resultsHref} hreflang={articleLocale}>{c.results}{articleLanguage}</a></figcaption></figure>
     </section>
     <section class="model-use"><div><h2>{c.useTitle}</h2><p>{c.useBody}</p></div><div><h2>{c.detailTitle}</h2><p>{c.detailBody}</p></div></section>
-    <section class="model-links"><h2>{c.more}</h2><a href={`${prefix}/blog/ai-model-photos-vinted`}>{c.howto}</a><a href={`${prefix}/blog/model-photos-four-listings`}>{c.results}</a></section>
-    <div class="model-bottom"><a class="primary" href={localizedAppPath(locale, `/app?ref=model_feature_${locale}_end`)} data-track-event="web_app_click" data-track-context={`model_feature_${locale}_end`}>{c.web}</a><a class="secondary" href={`${prefix}/pricing`}>{c.pricing}</a></div>
+    <section class="model-links"><h2>{c.more}</h2><a href={guideHref} hreflang={articleLocale}>{c.howto}{articleLanguage}</a><a href={resultsHref} hreflang={articleLocale}>{c.results}{articleLanguage}</a></section>
+    <div class="model-bottom"><a class="primary" href={localizedAppPath(locale, `/app?ref=model_feature_${locale}_end`)} data-track-event="web_app_click" data-track-context={`model_feature_${locale}_end`}>{c.web}</a><a class="secondary" href={localizedPath(locale, "/pricing")}>{c.pricing}</a></div>
   </main>
 </SiteLayout>
 <style>
@@ -69,4 +77,5 @@ const canonical = `https://autolister.app${prefix}/ai-model-photos`;
   .model-bottom{display:flex;align-items:center;gap:28px;margin-top:40px;flex-wrap:wrap}
   @media(max-width:900px){.model-page{padding-top:120px}.model-hero{gap:28px;grid-template-columns:1fr 1fr}.model-how{padding:40px;gap:40px;grid-template-columns:1fr 260px}}
   @media(max-width:640px){.model-page{padding:112px 20px 48px}.model-hero{grid-template-columns:1fr;gap:30px}h1{max-width:14ch;font-size:42px}.intro{font-size:17px;margin-bottom:22px}.hero-proof{border-radius:12px}.model-how{grid-template-columns:1fr;padding:28px 22px;margin-top:40px;gap:28px}.setup{max-width:300px;margin:auto}.model-use{grid-template-columns:1fr;padding:40px 0;gap:32px}.model-links{padding-top:32px}.model-bottom{gap:20px}.model-links a{line-height:1.6}}
+  .model-how.model-how-text{grid-template-columns:1fr}
 </style>

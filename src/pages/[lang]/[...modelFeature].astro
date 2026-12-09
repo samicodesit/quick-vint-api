@@ -1,9 +1,10 @@
 ---
 import ModelPhotoPage from "../../components/ModelPhotoPage.astro";
 import { MODEL_PHOTO_CONTENT_ENABLED } from "../../utils/modelContentRelease";
+import { SUPPORTED_SITE_LOCALES, type SiteLocale } from "../../i18n/site";
 export function getStaticPaths() {
-  return MODEL_PHOTO_CONTENT_ENABLED ? ["nl", "fr", "de", "el"].map(lang => ({ params: { lang, modelFeature: "ai-model-photos" } })) : [];
+  return MODEL_PHOTO_CONTENT_ENABLED ? SUPPORTED_SITE_LOCALES.filter(lang => lang !== "en").map(lang => ({ params: { lang, modelFeature: "ai-model-photos" } })) : [];
 }
-const locale = Astro.params.lang as "nl" | "fr" | "de" | "el";
+const locale = Astro.params.lang as SiteLocale;
 ---
 <ModelPhotoPage locale={locale} />

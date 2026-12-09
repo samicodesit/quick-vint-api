@@ -1,3 +1,32 @@
+import type { SiteLocale } from "./site";
+
+type ModelPhotoCopy = {
+  title: string;
+  description: string;
+  heading: string;
+  intro: string;
+  web: string;
+  extension: string;
+  access: string;
+  comparison: string;
+  example: string;
+  exampleNote: string;
+  sellerExample: string;
+  open: string;
+  how: string;
+  counts: string;
+  steps: readonly (readonly [string, string])[];
+  setupAlt: string;
+  useTitle: string;
+  useBody: string;
+  detailTitle: string;
+  detailBody: string;
+  more: string;
+  howto: string;
+  results: string;
+  pricing: string;
+};
+
 export const MODEL_PHOTO_COPY = {
   en: {
     title: "AI model photos for clothing sellers | AutoLister",
@@ -231,4 +260,189 @@ export const MODEL_PHOTO_COPY = {
       "Οι αγγελίες μιας πωλήτριας πριν και μετά τις φωτογραφίες με μοντέλο",
     pricing: "Δείτε πακέτα και όρια χρήσης",
   },
-} as const;
+  pl: {
+    title: "Zdjęcia ubrań na modelu AI do ogłoszeń | AutoLister",
+    description:
+      "Pokaż ubrania na modelu AI. Utwórz własny model, korzystaj z niego w kolejnych ogłoszeniach i zapisuj zdjęcia na telefonie lub komputerze.",
+    heading: "Pokaż, jak ubranie wygląda na modelu.",
+    intro:
+      "Z Twoich zdjęć przedmiotu powstaną dwa ujęcia z modelem AI. Utwórz model raz i używaj go w kolejnych ogłoszeniach.",
+    web: "Wypróbuj w aplikacji webowej",
+    extension: "Zainstaluj rozszerzenie do Vinted",
+    access: "Na telefonie lub komputerze, bez instalowania rozszerzenia.",
+    comparison: "Beżowa sukienka: zdjęcie przedmiotu i zdjęcie z modelem AI",
+    example:
+      "Beżowa haftowana bluzka: oryginalne zdjęcie i zdjęcie z modelem AI",
+    exampleNote:
+      "Przykład wygenerowany przez AI. Porównaj szczegóły z oryginalnymi zdjęciami.",
+    sellerExample: "Ogłoszenie sprzedającej przed i po",
+    open: "Zobacz porównanie w pełnym rozmiarze",
+    how: "Utwórz model raz",
+    counts:
+      "Wzrost z 5 do 135 wyświetleń i z 0 do 33 polubień. Sukienka się sprzedała.",
+    steps: [
+      [
+        "Utwórz model",
+        "Wybierz wygląd przed utworzeniem modelu. Później nie będzie można go zmienić.",
+      ],
+      [
+        "Dodaj zdjęcia przedmiotu",
+        "Prześlij wyraźne zdjęcia przodu, tyłu i detali. Włącz opcję własnego modelu i wygeneruj szkic ogłoszenia.",
+      ],
+      [
+        "Sprawdź i zapisz",
+        "Porównaj oba zdjęcia z oryginałami i zapisz je w formacie JPEG. Zachowaj też zdjęcia detali.",
+      ],
+    ],
+    setupAlt: "Ustawienia modelu w AutoListerze",
+    useTitle: "Dodaj zdjęcia do ogłoszenia",
+    useBody:
+      "Funkcja działa z obsługiwanymi ubraniami dla dorosłych, butami i torebkami. Z aplikacji webowej pobierz zdjęcia i dodaj je samodzielnie. Rozszerzenie do Vinted umieszcza je wśród zdjęć ogłoszenia do Twojej weryfikacji.",
+    detailTitle: "Sprawdź szczegóły przed publikacją",
+    detailBody:
+      "Sprawdź kolory, szwy, logo i ślady użytkowania. AI potrafi się pomylić. Zdjęcia pokazują przedmiot poglądowo i nie potwierdzają tego, jak leży.",
+    more: "Zobacz przykłady",
+    howto: "Jak dodać zdjęcia z modelem do ogłoszenia na Vinted",
+    results:
+      "Ogłoszenia jednej sprzedającej przed i po dodaniu zdjęć z modelem",
+    pricing: "Sprawdź ceny i limity",
+  },
+  es: {
+    title: "Fotos de ropa con modelos de IA | AutoLister",
+    description:
+      "Crea fotos de ropa con modelos de IA para tus anuncios. Reutiliza el mismo modelo y guarda las imágenes desde el móvil o el ordenador.",
+    heading: "Muestra cómo queda tu ropa puesta.",
+    intro:
+      "Crea dos fotos con un modelo de IA a partir de las fotos de tu artículo. Configura el modelo una vez y úsalo en tus próximos anuncios.",
+    web: "Probar en la aplicación web",
+    extension: "Instalar la extensión para Vinted",
+    access: "En el móvil o el ordenador, sin instalar la extensión.",
+    comparison: "Vestido beige: foto del artículo y foto con modelo de IA",
+    example: "Blusa beige bordada: foto original y foto con modelo de IA",
+    exampleNote:
+      "Ejemplo generado con IA. Compara los detalles con las fotos originales.",
+    sellerExample: "El antes y el después de un anuncio",
+    open: "Ver la comparación a tamaño completo",
+    how: "Configura tu modelo una vez",
+    counts: "De 5 a 135 visitas y de 0 a 33 favoritos. Vestido vendido.",
+    steps: [
+      [
+        "Crea tu modelo",
+        "Elige su aspecto antes de crearlo. Luego no podrás cambiarlo.",
+      ],
+      [
+        "Añade las fotos de tu artículo",
+        "Sube fotos claras del frente, la parte de atrás y los detalles. Activa la opción de tu modelo y genera el borrador del anuncio.",
+      ],
+      [
+        "Revisa y guarda",
+        "Compara las dos imágenes con las originales y guárdalas en JPEG. Conserva también tus fotos de detalle.",
+      ],
+    ],
+    setupAlt: "Ajustes del modelo en AutoLister",
+    useTitle: "Añade las fotos a tu anuncio",
+    useBody:
+      "Disponible para prendas de adulto, calzado y bolsos compatibles. En la aplicación web, guarda las fotos y añádelas al anuncio. Con la extensión para Vinted, AutoLister las añade a las fotos del anuncio para que puedas revisarlas.",
+    detailTitle: "Comprueba los detalles antes de publicar",
+    detailBody:
+      "Revisa los colores, las costuras, los logotipos y las marcas de uso. La IA puede equivocarse. Las fotos muestran el artículo de forma orientativa y no garantizan cómo queda en realidad.",
+    more: "Ver ejemplos",
+    howto: "Cómo añadir fotos con modelo a un anuncio de Vinted",
+    results:
+      "Los anuncios de una vendedora antes y después de usar fotos con modelo",
+    pricing: "Ver planes y límites",
+  },
+  it: {
+    title: "Foto di abiti con modelli IA per i tuoi annunci | AutoLister",
+    description:
+      "Mostra i tuoi vestiti indossati da un modello IA. Riutilizza lo stesso modello nei prossimi annunci e salva le foto da telefono o computer.",
+    heading: "Mostra i tuoi vestiti indossati.",
+    intro:
+      "Ottieni due foto con un modello IA a partire dalle foto del tuo articolo. Crea il modello una volta e riusalo nei prossimi annunci.",
+    web: "Prova nell’app web",
+    extension: "Installa l’estensione per Vinted",
+    access: "Da telefono o computer, senza installare l’estensione.",
+    comparison: "Vestito beige: foto dell’articolo e foto con modello IA",
+    example: "Blusa beige ricamata: foto originale e foto con modello IA",
+    exampleNote:
+      "Esempio generato con IA. Confronta i dettagli con le foto originali.",
+    sellerExample: "Il prima e il dopo di un annuncio",
+    open: "Vedi il confronto a grandezza intera",
+    how: "Crea il modello una volta",
+    counts:
+      "Da 5 a 135 visualizzazioni e da 0 a 33 preferiti. Vestito venduto.",
+    steps: [
+      [
+        "Crea il tuo modello",
+        "Scegli l’aspetto prima di creare il modello. Dopo non potrai più modificarlo.",
+      ],
+      [
+        "Aggiungi le foto dell’articolo",
+        "Carica foto nitide del davanti, del retro e dei dettagli. Attiva l’opzione del tuo modello e genera la bozza dell’annuncio.",
+      ],
+      [
+        "Controlla e salva",
+        "Confronta entrambe le immagini con le originali e salvale in JPEG. Conserva anche le fotografie dei dettagli.",
+      ],
+    ],
+    setupAlt: "Configurazione del modello in AutoLister",
+    useTitle: "Aggiungi le foto all’annuncio",
+    useBody:
+      "Disponibile per abbigliamento da adulto, scarpe e borse compatibili. Nell’app web puoi salvare le foto e aggiungerle al tuo annuncio. Con l’estensione per Vinted, AutoLister le aggiunge alle foto dell’annuncio per consentirti di controllarle.",
+    detailTitle: "Controlla i dettagli prima di pubblicare",
+    detailBody:
+      "Verifica colori, cuciture, loghi e segni di utilizzo. L’IA può sbagliare. Le foto illustrano l’articolo e non ne garantiscono la vestibilità reale.",
+    more: "Guarda gli esempi",
+    howto: "Come aggiungere foto con modello a un annuncio su Vinted",
+    results: "Gli annunci di una venditrice prima e dopo le foto con modello",
+    pricing: "Vedi piani e limiti",
+  },
+  pt: {
+    title: "Fotografias de roupa com modelos de IA | AutoLister",
+    description:
+      "Mostre a sua roupa vestida por um modelo de IA. Reutilize o modelo nos seus anúncios e guarde as fotografias no telemóvel ou no computador.",
+    heading: "Mostre a roupa vestida num modelo.",
+    intro:
+      "Crie duas fotografias com um modelo de IA a partir das fotografias do seu artigo. Crie o modelo uma vez e volte a usá-lo nos próximos anúncios.",
+    web: "Experimentar na aplicação web",
+    extension: "Instalar a extensão para a Vinted",
+    access: "No telemóvel ou no computador, sem instalar a extensão.",
+    comparison:
+      "Vestido bege: fotografia do artigo e fotografia com modelo de IA",
+    example:
+      "Blusa bege bordada: fotografia original e fotografia com modelo de IA",
+    exampleNote:
+      "Exemplo gerado com IA. Compare os detalhes com as fotografias originais.",
+    sellerExample: "O antes e o depois de um anúncio",
+    open: "Ver a comparação em tamanho original",
+    how: "Crie o modelo uma vez",
+    counts:
+      "De 5 para 135 visualizações e de 0 para 33 favoritos. Vestido vendido.",
+    steps: [
+      [
+        "Crie o seu modelo",
+        "Escolha o aspeto antes de criar o modelo. Depois já não o poderá alterar.",
+      ],
+      [
+        "Adicione as fotografias do artigo",
+        "Envie fotografias nítidas da frente, das costas e dos pormenores. Ative a opção do seu modelo e gere o rascunho do anúncio.",
+      ],
+      [
+        "Reveja e guarde",
+        "Compare as duas imagens com as originais e guarde-as em JPEG. Mantenha também as fotografias de pormenor.",
+      ],
+    ],
+    setupAlt: "Configuração do modelo no AutoLister",
+    useTitle: "Adicione as fotografias ao anúncio",
+    useBody:
+      "Disponível para roupa de adulto, calçado e malas compatíveis. Na aplicação web, guarde as fotografias e adicione-as ao anúncio. Com a extensão para a Vinted, o AutoLister coloca-as na área de fotografias do anúncio para que possa revê-las.",
+    detailTitle: "Confira os pormenores antes de publicar",
+    detailBody:
+      "Verifique cores, costuras, logótipos e marcas de uso. A IA pode falhar nos pormenores. As fotografias servem para ilustrar o artigo. Não mostram exatamente como a peça assenta.",
+    more: "Ver exemplos",
+    howto: "Como adicionar fotografias com modelo a um anúncio na Vinted",
+    results:
+      "Os anúncios de uma vendedora antes e depois das fotografias com modelo",
+    pricing: "Ver planos e limites",
+  },
+} as const satisfies Record<SiteLocale, ModelPhotoCopy>;

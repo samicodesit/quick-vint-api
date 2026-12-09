@@ -1,0 +1,8 @@
+---
+import { SUPPORTED_SITE_LOCALES } from "../i18n/site";
+import { localizedPath } from "../i18n/routing";
+---
+{SUPPORTED_SITE_LOCALES.map(lang => (
+  <link rel="alternate" hreflang={lang} href={new URL(localizedPath(lang, "/support"), Astro.site).href} />
+))}
+<link rel="alternate" hreflang="x-default" href={new URL("/support", Astro.site).href} />

@@ -1,5 +1,5 @@
 ---
-import { localizedAppPath } from "../i18n/routing";
+import { localizedAppPath, localizedPath } from "../i18n/routing";
 import { homeItemMedia, heroImageSizes } from "../scripts/home-item-media";
 import SiteAppearance from "../components/SiteAppearance.astro";
 import { includeHomepageRedesign, reviewHomepage } from "../scripts/homepageRedesignBuild";
@@ -86,7 +86,7 @@ const navArea = isPricing ? "pricing" : isHomepage ? "home" : "model";
 const navAction = adaptiveNav ? SITE_COPY[resolvedLocale].home.heroAction : webPrimary ? modelCopy.web : navCopy.cta;
 const homeExtra = SITE_EXTRA_COPY[resolvedLocale].home;
 const featuresHref = `${localePrefix}/#features`;
-const supportHref = resolvedLocale === "el" ? "/el/support" : "/support";
+const supportHref = localizedPath(resolvedLocale, "/support");
 const pricingHref = `${localePrefix}/pricing`;
 const blogHref = blogPath(normalizeBlogLocale(resolvedLocale));
 const chromeHref =

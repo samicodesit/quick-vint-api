@@ -1,0 +1,111 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import PhonePhotoTransfer from "../../components/PhonePhotoTransfer.astro";
+import PhoneWorkflow from "../../components/PhoneWorkflow.astro";
+import SupportAlternates from "../../components/SupportAlternates.astro";
+import { localizedAppPath, localizedPath } from "../../i18n/routing";
+import { SUPPORTED_SITE_LOCALES } from "../../i18n/site";
+import { SUPPORT_COPY, type SupportLocale } from "../../i18n/support";
+import { LISTING_GUIDE_COPY } from "../../i18n/listingGuides";
+import { CHROME_WEB_STORE_URL } from "../../utils/blog";
+
+export function getStaticPaths() {
+  return SUPPORTED_SITE_LOCALES.filter(lang => lang !== "en").map(lang => ({ params: { lang } }));
+}
+
+const locale = Astro.params.lang as SupportLocale;
+const c = SUPPORT_COPY[locale];
+const canonical = new URL(localizedPath(locale, "/support"), Astro.site).href;
+const orionApp = "https://apps.apple.com/app/orion-browser-by-kagi/id1484498200";
+const orionGuide = "https://help.kagi.com/orion/browser-extensions/ios-ipados-extensions.html";
+const billingPortal = "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00";
+const [orionHeading, orionIntro, firstStep, secondStep, thirdStep, fourthStep, orionNote] = c.orion;
+---
+<SiteLayout title={c.heading + " | AutoLister"} description={c.description} htmlLang={locale} currentLocale={locale} localeBasePath="/support" switcherLocales={SUPPORTED_SITE_LOCALES} canonical={canonical} ogUrl={canonical} includeWebApplication>
+  <Fragment slot="head"><SupportAlternates /></Fragment>
+  <main class="bg-gray-50 px-4 pt-28 pb-20 md:pt-36">
+    <div class="mx-auto max-w-[900px]">
+      <header class="mb-10 text-center">
+        <h1 class="text-3xl font-bold text-slate-900">{c.heading}</h1>
+        <p class="mt-3 text-slate-600">{c.description}</p>
+      </header>
+
+      <div class="grid gap-6">
+        <PhoneWorkflow context="support_phone_web" locale={locale} />
+        <PhonePhotoTransfer locale={locale} />
+
+        <section class="support-answer" id="chatgpt-plugin">
+          <h2>{c.chatgpt[0]}</h2>
+          <p>{c.chatgpt[1]}</p>
+          <p>{c.chatgpt[2]}</p>
+        </section>
+
+        <section class="support-answer">
+          <h2>{c.install[0]}</h2>
+          <p>{c.install[1]}</p>
+          <p><a href={CHROME_WEB_STORE_URL}>AutoLister ? Chrome Web Store</a></p>
+        </section>
+
+        <section class="support-answer" id="iphone-ipad">
+          <h2>{orionHeading}</h2>
+          <p>{orionIntro} <a href={localizedAppPath(locale)}>{LISTING_GUIDE_COPY[locale].ui.webAction}</a></p>
+          <ol class="list-decimal space-y-2 pl-5">
+            <li>{firstStep} <a href={orionApp}>Orion ? App Store</a></li>
+            <li>{secondStep}</li>
+            <li>{thirdStep} <a href={CHROME_WEB_STORE_URL}>AutoLister ? Chrome Web Store</a></li>
+            <li>{fourthStep}</li>
+          </ol>
+          <p>{orionNote} <a href={orionGuide} hreflang="en">{c.orionGuide}</a></p>
+        </section>
+
+        <section class="support-answer">
+          <h2>{c.icon[0]}</h2>
+          <p>{c.icon[1]} <code>chrome://extensions</code></p>
+        </section>
+
+        <section class="support-answer">
+          <h2>{c.billing[0]}</h2>
+          <p>{c.billing[1]}</p>
+          <p>{c.billing[2]}</p>
+          <ul class="mt-3 list-disc space-y-1 pl-5">
+            <li><a href={billingPortal}>{c.billing[3]}</a></li>
+            <li><a href={localizedPath(locale, "/pricing")}>{c.billing[4]}</a></li>
+            <li><a href="/withdraw" hreflang="en">{c.billing[5]}</a></li>
+          </ul>
+        </section>
+
+        <section class="support-answer">
+          <h2>{c.errors[0]}</h2>
+          <p>{c.errors[1]}</p>
+          <p>{c.errors[2]}</p>
+          <p><a href="/terms#refunds" hreflang="en">{c.errors[3]}</a></p>
+        </section>
+
+        <section class="support-answer">
+          <h2>{c.independent[0]}</h2>
+          <p>{c.independent[1]}</p>
+        </section>
+      </div>
+
+      <section class="mt-12 text-center">
+        <h2 class="text-2xl font-bold text-slate-900">{c.contact[0]}</h2>
+        <a class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-5 py-3 font-bold text-white no-underline hover:bg-brand-700" href="mailto:support@autolister.app">{c.contact[1]}</a>
+      </section>
+    </div>
+  </main>
+</SiteLayout>
+
+<style>
+  .support-answer {
+    scroll-margin-top: 7rem;
+    padding: clamp(24px, 5vw, 32px);
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    background: white;
+    color: #475569;
+    line-height: 1.65;
+  }
+  .support-answer h2 { color: #0f172a; font-size: 1.25rem; font-weight: 700; }
+  .support-answer :is(p, ol) { margin-top: 12px; }
+  .support-answer a { color: #4338ca; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+</style>

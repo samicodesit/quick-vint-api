@@ -1,4 +1,5 @@
 ---
+import { localizedPath } from "../../i18n/routing";
 import { CHROME_WEB_STORE_URL } from "../../utils/blog.js";
 
 interface Props {
@@ -58,7 +59,7 @@ const copy = {
     </a>
   </div>
   <a
-    href="/support#iphone-ipad"
+    href={localizedPath(locale, "/support") + "#iphone-ipad"}
     data-track-event="support_guide_click"
     data-track-context="blog_writing_style_iphone_ipad"
     class="mt-4 inline-block text-sm font-medium text-indigo-700 underline underline-offset-4 hover:text-indigo-900"

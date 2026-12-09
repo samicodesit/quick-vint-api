@@ -13,16 +13,12 @@ export default defineConfig({
     sitemap({
       serialize: (item) => {
         const { pathname } = new URL(item.url);
-        // These pages declare slashless canonicals in every locale. Locale
-        // homepages keep the trailing slash.
-        if (
-          /^\/(?:[a-z]{2}\/)?(?:pricing|support|ai-model-photos|vinted-description-template|vinted-listing-checklist|vinted-photo-to-listing)\/$/.test(
-            pathname,
-          )
-        ) {
-          return { ...item, url: item.url.slice(0, -1) };
+        // The global and locale homepages use directory URLs. All other
+        // indexable pages declare slashless canonicals.
+        if (pathname === "/" || /^\/[a-z]{2}\/$/.test(pathname)) {
+          return item;
         }
-        return item;
+        return { ...item, url: item.url.replace(/\/$/, "") };
       },
       filter: (page) => {
         const pathname = new URL(page).pathname.replace(/\/+$/, "") || "/";
@@ -44,6 +40,8 @@ export default defineConfig({
           "/ui-components/content-components",
           "/uninstall",
           "/unsubscribe",
+          "/tiktok",
+          "/x",
           "/updates/latest",
           "/updates/1-4-0",
           "/welcome",

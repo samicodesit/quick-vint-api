@@ -2,22 +2,20 @@
 import SiteLayout from "../layouts/SiteLayout.astro";
 import PhoneWorkflow from "../components/PhoneWorkflow.astro";
 import PhonePhotoTransfer from "../components/PhonePhotoTransfer.astro";
+import SupportAlternates from "../components/SupportAlternates.astro";
+import { SUPPORTED_SITE_LOCALES } from "../i18n/site";
 ---
 
-<SiteLayout includeWebApplication currentLocale="en" localeBasePath="/support" switcherLocales={["en", "el"]} canonical="https://autolister.app/support">
-  <Fragment slot="head">
-    <link rel="alternate" hreflang="en" href="https://autolister.app/support" />
-    <link rel="alternate" hreflang="el" href="https://autolister.app/el/support" />
-    <link rel="alternate" hreflang="x-default" href="https://autolister.app/support" />
-  </Fragment>
+<SiteLayout title="Help and support | AutoLister" description="Get help using AutoLister on your phone or computer, installing the extension, and managing your subscription." includeWebApplication currentLocale="en" localeBasePath="/support" switcherLocales={SUPPORTED_SITE_LOCALES} canonical="https://autolister.app/support" ogUrl="https://autolister.app/support">
+  <Fragment slot="head"><SupportAlternates /></Fragment>
   <main
     class="bg-gray-50 py-24 mt-8 pb-24 transition-all duration-[360ms] ease-[cubic-bezier(0.2,0.9,0.2,1)] origin-top"
   >
     <div class="container mx-auto px-4">
       <div class="text-center mb-12">
-        <h2 class="text-3xl font-bold text-gray-900 mb-4">
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">
           Support & Help Center
-        </h2>
+        </h1>
         <p class="text-gray-600 max-w-2xl mx-auto">
           Find answers to common questions below. If you can't find what you're
           looking for, we're here to help.

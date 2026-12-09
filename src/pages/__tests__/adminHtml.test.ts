@@ -689,6 +689,43 @@ describe("admin HTML", () => {
     },
   );
 
+  it.each([
+    "renderActivityFeed",
+    "renderEventLogRows",
+    "renderEventLogMobileCards",
+  ] as const)(
+    "%s shows the auth outcome and the account after compaction",
+    (renderer) => {
+      const { context } = buildAdminHarness();
+      const base = {
+        endpoint: "/event/auth_session_result",
+        created_at: "2026-12-09T15:00:00Z",
+        response_status: 204,
+        user_id: "owner",
+        auth_account_email: "seller@example.test",
+      };
+      const html = context[renderer]([
+        {
+          ...base,
+          id: "renewal",
+          admin_auth: { resultStatus: "silent_renewed", signInRequired: false },
+        },
+        {
+          ...base,
+          id: "sign-in",
+          admin_auth: { resultStatus: "signed_in", signInRequired: true },
+        },
+        { ...base, id: "unknown" },
+      ]);
+      expect(html).toContain("Session renewed automatically");
+      expect(html).toContain("Sign-in required");
+      expect(html).toContain("Signed in again");
+      expect(html).toContain("Outcome unavailable");
+      expect(html).toContain("seller@example.test");
+      expect(html).toContain("showLogDetails('renewal')");
+    },
+  );
+
   it("groups retained metadata safely and keeps different days separate", () => {
     const { context } = buildAdminHarness();
     const warning = {

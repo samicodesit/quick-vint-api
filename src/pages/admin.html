@@ -741,6 +741,12 @@
             min-width: 0;
         }
 
+        @media (min-width: 761px) {
+            .activity-row.auth-session {
+                grid-template-columns: 78px 58px minmax(0, 1fr) auto;
+            }
+        }
+
         .activity-row.success { border-left-color: #10b981; }
         .activity-row.warning { border-left-color: #f59e0b; }
         .activity-row.danger { border-left-color: #ef4444; }
@@ -873,6 +879,11 @@
         .activity-status.success {
             background: #ecfdf5;
             color: #047857;
+        }
+
+        .activity-status.warning {
+            background: #fffbeb;
+            color: #92400e;
         }
 
         .activity-status.danger {
@@ -3279,7 +3290,7 @@
         function getLogAnalyticsClientId(log) {
             const body = parseLogMetadata(log);
             const context = body.context || {};
-            return log.event_analytics_client_id || context.analyticsClientId || '';
+            return log.admin_auth?.analyticsClientId || log.event_analytics_client_id || context.analyticsClientId || '';
         }
 
         function shortId(value) {
@@ -3287,7 +3298,8 @@
         }
 
         function getLogActor(log) {
-            if (log.user_email) return escapeHtml(log.user_email);
+            const email = log.user_email || log.auth_account_email;
+            if (email) return escapeHtml(email);
             if (log.user_id) return escapeHtml(`${shortId(log.user_id)}...`);
             const correlatedUser = log.correlated_user || {};
             if (correlatedUser.email) return `<span title="Matched by analytics client">Likely user: ${escapeHtml(correlatedUser.email)}</span>`;
@@ -3300,7 +3312,7 @@
         function renderLogJourneyAction(log, label = 'Issues') {
             const analyticsClientId = getLogAnalyticsClientId(log);
             if (log.user_id) {
-                return `<button class="btn-secondary" onclick="event.stopPropagation(); showUserJourney('${escapeAttribute(log.user_id)}', '${escapeAttribute(encodeURIComponent(log.user_email || ''))}')">${escapeHtml(label)}</button>`;
+                return `<button class="btn-secondary" onclick="event.stopPropagation(); showUserJourney('${escapeAttribute(log.user_id)}', '${escapeAttribute(encodeURIComponent(log.user_email || log.auth_account_email || ''))}')">${escapeHtml(label)}</button>`;
             }
             if (log.correlated_user?.id) {
                 return `<button class="btn-secondary" onclick="event.stopPropagation(); showUserJourney('${escapeAttribute(log.correlated_user.id)}', '${escapeAttribute(encodeURIComponent(log.correlated_user.email || ''))}')">${escapeHtml(label)}</button>`;
@@ -3367,6 +3379,15 @@
         }
 
         function getLogContext(log) {
+            const auth = getAuthLogOutcome(log);
+            if (auth) {
+                const failureAt = log.admin_auth?.firstFailureObservedAt;
+                if (failureAt && Number.isFinite(Date.parse(failureAt))) {
+                    const label = log.admin_auth.firstFailureEvent === 'token_refresh_expired' ? 'Session rejected' : 'Refresh failed';
+                    return `${label} ${formatDateTime(failureAt)}`;
+                }
+                return auth.detail || '';
+            }
             const body = parseLogMetadata(log);
             const context = body.context || {
                 status: log.event_status, tier: log.event_tier,
@@ -3383,7 +3404,49 @@
             return [summary, page, source].filter(Boolean).join(' · ') || log.endpoint || 'No details';
         }
 
+        function getAuthLogOutcome(log) {
+            const auth = log.admin_auth;
+            if (log.endpoint === '/event/token_refresh_expired' && auth?.signInRequired === true) {
+                return { title: 'Sign-in required', tone: 'warning', detail: 'Session rejected. No linked sign-in.' };
+            }
+            if (log.endpoint !== '/event/auth_session_result') return null;
+            if (auth?.signInRequired === true) {
+                return {
+                    title: 'Sign-in required',
+                    tone: 'warning',
+                    status: auth.resultStatus === 'signed_in' ? 'Signed in again' : 'Session restored',
+                };
+            }
+            if (auth?.resultStatus === 'silent_renewed' && auth.signInRequired === false) {
+                return { title: 'Session renewed automatically', tone: 'success' };
+            }
+            if (auth?.resultStatus === 'signed_in' && auth.signInRequired === false) {
+                return { title: 'Signed in', tone: 'neutral' };
+            }
+            return { title: 'Auth session result', status: 'Outcome unavailable', tone: 'neutral' };
+        }
+
+        function getLogOccurredAt(log) {
+            return log.admin_auth?.occurredAt || log.event_occurred_at || parseLogMetadata(log).occurredAt || log.created_at;
+        }
+
+        function renderLogStatus(log, activity = false) {
+            const auth = getAuthLogOutcome(log);
+            if (auth) {
+                if (!auth.status) return '';
+                const className = activity ? 'activity-status' : 'badge';
+                const tone = activity ? auth.tone : `badge-${auth.tone}`;
+                return `<span class="${className} ${tone}">${escapeHtml(auth.status)}</span>`;
+            }
+            const tone = log.response_status >= 400 ? 'danger' : (log.response_status ? 'success' : 'neutral');
+            return activity
+                ? `<span class="activity-status ${tone}">${escapeHtml(log.response_status || 'n/a')}</span>`
+                : `<span class="badge badge-${tone}">${escapeHtml(log.response_status ?? 'n/a')}</span>`;
+        }
+
         function getLogEventLabel(log) {
+            const auth = getAuthLogOutcome(log);
+            if (auth) return auth.title;
             const event = (log.endpoint || '').replace('/event/', '');
             const method = log.event_method || parseLogMetadata(log).context?.method;
             if (isGenerationBlock(log)) return 'Generation blocked';
@@ -3587,7 +3650,7 @@
         function renderEventLogRowsRaw(logs) {
             return logs.map(log => `
                 <tr onclick="showLogDetails('${log.id}')" style="cursor: pointer;">
-                    <td><div class="log-time">${formatDateTime(log.created_at)}</div></td>
+                    <td><div class="log-time">${formatDateTime(getLogOccurredAt(log))}</div></td>
                     <td>
                         <div class="log-primary">${escapeHtml(getLogEventLabel(log))}</div>
                         <div class="log-secondary"><code>${escapeHtml((log.endpoint || '').replace('/event/', '') || 'event')}</code></div>
@@ -3596,7 +3659,7 @@
                         <div class="log-primary">${getLogActor(log)}</div>
                         ${getLogIpLine(log)}
                     </td>
-                    <td><span class="badge ${log.response_status >= 400 ? 'badge-danger' : 'badge-success'}">${log.response_status}</span></td>
+                    <td>${renderLogStatus(log)}</td>
                     <td><div class="log-detail">${escapeHtml(getLogContext(log))}</div></td>
                     <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                         ${renderLogJourneyAction(log)}
@@ -3611,21 +3674,25 @@
         }
 
         function renderEventLogMobileCardsRaw(logs) {
-            return logs.map(log => `
+            return logs.map(log => {
+                const status = renderLogStatus(log);
+                const detail = getLogContext(log);
+                return `
                 <div class="mobile-card" onclick="showLogDetails('${log.id}')" style="cursor: pointer;">
                     <div style="font-weight: 600; margin-bottom: 0.25rem;">${escapeHtml(getLogEventLabel(log))}</div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem;">${formatDateTime(log.created_at)} · ${getLogActor(log)} ${log.ip_address ? `· ${renderLogIp(log)}` : ''}</div>
-                    <div class="mobile-card-row">
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem;">${formatDateTime(getLogOccurredAt(log))} · ${getLogActor(log)} ${log.ip_address ? `· ${renderLogIp(log)}` : ''}</div>
+                    ${status ? `<div class="mobile-card-row">
                         <span class="mobile-card-label">Status</span>
-                        <span class="mobile-card-value"><span class="badge ${log.response_status >= 400 ? 'badge-danger' : 'badge-success'}">${log.response_status}</span></span>
-                    </div>
-                    <div style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(getLogContext(log))}</div>
+                        <span class="mobile-card-value">${status}</span>
+                    </div>` : ''}
+                    ${detail ? `<div style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(detail)}</div>` : ''}
                     <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.75rem;">
                         ${renderLogJourneyAction(log)}
                         <button class="btn-secondary" onclick="event.stopPropagation(); showLogDetails('${log.id}')">View</button>
                     </div>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function getServerEstimatedOpenAICost(log) {
@@ -3827,6 +3894,9 @@
         }
 
         function getActivityIcon(log, eventName) {
+            const auth = getAuthLogOutcome(log);
+            if (auth?.tone === 'warning') return { symbol: 'AUTH', className: 'warning' };
+            if (auth?.tone === 'success') return { symbol: 'AUTH', className: 'success' };
             const kind = getLogKind(log);
             if (isGenerationBlock(log)) return { symbol: 'LIM', className: 'warning' };
             if (eventName === 'generation_recovered') return { symbol: 'OK', className: 'success' };
@@ -3886,9 +3956,9 @@
             for (const log of logs) {
                 const metadata = parseLogMetadata(log);
                 const client = getLogAnalyticsClientId(log);
-                const source = log.log_source || metadata.source;
-                const entryPoint = log.event_entry_point || metadata.context?.entryPoint;
-                const occurredAt = log.event_occurred_at || metadata.occurredAt || log.created_at;
+                const source = log.admin_auth ? 'extension_background' : log.log_source || metadata.source;
+                const entryPoint = log.admin_auth?.entryPoint || log.event_entry_point || metadata.context?.entryPoint;
+                const occurredAt = getLogOccurredAt(log);
                 const day = typeof occurredAt === 'string' ? occurredAt.slice(0, 10) : '';
                 const groupable = log.endpoint === '/event/token_refresh_failed' &&
                     source === 'extension_background' && client && day &&
@@ -3913,7 +3983,7 @@
                 if (records.length === 1) { pending.push(records[0]); continue; }
                 flush();
                 const first = records[0];
-                const times = records.map(log => log.event_occurred_at || parseLogMetadata(log).occurredAt || log.created_at).sort();
+                const times = records.map(getLogOccurredAt).sort();
                 const details = `<details class="auth-refresh-group">
                     <summary style="padding:1rem; cursor:pointer; border:1px solid var(--border-color); border-left:4px solid var(--warning-text); border-radius:0.75rem;">
                         <strong>Background session refresh</strong> · ${records.length} warnings on this page
@@ -3965,21 +4035,20 @@
                 const thumb = images.length
                     ? `<img src="${escapeAttribute(images[0])}" alt="Item preview" loading="lazy">`
                     : (getLogKind(log) === 'Generation' ? 'No preview' : '');
-                const statusClass = dropDiagnostic ? 'warning' : log.response_status >= 400
-                    ? 'danger'
-                    : (log.response_status ? 'success' : 'neutral');
+                const detail = getActivityDetail(log);
+                const auth = Boolean(getAuthLogOutcome(log));
 
                 return `
-                    <div class="activity-row ${icon.className || 'system'}" onclick="showLogDetails('${escapeAttribute(log.id)}')">
-                        <div class="log-time">${formatDateTime(log.event_occurred_at || parseLogMetadata(log).occurredAt || log.created_at)}</div>
+                    <div class="activity-row ${icon.className || 'system'}${auth ? ' auth-session' : ''}" onclick="showLogDetails('${escapeAttribute(log.id)}')">
+                        <div class="log-time">${formatDateTime(getLogOccurredAt(log))}</div>
                         <div class="activity-icon ${icon.className}">${escapeHtml(icon.symbol)}</div>
-                        <div class="activity-thumb">${thumb}</div>
+                        ${auth ? '' : `<div class="activity-thumb">${thumb}</div>`}
                         <div class="activity-main">
                             <div class="activity-title">${escapeHtml(getActivitySummary(log))}</div>
-                            <div class="activity-meta">${getLogActor(log)} · ${escapeHtml(getActivityDetail(log))}${log.ip_address ? ` · ${renderLogIp(log)}` : ''}</div>
+                            <div class="activity-meta">${getLogActor(log)}${detail ? ` · ${escapeHtml(detail)}` : ''}${log.ip_address ? ` · ${renderLogIp(log)}` : ''}</div>
                         </div>
                         <div class="activity-side">
-                            <span class="activity-status ${statusClass}">${escapeHtml(dropDiagnostic ? 'Recorded' : log.response_status || 'n/a')}</span>
+                            ${dropDiagnostic ? '<span class="activity-status warning">Recorded</span>' : renderLogStatus(log, true)}
                             ${renderLogJourneyAction(log)}
                             <button class="btn-secondary" onclick="event.stopPropagation(); showLogDetails('${escapeAttribute(log.id)}')">View</button>
                         </div>
@@ -4022,14 +4091,16 @@
         }
 
         async function renderLogs(container) {
+            const showsEvents = ['all', 'events'].includes(state.logsType);
             const params = new URLSearchParams({
                 action: 'view-logs',
                 page: state.logsPage,
                 limit: 50,
                 log_type: state.logsType || 'generation',
-                ...(!state.logsBackground && ['all', 'events'].includes(state.logsType) ? { activity_only: 'true' } : {}),
+                ...(showsEvents ? { auth_summary: 'true' } : {}),
+                ...(!state.logsBackground && showsEvents ? { activity_only: 'true' } : {}),
                 search: state.logsSearch || '',
-                status_filter: state.logsStatus || 'all'
+                status_filter: !showsEvents && state.logsStatus === 'sign_in_required' ? 'all' : state.logsStatus || 'all'
             });
             if (state.logsRelatedUserId) params.set('user_id', state.logsRelatedUserId);
             if (state.logsRelatedEmail) params.set('related_email', state.logsRelatedEmail);
@@ -4133,6 +4204,7 @@
                         ${renderOption('all', 'All statuses', state.logsStatus)}
                         ${renderOption('error', 'Errors only', state.logsStatus)}
                         ${renderOption('flagged', 'Flagged only', state.logsStatus)}
+                        ${showsEvents ? renderOption('sign_in_required', 'Sign-in required', state.logsStatus) : ''}
                     </select>
                 </div>
 
@@ -4140,7 +4212,6 @@
                     <label style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem;">
                         <input type="checkbox" ${state.logsBackground ? 'checked' : ''} onchange="setLogsBackground(this.checked)">
                         Show background events
-                        <span class="text-muted">(routine page loads and session restoration)</span>
                     </label>
                 ` : ''}
 

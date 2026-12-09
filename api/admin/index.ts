@@ -2089,6 +2089,21 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
     const search = (getQueryString(req.query.search) || "").trim();
     const statusFilter = getQueryString(req.query.status_filter) || "all";
     const relatedLogTarget = await getRelatedLogTarget(req);
+    const authSummary =
+      req.query.auth_summary === "true" && ["all", "events"].includes(logType);
+    const logTable = authSummary ? "admin_log_activity" : "api_logs";
+    const applyAuthFilter = (query: any) => {
+      if (!authSummary) return query;
+      if (
+        req.query.activity_only === "true" &&
+        ["all", "sign_in_required"].includes(statusFilter) &&
+        (!search || relatedLogTarget)
+      )
+        query = query.eq("auth_warning_resolved", false);
+      if (statusFilter === "sign_in_required")
+        query = query.eq("auth_sign_in_required", true);
+      return query;
+    };
     const boundedSearch = Boolean(
       search || (relatedLogTarget?.email && !relatedLogTarget.userId),
     );
@@ -2132,12 +2147,15 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
       return query;
     };
 
-    const logListSelect: string =
-      logType === "generation" ? LOG_GENERATION_LIST_SELECT : LOG_LIST_SELECT;
+    const logListSelect =
+      logType === "generation"
+        ? LOG_GENERATION_LIST_SELECT
+        : LOG_LIST_SELECT +
+          (authSummary ? ", admin_auth, auth_account_email" : "");
 
     let query = applyLogTypeFilter(
       supabase
-        .from("api_logs")
+        .from(logTable)
         .select(logListSelect)
         .order("created_at", { ascending: false })
         .range(offset, offset + limit - 1 + (boundedSearch ? 1 : 0)),
@@ -2147,7 +2165,7 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
     if (statusFilter === "error") query = query.gte("response_status", 400);
     if (statusFilter === "flagged")
       query = query.eq("suspicious_activity", true);
-    query = applyAccountFilter(query);
+    query = applyAuthFilter(applyAccountFilter(query));
     if (startDate) query = query.gte("created_at", startDate);
     else if (searchWindowDays)
       query = query.gte(
@@ -2181,7 +2199,7 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
       });
 
     let countQuery = applyLogTypeFilter(
-      supabase.from("api_logs").select("id", { count: "exact", head: true }),
+      supabase.from(logTable).select("id", { count: "exact", head: true }),
     );
 
     if (suspiciousOnly) countQuery = countQuery.eq("suspicious_activity", true);
@@ -2189,7 +2207,7 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
       countQuery = countQuery.gte("response_status", 400);
     if (statusFilter === "flagged")
       countQuery = countQuery.eq("suspicious_activity", true);
-    countQuery = applyAccountFilter(countQuery);
+    countQuery = applyAuthFilter(applyAccountFilter(countQuery));
     if (startDate) countQuery = countQuery.gte("created_at", startDate);
     if (endDate) countQuery = countQuery.lte("created_at", endDate);
     if (!relatedLogTarget && search) {

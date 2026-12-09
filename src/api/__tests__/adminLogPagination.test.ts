@@ -62,6 +62,7 @@ vi.mock("resend", () => ({
   }),
 }));
 import handler from "../../../api/admin/index.js";
+import { supabase } from "../../../utils/supabaseClient.js";
 
 describe("admin log pagination", () => {
   it("filters routine restoration before pagination and applies the same rule to counts", async () => {
@@ -100,6 +101,57 @@ describe("admin log pagination", () => {
     expect(filters[0]).toContain("suspicious_activity.eq.true");
     expect(res.body.pagination.total).toBe(127);
   });
+
+  it.each([
+    {
+      activity_only: "true",
+      status_filter: "all",
+      field: "auth_warning_resolved",
+      value: false,
+    },
+    {
+      activity_only: "true",
+      status_filter: "sign_in_required",
+      field: "auth_sign_in_required",
+      value: true,
+    },
+  ])(
+    "applies the auth summary filter to the rows and their count",
+    async ({ field, value, ...filters }) => {
+      vi.clearAllMocks();
+      process.env.ADMIN_SECRET = "secret";
+      const res: any = {
+        status() {
+          return this;
+        },
+        json(body: any) {
+          this.body = body;
+          return this;
+        },
+      };
+      await handler(
+        {
+          method: "GET",
+          headers: { authorization: "Bearer secret" },
+          query: {
+            action: "view-logs",
+            log_type: "all",
+            auth_summary: "true",
+            ...filters,
+          },
+        } as any,
+        res,
+      );
+      expect(supabase.from).toHaveBeenCalledWith("admin_log_activity");
+      expect(
+        query.eq.mock.calls.filter(([key]: any[]) => key === field),
+      ).toEqual([
+        [field, value],
+        [field, value],
+      ]);
+      expect(res.body.pagination.total).toBe(127);
+    },
+  );
 
   it("leaves the raw forensic stream available to background review and monitoring", async () => {
     vi.clearAllMocks();

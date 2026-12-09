@@ -74,7 +74,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay is available with limited access.",
     },
     home: {
-      seoTitle: "AI Listing Agent for Vinted | AutoLister",
+      seoTitle: "Vinted AI Listing Agent & Description Generator | AutoLister",
       seoDescription:
         "Generate editable titles, descriptions and hashtags for Vinted from your photos. Prepare one item or several in your browser or with the Chrome extension.",
       heroTitle: "Turn your photos into Vinted listing drafts.",
@@ -113,7 +113,8 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay est disponible en accès limité.",
     },
     home: {
-      seoTitle: "Générateur d’annonces IA pour Vinted | AutoLister",
+      seoTitle:
+        "Générateur d’annonces et de descriptions Vinted par IA | AutoLister",
       seoDescription:
         "Créez des titres et descriptions modifiables pour Vinted à partir de vos photos. Préparez un ou plusieurs articles dans le navigateur ou avec l’extension Chrome.",
       heroTitle: "Vos photos deviennent des brouillons d’annonces Vinted.",
@@ -152,7 +153,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay ist mit eingeschränktem Zugang verfügbar.",
     },
     home: {
-      seoTitle: "KI-Anzeigengenerator für Vinted-Verkäufer | AutoLister",
+      seoTitle: "Vinted KI: Anzeigen und Beschreibungen erstellen | AutoLister",
       seoDescription:
         "Erstelle aus Artikelfotos bearbeitbare Titel und Beschreibungen für Vinted. Bereite einen oder mehrere Artikel vor, im Browser oder mit der Chrome-Erweiterung.",
       heroTitle: "Aus deinen Fotos werden Vinted-Anzeigenentwürfe.",
@@ -191,7 +192,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay is beschikbaar met beperkte toegang.",
     },
     home: {
-      seoTitle: "AI-advertentiegenerator voor Vinted | AutoLister",
+      seoTitle: "Vinted AI: advertenties en beschrijvingen maken | AutoLister",
       seoDescription:
         "Maak van je foto’s bewerkbare titels en beschrijvingen voor Vinted. Bereid één of meerdere artikelen voor, in je browser of met de Chrome-extensie.",
       heroTitle: "Van je foto’s naar conceptadvertenties voor Vinted.",
@@ -230,7 +231,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay jest dostępny w ograniczonym zakresie.",
     },
     home: {
-      seoTitle: "Generator ogłoszeń AI na Vinted | AutoLister",
+      seoTitle: "Generator ogłoszeń i opisów AI na Vinted | AutoLister",
       seoDescription:
         "Zamień zdjęcia przedmiotów w edytowalne tytuły i opisy na Vinted. Przygotuj jeden lub kilka przedmiotów w przeglądarce albo z rozszerzeniem Chrome.",
       heroTitle: "Zamień zdjęcia w szkice ogłoszeń na Vinted.",
@@ -269,7 +270,8 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay está disponible con acceso limitado.",
     },
     home: {
-      seoTitle: "Generador de anuncios con IA para Vinted | AutoLister",
+      seoTitle:
+        "Generador de títulos y anuncios para Vinted con IA | AutoLister",
       seoDescription:
         "Convierte fotos en títulos y descripciones editables para Vinted. Prepara uno o varios artículos en el navegador o con la extensión de Chrome.",
       heroTitle: "Convierte tus fotos en borradores de anuncios para Vinted.",
@@ -308,7 +310,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay è disponibile con accesso limitato.",
     },
     home: {
-      seoTitle: "Generatore di annunci IA per Vinted | AutoLister",
+      seoTitle: "Crea annunci e descrizioni per Vinted con IA | AutoLister",
       seoDescription:
         "Trasforma le foto in titoli e descrizioni modificabili per Vinted. Prepara uno o più articoli nel browser o con l’estensione Chrome.",
       heroTitle: "Dalle tue foto alle bozze di annunci per Vinted.",
@@ -347,7 +349,8 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       ebayAccessNote: "* eBay está disponível com acesso limitado.",
     },
     home: {
-      seoTitle: "Gerador de anúncios com IA para Vinted | AutoLister",
+      seoTitle:
+        "Gerador de anúncios e descrições para Vinted com IA | AutoLister",
       seoDescription:
         "Cria títulos e descrições editáveis para a Vinted a partir das tuas fotos. Prepara um ou vários artigos no navegador ou com a extensão do Chrome.",
       heroTitle: "Das tuas fotos a rascunhos de anúncios para Vinted.",

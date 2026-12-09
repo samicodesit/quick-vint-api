@@ -14,7 +14,7 @@ function getEntryLocale(): UiLocale | null {
   if (entryLocale !== undefined) return entryLocale;
 
   const requested = new URLSearchParams(window.location.search).get("lang");
-  entryLocale = requested === "el" ? "el" : null;
+  entryLocale = UI_LOCALES.find((locale) => locale === requested) ?? null;
   try {
     if (entryLocale) {
       window.sessionStorage.setItem(UI_LOCALE_STORAGE_KEY, entryLocale);
@@ -27,9 +27,8 @@ function getEntryLocale(): UiLocale | null {
       ) {
         window.sessionStorage.removeItem(UI_LOCALE_STORAGE_KEY);
       }
-      if (window.sessionStorage.getItem(UI_LOCALE_STORAGE_KEY) === "el") {
-        entryLocale = "el";
-      }
+      const saved = window.sessionStorage.getItem(UI_LOCALE_STORAGE_KEY);
+      entryLocale = UI_LOCALES.find((locale) => locale === saved) ?? null;
     }
   } catch {
     // The URL still works when browser storage is unavailable.

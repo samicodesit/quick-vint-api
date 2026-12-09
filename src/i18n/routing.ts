@@ -36,7 +36,6 @@ export function localizedPath(lang: SiteLocale, path: string): string {
 }
 
 export function localizedAppPath(locale: SiteLocale, path = "/app"): string {
-  if (locale !== "el") return path;
   const url = new URL(path, "https://autolister.app");
   url.searchParams.set("lang", locale);
   return url.pathname + url.search + url.hash;

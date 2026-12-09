@@ -20,6 +20,30 @@ const fields = (value: string) =>
   [...value.matchAll(/\{\d+\}/g)].map((match) => match[0]).sort();
 
 describe("seller web interface localization", () => {
+  it("carries the site language into the app and through a same-tab return", async () => {
+    vi.stubGlobal("navigator", { languages: ["en-US"], language: "en-US" });
+    const data = new Map<string, string>();
+    const location = new URL("https://autolister.app/app?lang=pl");
+    const document = { referrer: "https://autolister.app/pl/" };
+    vi.stubGlobal("window", {
+      location,
+      document,
+      sessionStorage: {
+        getItem: (key: string) => data.get(key) ?? null,
+        setItem: (key: string, value: string) => data.set(key, value),
+      },
+    });
+
+    vi.resetModules();
+    expect((await import("../ui.js")).getUiLocale()).toBe("pl");
+    location.search = "";
+    document.referrer = "https://autolister.app/app?lang=pl";
+    vi.resetModules();
+    const ui = await import("../ui.js");
+    expect(ui.getUiLocale()).toBe("pl");
+    expect(ui.getUiLocale(["fr"])).toBe("fr");
+  });
+
   it("preserves payment and recovery instructions instead of reusing unrelated labels", () => {
     expect(uiText("Manage your payment securely with Stripe.", "nl")).toBe(
       "Beheer je betaling veilig via Stripe.",

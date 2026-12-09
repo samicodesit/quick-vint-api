@@ -33,14 +33,14 @@ describe("localized routing", () => {
     }
   });
 
-  it("carries Greek to the web app and preserves attribution and batch entry", () => {
-    expect(localizedAppPath("el", "/app?ref=home_batch#batch")).toBe(
-      "/app?ref=home_batch&lang=el#batch",
-    );
-    expect(localizedAppPath("en", "/app?ref=home_batch#batch")).toBe(
-      "/app?ref=home_batch#batch",
-    );
-  });
+  it.each(SUPPORTED_SITE_LOCALES)(
+    "carries %s to the web app while keeping attribution and batch entry",
+    (locale) => {
+      expect(localizedAppPath(locale, "/app?ref=home_batch#batch")).toBe(
+        "/app?ref=home_batch&lang=" + locale + "#batch",
+      );
+    },
+  );
 
   it("defines one non-empty flag for every supported locale", () => {
     expect(Object.keys(LOCALE_FLAGS)).toEqual([...SUPPORTED_SITE_LOCALES]);

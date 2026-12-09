@@ -128,7 +128,18 @@ const featureStatusCopy: Record<string, Record<FeatureState, string>> = {
   pt: { included: "Incluído: ", unavailable: "Não incluído: " },
 };
 const featureStatus = featureStatusCopy[locale] || featureStatusCopy.en;
-const customLimitsFeature = locale === "el" ? "Για μεγαλύτερα όρια, στείλε μας email" : "Custom limits available - email us";
+const customLimitsCopy: Record<string, string> = {
+  en: "Contact us for higher limits",
+  fr: "Contactez-nous pour des limites plus élevées",
+  de: "Kontaktiere uns für höhere Limits",
+  nl: "Neem contact op voor hogere limieten",
+  pl: "Napisz do nas, jeśli potrzebujesz wyższych limitów",
+  es: "Escríbenos si necesitas límites más altos",
+  it: "Scrivici se hai bisogno di limiti più alti",
+  pt: "Fala connosco se precisares de limites mais altos",
+  el: "Για μεγαλύτερα όρια, στείλε μας email",
+};
+const customLimitsFeature = customLimitsCopy[locale] || customLimitsCopy.en;
 const starterSubtitle = extra.starterPlanSubtitle;
 const installLabel = HOME_ENTRY_ROUTES[normalizeSiteLocale(locale)].extensionAction;
 
@@ -161,7 +172,7 @@ const plans: Plan[] = [
     id: "free",
     name: extra.freePlanName,
     subtitle: extra.freePlanSubtitle,
-    price: "€0",
+    price: formatPrice(pricingTiers.free.monthlyPrice, locale, 0),
     period: extra.perForever,
     cta: extra.freePlanCta,
     features: [
@@ -180,7 +191,7 @@ const plans: Plan[] = [
     id: "starter",
     name: extra.starterPlanName,
     subtitle: starterSubtitle,
-    price: "€3.99",
+    price: formatPrice(pricingTiers.starter.monthlyPrice, locale),
     period: extra.perMonth,
     cta: extra.starterPlanCta,
     features: [
@@ -199,7 +210,7 @@ const plans: Plan[] = [
     id: "pro",
     name: extra.proPlanName,
     subtitle: extra.proPlanSubtitle,
-    price: "€9.99",
+    price: formatPrice(pricingTiers.pro.monthlyPrice, locale),
     period: extra.perMonth,
     cta: extra.proPlanCta,
     featured: true,
@@ -219,7 +230,7 @@ const plans: Plan[] = [
     id: "business",
     name: extra.businessPlanName,
     subtitle: extra.businessPlanSubtitle,
-    price: "€19.99",
+    price: formatPrice(pricingTiers.business.monthlyPrice, locale),
     period: extra.perMonth,
     cta: extra.businessPlanCta,
     features: [
@@ -328,7 +339,7 @@ const featureIconClass: Record<FeatureState, string> = {
           <div class="mt-5 flex items-end gap-2">
             <span
               class:list={[
-                "text-4xl font-semibold tracking-tight",
+                "whitespace-nowrap text-4xl font-semibold tracking-tight",
                 plan.featured ? "text-brand-600" : "text-slate-950",
               ]}
             >

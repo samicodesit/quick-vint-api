@@ -118,7 +118,7 @@ export const HOME_PRICING = {
   pl: {
     portraitNote:
       "Na początku stworzyłem AutoLister dla mojej dziewczyny. Uwielbia Vinted.",
-    heading: "Proste opcje dla każdej szafy.",
+    heading: "Pakiety i abonamenty.",
     subtitle:
       "Zacznij od 5 darmowych ogłoszeń. Zmień plan, gdy będziesz potrzebować więcej.",
     starting: "Już od {price}",
@@ -137,13 +137,13 @@ export const HOME_PRICING = {
   pt: {
     portraitNote:
       "Comecei por criar o AutoLister para a minha namorada. Ela adora a Vinted.",
-    heading: "Planos simples para todos os armários.",
+    heading: "Packs e subscrições.",
     subtitle:
       "Começa com 5 anúncios grátis. Muda de plano só quando precisares de mais.",
     starting: "A partir de {price}",
-    packs: "Packs de compra única",
+    packs: "Packs de créditos",
     packBody:
-      "Para quem arruma o armário de vez em quando. Paga uma vez e usa os créditos quando quiseres. Não têm prazo de validade.",
+      "Para quem arruma o armário de vez em quando. Pagas uma vez e usas os créditos quando quiseres. Não têm prazo de validade.",
     packLink: "Ver os packs",
     monthly: "Subscrições mensais",
     monthlyBody:

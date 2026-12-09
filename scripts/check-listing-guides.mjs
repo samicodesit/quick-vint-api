@@ -78,7 +78,7 @@ if (process.argv.includes('--built')) {
       const webApp = applications.find(item => item['@type'] === 'WebApplication');
       assert.ok(webApp, `${url}: missing web application structured data`);
       assert.ok(!webApp.aggregateRating, `${url}: extension ratings must not be assigned to the web app`);
-      const webPath = locale === 'el' ? '/app?lang=el' : '/app';
+      const webPath = '/app?lang=' + locale;
       assert.ok(html.includes('href="' + webPath + '"') && html.includes('data-track-event="web_app_click"'), `${url}: accessible phone workflow entry`);
       assert.ok(html.includes('href="/vinted-extension-iphone-orion"'), `${url}: retain an explicit iPhone extension path`);
       assert.equal(/<section\b[^>]*\bdata-listing-checklist(?:\s|=|>)/.test(html), slug !== 'vinted-photo-to-listing', `${url}: interactive checklist belongs on checklist/template pages only`);
@@ -87,7 +87,7 @@ if (process.argv.includes('--built')) {
       assert.equal(graph.find(item => item['@type'] === 'WebPage')?.url, url);
       const faq = graph.find(item => item['@type'] === 'FAQPage');
       assert.deepEqual(faq.mainEntity.map(item => ({ question: item.name, answer: item.acceptedAnswer.text })), copy.pages[slug].faq, `${url}: schema must match visible FAQ copy`);
-      assert.ok(sitemap.includes(`${url}</loc>`) || sitemap.includes(`${url}/</loc>`), `${url}: missing from sitemap`);
+      assert.ok(sitemap.includes('<loc>' + url + '</loc>'), url + ': canonical URL missing from sitemap');
       assert.ok(homepage.includes(`href="${prefix}/${slug}"`), `${url}: orphaned from localized home`);
       assert.ok(html.includes('data-track-event="chrome_store_click"'), `${url}: missing conversion tracking`);
     }

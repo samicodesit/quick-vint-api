@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { SUPPORTED_SITE_LOCALES } from "../../i18n/site";
 
 const configSource = readFileSync("astro.config.mjs", "utf8");
 
@@ -12,6 +13,20 @@ describe("public sitemap boundaries", () => {
       "/customer-usage",
     ]) {
       expect(configSource).toContain(`"${path}"`);
+    }
+  });
+
+  it("lists the same homepage and pricing URLs as their canonicals", () => {
+    if (!existsSync("dist/sitemap-0.xml")) return;
+    const sitemap = readFileSync("dist/sitemap-0.xml", "utf8");
+    for (const locale of SUPPORTED_SITE_LOCALES) {
+      const prefix = locale === "en" ? "" : "/" + locale;
+      expect(sitemap).toContain(
+        "<loc>https://autolister.app" + prefix + "/</loc>",
+      );
+      expect(sitemap).toContain(
+        "<loc>https://autolister.app" + prefix + "/pricing</loc>",
+      );
     }
   });
 

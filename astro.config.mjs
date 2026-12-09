@@ -13,8 +13,14 @@ export default defineConfig({
     sitemap({
       serialize: (item) => {
         const { pathname } = new URL(item.url);
-        if (pathname.startsWith("/el/") && pathname !== "/el/") {
-          item.url = item.url.replace(/\/$/, "");
+        // These pages declare slashless canonicals in every locale. Locale
+        // homepages keep the trailing slash.
+        if (
+          /^\/(?:[a-z]{2}\/)?(?:pricing|support|ai-model-photos|vinted-description-template|vinted-listing-checklist|vinted-photo-to-listing)\/$/.test(
+            pathname,
+          )
+        ) {
+          return { ...item, url: item.url.slice(0, -1) };
         }
         return item;
       },

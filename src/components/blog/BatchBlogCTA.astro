@@ -1,4 +1,6 @@
 ---
+import { localizedAppPath } from "../../i18n/routing";
+import { localizedAppPath } from "../../i18n/routing";
 import type { BlogLocale } from "../../i18n/blog.js";
 
 interface Props {
@@ -44,7 +46,7 @@ const copy = {
       <span class="mt-1 block text-sm leading-6 text-slate-600">{copy.body}</span>
     </div>
     <a
-      href={`/app?ref=${context}#batch`}
+      href={localizedAppPath(locale, `/app?ref=${context}#batch`)}
       data-track-event="web_app_click"
       data-track-context={context}
       class="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-center text-sm font-bold text-white no-underline hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600 sm:shrink-0"

@@ -1,4 +1,6 @@
 ---
+import { localizedAppPath } from "../../i18n/routing";
+import { localizedAppPath } from "../../i18n/routing";
 import guideCopy from "../../i18n/modelGuides.json";
 import { CHROME_WEB_STORE_URL } from "../../utils/blog";
 const { locale = "en", guide = "howto" } = Astro.props as { locale: keyof typeof guideCopy; guide: string };
@@ -6,7 +8,7 @@ const c = guideCopy[locale];
 ---
 <aside class="model-guide-cta">
   <h2>{c.cta}</h2>
-  <div><a class="web" href={`/app?ref=model_guide_${guide}_${locale}_web`} data-track-event="web_app_click" data-track-context={`model_guide_${guide}_${locale}_web`}>{c.web}</a>
+  <div><a class="web" href={localizedAppPath(locale, `/app?ref=model_guide_${guide}_${locale}_web`)} data-track-event="web_app_click" data-track-context={`model_guide_${guide}_${locale}_web`}>{c.web}</a>
   <a href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context={`model_guide_${guide}_${locale}_extension`}>{c.extension}</a></div>
 </aside>
 <style>

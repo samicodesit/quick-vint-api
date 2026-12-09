@@ -4,7 +4,9 @@ export function getBillingCopy(language = "en") {
   return copy[code as keyof typeof copy] || copy.en;
 }
 export function formatPrice(price: number, locale = "en", digits = 2) {
-  return new Intl.NumberFormat(locale === "cz" ? "cs" : locale, {
+  const currencyLocale =
+    locale === "cz" ? "cs" : locale === "pt" ? "pt-PT" : locale;
+  return new Intl.NumberFormat(currencyLocale, {
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: digits,

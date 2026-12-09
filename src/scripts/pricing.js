@@ -1,3 +1,5 @@
+import { localizedAppPath } from "../i18n/routing";
+import { normalizeSiteLocale } from "../i18n/site";
 import { trackEvent } from "./analytics.js";
 import {
   getPricingPlanAction,
@@ -123,13 +125,13 @@ function usesChromeStore() {
 }
 
 async function openWebApp(mode) {
-  const url = new URL("/app", API_BASE);
-  url.search = new URLSearchParams({
+  const locale = normalizeSiteLocale(getPricingLocale());
+  const params = new URLSearchParams({
     ...getUtmParams(),
-    ref: "pricing_" + getPricingLocale(),
-  }).toString();
-  if (getPricingLocale() === "el") url.searchParams.set("lang", "el");
-  if (mode) url.searchParams.set("plans", mode);
+    ref: "pricing_" + locale,
+  });
+  if (mode) params.set("plans", mode);
+  const appPath = localizedAppPath(locale, "/app?" + params.toString());
   const queued = trackEvent("web_app_click", {
     context:
       mode === "credits"
@@ -143,7 +145,7 @@ async function openWebApp(mode) {
     Promise.resolve(queued),
     new Promise((resolve) => setTimeout(resolve, 16)),
   ]);
-  window.location.assign(url.href);
+  window.location.assign(appPath);
 }
 
 function normalizeTier(tier) {

@@ -1,5 +1,6 @@
 ---
 import { CREDIT_PACK_CONFIG, TIER_CONFIGS } from "../../utils/tierConfig";
+import { formatPrice } from "../utils/billingDisplay";
 import { HOME_PRICING } from "../i18n/homePricing";
 import { ARCH_COPY } from "../i18n/arch";
 import { localizedAppPath, localizedPath } from "../i18n/routing";
@@ -7,8 +8,7 @@ import type { SiteLocale } from "../i18n/site";
 interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const c = HOME_PRICING[locale];
-const euro = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" });
-const starting = (amount: number) => c.starting.replace("{price}", euro.format(amount));
+const starting = (amount: number) => c.starting.replace("{price}", formatPrice(amount, locale));
 const pricing = localizedPath(locale, "/pricing");
 ---
 <section class="home-pricing-section" id="pricing" aria-labelledby="home-pricing-title">

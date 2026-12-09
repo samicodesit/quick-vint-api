@@ -1,4 +1,6 @@
 ---
+import { localizedAppPath } from "../../i18n/routing";
+import { localizedAppPath } from "../../i18n/routing";
 import { CHROME_WEB_STORE_URL } from "../../utils/blog.js";
 import { MODEL_PHOTO_CONTENT_ENABLED } from "../../utils/modelContentRelease";
 
@@ -47,7 +49,7 @@ const copy = {
       <p class="mt-1 text-sm text-slate-600 leading-relaxed">{copy.body}</p>
     </div>
     <a
-      href={`/app?ref=blog_end_${locale}`}
+      href={localizedAppPath(locale, `/app?ref=blog_end_${locale}`)}
       data-track-event="web_app_click"
       data-track-context={`blog_end_${locale}`}
       class="inline-flex shrink-0 items-center justify-center rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white no-underline transition hover:bg-slate-800"

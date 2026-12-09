@@ -1,4 +1,6 @@
 ---
+import { localizedAppPath } from "../../i18n/routing";
+import { localizedAppPath } from "../../i18n/routing";
 import { CHROME_WEB_STORE_URL } from "../../utils/blog.js";
 import type { BlogLocale } from "../../i18n/blog.js";
 
@@ -51,7 +53,7 @@ const copy = {
   <div class="listing-entry-options">
     <div class="listing-entry-option listing-entry-web">
       <a
-        href={`/app?ref=${context}`}
+        href={localizedAppPath(locale, `/app?ref=${context}`)}
         data-track-event="web_app_click"
         data-track-context={context}
         class="listing-entry-button listing-entry-primary"

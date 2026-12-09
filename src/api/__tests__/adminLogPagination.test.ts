@@ -137,6 +137,7 @@ describe("admin log pagination", () => {
             action: "view-logs",
             log_type: "all",
             auth_summary: "true",
+            ...(filters.status_filter === "all" ? { user_id: "owner-id" } : {}),
             ...filters,
           },
         } as any,
@@ -152,6 +153,39 @@ describe("admin log pagination", () => {
       expect(res.body.pagination.total).toBe(127);
     },
   );
+
+  it("uses a next-page lookahead for unscoped auth activity without counting history", async () => {
+    vi.clearAllMocks();
+    process.env.ADMIN_SECRET = "secret";
+    const res: any = {
+      status() {
+        return this;
+      },
+      json(body: any) {
+        this.body = body;
+        return this;
+      },
+    };
+    await handler(
+      {
+        method: "GET",
+        headers: { authorization: "Bearer secret" },
+        query: {
+          action: "view-logs",
+          log_type: "all",
+          auth_summary: "true",
+          activity_only: "true",
+        },
+      } as any,
+      res,
+    );
+    expect(query.range).toHaveBeenCalledWith(0, 50);
+    expect(
+      query.select.mock.calls.some(([, options]: any[]) => options?.head),
+    ).toBe(false);
+    expect(res.body.logs).toHaveLength(50);
+    expect(res.body.pagination).toMatchObject({ total: null, hasMore: true });
+  });
 
   it("leaves the raw forensic stream available to background review and monitoring", async () => {
     vi.clearAllMocks();

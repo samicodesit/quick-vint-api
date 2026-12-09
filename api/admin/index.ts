@@ -2107,6 +2107,12 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
     const boundedSearch = Boolean(
       search || (relatedLogTarget?.email && !relatedLogTarget.userId),
     );
+    const useLookahead =
+      boundedSearch ||
+      (authSummary &&
+        statusFilter !== "sign_in_required" &&
+        !userId &&
+        !relatedLogTarget?.userId);
     const searchWindowDays =
       boundedSearch &&
       !startDate &&
@@ -2158,7 +2164,7 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
         .from(logTable)
         .select(logListSelect)
         .order("created_at", { ascending: false })
-        .range(offset, offset + limit - 1 + (boundedSearch ? 1 : 0)),
+        .range(offset, offset + limit - 1 + (useLookahead ? 1 : 0)),
     );
 
     if (suspiciousOnly) query = query.eq("suspicious_activity", true);
@@ -2185,7 +2191,7 @@ async function handleViewLogs(req: VercelRequest, res: VercelResponse) {
     }
     // A search-wide exact count can time out even when the requested recent
     // rows are ready. One extra row proves Next without another table scan.
-    if (boundedSearch)
+    if (useLookahead)
       return res.status(200).json({
         logs: attachOpenAICostsToLogs((logs || []).slice(0, limit)),
         pagination: {

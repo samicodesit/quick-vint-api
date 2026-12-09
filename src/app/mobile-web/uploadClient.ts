@@ -319,16 +319,20 @@ async function requestWithRetry(
       ) {
         throw error;
       }
+      ensureNotAborted(signal);
+      // Transport failures can span a brief network handoff. Give the same
+      // upload slot time to recover before discarding the prepared session.
+      const delay = (error.status === 0 ? 500 : 100) * 2 ** attempt;
       await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(resolve, 100 * 2 ** attempt);
-        signal.addEventListener(
-          "abort",
-          () => {
-            clearTimeout(timeout);
-            reject(abortError());
-          },
-          { once: true },
-        );
+        const onAbort = () => {
+          clearTimeout(timeout);
+          reject(abortError());
+        };
+        const timeout = setTimeout(() => {
+          signal.removeEventListener("abort", onAbort);
+          resolve();
+        }, delay);
+        signal.addEventListener("abort", onAbort, { once: true });
       });
     }
   }

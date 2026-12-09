@@ -402,6 +402,53 @@ describe("mobile V2 upload client", () => {
     },
   );
 
+  it("keeps the same upload slot through a brief interruption", async () => {
+    vi.useFakeTimers();
+    const session = createMobileUploadSession("access-token");
+    const slots: string[] = [];
+    const actions: string[] = [];
+    const disconnectedUntil = Date.now() + 730;
+    globalThis.fetch = vi.fn(async (input, init) => {
+      const url = new URL(String(input), "https://example.test");
+      const action = url.searchParams.get("action") || "send";
+      actions.push(action);
+      if (init?.body instanceof FormData) {
+        slots.push(
+          url.searchParams.get("sessionId") +
+            ":" +
+            init.body.get("uploadOrder"),
+        );
+        if (Date.now() < disconnectedUntil) throw new TypeError("Load failed");
+      }
+      return response(
+        action === "open"
+          ? { status: "uploading" }
+          : action === "complete"
+            ? { files: [{ url: "https://example.test/photo.jpg", order: 0 }] }
+            : { success: true },
+      );
+    }) as typeof fetch;
+    try {
+      const pending = uploadPreparedPhotos(
+        session,
+        selectedFiles(1),
+        new AbortController().signal,
+      ).then(
+        (urls) => ({ urls }),
+        (error: unknown) => ({ error }),
+      );
+      await vi.runAllTimersAsync();
+      expect(await pending).toEqual({
+        urls: ["https://example.test/photo.jpg"],
+      });
+      expect(slots).toEqual(Array(3).fill(session.sessionId + ":0"));
+      expect(actions.filter((action) => action === "complete")).toHaveLength(1);
+      expect(actions).not.toContain("cleanup");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps the failing HTTP step when cleanup also fails", async () => {
     globalThis.fetch = vi.fn(async (input) => {
       const url = String(input);

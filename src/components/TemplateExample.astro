@@ -30,7 +30,7 @@ const example = templateExamples[locale]!;
 </div>
 
 <style is:inline>
-  [data-example-guide] .blank-link {display:inline-block;margin-top:8px;color:#4338ca;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+  [data-example-guide] .blank-link {display:inline-block;margin-top:8px;color:var(--autolister-arch-hover,#4338ca);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
   @media(max-width:1023px){
     [data-example-guide] h1 + div > div {display:contents}
     [data-example-guide] h1 + div > div > nav {margin:0;gap:6px 16px}
@@ -49,12 +49,12 @@ const example = templateExamples[locale]!;
   .sample-listing img {width:100%;height:auto;border-radius:14px}
   .sample-fields {min-width:0}
   .sample-listing label {display:block;font-weight:700;font-size:15px;margin-bottom:8px}
-  .sample-listing textarea {display:block;box-sizing:border-box;width:100%;padding:12px 14px;resize:vertical;font:inherit;font-size:16px;line-height:1.45;color:#18233a;background:white;border:1px solid #cbd5e1;border-radius:10px}
-  .sample-actions {display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:#475569}
-  .sample-actions button:not([hidden]) {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #c7d2fe;border-radius:10px;color:#4338ca;font-weight:700;cursor:pointer;flex:none}
-  .sample-actions button:hover {background:#eef2ff}
+  .sample-listing textarea {display:block;box-sizing:border-box;width:100%;padding:12px 14px;resize:vertical;font:inherit;font-size:16px;line-height:1.45;color:var(--autolister-arch-ink,#18233a);background:white;border:1px solid var(--autolister-arch-line,#cbd5e1);border-radius:10px}
+  .sample-actions {display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--autolister-arch-muted,#475569)}
+  .sample-actions button:not([hidden]) {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--autolister-arch-line,#c7d2fe);border-radius:10px;color:var(--autolister-arch-hover,#4338ca);font-weight:700;cursor:pointer;flex:none}
+  .sample-actions button:hover {background:var(--autolister-arch-tint,#eef2ff)}
   .sample-actions button:disabled {opacity:.55;cursor:default}
-  .sample-listing :is(button,textarea):focus-visible {outline:2px solid #4f46e5;outline-offset:3px}
+  .sample-listing :is(button,textarea):focus-visible {outline:2px solid var(--autolister-arch-focus,#4f46e5);outline-offset:3px}
   @media(max-width:600px){
     .sample-listing {grid-template-columns:72px 1fr;gap:12px;align-items:center;margin-top:0}
     .sample-fields {display:contents}

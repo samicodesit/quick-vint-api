@@ -43,6 +43,9 @@ export function buildAttributionClaimUpdate(
     captured_at: attribution.capturedAt,
     referrer_host: attribution.referrerHost,
     claimed_at: claimedAt,
+    ...(attribution.landingPath
+      ? { landing_path: attribution.landingPath }
+      : {}),
   };
 }
 
@@ -77,7 +80,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: "invalid_attribution" });
   }
 
-  const { error } = await supabase.from("user_attributions").insert(update);
+  let { error } = await supabase.from("user_attributions").insert(update);
+  // A stale schema cache can reject the optional column before any insert.
+  if (
+    update.landing_path &&
+    error &&
+    (error.code === "PGRST204" || error.code === "42703") &&
+    /\blanding_path\b/.test(error.message)
+  ) {
+    const legacy = { ...update };
+    delete legacy.landing_path;
+    ({ error } = await supabase.from("user_attributions").insert(legacy));
+  }
   if (error) {
     if (error.code === "23505") {
       return res.status(200).json({ ok: true, alreadyAttributed: true });

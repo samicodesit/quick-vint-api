@@ -1,4 +1,5 @@
 export type BrowserAttribution = {
+  landingPageId?: number;
   source: string;
   medium: string;
   campaign: string | null;

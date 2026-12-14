@@ -91,6 +91,63 @@ describe("attribution claim endpoint", () => {
     mocks.from.mockReturnValue({ insert: mocks.insert });
   });
 
+  const google = {
+    source: "google",
+    medium: "search",
+    referrerHost: "www.google.com",
+    capturedAt: new Date().toISOString(),
+    landingPageId: 2,
+    landing_path: "/private",
+    locale: "xx",
+  };
+  it("only resolves approved numeric ids for untagged search referrals", () => {
+    expect(buildAttributionClaimUpdate("owner", google)).toMatchObject({
+      landing_path: "/it/vinted-photo-to-listing",
+    });
+    for (const override of [
+      { landingPageId: 0 },
+      { landingPageId: 1.5 },
+      { landingPageId: 999 },
+      { landingPageId: "2" },
+      { landingPageId: undefined },
+      { source: "direct" },
+      { referrerHost: "google.com.example.org" },
+      { campaign: "tag" },
+      { content: "tag" },
+      { medium: "email" },
+    ]) {
+      expect(
+        buildAttributionClaimUpdate("owner", { ...google, ...override }),
+      ).not.toHaveProperty("landing_path");
+    }
+  });
+  it.each([
+    ["PGRST204", "missing landing_path", 2],
+    ["42703", "column landing_path does not exist", 2],
+    ["PGRST204", "missing source", 1],
+    ["23505", "duplicate", 1],
+    ["500", "timeout", 1],
+  ] as const)(
+    "preserves legacy claims only on explicit missing column errors %s %s",
+    async (code, message, count) => {
+      mocks.insert.mockResolvedValueOnce({ error: { code, message } });
+      const res = createResponse();
+      await handler(
+        {
+          method: "POST",
+          headers: { authorization: "Bearer token" },
+          body: { attribution: google },
+        } as any,
+        res as any,
+      );
+      expect(mocks.insert).toHaveBeenCalledTimes(count);
+      const { landing_path, ...original } = mocks.insert.mock.calls[0][0];
+      expect(landing_path).toBe("/it/vinted-photo-to-listing");
+      if (count === 2) expect(mocks.insert.mock.calls[1][0]).toEqual(original);
+      expect(res.statusCode).toBe(count === 2 || code === "23505" ? 200 : 500);
+    },
+  );
+
   it.each(["tiktok", "x", "newsletter", "unknown"])(
     "persists %s attribution for the bearer owner and ignores a client user id",
     async (source) => {

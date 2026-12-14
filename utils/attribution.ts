@@ -1,3 +1,4 @@
+import { googleLandingPath } from "../src/utils/googleLanding";
 import { hasPaidEntitlementStatus } from "../src/utils/subscriptionStatus";
 
 export const ATTRIBUTION_MAX_FIELD_LENGTH = 80;
@@ -32,6 +33,7 @@ export type AttributionSource = string;
 export type AttributionMedium = (typeof ATTRIBUTION_MEDIA)[number];
 
 export type Attribution = {
+  landingPath?: string;
   source: AttributionSource;
   medium: AttributionMedium;
   campaign: string | null;
@@ -156,7 +158,7 @@ export function sanitizeAttribution(
     return null;
   }
 
-  return {
+  const fields: Attribution = {
     source: source as AttributionSource,
     medium: medium as AttributionMedium,
     campaign: sanitizeSlug(value.campaign),
@@ -164,6 +166,9 @@ export function sanitizeAttribution(
     capturedAt,
     referrerHost: sanitizeReferrerHost(value.referrerHost),
   };
+  const landingPath = googleLandingPath(fields, value.landingPageId);
+  if (landingPath) fields.landingPath = landingPath;
+  return fields;
 }
 
 export function parseAttributionInput(value: unknown, now?: string) {

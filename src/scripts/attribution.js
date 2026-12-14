@@ -1,3 +1,5 @@
+import { googleLandingPath, landingIdForUrl } from "../utils/googleLanding";
+
 export const FIRST_TOUCH_STORAGE_KEY = "autolister.first_touch.v1";
 
 const MEDIA = new Set([
@@ -135,7 +137,7 @@ function normalizeAttribution(value) {
       ? `https://${value.referrerHost}/`
       : "",
   );
-  return {
+  const fields = {
     source,
     medium,
     campaign: normalizeSlug(value.campaign),
@@ -143,6 +145,9 @@ function normalizeAttribution(value) {
     capturedAt,
     referrerHost,
   };
+  if (googleLandingPath(fields, value.landingPageId))
+    fields.landingPageId = value.landingPageId;
+  return fields;
 }
 
 export function readStoredAttribution(storage = getDefaultStorage()) {
@@ -215,6 +220,10 @@ export function captureFirstTouch({
     content: url.searchParams.get("utm_content"),
     capturedAt: now,
     referrerHost,
+    landingPageId:
+      referrerSource === "google" && /^https:\/\//i.test(href)
+        ? landingIdForUrl(url)
+        : undefined,
   });
   if (!attribution) return null;
 

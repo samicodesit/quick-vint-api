@@ -1,6 +1,57 @@
 import { describe, expect, it } from "vitest";
 import { captureFirstTouch, readStoredAttribution } from "../attribution.js";
 
+describe("Google first landing", () => {
+  const referrer = "https://www.google.com/search?q=private";
+  it("keeps the first page across other pages and app entry links", () => {
+    const storage = createStorage();
+    const first = captureFirstTouch({
+      storage,
+      referrer,
+      href: "https://autolister.app/it/vinted-photo-to-listing/?q=private#token",
+    });
+    expect(first).toMatchObject({
+      source: "google",
+      medium: "search",
+      landingPageId: 2,
+    });
+    expect(JSON.stringify(first)).not.toMatch(/private|token|photo-to-listing/);
+    for (const path of ["/", "/app?ref=old"]) {
+      expect(
+        captureFirstTouch({
+          storage,
+          referrer,
+          href: "https://autolister.app" + path,
+        }),
+      ).toEqual(first);
+    }
+    expect(readStoredAttribution(storage)).toEqual(first);
+  });
+  it.each([
+    "/app",
+    "/auth/callback",
+    "/unknown",
+    "/it//",
+    "/?utm_source=google",
+    "/?utm_campaign=promo",
+    "/?gclid=ad",
+    "/?UTM_MEDIUM=cpc",
+    "https://elsewhere.test/",
+  ])("skips %s and never fills in a later visit", (path) => {
+    const storage = createStorage();
+    const first = captureFirstTouch({
+      storage,
+      referrer,
+      href: new URL(path, "https://autolister.app/").href,
+    });
+    expect(first).toMatchObject({ source: "google" });
+    expect(first).not.toHaveProperty("landingPageId");
+    expect(
+      captureFirstTouch({ storage, referrer, href: "https://autolister.app/" }),
+    ).toEqual(first);
+  });
+});
+
 function createStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
   return {

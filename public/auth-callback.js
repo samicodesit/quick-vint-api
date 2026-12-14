@@ -73,7 +73,7 @@
           referrerHost = candidate;
       }
 
-      return {
+      const fields = {
         source,
         medium,
         campaign: normalizeAttributionSlug(value.campaign),
@@ -81,6 +81,18 @@
         capturedAt,
         referrerHost,
       };
+      if (
+        source === "google" &&
+        medium === "search" &&
+        !fields.campaign &&
+        !fields.content &&
+        (referrerHost === "www.google.com" || referrerHost === "google.com") &&
+        Number.isInteger(value.landingPageId) &&
+        value.landingPageId > 0 &&
+        value.landingPageId < 1000
+      )
+        fields.landingPageId = value.landingPageId;
+      return fields;
     } catch {
       return null;
     }

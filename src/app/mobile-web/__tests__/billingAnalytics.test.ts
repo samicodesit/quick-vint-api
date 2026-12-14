@@ -465,41 +465,49 @@ describe("mobile result, billing, and analytics", () => {
     expect(unexpectedBody.context).toEqual({ source: "app_direct" });
   });
 
-  it("claims sanitized first touch after authentication without sending a token in the body", async () => {
-    attributionModule.getStoredAttribution.mockReturnValue({
-      source: "google",
-      medium: "search",
-      campaign: "seller-search",
-      content: null,
-      capturedAt: "2026-09-23T10:00:00.000Z",
-      referrerHost: "google.com",
-    });
-    const { claimFirstTouchAfterAuth } = await import("../analytics.js");
-    await expect(
-      claimFirstTouchAfterAuth({ access_token: "secret-access-token" } as any),
-    ).resolves.toBe(true);
+  it.each([
+    { campaign: "seller-search" },
+    { campaign: null, landingPageId: 2 },
+  ])(
+    "claims sanitized first touch after authentication without sending a token in the body %j",
+    async (fields) => {
+      attributionModule.getStoredAttribution.mockReturnValue({
+        source: "google",
+        medium: "search",
+        ...fields,
+        content: null,
+        capturedAt: "2026-09-23T10:00:00.000Z",
+        referrerHost: "google.com",
+      });
+      const { claimFirstTouchAfterAuth } = await import("../analytics.js");
+      await expect(
+        claimFirstTouchAfterAuth({
+          access_token: "secret-access-token",
+        } as any),
+      ).resolves.toBe(true);
 
-    expect(fetchMobileJsonMock).toHaveBeenCalledWith(
-      "/api/attribution/claim",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({
-          attribution: {
-            source: "google",
-            medium: "search",
-            campaign: "seller-search",
-            content: null,
-            capturedAt: "2026-09-23T10:00:00.000Z",
-            referrerHost: "google.com",
-          },
+      expect(fetchMobileJsonMock).toHaveBeenCalledWith(
+        "/api/attribution/claim",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            attribution: {
+              source: "google",
+              medium: "search",
+              ...fields,
+              content: null,
+              capturedAt: "2026-09-23T10:00:00.000Z",
+              referrerHost: "google.com",
+            },
+          }),
         }),
-      }),
-      { retryOn401: true },
-    );
-    expect(fetchMobileJsonMock.mock.calls[0][1].body).not.toContain(
-      "secret-access-token",
-    );
-  });
+        { retryOn401: true },
+      );
+      expect(fetchMobileJsonMock.mock.calls[0][1].body).not.toContain(
+        "secret-access-token",
+      );
+    },
+  );
 
   it("renders the result contract with separate editable fields and safe actions", async () => {
     const { readFileSync } = await import("node:fs");

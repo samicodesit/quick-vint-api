@@ -170,6 +170,34 @@ describe("auth callback bridge", () => {
     expect(timers[0].delay).toBe(1000);
   });
 
+  it("sends a numeric landing only to the claim endpoint", async () => {
+    const attribution = {
+      source: "google",
+      medium: "search",
+      campaign: null,
+      content: null,
+      capturedAt: "2026-12-14T10:00:00.000Z",
+      referrerHost: "www.google.com",
+      landingPageId: 2,
+    };
+    const { messages, requests } = await runBridge(
+      "https://autolister.app/auth/callback#access_token=access-1&refresh_token=refresh-1",
+      { ok: true },
+      {
+        storage: {
+          getItem: () =>
+            JSON.stringify({ ...attribution, landingPath: "/private" }),
+          removeItem: () => {},
+        },
+      },
+    );
+    const claim = requests.find(({ url }) =>
+      url.endsWith("/api/attribution/claim"),
+    );
+    expect(JSON.parse(String(claim?.options.body))).toEqual({ attribution });
+    expect(JSON.stringify(messages)).not.toContain("landingPageId");
+  });
+
   it.each(["tiktok", "x", "newsletter", "unknown"])(
     "claims %s first touch without changing extension handoff data",
     async (source) => {

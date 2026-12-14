@@ -1,0 +1,45 @@
+---
+import type { PhotoGuideExample } from "../i18n/photoGuideExamples";
+
+interface Props {
+  photo: PhotoGuideExample;
+}
+
+const { photo } = Astro.props;
+---
+
+<div class="photo-result">
+  <p class="text-slate-600">{photo.description}</p>
+  <figure>
+    <img src="/generator-examples/trainers.jpg" width="500" height="375" alt={photo.alt} />
+    <figcaption>
+      <p class="text-sm font-semibold text-slate-600">{photo.label}</p>
+      <h2 class="mt-2 text-xl font-bold tracking-tight text-slate-900">{photo.title}</h2>
+      <p class="mt-2 text-slate-600">{photo.details}</p>
+    </figcaption>
+  </figure>
+  <p class="text-sm leading-relaxed text-slate-600">{photo.check}</p>
+</div>
+
+<style is:inline>
+  .photo-result figure {
+    display: grid;
+    grid-template-columns: 39% 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    margin: 1.5rem 0 1rem;
+  }
+  .photo-result img { width: 100%; height: auto; border-radius: 1rem; }
+  @media (max-width: 639px) {
+    [data-photo-example] > nav:first-child { margin-bottom: 1rem; }
+    [data-photo-example] > div { margin-top: 1rem; gap: 1rem; }
+    [data-photo-example] aside { padding: 1rem; }
+    [data-photo-example] aside > h2 { display: none; }
+    [data-photo-example] aside > a { margin-top: 0; }
+    .photo-result figure { grid-template-columns: 32% 1fr; align-items: start; gap: .875rem; margin: 1rem 0 .75rem; }
+    .photo-result img { aspect-ratio: 1; object-fit: cover; border-radius: .75rem; }
+    .photo-result figcaption p:first-child { font-size: .75rem; line-height: 1.4; }
+    .photo-result h2 { font-size: 1.05rem; line-height: 1.25; }
+    .photo-result h2 + p { font-size: .9rem; }
+  }
+</style>

@@ -3259,11 +3259,33 @@ export function mountDraftWorkspace(
       )
       ?.focus({ preventScroll: true });
   }
-  async function openNewItem(sourceItemId?: string) {
+  function addNextItem() {
+    if (!selected) return;
+    const sourceId = selected.value.id;
+    const actionId = crypto.randomUUID();
+    trackWorkspaceAction("add_next_item", sourceId, actionId);
+    if (window.matchMedia("(min-width: 768px)").matches)
+      return openNewItem(actionId);
+
+    // Keep the tap's user activation and leave the current draft intact on cancel.
+    // Its own photo input may be disabled when the item already has ten photos.
+    const picker = find<HTMLInputElement>("[data-next-item-photos]");
+    const intent = selectionIntent;
+    picker.onchange = () => {
+      const files = Array.from(picker.files || []);
+      picker.value = "";
+      if (
+        files.length &&
+        !disposed &&
+        intent === selectionIntent &&
+        selected?.value.id === sourceId
+      )
+        run(() => openNewItem(actionId, files));
+    };
+    picker.click();
+  }
+  async function openNewItem(actionId?: string, files?: File[]) {
     const intent = beginNavigation();
-    const actionId = sourceItemId ? crypto.randomUUID() : undefined;
-    if (sourceItemId)
-      trackWorkspaceAction("add_next_item", sourceItemId, actionId);
     await flush();
     if (disposed || intent !== selectionIntent) return;
     if (!selected) scrollY = window.scrollY;
@@ -3279,6 +3301,7 @@ export function mountDraftWorkspace(
     renderEditor();
     renderPool();
     rememberView(true);
+    if (files) return addFiles(files, false);
     find("#draft-editor-title").tabIndex = -1;
     find("#draft-editor-title").focus();
   }
@@ -3299,7 +3322,7 @@ export function mountDraftWorkspace(
     "choose-bulk": () =>
       find<HTMLInputElement>('[data-draft-input="bulk"]').click(),
     "add-bulk-photos": () => handlers["choose-bulk"](),
-    "add-next": () => openNewItem(selected?.value.id),
+    "add-next": addNextItem,
     new: () => openNewItem(),
     selection: () => {
       selectionMode = !selectionMode;

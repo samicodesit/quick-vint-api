@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 const imported = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
-const { chromium } = imported.default || imported;
+const { chromium, webkit } = imported.default || imported;
+const mobileWebKit = process.env.DRAFT_BROWSER_WEBKIT === "1";
 const base = process.env.DRAFT_BROWSER_URL || "http://127.0.0.1:4331";
 const output =
   process.env.DRAFT_BROWSER_OUTPUT || "/tmp/autolister-local-drafts";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({
+const launchOptions = {
   headless: process.env.DRAFT_BROWSER_INTERACTIVE !== "1" || process.env.DRAFT_BROWSER_HEADLESS === "1",
-  ...(process.env.CHROMIUM_PATH
+  ...(!mobileWebKit && process.env.CHROMIUM_PATH
     ? { executablePath: process.env.CHROMIUM_PATH }
     : {}),
-  args: ["--no-sandbox"],
-});
+  args: mobileWebKit ? [] : ["--no-sandbox"],
+};
 const userId = "123e4567-e89b-42d3-a456-426614174000";
 const photo = await readFile(
   new URL("../docs/qa/browser-drafts/sample-front.png", import.meta.url),
@@ -20,12 +21,19 @@ const photo = await readFile(
 const detailPhoto = await readFile(
   new URL("../docs/qa/browser-drafts/sample-detail.png", import.meta.url),
 );
-const context = await browser.newContext({
-  hasTouch: process.env.DRAFT_BROWSER_TOUCH === "1",
+const contextOptions = {
+  hasTouch: mobileWebKit || process.env.DRAFT_BROWSER_TOUCH === "1",
+  isMobile: mobileWebKit,
   viewport: { width: 390, height: 844 },
   locale: process.env.DRAFT_BROWSER_LOCALE || "en",
-  permissions: ["clipboard-read", "clipboard-write"],
-});
+  permissions: mobileWebKit ? [] : ["clipboard-read", "clipboard-write"],
+};
+// WebKit's private contexts reject IndexedDB Blob writes. Use a fresh,
+// temporary profile for each mobile run so real draft photo storage works.
+const browser = mobileWebKit
+  ? await webkit.launchPersistentContext("", { ...launchOptions, ...contextOptions })
+  : await chromium.launch(launchOptions);
+const context = mobileWebKit ? browser : await browser.newContext(contextOptions);
 await context.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
   const style = document.createElement("style");
   style.textContent = "astro-dev-toolbar{display:none!important}";

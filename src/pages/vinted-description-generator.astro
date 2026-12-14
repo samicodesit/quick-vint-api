@@ -1,53 +1,50 @@
 ---
+import { Images, PencilLine } from "@lucide/astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
-import ListingDraftCTA from "../components/blog/ListingDraftCTA.astro";
+import { localizedAppPath } from "../i18n/routing";
+import { CHROME_WEB_STORE_URL } from "../utils/blog.js";
 
 const pageUrl = "https://autolister.app/vinted-description-generator";
+const appLink = (ref: string) => localizedAppPath("en", `/app?ref=vinted_description_generator_${ref}`);
+
+// Short titles and bullet excerpts from the 14 December photo run (items 8, 2, 6).
+// The review prompts are editorial and never part of the generated text.
+const examples = [
+  {
+    key: "trainers", label: "Trainers", alt: "Red Converse high-tops with white laces on denim",
+    title: "Converse All Star red high-tops",
+    lines: ["White laces and toe caps", "Star patch at ankle ⭐", "White soles with black stripes"],
+    check: "Check the size on the tongue and describe the soles.",
+  },
+  {
+    key: "coat", label: "Coat", alt: "Cream coat with an embroidered cape and fringe",
+    title: "Cream Embroidered Cape Coat",
+    lines: ["🌿 Floral and leaf embroidery", "Fringed, scalloped cape edge", "Front button-and-loop fastenings"],
+    check: "Measure across the chest and check the fabric label.",
+  },
+  {
+    key: "boots", label: "Boots", alt: "Dark green ankle boots with rust-red laces",
+    title: "Green Lace-Up Ankle Boots",
+    lines: ["👢 Pointed toes and low heels", "Leather-look textured uppers"],
+    check: "Check the material and add the heel height and condition.",
+  },
+];
+const questions = [
+  ["Can I write a Vinted description from a photo?",
+   "Yes. Choose photos of one item and AutoLister drafts a title and description. Include a clear shot of the label for the brand and size. Check the details and add the condition yourself."],
+  ["How many descriptions can I generate for free?",
+   "You get five free drafts when you create an account. You can choose your photos before signing in."],
+  ["Can I create several listings at once?",
+   "Yes. Sign in to batch mode and group the photos by item. You get a separate draft for each item."],
+  ["Does AutoLister publish my listing?",
+   "You decide what to publish. Copy your draft from the web app, or use the Chrome extension to fill in the listing on Vinted. Review the details and publish it yourself."],
+];
 const faqJsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "What is a Vinted description generator?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "A Vinted description generator is a tool that helps write listing titles and descriptions for Vinted items. AutoLister AI uses your item photos to draft buyer-friendly Vinted listing text that you can review before publishing.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Can AI write Vinted descriptions from photos?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes. AutoLister AI analyses item photos and drafts a Vinted title and description with details such as item type, color, style, visible condition, and useful search keywords. You should still check the final text before using it.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Does AutoLister AI publish listings for me?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "No. AutoLister AI prepares titles and descriptions for you to review. It does not publish, relist, message buyers, send offers, like, or follow for you.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Can AutoLister AI batch generate Vinted listings?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes. AutoLister AI can help create single listing drafts or batch drafts from item photos. You should still review each draft before publishing it on Vinted.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Is AutoLister AI affiliated with Vinted?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "No. AutoLister AI is an independent web app and Chrome extension. It is not affiliated with, endorsed by, or sponsored by Vinted.",
-      },
-    },
-  ],
+  mainEntity: questions.map(([name, text]) => ({
+    "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
+  })),
 });
 ---
 
@@ -55,196 +52,211 @@ const faqJsonLd = JSON.stringify({
   includeWebApplication
   canonical={pageUrl}
   title="Vinted Description Generator from Photos | AutoLister AI"
-  description="Generate Vinted titles and descriptions from your item photos. Try the web app or generate directly inside Vinted with the Chrome extension."
+  description="Write a Vinted description from your photos. Get an editable title and description, add the condition and copy your draft to Vinted. Your first five drafts are free."
   ogUrl={pageUrl}
 >
   <script type="application/ld+json" set:html={faqJsonLd} />
-
-  <main class="bg-white">
-    <section class="border-b border-slate-200 bg-slate-50 pt-32 pb-16 lg:pt-36">
-      <div class="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        <div>
-          <p class="mb-4 text-sm font-bold uppercase tracking-wide text-brand-600">
-            Vinted description generator
-          </p>
-          <h1 class="max-w-3xl text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-            Generate Vinted descriptions from item photos
-          </h1>
-          <p class="mt-6 max-w-2xl text-lg font-medium leading-8 text-slate-600">
-            Turn your item photos into a title and description. Add the size, condition,
-            measurements, and any details the photos do not show, then review your draft.
-          </p>
-          <ListingDraftCTA context="vinted_description_generator_hero" showTitle={false} />
-          <a href="#examples" class="text-sm font-bold text-brand-700 underline underline-offset-4">
-            See description examples
-          </a>
-        </div>
-
-        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-200/70">
-          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-              <span class="text-sm font-bold text-slate-500">Example draft</span>
-              <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
-                Photo to listing
-              </span>
-            </div>
-            <div class="mt-4 space-y-4">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Title</p>
-                <p class="mt-1 text-lg font-bold text-slate-950">
-                  Navy Striped Shorts - XS
-                </p>
-              </div>
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Description</p>
-                <ul class="mt-2 space-y-2 pl-5 leading-7 text-slate-700">
-                  <li>Navy shorts with white stripes</li>
-                  <li>Size XS</li>
-                  <li>High waist with front pockets</li>
-                </ul>
-              </div>
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-400">Search hashtags</p>
-                <p class="mt-1 text-sm font-semibold text-brand-700">
-                  #StripedShorts #NavyShorts #CasualStyle
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="py-16">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6">
-        <h2 class="text-3xl font-extrabold tracking-tight text-slate-950">
-          Why Vinted sellers use a description generator
-        </h2>
-        <div class="mt-8 grid gap-5 md:grid-cols-3">
-          <div class="rounded-2xl border border-slate-200 p-6">
-            <h3 class="text-lg font-bold text-slate-950">Better search keywords</h3>
-            <p class="mt-2 leading-7 text-slate-600">
-              Strong Vinted listings include the words buyers search for: brand, item type,
-              color, size, material, style, and condition.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-slate-200 p-6">
-            <h3 class="text-lg font-bold text-slate-950">Faster listing workflow</h3>
-            <p class="mt-2 leading-7 text-slate-600">
-              Instead of writing every title and description from scratch, start with a draft
-              from your photos and quickly correct any item-specific details.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-slate-200 p-6">
-            <h3 class="text-lg font-bold text-slate-950">Clearer buyer trust</h3>
-            <p class="mt-2 leading-7 text-slate-600">
-              Useful descriptions answer buyer questions before they ask: what it is, how it
-              fits, what condition it is in, and which flaws are visible.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="examples" class="border-y border-slate-200 bg-slate-50 py-16">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6">
-        <h2 class="text-3xl font-extrabold tracking-tight text-slate-950">
-          Vinted description examples by item type
-        </h2>
-        <p class="mt-3 max-w-3xl text-base font-medium leading-7 text-slate-600">
-          Illustrative drafts. Check every detail against your own item and add any wear or flaws.
-        </p>
-        <div class="mt-8 grid gap-5 lg:grid-cols-2">
-          <article class="rounded-2xl border border-slate-200 bg-white p-6">
-            <p class="text-sm font-bold uppercase tracking-wide text-brand-600">Clothing</p>
-            <h3 class="mt-2 text-xl font-bold text-slate-950">Black Floral Dress - Size 10</h3>
-            <ul class="mt-3 space-y-2 pl-5 leading-7 text-slate-700">
-              <li>Black dress with a bright floral pattern</li>
-              <li>Size 10</li>
-              <li>V-neckline and sleeveless cut</li>
-            </ul>
-            <p class="mt-4 text-sm font-semibold text-brand-700">#FloralDress #BlackDress #VintedFinds</p>
-          </article>
-          <article class="rounded-2xl border border-slate-200 bg-white p-6">
-            <p class="text-sm font-bold uppercase tracking-wide text-brand-600">Activewear</p>
-            <h3 class="mt-2 text-xl font-bold text-slate-950">Grey Leggings - XS</h3>
-            <ul class="mt-3 space-y-2 pl-5 leading-7 text-slate-700">
-              <li>Grey leggings in size XS</li>
-              <li>Full-length cut</li>
-              <li>Wide waistband</li>
-            </ul>
-            <p class="mt-4 text-sm font-semibold text-brand-700">#Leggings #GreyActivewear #WorkoutStyle</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="py-16">
-      <div class="mx-auto max-w-4xl px-4 sm:px-6">
-        <h2 class="text-3xl font-extrabold tracking-tight text-slate-950">
-          What a good Vinted description should include
-        </h2>
-        <ol class="mt-8 space-y-4 text-lg leading-8 text-slate-700">
-          <li><strong>1. Item basics:</strong> brand, item type, color, size, and material.</li>
-          <li><strong>2. Condition:</strong> specific wear notes instead of vague words like "good".</li>
-          <li><strong>3. Fit:</strong> oversized, slim, cropped, stretchy, structured, or relaxed.</li>
-          <li><strong>4. Measurements:</strong> especially for jeans, vintage items, coats, and shoes.</li>
-          <li><strong>5. Flaws:</strong> marks, pulls, fading, missing buttons, repairs, or wear.</li>
-          <li><strong>6. Search context:</strong> natural style keywords buyers might type into Vinted.</li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="border-y border-slate-200 bg-white py-16">
-      <div class="mx-auto max-w-4xl px-4 sm:px-6">
-        <h2 class="text-3xl font-extrabold tracking-tight text-slate-950">
-          Batch generate Vinted listing drafts
-        </h2>
-        <p class="mt-4 text-lg leading-8 text-slate-700">
-          If you photograph several items at once, AutoLister AI can help turn each photo set
-          into a Vinted-ready draft. It is useful for resellers and wardrobe clear-outs where
-          writing every title and description by hand slows you down.
-        </p>
-        <p class="mt-4 text-lg leading-8 text-slate-700">
-          Batch generation is not auto-posting. You still check the item, price, category,
-          size, condition, and flaws before publishing.
-        </p>
-        <a
-          href="/blog/batch-generate-vinted-listings"
-          class="mt-6 inline-flex text-base font-bold text-brand-700 no-underline hover:text-brand-800"
-        >
-          Read the batch generation guide →
+  <main class="generator">
+    <header class="intro">
+      <h1>Vinted description generator</h1>
+      <p>Turn your item photos into a title and description you can edit and copy to Vinted.</p>
+      <div class="actions lg:grid-cols-[1.05fr_0.95fr]">
+        <a class="start" href={appLink("hero")} data-track-event="web_app_click" data-track-context="vinted_description_generator_hero">
+          <Images size={21} aria-hidden="true" />Start with my photos
+        </a>
+        <a class="extension" href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener noreferrer"
+          data-track-event="chrome_store_click" data-track-context="vinted_description_generator_hero_extension">
+          Install Chrome extension
         </a>
       </div>
-    </section>
+      <small>5 free drafts with an account. No card required.</small>
+    </header>
 
-    <section class="border-t border-slate-200 py-16">
-      <div class="mx-auto max-w-4xl px-4 sm:px-6">
-        <h2 class="text-3xl font-extrabold tracking-tight text-slate-950">
-          Create your next listing draft
-        </h2>
-        <ListingDraftCTA context="vinted_description_generator_bottom" showTitle={false} />
+    <section id="examples" aria-labelledby="example-heading">
+      <div class="example-header pb-3">
+        <h2 id="example-heading">From photo to draft</h2>
+        <div class="choices" role="group" aria-label="Choose an example" hidden>
+          {examples.map((item, index) => (
+            <button type="button" aria-pressed={index === 0 ? "true" : "false"} aria-controls={`draft-${item.key}`}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        {examples.map((item, index) => (
+          <article class="lg:grid-cols-2 shadow-sm shadow-slate-200/70" id={`draft-${item.key}`}>
+            <img class="item" src={`/generator-examples/${item.key}.jpg`} alt={item.alt}
+              loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : "auto"} width="500" height="375" />
+            <div class="text">
+              <p class="excerpt">Draft excerpt</p>
+              <h3>{item.title}</h3>
+              <ul>{item.lines.map(line => <li>{line}</li>)}</ul>
+              <div class="review">
+                <span class="bg-emerald-100"><PencilLine size={16} aria-hidden="true" /></span>
+                <p><strong>Before you list</strong>{item.check}</p>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
-
-    <div class="generator-sticky fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur md:hidden">
-      <a
-        href="/app?ref=vinted_description_generator_sticky_mobile"
-        data-track-event="web_app_click"
-        data-track-context="vinted_description_generator_sticky_mobile"
-        class="flex items-center justify-center rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white no-underline"
-      >
-        Create a draft from photos
+    <section class="answers" aria-labelledby="questions">
+      <h2 id="questions">Writing your Vinted listing</h2>
+      {questions.map(([question, answer], i) => (
+        <details>
+          <summary>{question}</summary>
+          <p>{answer}</p>
+          {i === 0 && <p><a href="/blog/how-to-write-vinted-descriptions-that-sell">See more description examples</a></p>}
+          {i === 2 && <p><a href="/blog/batch-generate-vinted-listings">See how to group photos</a></p>}
+        </details>
+      ))}
+      <div class="actions lg:grid-cols-[1.05fr_0.95fr]">
+        <a class="start" href={appLink("bottom")} data-track-event="web_app_click" data-track-context="vinted_description_generator_bottom">
+          <Images size={21} aria-hidden="true" />Start with my photos
+        </a>
+        <a class="extension" href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener noreferrer"
+          data-track-event="chrome_store_click" data-track-context="vinted_description_generator_bottom_extension">
+          Install Chrome extension
+        </a>
+      </div>
+      <p class="credits">Photos by <a href="https://commons.wikimedia.org/wiki/File:ConverseJeans.jpg">Jorge Barrios</a>
+        and The Met (<a href="https://www.metmuseum.org/art/collection/search/157668">coat</a>,
+        <a href="https://www.metmuseum.org/art/collection/search/158457">boots</a>).</p>
+    </section>
+    <div class="generator-sticky z-40 bg-white/95 md:hidden" hidden>
+      <a class="start" href={appLink("sticky_mobile")} data-track-event="web_app_click" data-track-context="vinted_description_generator_sticky_mobile">
+        <Images size={20} aria-hidden="true" />Start with my photos
       </a>
     </div>
   </main>
 </SiteLayout>
 
+<script>
+  const choices = document.querySelector<HTMLElement>("#examples .choices")!;
+  const buttons = choices.querySelectorAll("button");
+  const select = (current: HTMLButtonElement) => {
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button === current));
+      document.getElementById(button.getAttribute("aria-controls")!)!.hidden = button !== current;
+    }
+  };
+  select(buttons[0]);
+  choices.hidden = false;
+  buttons.forEach(button => button.addEventListener("click", () => select(button)));
+
+  const sticky = document.querySelector<HTMLElement>(".generator-sticky")!;
+  const intro = document.querySelector(".generator .intro")!;
+  const bottom = document.querySelector(".generator .answers .actions")!;
+  const update = () => {
+    sticky.hidden = intro.getBoundingClientRect().bottom > 80 ||
+      bottom.getBoundingClientRect().top <= window.innerHeight;
+  };
+  const observer = new IntersectionObserver(update, { rootMargin: "-80px 0px 0px" });
+  observer.observe(intro);
+  observer.observe(bottom);
+</script>
+
 <style>
+  .generator {
+    --ink: var(--color-slate-950);
+    --muted: var(--color-slate-600);
+    --line: var(--color-slate-200);
+    --paper: var(--autolister-arch-canvas, white);
+    --action: var(--color-brand-600);
+    color: var(--ink);
+    background: var(--paper);
+    padding: 8.5rem 1.25rem 3rem;
+  }
+  .generator [hidden] { display: none; }
+  .generator :is(a, button, summary):focus-visible {
+    outline: 3px solid var(--autolister-arch-focus, #4f46e5);
+    outline-offset: 4px;
+  }
+  .intro { text-align: center; }
+  h1, h2, h3 { font-weight: 680; text-wrap: balance; letter-spacing: -.04em; line-height: 1.12; }
+  h1 { font-size: clamp(2.5rem, 5vw, 4.25rem); letter-spacing: -.055em; }
+  .intro > p { font-size: 1.175rem; line-height: 1.5; margin: 1rem auto 1.6rem; color: var(--muted); text-wrap: balance; }
+  .actions { display: flex; justify-content: center; align-items: center; gap: .75rem; }
+  .start, .extension {
+    display: inline-flex; gap: .6rem; align-items: center; justify-content: center;
+    min-height: 3.25rem; padding: .8rem 1.45rem;
+    font-weight: 620; font-size: 1rem; line-height: 1.3;
+    text-decoration: none; border-radius: .85rem;
+  }
+  .start { background: var(--action); color: white; }
+  .start:hover { background: var(--color-brand-700); }
+  .extension { color: var(--ink); padding-inline: 1rem; border: 1px solid var(--color-slate-300); }
+  .extension:hover { background: var(--color-slate-100); }
+  small { display: block; color: var(--muted); font-size: .9rem; margin-top: .8rem; }
+  #examples { max-width: 62rem; margin: 3.4rem auto 0; scroll-margin-top: 6rem; }
+  .example-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.65rem; }
+  .choices { display: flex; gap: .25rem; padding: .22rem; background: var(--color-slate-100); border-radius: 2rem; }
+  .choices button {
+    padding: .5rem 1.15rem; min-height: 2.45rem; color: var(--muted);
+    cursor: pointer; font-size: .93rem; line-height: 1.2; font-weight: 600; border-radius: inherit;
+  }
+  .choices button:hover { color: var(--ink); }
+  .choices button[aria-pressed="true"] { background: var(--ink); color: white; }
+  article {
+    display: grid; border: 1px solid var(--line);
+    border-radius: 1.5rem; overflow: hidden; background: white;
+  }
+  article + article { margin-top: 1.25rem; }
+  article[hidden] + article { margin-top: 0; }
+  .item { width: 100%; height: 100%; min-height: 0; aspect-ratio: 4/3; object-fit: cover; background: var(--color-slate-100); }
+  #draft-coat .item { object-fit: contain; background: #d6d6d6; }
+  .text { align-self: center; padding: 2rem clamp(1.75rem, 3vw, 2.75rem); }
+  .excerpt { font-weight: 600; color: var(--autolister-arch-positive, var(--color-brand-700)); font-size: .93rem; }
+  h3 { margin: .4rem 0 .95rem; font-size: clamp(1.4rem, 2.1vw, 1.75rem); letter-spacing: -.035em; }
+  ul { list-style: disc; padding-left: 1.2em; color: var(--color-slate-700); font-size: 1.04rem; line-height: 1.75; }
+  li::marker { color: var(--color-slate-500); }
+  .review { margin-top: 1.35rem; padding-top: 1.15rem; border-top: 1px solid var(--line); display:flex; gap: .6rem; color: var(--muted); font-size: .965rem; line-height: 1.45; }
+  .review span { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; color: var(--color-emerald-800); }
+  .review strong { color: var(--ink); display: block; margin-bottom: .2rem; font-weight: 620; }
+  .answers { max-width: 46rem; margin: 5rem auto 0; }
+  .answers h2 { margin-bottom: 1.35rem; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 0; cursor: pointer; font-size: 1.1rem; line-height: 1.4; font-weight: 600; gap: 1rem; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content: "+"; font-size: 1.5rem; line-height: 1; font-weight: 400; }
+  details[open] summary::after { content: "−"; }
+  details p { color: var(--muted); line-height: 1.65; padding-bottom: 1.25rem; }
+  .answers p a { text-decoration: underline; text-underline-offset: .2em; }
+  details p a { display: block; width: fit-content; margin-top: .5rem; color: var(--color-brand-700); }
+  .answers .actions { margin-top: 2.7rem; }
+  .credits { margin-top: 2.5rem; font-size: .82rem; color: var(--muted); text-align: center; }
+  @media (min-width: 1024px) {
+    .actions { display: grid; max-width: 32rem; margin-inline: auto; }
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    article { grid-template-columns: 44% 1fr; }
+  }
   @media (max-width: 767px) {
-    :global(body) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
-    .generator-sticky { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
-    .generator-sticky a { min-height: 48px; }
-    .generator-sticky a:focus-visible { outline: 3px solid #818cf8; outline-offset: 3px; }
+    .generator { padding: 6.7rem 1.1rem 2rem; }
+    h1 { font-size: clamp(2rem, 9.6vw, 2.85rem); }
+    .intro > p { font-size: 1.025rem; max-width: 26rem; margin: .8rem auto 1.25rem; }
+    .start { width: min(100%, 24rem); }
+    .extension { display: none; }
+    small { font-size: .82rem; margin-top: .6rem; }
+    #examples { margin: 2.3rem auto 0; max-width: 30rem; }
+    h2 { font-size: 1.4rem; }
+    .example-header { flex-direction: column; gap: .85rem; margin-bottom: 0; }
+    .choices { width: 100%; }
+    .choices button { flex: 1; padding-inline: .5rem; min-height: 2.75rem; }
+    article { grid-template-columns: auto; border-radius: 1.15rem; }
+    .item { height: auto; }
+    .text { padding: 1.2rem; }
+    h3 { font-size: 1.34rem; }
+    ul { font-size: 1rem; line-height: 1.6; }
+    .answers { margin-top: 3rem; max-width: 30rem; }
+    summary { font-size: 1.02rem; }
+    .generator-sticky {
+      display: flex; justify-content: center; position: fixed; inset: auto 0 0;
+      padding: .7rem 1.1rem max(.7rem, env(safe-area-inset-bottom));
+      backdrop-filter: blur(8px); border-top: 1px solid var(--line);
+    }
+    .generator :is(button, summary, a) { scroll-margin-block: 6rem; }
   }
 </style>

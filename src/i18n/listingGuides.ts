@@ -22,7 +22,7 @@ export type ListingGuidePage = {
   description: string;
   heading: string;
   answer: string;
-  sections: { heading: string; body: string }[];
+  sections: { heading: string; body: string; generatorLink?: string }[];
   examples: { label: string; text: string }[];
   checks: string[];
   faq: { question: string; answer: string }[];

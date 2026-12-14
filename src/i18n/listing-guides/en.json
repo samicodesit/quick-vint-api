@@ -48,6 +48,7 @@
         },
         {
           "heading": "When is generating from photos more useful?",
+          "generatorLink": "Try the Vinted description generator",
           "body": "A template works well when you already know what to write. When you have several photographed items, AutoLister can prepare the first title and description from each photo set instead. You still need to check the result and add facts that are not visible, such as measurements or a defect hidden from the camera. AutoLister drafts text; it does not publish the item for you."
         }
       ],
@@ -150,6 +151,7 @@
         },
         {
           "heading": "What should I change in the generated draft?",
+          "generatorLink": "See Vinted descriptions from photos",
           "body": "Check the suggested title and description against the actual item. Correct misread labels, add measurements you have taken and describe wear that is not visible. Remove any unsupported brand, material or model claims. Review the remaining listing fields and publish only when the draft is accurate. AutoLister reduces repeated writing, but does not replace inspecting your items."
         }
       ],

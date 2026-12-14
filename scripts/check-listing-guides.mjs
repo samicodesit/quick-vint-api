@@ -65,6 +65,14 @@ if (process.argv.includes('--built')) {
       const file = path.join(root, 'dist', prefix, slug, 'index.html');
       assert.ok(existsSync(file), `Missing built route: ${url}`);
       const html = readFileSync(file, 'utf8');
+      const generatorLinks = html.match(/<a\b[^>]*href="\/vinted-description-generator"[^>]*>/g) ?? [];
+      const linksToGenerator = locale === 'en' && ['vinted-description-template', 'vinted-photo-to-listing'].includes(slug);
+      assert.equal(generatorLinks.length, linksToGenerator ? 1 : 0, `${url}: unexpected generator link count`);
+      if (linksToGenerator) {
+        const linkIndex = html.indexOf(generatorLinks[0]);
+        assert.ok(linkIndex > html.indexOf('id="guide"') && linkIndex < html.indexOf('id="faq"'), `${url}: keep the generator link in the guide text`);
+        assert.ok(!generatorLinks[0].includes('data-track-event'), `${url}: a guide link is not an app conversion`);
+      }
       assert.match(html, new RegExp(`<html[^>]+lang="${locale}"`), `${url}: HTML language`);
       assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, `${url}: one H1`);
       assert.ok(html.includes(`rel="canonical" href="${url}"`), `${url}: self canonical`);

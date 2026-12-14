@@ -128,3 +128,105 @@ it("claims Google only from the tab that started the redirect", async () => {
   expect(await claimPhotoFirstSignIn({ id: "seller" }, "callback")).toBe(true);
   expect((await pendingPhotoFirst())?.owner).toBe("seller");
 });
+
+it("keeps the original selection when a photo cannot be read and resumes the same draft", async () => {
+  const shots = [jpeg(), jpeg()];
+  const item = await addPendingPhotos(shots);
+  await beginPhotoFirstSignIn(item.id);
+  await setPhotoFirstAuth("email", "seller@example.test");
+  await claimPhotoFirstSignIn(
+    { id: "seller", email: "seller@example.test" },
+    "email",
+  );
+
+  const read = Blob.prototype.arrayBuffer;
+  const reads = vi
+    .spyOn(Blob.prototype, "arrayBuffer")
+    .mockImplementationOnce(function (this: Blob) {
+      return read.call(this);
+    })
+    .mockRejectedValueOnce(
+      new Error("Selected photo is temporarily unreadable"),
+    );
+  try {
+    await expect(
+      importPhotoFirstDraft("seller", DEFAULT_DRAFT_SETTINGS),
+    ).rejects.toThrow("Selected photo is temporarily unreadable");
+  } finally {
+    reads.mockRestore();
+  }
+  expect((await pendingPhotoFirst())?.photos.map((photo) => photo.id)).toEqual(
+    shots.map((photo) => photo.id),
+  );
+  expect(
+    await importPhotoFirstDraft("another-account", DEFAULT_DRAFT_SETTINGS),
+  ).toBe(null);
+
+  const imported = await importPhotoFirstDraft(
+    "seller",
+    DEFAULT_DRAFT_SETTINGS,
+  );
+  expect(imported).toEqual({ draftId: item.id, autoGenerate: true });
+  const store = new LocalDraftStore("seller");
+  try {
+    const library = await store.list();
+    expect(library.drafts).toHaveLength(1);
+    expect(library.drafts[0].photos.map((photo) => photo.id)).toEqual(
+      shots.map((photo) => photo.id),
+    );
+    const files = await store.photoFiles(shots.map((photo) => photo.id));
+    expect(await Promise.all(files.map((file) => file.text()))).toEqual([
+      "jpeg",
+      "jpeg",
+    ]);
+    expect((await pendingPhotoFirst())?.photos).toEqual([]);
+  } finally {
+    store.dispose();
+  }
+});
+
+it("does not partially arm sign-in when copying a selected photo fails", async () => {
+  const shot = jpeg();
+  const item = await addPendingPhotos([shot]);
+  const reads = vi
+    .spyOn(Blob.prototype, "arrayBuffer")
+    .mockRejectedValueOnce(new Error("Selected photo could not be read"));
+  try {
+    await expect(beginPhotoFirstSignIn(item.id)).rejects.toThrow(
+      "Selected photo could not be read",
+    );
+  } finally {
+    reads.mockRestore();
+  }
+  const pending = await pendingPhotoFirst();
+  expect(pending?.armed).toBeUndefined();
+  expect(pending?.photos.map((photo) => photo.id)).toEqual([shot.id]);
+  expect(await pending?.photos[0].blob.text()).toBe("jpeg");
+  expect(await pendingPhotoFirstAuthPhotos()).toEqual([]);
+  await beginPhotoFirstSignIn(item.id);
+  expect(
+    (await pendingPhotoFirstAuthPhotos()).map((photo) => photo.id),
+  ).toEqual([shot.id]);
+});
+
+it("keeps selected photos when storage refuses the replacement record", async () => {
+  const { IDBObjectStore } = await import("fake-indexeddb");
+  const shot = jpeg();
+  const item = await addPendingPhotos([shot]);
+  const writes = vi
+    .spyOn(IDBObjectStore.prototype, "put")
+    .mockImplementationOnce(() => {
+      throw new DOMException("Site storage is full", "QuotaExceededError");
+    });
+  try {
+    await expect(beginPhotoFirstSignIn(item.id)).rejects.toThrow(
+      "Site storage is full",
+    );
+  } finally {
+    writes.mockRestore();
+  }
+  const pending = await pendingPhotoFirst();
+  expect(pending?.armed).toBeUndefined();
+  expect(pending?.photos.map((photo) => photo.id)).toEqual([shot.id]);
+  expect(await pending?.photos[0].blob.text()).toBe("jpeg");
+});

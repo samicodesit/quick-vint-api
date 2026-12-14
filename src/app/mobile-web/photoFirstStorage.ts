@@ -37,24 +37,66 @@ async function updatePending(
       const read = store.get("item");
       let next: PendingItem | null = null;
       let error: unknown;
+      let finished = false;
       read.onsuccess = () => {
         const saved = read.result as PendingItem | undefined;
         try {
           const current = saved && saved.expiresAt > Date.now() ? saved : null;
           next = change(current);
-          if (next && next !== saved) store.put(next, "item");
+          if (next && next !== saved && next.photos.length) {
+            // Metadata updates replace this record too. Keep the transaction
+            // atomic while detaching its photos from the old blob files.
+            let photos: PendingPhoto[] | undefined;
+            let failure: { cause: unknown } | undefined;
+            const keepAlive = () => {
+              if (finished) return;
+              try {
+                if (failure) throw failure.cause;
+                if (photos) {
+                  next = { ...next!, photos };
+                  // IndexedDB writes must run inside a request's active task.
+                  store.put(next, "item");
+                } else store.get("copy-in-progress").onsuccess = keepAlive;
+              } catch (cause) {
+                error = cause;
+                transaction.abort();
+              }
+            };
+            keepAlive();
+            void (async () => {
+              const copied: PendingPhoto[] = [];
+              for (const photo of next!.photos)
+                copied.push({
+                  id: photo.id,
+                  blob: await copyPhoto(photo.blob),
+                });
+              photos = copied;
+            })().catch((cause) => {
+              failure = { cause };
+            });
+          } else if (next && next !== saved) store.put(next, "item");
           else if (!next && saved) store.delete("item");
         } catch (cause) {
           error = cause;
           transaction.abort();
         }
       };
-      transaction.oncomplete = () => resolve(next);
-      transaction.onabort = () => reject(error ?? transaction.error);
+      transaction.oncomplete = () => {
+        finished = true;
+        resolve(next);
+      };
+      transaction.onabort = () => {
+        finished = true;
+        reject(error ?? transaction.error);
+      };
     });
   } finally {
     db.close();
   }
+}
+
+async function copyPhoto(blob: Blob): Promise<Blob> {
+  return new Blob([await blob.arrayBuffer()], { type: blob.type });
 }
 
 export const pendingPhotoFirst = () => updatePending();
@@ -164,12 +206,15 @@ export async function importPhotoFirstDraft(
   const store = new LocalDraftStore(owner);
   try {
     await store.action("create", { id, settings });
-    for (const photo of item.photos)
-      await store.upload(photo.blob, {
+    for (const photo of item.photos) {
+      // Detach from the temporary database before its record is cleared.
+      // WebKit can otherwise retain a reference to that database's blob file.
+      await store.upload(await copyPhoto(photo.blob), {
         photoId: photo.id,
         importId: id,
         draftId: id,
       });
+    }
   } finally {
     store.dispose();
   }

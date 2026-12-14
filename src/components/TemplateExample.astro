@@ -1,0 +1,92 @@
+---
+import { templateExamples } from "../i18n/templateExamples";
+import type { SiteLocale } from "../i18n/site";
+
+interface Props {
+  locale: SiteLocale;
+  copied: string;
+  copyError: string;
+}
+const { locale, copied, copyError } = Astro.props;
+const example = templateExamples[locale]!;
+---
+
+<div class="sample-listing">
+  <img data-sample-photo src="/home-listings/optimized/knitwear-360.webp" width="360" height="480" alt={example.title} />
+  <div class="sample-fields">
+    <label for="sample-editor">{example.edit}</label>
+    <textarea id="sample-editor" data-sample-editor rows="6" autocomplete="off" spellcheck="false">{example.title + "\n\n" + example.body}</textarea>
+    <div class="sample-actions">
+      <button type="button" hidden data-copy-example data-copied={copied} data-copy-error={copyError}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="8" y="8" width="13" height="13" rx="2.5"></rect>
+          <path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"></path>
+        </svg>
+        {example.copy}
+      </button>
+      <span data-sample-status role="status"></span>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  [data-example-guide] .blank-link {display:inline-block;margin-top:8px;color:#4338ca;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+  @media(max-width:1023px){
+    [data-example-guide] h1 + div > div {display:contents}
+    [data-example-guide] h1 + div > div > nav {margin:0;gap:6px 16px}
+    [data-example-guide] h1 + div {margin-top:16px;gap:12px}
+    [data-example-guide] .blank-link {margin:0;justify-self:start}
+    [data-example-guide] aside {padding:0;background:transparent;border:0;display:flex;flex-direction:column}
+    [data-example-guide] aside h2,[data-example-guide] aside a[data-sample-entry] + p {display:none}
+    [data-example-guide] aside a[data-sample-entry] {margin-top:0}
+    [data-example-guide] aside > p:last-child {order:-1;margin:0 0 8px}
+  }
+  @media(max-width:600px){
+    [data-example-guide] > nav {display:none}
+    [data-example-guide] h1 {font-size:30px;line-height:1.16}
+  }
+  .sample-listing {display:grid;grid-template-columns: minmax(124px,31%) 1fr;gap:20px;align-items:start;margin-top:20px}
+  .sample-listing img {width:100%;height:auto;border-radius:14px}
+  .sample-fields {min-width:0}
+  .sample-listing label {display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+  .sample-listing textarea {display:block;box-sizing:border-box;width:100%;padding:12px 14px;resize:vertical;font:inherit;font-size:16px;line-height:1.45;color:#18233a;background:white;border:1px solid #cbd5e1;border-radius:10px}
+  .sample-actions {display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:#475569}
+  .sample-actions button:not([hidden]) {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #c7d2fe;border-radius:10px;color:#4338ca;font-weight:700;cursor:pointer;flex:none}
+  .sample-actions button:hover {background:#eef2ff}
+  .sample-actions button:disabled {opacity:.55;cursor:default}
+  .sample-listing :is(button,textarea):focus-visible {outline:2px solid #4f46e5;outline-offset:3px}
+  @media(max-width:600px){
+    .sample-listing {grid-template-columns:72px 1fr;gap:12px;align-items:center;margin-top:0}
+    .sample-fields {display:contents}
+    .sample-listing img {width:72px;height:76px;object-fit:cover;border-radius:10px}
+    .sample-listing label {margin:0;font-size:16px}
+    .sample-listing textarea,.sample-actions {grid-column:1/-1;margin:0}
+  }
+  @media(max-width:355px){
+    .sample-listing textarea {height:calc(7 * 1.45em + 26px)}
+  }
+</style>
+<script is:inline>
+  (() => {
+    const field = document.querySelector("[data-sample-editor]");
+    const button = document.querySelector("[data-copy-example]");
+    const status = document.querySelector("[data-sample-status]");
+    if (!field || !button || !status) return;
+    button.hidden = false;
+    const update = () => {
+      button.disabled = !field.value.trim();
+      status.textContent = "";
+    };
+    update();
+    field.addEventListener("input", update);
+    button.addEventListener("click", async () => {
+      const text = field.value;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (field.value === text) status.textContent = button.dataset.copied;
+      } catch {
+        if (field.value === text) status.textContent = button.dataset.copyError;
+      }
+    });
+  })();
+</script>

@@ -78,8 +78,20 @@ if (process.argv.includes('--built')) {
       const webApp = applications.find(item => item['@type'] === 'WebApplication');
       assert.ok(webApp, `${url}: missing web application structured data`);
       assert.ok(!webApp.aggregateRating, `${url}: extension ratings must not be assigned to the web app`);
-      const webPath = '/app?lang=' + locale;
-      assert.ok(html.includes('href="' + webPath + '"') && html.includes('data-track-event="web_app_click"'), `${url}: accessible phone workflow entry`);
+      const hasExample = slug === 'vinted-description-template' && ['en', 'pl', 'es', 'it'].includes(locale);
+      const ref = 'template_photo_' + locale;
+      const webPath = hasExample ? '/app?ref=' + ref + '&lang=' + locale : '/app?lang=' + locale;
+      const webLinks = [...html.matchAll(/<a\b[^>]*data-track-event="web_app_click"[^>]*>/g)]
+        .map(match => match[0].replace(/&(?:amp|#38);/g, '&'));
+      const entry = webLinks.find(tag => tag.includes('href="' + webPath + '"'));
+      assert.ok(entry, `${url}: accessible phone workflow entry with original language and no tracking overrides`);
+      assert.equal(html.includes('<textarea id="sample-editor"'), hasExample, `${url}: editor scope`);
+      if (hasExample) {
+        assert.ok(entry.includes('data-track-context="' + ref + '"'), `${url}: placement and app reference agree`);
+        assert.match(html, /<textarea[^>]+data-sample-editor[^>]*>[^<]+Polo Ralph Lauren[^<]+<\/textarea>/, `${url}: rendered example without JS`);
+        assert.ok(html.includes('href="#templates"') && html.includes('id="templates"'), `${url}: jump to blank templates`);
+        assert.equal((html.match(/data-copy-template="/g) || []).length, 3, `${url}: original templates`);
+      }
       assert.ok(html.includes('href="/vinted-extension-iphone-orion"'), `${url}: retain an explicit iPhone extension path`);
       assert.equal(/<section\b[^>]*\bdata-listing-checklist(?:\s|=|>)/.test(html), slug !== 'vinted-photo-to-listing', `${url}: interactive checklist belongs on checklist/template pages only`);
       const graph = schemas.find(schema => Array.isArray(schema['@graph']))?.['@graph'];

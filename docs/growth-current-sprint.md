@@ -1,5 +1,13 @@
 # AutoLister AI Growth Current Sprint
 
+## 2026-12-14. Google search and the Vinted description templates
+
+- Search Console recorded 1,429 mobile clicks out of 1,934 Google Web clicks from November 14 through December 11. The Polish template earned 32 clicks from 3,857 impressions and the Spanish one earned 19 from 1,482. Google had discovered the English and Italian URLs but had yet to index them. The root homepage gained clicks over 28 days but slipped from 232 to 183 in the two most recent complete weeks. Keep the recent title changes under observation.
+- Changed only the English, Polish, Spanish and Italian versions of `/vinted-description-template`. Each has an editable cardigan example, the original three blank templates and a localized link to draft from photos. The internal `template_photo_{locale}` reference identifies the button separately from the original source. No advertising or new URLs.
+- Compared all 488 build files with 5c26b35e. Only four of 165 HTML pages differed. Page titles, H1s, canonical URLs, language alternates, index directives and link destinations were preserved apart from the internal app reference. Only the WebPage description changed in structured data. The local production gate passed 2,060 tests with 26 optional skips and one existing import-order warning.
+- Verified 24 local browser cases across four languages in Chromium at 320, 390, 768, 1024 and 1320 pixels and WebKit at 390. Checked keyboard and touch, photo rendering, editing, simulated clipboard success and denial, original templates, retained Google referral and app language. Fixed Polish clipping at 320. In fresh profiles both mobile engines reached the sign-in recap with one selected photo per language. No live signup, draft generation, payment or Vinted interaction was exercised.
+- Verify live responses after release. Check crawl status and app entries on December 18 and 21. Compare complete weeks after recrawl with the pre-release period by page and device. Check paid results after seven days per signup, distinguishing first drafts, first payments and sellers who draft on a later day after paying. Record missing attribution. Google referrers alone cannot identify paid versus organic visits. Revert this isolated change for a confirmed indexing directive, canonical or app-entry regression.
+
 ## 2026-12-07. Homepage example listings (staged)
 
 - All four examples use an opening, item-detail bullets and hashtags. The cardigan starts with its neckline and an outfit idea, the jeans with label size, the dress with its cut and tie, and the book with its subject and illustrator. The samples omit wear and defect remarks.

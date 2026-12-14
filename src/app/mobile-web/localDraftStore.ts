@@ -460,7 +460,12 @@ export class LocalDraftStore {
           drafts: rows.slice(0, 30).map((d) => this.view(data, d)),
           imports: [...data.photos.values()]
             .filter((p) => !p.draft_id)
-            .sort((a, b) => a.created_at.localeCompare(b.created_at)),
+            .sort(
+              (a, b) =>
+                a.created_at.localeCompare(b.created_at) ||
+                a.import_id.localeCompare(b.import_id) ||
+                a.position - b.position,
+            ),
           nextCursor: rows.length > 30 ? rows[29].id : null,
         };
       },
@@ -646,6 +651,7 @@ export class LocalDraftStore {
   async upload(
     blob: Blob,
     input: { photoId: string; importId: string; draftId?: string },
+    pick?: { at: string; index: number },
   ): Promise<DraftPhoto> {
     validateDraftAction("grant", { ...input, bytes: blob.size });
     if (blob.type !== "image/jpeg")
@@ -689,7 +695,9 @@ export class LocalDraftStore {
             "import_limit",
             uiText("One import can have up to 100 photos."),
           );
-        let position = 0;
+        // Parallel JPEG preparation can finish out of order. Ungrouped photos
+        // share their selection time and keep their original picker position.
+        let position = pick?.index ?? 0;
         if (input.draftId) {
           const row = this.row(data, input.draftId);
           editable(row);
@@ -711,7 +719,7 @@ export class LocalDraftStore {
           position,
           bytes: blob.size,
           status: "ready",
-          created_at: new Date().toISOString(),
+          created_at: (!input.draftId && pick?.at) || new Date().toISOString(),
         };
         data.tx
           .objectStore("photos")

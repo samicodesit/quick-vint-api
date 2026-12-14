@@ -52,6 +52,7 @@ import { mountDraftFiveOffer } from "./draftFiveOffer";
 interface Upload {
   id: string;
   importId: string;
+  pick?: { at: string; index: number };
   draftId?: string;
   file: File;
   prepared?: File;
@@ -2597,6 +2598,7 @@ export function mountDraftWorkspace(
       else nextPhotoActions.delete(draftId);
     }
     const importId = crypto.randomUUID();
+    const pickedAt = new Date().toISOString();
     const photoIds = files.map(() => crypto.randomUUID());
     cancelQuickImport();
     const transfer =
@@ -2616,6 +2618,7 @@ export function mountDraftWorkspace(
       uploads.push({
         id: photoIds[index],
         ...(transfer ? { quick: { transfer, index } } : {}),
+        ...(bulkInput ? { pick: { at: pickedAt, index } } : {}),
         importId,
         draftId,
         file,
@@ -2674,11 +2677,15 @@ export function mountDraftWorkspace(
             await upload.quick.transfer.previousSaved(upload.quick.index);
           }
           if (disposed) break;
-          await uploadDraftPhoto(upload.prepared, {
-            photoId: upload.id,
-            importId: upload.importId,
-            ...(upload.draftId ? { draftId: upload.draftId } : {}),
-          });
+          await uploadDraftPhoto(
+            upload.prepared,
+            {
+              photoId: upload.id,
+              importId: upload.importId,
+              ...(upload.draftId ? { draftId: upload.draftId } : {}),
+            },
+            upload.pick,
+          );
           result.completed++;
           saved = true;
           upload.quick?.transfer.saved(upload.quick.index);

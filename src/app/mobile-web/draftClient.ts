@@ -568,7 +568,8 @@ export function createDraftClient(
     uploadDraftPhoto: (
       file: File,
       input: { photoId: string; importId: string; draftId?: string },
-    ) => store.upload(file, input),
+      pick?: { at: string; index: number },
+    ) => store.upload(file, input, pick),
     editDraftPhoto: (
       input: { draftId: string; photoId: string; revision: number },
       replacement: Blob | null,

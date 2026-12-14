@@ -27,6 +27,29 @@ const photo = async (draftId?: string) => {
   });
 };
 
+it("keeps batch picker order across parallel saves, reload and explicit grouping", async () => {
+  const ids = [id(), id(), id(), id()];
+  const imports = [id(), id()];
+  const times = ["2026-12-14T12:00:00.000Z", "2026-12-14T12:00:01.000Z"];
+  for (const index of [2, 1, 3, 0]) {
+    const batch = index < 3 ? 0 : 1;
+    await first.upload(
+      jpeg(),
+      { photoId: ids[index], importId: imports[batch] },
+      { at: times[batch], index: batch ? 0 : index },
+    );
+  }
+  first.dispose();
+  first = new LocalDraftStore("account-one");
+  expect((await first.list()).imports.map((p) => p.id)).toEqual(ids);
+  const grouped = await create(first, [ids[2], ids[0]]);
+  expect(grouped.photos.map((p) => p.id)).toEqual([ids[2], ids[0]]);
+  expect((await first.list()).imports.map((p) => p.id)).toEqual([
+    ids[1],
+    ids[3],
+  ]);
+});
+
 it.each(["nl", "fr", "cs-CZ"])(
   "keeps edit evidence protocol keys and user text unchanged in %s",
   async (language) => {

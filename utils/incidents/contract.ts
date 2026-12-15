@@ -85,6 +85,18 @@ export function redact(value: unknown, max = 500): string {
 import policy from "./context-policy.json";
 const stringKeys = new Set(policy.strings);
 const numberKeys = new Set(policy.numbers);
+const hostPhotoCountKeys = new Set([
+  "loadedPreviewPhotoCount",
+  "failedPreviewPhotoCount",
+  "pendingPreviewPhotoCount",
+  "nativeSrcAttributePhotoCount",
+  "nativePhotoRequestCount",
+  "nativePhoto2xxCount",
+  "nativePhoto4xxCount",
+  "nativePhoto5xxCount",
+  "nativePhotoOtherStatusCount",
+  "nativePhotoUnknownStatusCount",
+]);
 function imageContext(value: any) {
   const result: Record<string, any> = { sourceUrl: null };
   for (const key of policy.imageStrings)
@@ -115,6 +127,20 @@ export function sanitizeContext(
       (typeof source.status === "number" ? source.status : undefined),
   };
   for (const [key, value] of Object.entries(canonical)) {
+    if (key === "hostPhotoEvidenceVersion") {
+      if (value === 1) output[key] = 1;
+      continue;
+    }
+    if (hostPhotoCountKeys.has(key)) {
+      const limit = key.startsWith("nativePhoto") ? 50 : 100;
+      if (
+        Number.isSafeInteger(value) &&
+        Number(value) >= 0 &&
+        Number(value) <= limit
+      )
+        output[key] = value;
+      continue;
+    }
     if (key === "workspaceItemId") {
       if (
         typeof value === "string" &&

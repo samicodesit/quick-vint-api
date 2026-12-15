@@ -141,6 +141,31 @@ Interpretation:
 
 Existing Vinted edit pages normally have only Vinted-hosted DOM photos. The extension can only use temp uploads when it captured the original files during manual file input, phone upload injection, or batch injection.
 
+## Batch host-photo failure observations
+
+Compatible extensions add `hostPhotoEvidenceVersion: 1` when batch native-photo
+confirmation fails. Read the actual client version and `log-detail`, rather
+than assigning compatibility from the server capture release. Loaded, failed
+and pending preview counts describe at most 100 displayed blob/data images.
+`nativeSrcAttributePhotoCount` independently counts native CDN `src` values;
+the displayed `currentSrc` can still be a local preview.
+
+Native request counts describe only Resource Timing entries for same-origin
+`/api/v2/photos`, started after this photo injection. At most the newest 200
+resource entries and 50 matching requests are inspected. Separate counters
+describe 2xx, 4xx, 5xx, other and unavailable response statuses. Availability
+and truncation flags qualify these observations. No URLs, request bodies,
+headers, photo identifiers or response text are retained by this observation.
+
+Zero entries do not prove that no upload occurred. Pending requests, older
+buffered-out entries and other transport paths can be absent. A 2xx response
+does not prove native attachment, ordering or batch completion. Compare the
+preview evidence with the exact batch, item, generation attempt and retained
+source-photo evidence. These fields observe failure without changing the
+confirmation gate, timeout, retries, generation, credits or cancellation.
+Controlled pending-upload and retained-preview tests establish diagnostic
+separation, not the original customer's cause or recovery.
+
 ## Phone Upload Logs
 
 Phone-page `own_context_exception` records can include

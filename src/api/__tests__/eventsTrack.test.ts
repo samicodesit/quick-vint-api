@@ -176,6 +176,51 @@ describe("events tracking endpoint", () => {
     return response;
   }
 
+  it("persists bounded native photo failure observations under the authenticated owner", async () => {
+    const response = await postEvent({
+      schemaVersion: 2,
+      events: [
+        {
+          id: "c3754df3-72d1-40f9-bcbf-96d28db331d6",
+          occurredAt: new Date().toISOString(),
+          event: "batch_paused",
+          source: "extension_content",
+          extensionVersion: "1.4.56",
+          accountId: USER_ID,
+          context: {
+            phase: "host_photo_confirmation",
+            hostPhotoEvidenceVersion: 1,
+            loadedPreviewPhotoCount: 3,
+            nativePhotoRequestCount: 3,
+            nativePhoto4xxCount: 3,
+            nativePhotoTimingAvailable: true,
+            nativePhotoUrls: ["https://private.invalid/photo"],
+            pendingPreviewPhotoCount: "https://private.invalid/photo",
+          },
+        },
+      ],
+    });
+    expect(response.statusCode).toBe(200);
+    const call = rpcMock.mock.calls.find(
+      (call) => call[0] === "incident_ingest",
+    );
+    expect(call?.[1]?.p_user_id).toBe(USER_ID);
+    expect(call?.[1]?.p_verified).toBe(true);
+    expect(call?.[1]?.p_event).toMatchObject({
+      context: {
+        hostPhotoEvidenceVersion: 1,
+        loadedPreviewPhotoCount: 3,
+        nativePhotoRequestCount: 3,
+        nativePhoto4xxCount: 3,
+        nativePhotoTimingAvailable: true,
+      },
+    });
+    expect(call?.[1]?.p_event.context).not.toHaveProperty("nativePhotoUrls");
+    expect(call?.[1]?.p_event.context).not.toHaveProperty(
+      "pendingPreviewPhotoCount",
+    );
+  });
+
   const reviewEvent = {
     id: "87cf727d-c184-4b7f-9b83-9bf2823f0213",
     occurredAt: new Date().toISOString(),

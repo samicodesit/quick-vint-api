@@ -153,7 +153,10 @@ the displayed `currentSrc` can still be a local preview.
 Native request counts describe only Resource Timing entries for same-origin
 `/api/v2/photos`, started after this photo injection. At most the newest 200
 resource entries and 50 matching requests are inspected. Separate counters
-describe 2xx, 4xx, 5xx, other and unavailable response statuses. Availability
+describe 2xx, 4xx, 5xx, other and unavailable response statuses. The last known
+HTTP status and first error status retain only bounded numeric codes. Zero
+means unavailable or no observed error, respectively. These are not per-photo
+identities or response text. Availability
 and truncation flags qualify these observations. No URLs, request bodies,
 headers, photo identifiers or response text are retained by this observation.
 

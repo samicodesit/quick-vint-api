@@ -858,6 +858,8 @@ globalThis.AutoListerContextPolicy = {
     "failedPreviewPhotoCount",
     "pendingPreviewPhotoCount",
     "nativeSrcAttributePhotoCount",
+    "nativePhotoLastStatus",
+    "nativePhotoFirstErrorStatus",
     "nativePhotoRequestCount",
     "nativePhoto2xxCount",
     "nativePhoto4xxCount",

@@ -17,6 +17,8 @@ describe("bounded native photo failure observations", () => {
         context: {
           phase: "host_photo_confirmation",
           hostPhotoEvidenceVersion: 1,
+          nativePhotoLastStatus: 403,
+          nativePhotoFirstErrorStatus: 403,
           nativePhotoRequestCount: 3,
           nativePhoto4xxCount: 3,
           loadedPreviewPhotoCount: 3,
@@ -28,6 +30,8 @@ describe("bounded native photo failure observations", () => {
     expect(result.error).toBeUndefined();
     expect(result.value?.context).toMatchObject({
       hostPhotoEvidenceVersion: 1,
+      nativePhotoLastStatus: 403,
+      nativePhotoFirstErrorStatus: 403,
       nativePhotoRequestCount: 3,
       nativePhoto4xxCount: 3,
       loadedPreviewPhotoCount: 3,
@@ -37,6 +41,8 @@ describe("bounded native photo failure observations", () => {
   it("retains typed failure observations without changing existing interruption evidence", () => {
     const evidence = {
       hostPhotoEvidenceVersion: 1,
+      nativePhotoLastStatus: 200,
+      nativePhotoFirstErrorStatus: 0,
       loadedPreviewPhotoCount: 3,
       failedPreviewPhotoCount: 0,
       pendingPreviewPhotoCount: 0,
@@ -55,6 +61,29 @@ describe("bounded native photo failure observations", () => {
       confirmedPhotoCount: 0,
     };
     expect(sanitizeContext(evidence, false)).toEqual(evidence);
+  });
+
+  it.each([-1, 1.5, 99, 600, Infinity, "403", {}])(
+    "rejects malformed HTTP status values: %j",
+    (value) => {
+      expect(
+        sanitizeContext(
+          { nativePhotoLastStatus: value, nativePhotoFirstErrorStatus: value },
+          false,
+        ),
+      ).toEqual({});
+    },
+  );
+  it("allows unknown status zero and rejects non-error first error status", () => {
+    expect(
+      sanitizeContext(
+        { nativePhotoLastStatus: 0, nativePhotoFirstErrorStatus: 0 },
+        false,
+      ),
+    ).toEqual({ nativePhotoLastStatus: 0, nativePhotoFirstErrorStatus: 0 });
+    expect(
+      sanitizeContext({ nativePhotoFirstErrorStatus: 200 }, false),
+    ).toEqual({});
   });
 
   it.each([-1, 0.5, 101, Infinity, "https://private.invalid/photo", {}])(

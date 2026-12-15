@@ -131,6 +131,20 @@ export function sanitizeContext(
       if (value === 1) output[key] = 1;
       continue;
     }
+    if (
+      key === "nativePhotoLastStatus" ||
+      key === "nativePhotoFirstErrorStatus"
+    ) {
+      const minimum = key === "nativePhotoLastStatus" ? 100 : 400;
+      if (
+        value === 0 ||
+        (Number.isSafeInteger(value) &&
+          Number(value) >= minimum &&
+          Number(value) <= 599)
+      )
+        output[key] = value;
+      continue;
+    }
     if (hostPhotoCountKeys.has(key)) {
       const limit = key.startsWith("nativePhoto") ? 50 : 100;
       if (

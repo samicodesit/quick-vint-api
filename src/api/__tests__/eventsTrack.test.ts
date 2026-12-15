@@ -191,6 +191,8 @@ describe("events tracking endpoint", () => {
             phase: "host_photo_confirmation",
             hostPhotoEvidenceVersion: 1,
             loadedPreviewPhotoCount: 3,
+            nativePhotoLastStatus: 403,
+            nativePhotoFirstErrorStatus: 403,
             nativePhotoRequestCount: 3,
             nativePhoto4xxCount: 3,
             nativePhotoTimingAvailable: true,
@@ -210,6 +212,8 @@ describe("events tracking endpoint", () => {
       context: {
         hostPhotoEvidenceVersion: 1,
         loadedPreviewPhotoCount: 3,
+        nativePhotoLastStatus: 403,
+        nativePhotoFirstErrorStatus: 403,
         nativePhotoRequestCount: 3,
         nativePhoto4xxCount: 3,
         nativePhotoTimingAvailable: true,

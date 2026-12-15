@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { createServer } from "node:http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createCompletion = vi.fn();
@@ -365,6 +366,76 @@ describe("mobile web generation idempotency", () => {
     );
     return response;
   }
+  it.each([1, 2, 3])(
+    "keeps a real HTTP image-storage 530 retryable and permits the same eight photos after storage returns (round %i)",
+    async () => {
+      let unavailable = true;
+      const imageServer = createServer((_req, res) => {
+        res.writeHead(unavailable ? 530 : 200, {
+          "content-type": "image/jpeg",
+        });
+        res.end(unavailable ? "Upstream unavailable" : "fixture-image-bytes");
+      });
+      await new Promise<void>((done) =>
+        imageServer.listen(0, "127.0.0.1", done),
+      );
+      const address = imageServer.address() as { port: number };
+      const realFetch = globalThis.fetch;
+      const fetchImage = vi.fn(async (url: string, init?: RequestInit) => {
+        expect(new URL(url).hostname).toBe("project.supabase.co");
+        return realFetch(
+          `http://127.0.0.1:${address.port}${new URL(url).pathname}`,
+          init,
+        );
+      });
+      vi.stubGlobal("fetch", fetchImage);
+      try {
+        const input = {
+          ...body,
+          imageUrls: Array.from(
+            { length: 8 },
+            (_, index) =>
+              `https://project.supabase.co/storage/v1/object/sign/temp-uploads/photo-${index}.jpg`,
+          ),
+        };
+        const response = await invoke(mobileHeaders, input);
+        expect(response.statusCode).toBe(503);
+        expect(response.body).toMatchObject({
+          code: "image_source_unavailable",
+        });
+        expect(response.body.error).not.toContain("different images");
+        expect(fetchImage).toHaveBeenCalledTimes(8);
+        expect(createCompletion).not.toHaveBeenCalled();
+        expect(createResponseApi).not.toHaveBeenCalled();
+        expect(commitGenerationReservationVerified).not.toHaveBeenCalled();
+        expect(refundGenerationReservation).toHaveBeenCalledWith(
+          "reservation-1",
+          "generation_failed",
+        );
+        expect(failMobileGenerationIdempotency).toHaveBeenCalledWith(
+          expect.objectContaining({
+            statusCode: 503,
+            retryable: true,
+            reservationId: "reservation-1",
+          }),
+        );
+        unavailable = false;
+        const retry = await invoke(mobileHeaders, input);
+        expect(retry.statusCode).toBe(200);
+        expect(createCompletion).toHaveBeenCalledOnce();
+        expect(commitGenerationReservationVerified).toHaveBeenCalledOnce();
+        expect(refundGenerationReservation).toHaveBeenCalledOnce();
+        const content = createCompletion.mock.calls[0][0].messages[1].content;
+        expect(
+          content.filter((part: { type: string }) => part.type === "image_url"),
+        ).toHaveLength(8);
+      } finally {
+        vi.unstubAllGlobals();
+        imageServer.closeAllConnections();
+        await new Promise<void>((done) => imageServer.close(() => done()));
+      }
+    },
+  );
   it("logs only a bounded browser ID without changing processed photo inputs", async () => {
     await invoke(mobileHeaders, {
       ...body,

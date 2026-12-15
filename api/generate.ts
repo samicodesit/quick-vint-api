@@ -49,7 +49,10 @@ import {
 } from "../utils/descriptionFooter";
 import { extractOpenAIRateLimitHeaders } from "../utils/openaiRateLimitHeaders";
 import { parseOpenAIListingOutput } from "../utils/openaiListingOutput";
-import { prepareOpenAIImageUrls } from "../utils/openaiImageUrls";
+import {
+  ImageSourceUnavailableError,
+  prepareOpenAIImageUrls,
+} from "../utils/openaiImageUrls";
 import { validateAiInstructions } from "../utils/aiInstructions";
 import { reportCriticalEndpointFailure } from "../utils/criticalEndpointAlert";
 import { shouldStoreDebugGenerationImages } from "../utils/debugGenerationImages";
@@ -1615,7 +1618,10 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
     let statusCode = 500;
 
     // Check for specific error types
-    if (isMobileWebRequest && err.status === 403) {
+    const imageSourceUnavailable = err instanceof ImageSourceUnavailableError;
+    if (imageSourceUnavailable) {
+      statusCode = 503;
+    } else if (isMobileWebRequest && err.status === 403) {
       userMessage =
         "The AI service rejected this request. Please try different images.";
       statusCode = 403;
@@ -1658,7 +1664,11 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
     ) {
       const failureBody = sanitizeMobileFailureBody({
         error: userMessage,
-        code: statusCode === 429 ? "service_unavailable" : undefined,
+        code: imageSourceUnavailable
+          ? "image_source_unavailable"
+          : statusCode === 429
+            ? "service_unavailable"
+            : undefined,
         provider: statusCode === 429 ? "openai" : undefined,
         limitScope: statusCode === 429 ? "service" : undefined,
       });
@@ -1669,7 +1679,10 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
         body: failureBody,
         reservationId: generationReservationId,
         retryable:
-          statusCode === 429 || statusCode === 500 || statusCode === 504,
+          imageSourceUnavailable ||
+          statusCode === 429 ||
+          statusCode === 500 ||
+          statusCode === 504,
         failureCode:
           statusCode === 400 ? "invalid_generation_input" : "generation_failed",
       });
@@ -1696,7 +1709,11 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
     // Return generic error to user (protecting sensitive details)
     const responseBody = {
       error: userMessage,
-      code: statusCode === 429 ? "service_unavailable" : undefined,
+      code: imageSourceUnavailable
+        ? "image_source_unavailable"
+        : statusCode === 429
+          ? "service_unavailable"
+          : undefined,
       provider: statusCode === 429 ? "openai" : undefined,
       limitScope: statusCode === 429 ? "service" : undefined,
     };

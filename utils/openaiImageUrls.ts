@@ -1,5 +1,12 @@
 const REMOTE_IMAGE_MAX_BYTES = 8_000_000;
 
+export class ImageSourceUnavailableError extends Error {
+  constructor(status: number) {
+    super(`Image source unavailable: image fetch failed (${status}).`);
+    this.name = "ImageSourceUnavailableError";
+  }
+}
+
 function getAllowedSupabaseHost() {
   try {
     return new URL(process.env.VERCEL_APP_SUPABASE_URL || "").hostname;
@@ -41,6 +48,9 @@ async function remoteImageUrlToDataUrl(
     headers: { Accept: "image/*" },
   });
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new ImageSourceUnavailableError(response.status);
+    }
     throw new Error(
       `Invalid image URL: image fetch failed (${response.status}).`,
     );

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { prepareOpenAIImageUrls } from "../../../utils/openaiImageUrls";
+import {
+  ImageSourceUnavailableError,
+  prepareOpenAIImageUrls,
+} from "../../../utils/openaiImageUrls";
 
 describe("prepareOpenAIImageUrls", () => {
   it("keeps existing image data URLs unchanged", async () => {
@@ -29,4 +32,27 @@ describe("prepareOpenAIImageUrls", () => {
       prepareOpenAIImageUrls(["https://example.com/item.jpg"]),
     ).rejects.toThrow("Invalid image URL");
   });
+  it.each([500, 503, 530])(
+    "distinguishes upstream %i from invalid photo input",
+    async (status) => {
+      await expect(
+        prepareOpenAIImageUrls(
+          ["https://images1.vinted.net/t/example/item.jpg"],
+          (async () => new Response(null, { status })) as typeof fetch,
+        ),
+      ).rejects.toBeInstanceOf(ImageSourceUnavailableError);
+    },
+  );
+  it.each([403, 404])(
+    "preserves invalid or unavailable photo access %i as invalid input",
+    async (status) => {
+      const error = await prepareOpenAIImageUrls(
+        ["https://images1.vinted.net/t/example/item.jpg"],
+        (async () => new Response(null, { status })) as typeof fetch,
+      ).catch((error: unknown) => error);
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(ImageSourceUnavailableError);
+      expect((error as Error).message).toContain("Invalid image URL");
+    },
+  );
 });

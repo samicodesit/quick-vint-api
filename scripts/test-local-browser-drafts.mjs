@@ -21,10 +21,19 @@ const photo = await readFile(
 const detailPhoto = await readFile(
   new URL("../docs/qa/browser-drafts/sample-detail.png", import.meta.url),
 );
+const harnessViewport = {
+  width: Number(process.env.DRAFT_BROWSER_WIDTH || 390),
+  height: Number(process.env.DRAFT_BROWSER_HEIGHT || 844),
+};
+assert.ok(
+  Object.values(harnessViewport).every((value) => Number.isInteger(value) && value > 0),
+);
+const mobileDevice = mobileWebKit && process.env.DRAFT_BROWSER_DESKTOP !== "1";
 const contextOptions = {
-  hasTouch: mobileWebKit || process.env.DRAFT_BROWSER_TOUCH === "1",
-  isMobile: mobileWebKit,
-  viewport: { width: 390, height: 844 },
+  hasTouch: mobileDevice || process.env.DRAFT_BROWSER_TOUCH === "1",
+  isMobile: mobileDevice,
+  viewport: harnessViewport,
+  screen: harnessViewport,
   locale: process.env.DRAFT_BROWSER_LOCALE || "en",
   permissions: mobileWebKit ? [] : ["clipboard-read", "clipboard-write"],
 };

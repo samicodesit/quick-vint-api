@@ -218,7 +218,15 @@
     function error(error) {
       if (disposed) return;
       container.querySelector(".um-error")?.remove();
-      const p = message(root.AutoListerModelCopy.error(error), "alert");
+      const quotaMessage =
+        error?.status === 429 && error?.code === "free_lifetime_limit"
+          ? root.AutoListerSharedUiCopy.billing[
+              root.AutoListerSharedUiCopy.normalizeLocale(
+                root.AutoListerModelCopy.getLocale(),
+              )
+            ].freeLimitMessage
+          : root.AutoListerModelCopy.error(error);
+      const p = message(quotaMessage, "alert");
       p.classList.add("um-error");
     }
     async function request(method = "GET", body) {

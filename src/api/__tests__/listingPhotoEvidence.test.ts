@@ -81,11 +81,12 @@ it("preserves old jobs and deduplicates shared construction references", () => {
     photoReferenceIndices({ ...plan, detailIndex: 6 }, "secondary"),
   ).toEqual([2, 6, 0]);
 });
-it("uses the same evidenced front detail for a second front variation", () => {
+it("keeps the original construction references for an inferred back", () => {
   const frontOnly = {
     ...plan,
     backIndex: -1,
     backViewEvidence: "absent" as const,
+    inferBack: true,
     viewDetails: { front: 3, rear: -1 },
   };
   expect(photoReferenceIndices(frontOnly, "secondary")).toEqual([0, 3, 8]);
@@ -170,7 +171,7 @@ it.each([
     parsePhotoPlan(JSON.stringify({ ...plan, sourceEvidence }), 10),
   ).toThrow("invalid_photo_plan");
 });
-it("shares source-only facts with generation, correction and checking without copying the opposite surface", async () => {
+it("keeps generation and correction notes out of the independent photo check", async () => {
   const grounded = { ...plan, sourceEvidence };
   const correction = [
     { code: "wrong_item_construction", evidence: "Missing pocket zips" },
@@ -194,7 +195,10 @@ it("shares source-only facts with generation, correction and checking without co
   );
   const prompt = JSON.parse(fetcher.mock.calls[0][1].body).input[0].content[0]
     .text;
-  expect(prompt).toContain(sourceEvidence.rear);
+  for (const note of Object.values(sourceEvidence)) {
+    expect(prompt).not.toContain(note);
+  }
+  expect(prompt).toContain("Compare PRODUCT to CANDIDATE");
   expect(prompt).toContain("faint seams");
 });
 it("consolidates repeated defect codes while retaining distinct observed evidence", async () => {
@@ -275,6 +279,58 @@ it.each([
   provider({ defects: [], productComparison });
   await expect(check()).rejects.toThrow("invalid_photo_check");
 });
+it("requires a verdict for each feature and paired evidence only for failures", async () => {
+  const productComparison = {
+    shape: "match",
+    construction: "minor_difference",
+    decoration: "match",
+  };
+  const fetcher = provider({ defects: [], productComparison });
+  const result = await check();
+  expect(result.accepted).toBe(true);
+  expect(result.quality.productComparison).toEqual(productComparison);
+  const schema = JSON.parse(fetcher.mock.calls[0][1].body).text.format.schema
+    .properties.productComparison;
+  expect(schema.required).toEqual(["shape", "construction", "decoration"]);
+  for (const key of schema.required) {
+    const [pass, fail] = schema.properties[key].anyOf;
+    expect(pass.enum).toEqual(["match", "minor_difference"]);
+    expect(fail.required).toEqual(["product", "candidate", "verdict"]);
+    expect(fail.properties.verdict.enum).toEqual(["mismatch", "unverifiable"]);
+  }
+});
+it("never loses a construction mismatch among compact matches", async () => {
+  provider({
+    defects: [],
+    productComparison: {
+      shape: "match",
+      decoration: "minor_difference",
+      construction: {
+        product: "Zip pockets",
+        candidate: "No pockets",
+        verdict: "mismatch",
+      },
+    },
+  });
+  const result = await check();
+  expect(result.accepted).toBe(false);
+  expect(result.quality.defects).toEqual([
+    {
+      code: "wrong_item_construction",
+      evidence: "PRODUCT: Zip pockets CANDIDATE: No pockets",
+    },
+  ]);
+});
+it.each(["mismatch", "unverifiable", "maybe", undefined])(
+  "refuses an unsupported or unevidenced result %s",
+  async (shape) => {
+    provider({
+      defects: [],
+      productComparison: { shape, construction: "match", decoration: "match" },
+    });
+    await expect(check()).rejects.toThrow("invalid_photo_check");
+  },
+);
 it("accepts concrete matching evidence and retains it for review", async () => {
   const fetcher = provider({ defects: [], productComparison: matched });
   const result = await check();

@@ -348,53 +348,64 @@ it("keeps both product surfaces in validation when a plain-side edit omits the o
   expect(rearCheck[5]).toEqual(["plain-back", "printed-front", "label"]);
   expect(job.state).toBe("ready");
 });
-it("keeps two front-facing outputs when the back is unknown without paying for a rear pose", async () => {
-  const job: any = {
-    id: "j",
-    kind: "listing",
-    lease_token: "l",
-    retry_count: 0,
-    payload: {
-      plan: {
-        eligible: true,
-        category: "top",
-        frontIndex: 0,
-        backIndex: -1,
-        detailIndex: 1,
+it.each(["legacy", "cached", "uncached"])(
+  "handles a front-only item with %s pose data",
+  async (mode) => {
+    const job: any = {
+      id: "j",
+      kind: "listing",
+      lease_token: "l",
+      retry_count: 0,
+      payload: {
+        plan: {
+          eligible: true,
+          category: "top",
+          frontIndex: 0,
+          backIndex: -1,
+          detailIndex: 1,
+          ...(mode === "legacy"
+            ? {}
+            : { inferBack: true, backViewEvidence: "absent" }),
+        },
       },
-    },
-  };
-  const edit = vi.fn(async () => ({ bytes: Buffer.from("image"), usage: {} }));
-  const rear = vi.fn(async () => {
-    throw Error("must not prepare an unsupported rear");
-  });
-  const deps: any = {
-    mutate: async (_user: string, action: string, input: any) => {
-      if (action === "claim" || action === "get")
-        return { ...job, payload: { ...job.payload } };
-      if (action === "stage") return { id: input.stage };
-      if (action === "save") {
-        Object.assign(job.payload, input.payload);
-        if (input.state) job.state = input.state;
-      }
-      return job;
-    },
-    sources: async () => ["product-front", "label"],
-    front: async () => "front-pose",
-    rear,
-    edit,
-    check: async () => ({ accepted: true, usage: {}, quality: {} }),
-    upload: async () => {},
-  };
-  await runPhotoJob("u", "j", deps);
-  expect(rear).not.toHaveBeenCalled();
-  expect(edit).toHaveBeenCalledTimes(2);
-  expect(
-    edit.mock.calls.every((args: any[]) => args[1][0] === "front-pose"),
-  ).toBe(true);
-  expect(job.state).toBe("ready");
-  expect(job.payload.secondary.state).toBe("ready");
-});
+    };
+    const edit = vi.fn(async () => ({
+      bytes: Buffer.from("image"),
+      usage: {},
+    }));
+    const rear = vi.fn(async () => (mode === "cached" ? "rear-pose" : null));
+    const deps: any = {
+      mutate: async (_user: string, action: string, input: any) => {
+        if (action === "claim" || action === "get")
+          return { ...job, payload: { ...job.payload } };
+        if (action === "stage") return { id: input.stage };
+        if (action === "save") {
+          Object.assign(job.payload, input.payload);
+          if (input.state) job.state = input.state;
+        }
+        return job;
+      },
+      sources: async () => ["product-front", "label"],
+      front: async () => "front-pose",
+      rear,
+      edit,
+      check: async () => ({ accepted: true, usage: {}, quality: {} }),
+      upload: async () => {},
+    };
+    await runPhotoJob("u", "j", deps);
+    if (mode === "legacy") expect(rear).not.toHaveBeenCalled();
+    else expect(rear).toHaveBeenCalledWith("u", true);
+    expect(edit).toHaveBeenCalledTimes(2);
+    const calls = edit.mock.calls as unknown as [string, string[], string][];
+    expect(calls[0][1][0]).toBe("front-pose");
+    expect(calls[1][1][0]).toBe(mode === "cached" ? "rear-pose" : "front-pose");
+    if (mode === "legacy")
+      expect(calls[1][2]).toContain("front-facing pose variation");
+    else expect(calls[1][2]).toContain("Infer a simple, plausible back");
+    expect(job.state).toBe("ready");
+    expect(job.payload.secondary.state).toBe("ready");
+  },
+);
 it.each(["rejected", "missing", "foreign-key"])(
   "keeps saved-photo recovery safe when %s",
   async (failure) => {

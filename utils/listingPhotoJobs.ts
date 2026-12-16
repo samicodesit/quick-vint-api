@@ -10,7 +10,11 @@ import {
   editListingPhoto,
   checkListingPhoto,
 } from "./listingPhotoGeneration";
-import { runPhotoJob, type PhotoJob } from "./listingPhotoWorker";
+import {
+  runPhotoJob,
+  recoverablePhotoFailure,
+  type PhotoJob,
+} from "./listingPhotoWorker";
 import { getGenerationReservationParams } from "./rateLimiter";
 export const listingPhotosEnabled = () =>
   process.env.LISTING_MODEL_PHOTOS_ENABLED === "true" &&
@@ -259,8 +263,23 @@ export async function processListingPhotoJob(user: string, id: string) {
       if (error || !data?.object_key) throw new Error("model_not_ready");
       return signed("user-models", data.object_key);
     },
-    rear: async () => {
+    rear: async (_, cachedOnly) => {
       const job = await photoMutate(user, "get", { id });
+      if (cachedOnly) {
+        // A missing rear pose must never hold up both photos for a front-only item.
+        if (!job?.model_id) throw new Error("model_not_ready");
+        const { data } = await supabase
+          .from("listing_photo_jobs")
+          .select("payload")
+          .eq("user_id", user)
+          .eq("model_id", job.model_id)
+          .eq("kind", "rear")
+          .eq("fingerprint", "rear-v1")
+          .eq("state", "ready")
+          .maybeSingle();
+        const key = data?.payload?.primary?.key;
+        return key ? signed(PHOTO_BUCKET, key).catch(() => null) : null;
+      }
       return prepareRearModel(user, job?.retry_count === 1);
     },
     classify: classifyListingPhotos,
@@ -366,6 +385,21 @@ export async function getListingPhotoJob(user: string, id: string) {
   if (Date.parse(job.expires_at) < Date.now())
     return { jobId: id, status: "failed", canRetry: false };
   const payload = job.payload;
+  const canRetry =
+    job.state === "failed" &&
+    job.retry_count < 1 &&
+    Date.parse(job.source_expires_at) > Date.now();
+  // Only the completed snapshot write clears sources. A running job alone
+  // says nothing about whether it still needs the batch's temporary files.
+  const sourcesReady =
+    Array.isArray(payload.sourceKeys) &&
+    payload.sourceKeys.length > 0 &&
+    payload.sourceKeys.every(
+      (key: unknown) =>
+        typeof key === "string" && key.startsWith(`${user}/${id}/source-`),
+    ) &&
+    Array.isArray(payload.sources) &&
+    payload.sources.length === 0;
   return {
     jobId: id,
     status:
@@ -375,10 +409,10 @@ export async function getListingPhotoJob(user: string, id: string) {
           : "analyzing"
         : job.state,
     eligible: payload.plan?.eligible === true,
-    canRetry:
-      job.state === "failed" &&
-      job.retry_count < 1 &&
-      Date.parse(job.source_expires_at) > Date.now(),
+    canRetry,
+    sourcesReady,
+    needsResume: job.state === "queued",
+    autoRecoverable: canRetry && sourcesReady && recoverablePhotoFailure(job),
     ...(["queued", "running", "ready", "failed"].includes(job.state)
       ? {
           photos: await Promise.all(

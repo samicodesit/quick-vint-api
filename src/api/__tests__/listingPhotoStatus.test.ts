@@ -68,3 +68,48 @@ it("does not sign expired jobs or missing ownership", async () => {
   expect(await getListingPhotoJob("other", "job")).toBeNull();
   expect(m.sign).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["running", false, false],
+  ["queued", false, true],
+  ["running", true, false],
+] as const)(
+  "signals saved sources independently of %s status (%s)",
+  async (state, saved, needsResume) => {
+    const row = job(state);
+    Object.assign(row.payload, {
+      sourceKeys: ["owner/job/source-0.jpeg"],
+      sources: saved ? [] : ["temporary"],
+    });
+    m.rpc.mockResolvedValue({ data: row });
+    expect(await getListingPhotoJob("owner", "job")).toMatchObject({
+      sourcesReady: saved,
+      needsResume,
+      autoRecoverable: false,
+    });
+  },
+);
+
+it.each([
+  ["photo_quality_failed", undefined, 0, true],
+  ["photo_provider_timeout", "owner/job/0/secondary.jpg", 0, true],
+  ["photo_provider_timeout", "other/job/0/secondary.jpg", 0, false],
+  ["photo_provider_timeout", undefined, 0, false],
+  ["photo_operation_failed", undefined, 0, false],
+  ["photo_quality_failed", undefined, 1, false],
+] as const)(
+  "limits automatic recovery for %s with %s on attempt %i",
+  async (errorCode, candidateKey, retry_count, autoRecoverable) => {
+    const row = job("failed");
+    Object.assign(row, { user_id: "owner", id: "job", retry_count });
+    Object.assign(row.payload, {
+      sourceKeys: ["owner/job/source-0.jpeg"],
+      sources: [],
+      secondary: { state: "failed", errorCode, candidateKey },
+    });
+    m.rpc.mockResolvedValue({ data: row });
+    expect(await getListingPhotoJob("owner", "job")).toMatchObject({
+      autoRecoverable,
+    });
+  },
+);

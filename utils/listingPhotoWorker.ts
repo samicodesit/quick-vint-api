@@ -5,6 +5,7 @@ import {
   photoReferenceIndices,
   photoEditReferenceIndices,
   photoView,
+  inferredRear,
   rearPosePrompt,
   photoCost,
   photoPlanValidationReason,
@@ -19,6 +20,27 @@ const retryableCheckFailure = (code: string) =>
   /^(?:photo_provider_timeout|photo_provider_429|photo_provider_5\d{2})$/.test(
     code,
   );
+// Only retry a known rejection or a saved image whose check failed transiently.
+// A lost provider response cannot safely authorize another image generation.
+export function recoverablePhotoFailure(job: PhotoJob) {
+  const slots = ["primary", "secondary"] as const;
+  const failed = slots.filter((slot) => job.payload[slot]?.state !== "ready");
+  return (
+    job.state === "failed" &&
+    job.retry_count === 0 &&
+    job.payload.plan?.eligible === true &&
+    failed.length > 0 &&
+    failed.every((slot) => {
+      const result = job.payload[slot];
+      return (
+        result?.state === "failed" &&
+        (result.errorCode === "photo_quality_failed" ||
+          (retryableCheckFailure(result.errorCode) &&
+            result.candidateKey === `${job.user_id}/${job.id}/0/${slot}.jpg`))
+      );
+    })
+  );
+}
 export function photoFailureCode(error: unknown): string {
   if (error instanceof Error && error.name === "TimeoutError")
     return "photo_provider_timeout";
@@ -46,7 +68,7 @@ export interface PhotoWorkerDependencies {
   mutate(user: string, action: string, input: any): Promise<any>;
   sources(job: PhotoJob): Promise<string[]>;
   front(job: PhotoJob): Promise<string>;
-  rear(user: string): Promise<string | null>;
+  rear(user: string, cachedOnly?: boolean): Promise<string | null>;
   classify(images: string[]): Promise<any>;
   edit(
     user: string,
@@ -187,8 +209,13 @@ export async function runPhotoJob(
     const needsRear = (["primary", "secondary"] as PhotoSlot[]).some(
       (slot) => photoView(plan, slot) === "rear",
     );
-    const rear = needsRear ? await deps.rear(user) : null;
-    if (needsRear && !rear) {
+    const inferred = inferredRear(plan, "secondary");
+    const rear = inferred
+      ? await deps.rear(user, true)
+      : needsRear
+        ? await deps.rear(user)
+        : null;
+    if (needsRear && !rear && !inferred) {
       await save({ phase: "preparing" }, "queued");
       return;
     }
@@ -198,7 +225,7 @@ export async function runPhotoJob(
     await Promise.all(
       (["primary", "secondary"] as PhotoSlot[]).map(async (slot) => {
         if (job.payload[slot]?.state === "ready") return;
-        const pose = photoView(plan, slot) === "rear" ? rear! : front;
+        const pose = photoView(plan, slot) === "rear" ? rear || front : front;
         const indices = photoReferenceIndices(plan, slot);
         const editIndices = photoEditReferenceIndices(plan, slot);
         const previous = job.payload[slot];
@@ -225,7 +252,7 @@ export async function runPhotoJob(
             }
           | undefined;
         try {
-          // Correct only the existing manual retry. The checker still sees the
+          // Correct only the existing single retry. The checker still sees the
           // original pose and product, never the rejected image as evidence.
           const references = editIndices.map((i) => sources![i]);
           const editImages = defects

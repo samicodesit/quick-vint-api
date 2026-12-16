@@ -24,11 +24,14 @@ const comparisons = {
     "Compare overall color, pattern and prominent graphics on the target surface. Do not copy opposite-side decoration. Ignore tiny lettering and small logo-rendering variations when the main design is retained.",
 };
 type ComparisonKey = keyof typeof comparisons;
-type Comparison = {
-  product: string;
-  candidate: string;
-  verdict: "match" | "minor_difference" | "mismatch" | "unverifiable";
-};
+type Comparison =
+  | "match"
+  | "minor_difference"
+  | {
+      product: string;
+      candidate: string;
+      verdict: "match" | "minor_difference" | "mismatch" | "unverifiable";
+    };
 export interface PhotoQuality {
   defects: { code: string; evidence: string }[];
   observations?: { code: string; evidence: string }[];
@@ -40,28 +43,35 @@ export const PRODUCT_COMPARISON_SCHEMA = {
     Object.entries(comparisons).map(([key, description]) => [
       key,
       {
-        type: "object",
         description,
-        properties: {
-          product: {
-            type: "string",
-            description:
-              "Concrete visible PRODUCT evidence, at most 240 characters.",
+        // Successful comparisons need only a verdict. Preserve paired
+        // evidence for every mismatch so targeted correction still works.
+        anyOf: [
+          { type: "string", enum: ["match", "minor_difference"] },
+          {
+            type: "object",
+            properties: {
+              product: {
+                type: "string",
+                description:
+                  "Concrete visible PRODUCT evidence, at most 240 characters.",
+              },
+              candidate: {
+                type: "string",
+                description:
+                  "Corresponding visible CANDIDATE evidence, at most 240 characters.",
+              },
+              verdict: {
+                type: "string",
+                enum: ["mismatch", "unverifiable"],
+                description:
+                  "Use minor_difference for small hardware, stitching or tiny lettering variations that retain the sale item's main design. Only material changes are mismatch.",
+              },
+            },
+            required: ["product", "candidate", "verdict"],
+            additionalProperties: false,
           },
-          candidate: {
-            type: "string",
-            description:
-              "Corresponding visible CANDIDATE evidence, at most 240 characters.",
-          },
-          verdict: {
-            type: "string",
-            enum: ["match", "minor_difference", "mismatch", "unverifiable"],
-            description:
-              "Use minor_difference for small hardware, stitching or tiny lettering variations that retain the sale item's main design. Only material changes are mismatch.",
-          },
-        },
-        required: ["product", "candidate", "verdict"],
-        additionalProperties: false,
+        ],
       },
     ]),
   ),
@@ -100,6 +110,7 @@ export function parsePhotoQuality(
   const defects = [...quality.defects];
   for (const key of Object.keys(comparisons) as ComparisonKey[]) {
     const row = observed[key];
+    if (row === "match" || row === "minor_difference") continue;
     if (
       !row ||
       typeof row !== "object" ||

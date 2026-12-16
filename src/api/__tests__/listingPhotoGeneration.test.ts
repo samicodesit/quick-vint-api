@@ -186,8 +186,11 @@ describe("listing photo recipes", () => {
         detail: "high",
       })),
     );
-    expect(photoView(result.plan, "secondary")).toBe("front");
+    expect(result.plan.backViewEvidence).toBe("absent");
+    expect(result.plan.inferBack).toBe(true);
+    expect(photoView(result.plan, "secondary")).toBe("rear");
     expect(photoReferenceIndices(result.plan, "secondary")).toEqual([0, 1]);
+    expect(photoEditReferenceIndices(result.plan, "secondary")).toEqual([0]);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("isolates a separately evidenced plain edit surface while preserving checker evidence", () => {
@@ -303,7 +306,7 @@ describe("listing photo recipes", () => {
       ),
     ).toThrow("invalid_photo_plan");
   });
-  it("uses only evidenced surfaces, including genuine shared collages and backpacks", () => {
+  it("keeps historical jobs, genuine shared collages and backpacks unchanged", () => {
     expect(photoView(plan, "secondary")).toBe("front");
     expect(photoView({ ...plan, backIndex: 0 }, "secondary")).toBe("front");
     expect(
@@ -324,6 +327,110 @@ describe("listing photo recipes", () => {
       "Do not reveal an unseen back",
     );
   });
+
+  it.each(["top", "bottom", "full_body"])(
+    "infers only the unseen back for %s",
+    (category) => {
+      const item = {
+        ...plan,
+        category,
+        inferBack: true,
+        backViewEvidence: "absent" as const,
+      };
+      if (category === "top") {
+        const prompt = photoPrompt(
+          {
+            ...item,
+            sourceEvidence: {
+              shape: "Wide sleeves near elbows",
+              front: "Pink tulip",
+              rear: "Not visible",
+            },
+          },
+          "secondary",
+        );
+        expect(prompt).toContain("Wide sleeves near elbows");
+        expect(prompt).not.toContain("Pink tulip");
+      }
+      expect(photoView(item, "primary")).toBe("front");
+      expect(photoView(item, "secondary")).toBe("rear");
+      expect(photoPrompt(item, "secondary")).toContain(
+        "Infer a simple, plausible back",
+      );
+      expect(photoPrompt(item, "secondary")).not.toContain(
+        "target product surface",
+      );
+      expect(photoCorrectionPrompt([], item, "secondary")).toContain(
+        "Infer a simple, plausible back",
+      );
+      const actual = {
+        ...item,
+        backViewEvidence: "separate_photo" as const,
+        backIndex: 2,
+      };
+      expect(photoPrompt(actual, "secondary")).toContain(
+        "Match the evidenced rear surface",
+      );
+      expect(photoReferenceIndices(actual, "secondary")[0]).toBe(2);
+      for (const other of ["shoes", "bag"]) {
+        expect(photoView({ ...item, category: other }, "secondary")).toBe(
+          "front",
+        );
+      }
+    },
+  );
+
+  it.each([
+    { defects: [], accepted: true },
+    {
+      defects: [{ code: "wrong_view", evidence: "Front of garment visible" }],
+      accepted: false,
+    },
+  ])(
+    "checks an inferred rear without requiring unseen details ($accepted)",
+    async ({ defects, accepted }) => {
+      process.env.VERCEL_APP_OPENAI_API_KEY = "test";
+      const fetcher = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          status: "completed",
+          output: [
+            {
+              content: [
+                { type: "output_text", text: JSON.stringify({ defects }) },
+              ],
+            },
+          ],
+        }),
+      });
+      vi.stubGlobal("fetch", fetcher);
+      const result = await checkListingPhoto(
+        "pose",
+        Buffer.from("candidate"),
+        {
+          ...plan,
+          inferBack: true,
+          backViewEvidence: "absent",
+        },
+        "secondary",
+        false,
+        ["front"],
+      );
+      const prompt = JSON.stringify(
+        JSON.parse(fetcher.mock.calls[0][1].body).input,
+      );
+      expect(prompt).toContain("Reject a front view");
+      expect(prompt).toContain("Allow plausible back details");
+      const schema = JSON.parse(fetcher.mock.calls[0][1].body).text.format
+        .schema;
+      expect(schema.properties).not.toHaveProperty("productComparison");
+      expect(
+        schema.properties.defects.items.properties.code.enum,
+      ).not.toContain("item_detail_unverifiable");
+      expect(prompt).not.toContain("compare neckline shape");
+      expect(result.accepted).toBe(accepted);
+    },
+  );
 
   it("checks the detail reference used by the editor instead of dropping it", async () => {
     process.env.VERCEL_APP_OPENAI_API_KEY = "test";

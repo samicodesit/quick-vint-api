@@ -494,6 +494,79 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           },
         };
       }
+      if (raw.event === "listing_photo_action") {
+        // A control activation and an observed grid change are different facts.
+        // Keep only enumerated actions and correlation IDs, never photo data.
+        const {
+          target,
+          phase,
+          photoCount,
+          batchId,
+          itemIndex,
+          generationAttemptId,
+        } = context;
+        if (
+          !authenticatedUserId ||
+          raw.source !== "extension_content" ||
+          ![
+            "editor_open_clicked",
+            "rotate_clicked",
+            "rotate_apply_clicked",
+            "crop_opened",
+            "crop_apply_clicked",
+            "done_clicked",
+            "cancel_clicked",
+            "photo_source_changed_after_edit",
+            "remove_clicked",
+            "removed",
+            "file_selected",
+            "file_selected_after_removal",
+            "host_main_photo_warning",
+            "reordered",
+          ].includes(target) ||
+          ![
+            "listing_editor",
+            "batch_running",
+            "batch_review",
+            "batch_interrupted",
+          ].includes(phase) ||
+          !Number.isInteger(photoCount) ||
+          photoCount < 0 ||
+          photoCount > 100 ||
+          (phase !== "listing_editor" &&
+            (!isUuid(batchId) ||
+              !Number.isInteger(itemIndex) ||
+              itemIndex < 1 ||
+              itemIndex > 500))
+        )
+          return null;
+        return {
+          endpoint: "/event/listing_photo_action",
+          request_method: "SYSTEM",
+          response_status: 204,
+          full_request_body: {
+            analyticsOnly: true,
+            event: raw.event,
+            source: raw.source,
+            extensionVersion: redact(raw.extensionVersion, 80),
+            transportEventId: raw.id,
+            occurredAt: raw.occurredAt,
+            context: {
+              target,
+              phase,
+              photoCount,
+              ...(phase !== "listing_editor" ? { batchId, itemIndex } : {}),
+              ...(phase !== "listing_editor" &&
+              /^gen_[a-z0-9_]{1,100}$/i.test(generationAttemptId || "")
+                ? { generationAttemptId }
+                : {}),
+              ...(isUuid(context.analyticsClientId)
+                ? { analyticsClientId: context.analyticsClientId }
+                : {}),
+            },
+          },
+        };
+      }
       if (raw.event === "photo_first_auth_gate") {
         const { entryPoint, analyticsClientId, webSessionId } = context;
         if (raw.source !== "mobile_web" || entryPoint !== "generate_draft")

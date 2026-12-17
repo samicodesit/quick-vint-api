@@ -176,6 +176,73 @@ describe("events tracking endpoint", () => {
     return response;
   }
 
+  it("keeps authenticated photo actions separate from listing content and upload confirmations", async () => {
+    const id = "c3754df3-72d1-40f9-bcbf-96d28db331d6";
+    const occurredAt = new Date().toISOString();
+    const context = {
+      target: "crop_apply_clicked",
+      phase: "batch_running",
+      photoCount: 4,
+      batchId: "ade238b8-d11b-49fa-a021-d157fe35c187",
+      itemIndex: 1,
+      generationAttemptId: "gen_test_123",
+    };
+    const send = async (target: string, authenticated = true) => {
+      rpcMock.mockClear();
+      await postEvent(
+        {
+          schemaVersion: 2,
+          events: [
+            {
+              id,
+              occurredAt,
+              event: "listing_photo_action",
+              source: "extension_content",
+              extensionVersion: "1.4.58",
+              context: {
+                ...context,
+                target,
+                message: "private",
+                imageSources: [{ sourceUrl: "private" }],
+                uploadedCount: 4,
+              },
+            },
+          ],
+        },
+        authenticated,
+      );
+      return rpcMock.mock.calls.find(
+        (call) => call[0] === "incident_ingest",
+      )?.[1].p_event.businessLog;
+    };
+    const saved = await send(context.target);
+    expect(saved.endpoint).toBe("/event/listing_photo_action");
+    expect(saved.full_request_body.context).toEqual(context);
+    expect(saved.full_request_body.occurredAt).toBe(occurredAt);
+    for (const target of [
+      "editor_open_clicked",
+      "cancel_clicked",
+      "rotate_clicked",
+      "rotate_apply_clicked",
+      "crop_opened",
+      "done_clicked",
+      "photo_source_changed_after_edit",
+      "remove_clicked",
+      "removed",
+      "file_selected",
+      "file_selected_after_removal",
+      "host_main_photo_warning",
+      "reordered",
+    ]) {
+      expect((await send(target)).full_request_body.context).toEqual({
+        ...context,
+        target,
+      });
+    }
+    expect(await send("unbounded")).toBeNull();
+    expect(await send("removed", false)).toBeNull();
+  });
+
   it("persists bounded native photo failure observations under the authenticated owner", async () => {
     const response = await postEvent({
       schemaVersion: 2,

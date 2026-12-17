@@ -580,6 +580,9 @@ globalThis.AutoListerEventRegistry = {
   generation_output_visible: {
     kind: "business",
   },
+  listing_photo_action: {
+    kind: "business",
+  },
   generation_output_edited: {
     kind: "business",
   },

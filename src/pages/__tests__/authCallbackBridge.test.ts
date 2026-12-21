@@ -312,6 +312,31 @@ describe("auth callback bridge", () => {
     ]);
   });
 
+  it("offers a connection retry when installed-extension session validation cannot fetch", async () => {
+    const { events, elements, locationHref } = await runBridge(
+      "https://autolister.app/auth/callback#access_token=access-1&refresh_token=refresh-1",
+      { ok: false, error: "Failed to fetch" },
+    );
+
+    expect(elements.get("authCallbackStatus")?.textContent).toBe(
+      "Sign-in could not finish.",
+    );
+    expect(elements.get("authCallbackCopy")?.textContent).toBe(
+      "Check your connection, then open the sign-in link again.",
+    );
+    expect(elements.get("authCallbackCard")?.dataset.state).toBe("error");
+    expect(elements.get("authCallbackCopy")?.textContent).not.toMatch(
+      /profile/i,
+    );
+    expect(locationHref).toMatch(/^https:/);
+    expect(events).toContainEqual(
+      expect.objectContaining({ event: "auth_extension_handoff_error" }),
+    );
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ event: "auth_extension_handoff_success" }),
+    );
+  });
+
   it("keeps Firefox recovery on the website instead of a Chrome callback URL", async () => {
     const { events, locationHref, elements } = await runBridge(
       "https://autolister.app/auth/callback#access_token=access-1&refresh_token=refresh-1",

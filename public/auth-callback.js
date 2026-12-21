@@ -336,6 +336,14 @@
       track("auth_extension_handoff_error", {
         message: String(error?.message || error || "unknown").slice(0, 180),
       });
+      if (error?.message === "Failed to fetch") {
+        setStatus(
+          "Sign-in could not finish.",
+          "Check your connection, then open the sign-in link again.",
+          "error",
+        );
+        return;
+      }
       if (/Firefox\//i.test(globalThis.navigator?.userAgent || "")) {
         setStatus(
           "Could not open the extension.",

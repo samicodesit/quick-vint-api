@@ -70,7 +70,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Check colours, seams, logos and wear before using a photo. AI can get details wrong. The photos illustrate the item, not its actual fit.",
     more: "See it in practice",
-    howto: "How to add model photos to a Vinted listing",
+    howto: "How to show garment length on Vinted",
     results: "A seller’s wardrobe, before and after model photos",
     pricing: "See plans and allowances",
   },
@@ -116,7 +116,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Controleer kleuren, naden, logo’s en gebruikssporen. AI kan details verkeerd weergeven. De foto’s tonen het kledingstuk, niet de werkelijke pasvorm.",
     more: "Bekijk hoe het werkt",
-    howto: "Zo voeg je modelfoto’s toe aan een Vinted-advertentie",
+    howto: "Zo laat je de lengte van kleding zien op Vinted",
     results: "Een garderobe, voor en na modelfoto’s",
     pricing: "Bekijk abonnementen en limieten",
   },
@@ -162,7 +162,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Vérifiez les couleurs, les coutures, les logos et les traces d’usure. L’IA peut se tromper sur les détails. Les photos illustrent l’article, pas son ajustement réel.",
     more: "Voir des exemples",
-    howto: "Ajouter des photos sur mannequin à une annonce Vinted",
+    howto: "Indiquer la longueur d’un vêtement sur Vinted",
     results: "Une garde-robe, avant et après les photos sur mannequin",
     pricing: "Voir les offres et les limites",
   },
@@ -208,7 +208,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Prüfe Farben, Nähte, Logos und Gebrauchsspuren. KI kann Details falsch darstellen. Die Fotos zeigen den Artikel, nicht die tatsächliche Passform.",
     more: "So sieht es in der Praxis aus",
-    howto: "Modelfotos zu einer Vinted-Anzeige hinzufügen",
+    howto: "Die Länge eines Kleidungsstücks auf Vinted zeigen",
     results: "Eine Garderobe vor und nach den Modelfotos",
     pricing: "Tarife und Nutzungslimits ansehen",
   },
@@ -255,7 +255,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Ελέγξτε χρώματα, ραφές, λογότυπα και σημάδια χρήσης πριν χρησιμοποιήσετε μια φωτογραφία. Το AI μπορεί να κάνει λάθη. Οι φωτογραφίες δείχνουν ενδεικτικά το είδος, όχι την πραγματική εφαρμογή του.",
     more: "Δείτε το στην πράξη",
-    howto: "Πώς να προσθέσετε φωτογραφίες με μοντέλο σε αγγελία Vinted",
+    howto: "Πώς να δείξεις το μήκος ενός ρούχου στο Vinted",
     results:
       "Οι αγγελίες μιας πωλήτριας πριν και μετά τις φωτογραφίες με μοντέλο",
     pricing: "Δείτε πακέτα και όρια χρήσης",
@@ -302,7 +302,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Sprawdź kolory, szwy, logo i ślady użytkowania. AI potrafi się pomylić. Zdjęcia pokazują przedmiot poglądowo i nie potwierdzają tego, jak leży.",
     more: "Zobacz przykłady",
-    howto: "Jak dodać zdjęcia z modelem do ogłoszenia na Vinted",
+    howto: "Jak pokazać długość ubrania na Vinted",
     results:
       "Ogłoszenia jednej sprzedającej przed i po dodaniu zdjęć z modelem",
     pricing: "Sprawdź ceny i limity",
@@ -347,7 +347,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Revisa los colores, las costuras, los logotipos y las marcas de uso. La IA puede equivocarse. Las fotos muestran el artículo de forma orientativa y no garantizan cómo queda en realidad.",
     more: "Ver ejemplos",
-    howto: "Cómo añadir fotos con modelo a un anuncio de Vinted",
+    howto: "Cómo mostrar el largo de una prenda en Vinted",
     results:
       "Los anuncios de una vendedora antes y después de usar fotos con modelo",
     pricing: "Ver planes y límites",
@@ -393,7 +393,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Verifica colori, cuciture, loghi e segni di utilizzo. L’IA può sbagliare. Le foto illustrano l’articolo e non ne garantiscono la vestibilità reale.",
     more: "Guarda gli esempi",
-    howto: "Come aggiungere foto con modello a un annuncio su Vinted",
+    howto: "Come mostrare la lunghezza di un capo su Vinted",
     results: "Gli annunci di una venditrice prima e dopo le foto con modello",
     pricing: "Vedi piani e limiti",
   },
@@ -440,7 +440,7 @@ export const MODEL_PHOTO_COPY = {
     detailBody:
       "Verifique cores, costuras, logótipos e marcas de uso. A IA pode falhar nos pormenores. As fotografias servem para ilustrar o artigo. Não mostram exatamente como a peça assenta.",
     more: "Ver exemplos",
-    howto: "Como adicionar fotografias com modelo a um anúncio na Vinted",
+    howto: "Como mostrar o comprimento de uma peça de roupa na Vinted",
     results:
       "Os anúncios de uma vendedora antes e depois das fotografias com modelo",
     pricing: "Ver planos e limites",

@@ -6,7 +6,9 @@ export { mountSellerPlans };
 
 // Shared locale resolver
 function normalizeLocale(language) {
-  const value = String(language || "en").toLowerCase().split(/[-_]/)[0];
+  const value = String(language || "en")
+    .toLowerCase()
+    .split(/[-_]/)[0];
   const code = value === "cs" ? "cz" : value;
   return Object.hasOwn(data.billing, code) ? code : "en";
 }

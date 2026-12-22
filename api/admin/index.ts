@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Resend } from "resend";
 import Stripe from "stripe";
 import { assertResendAccepted } from "../../utils/resendAcceptance";
+import { getAdminOverview } from "../../utils/adminOverview";
 import { handleIssues } from "../../utils/incidents/admin";
 import { supabase } from "../../utils/supabaseClient";
 import { handleWebAppStats } from "../../utils/webAppStats";
@@ -83,6 +84,8 @@ function getPaidWelcomeSampleTemplate(templateKey: string) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // --- AUTH with ADMIN_SECRET ---
   const action = req.query.action as string;
+  if (action === "overview")
+    res.setHeader("Cache-Control", "private, no-store");
   const adminSecret = process.env.ADMIN_SECRET;
   const isLocalTemplatePreview =
     req.method === "GET" &&
@@ -110,6 +113,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "GET") {
     if (action === "auth-check") {
       return res.status(200).json({ ok: true });
+    } else if (action === "overview") {
+      return res.status(200).json(await getAdminOverview());
     } else if (action === "log-detail") {
       return handleLogDetail(req, res);
     } else if (action === "view-logs" || !action) {

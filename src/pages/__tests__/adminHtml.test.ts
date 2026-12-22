@@ -439,6 +439,29 @@ function buildAdminHarness() {
       fetchRequests.push({ url, options });
       let body: unknown = usage;
       if (url.includes("auth-check")) body = { ok: true };
+      if (url.includes("action=overview")) {
+        const hourly = [1, ...Array(23).fill(0)];
+        body = {
+          asOf: now,
+          guest: {
+            started: 2,
+            previousStarted: 0,
+            completed: 1,
+            previousCompleted: 0,
+            failed: 1,
+            pending: 0,
+            hourly,
+            recent: [
+              { at: now, state: "claimed" },
+              { at: now, state: "failed" },
+            ],
+          },
+          members: { active: 1, completed: 1, previousCompleted: 0, hourly },
+          signups: { count: 0 },
+          payments: null,
+          issues: { blocking: 0 },
+        };
+      }
       if (url.includes("action=issues"))
         body = {
           issues: [],
@@ -922,18 +945,39 @@ describe("admin HTML", () => {
     ).toBe(true);
   });
 
-  it("defaults to Users while preserving explicit admin deep links", () => {
+  it("defaults to Overview while preserving explicit admin deep links", () => {
     const { context } = buildAdminHarness();
     context.window.location.pathname = "/admin";
     context.window.location.hash = "";
-    expect(context.getInitialAdminView()).toBe("users");
+    expect(context.getInitialAdminView()).toBe("overview");
     context.window.location.pathname = "/admin/unknown";
+    expect(context.getInitialAdminView()).toBe("overview");
+    context.window.location.pathname = "/admin/users";
     expect(context.getInitialAdminView()).toBe("users");
     context.window.location.pathname = "/admin/logs";
     expect(context.getInitialAdminView()).toBe("logs");
     context.window.location.pathname = "/admin";
     context.window.location.hash = "#reports";
     expect(context.getInitialAdminView()).toBe("reports");
+  });
+
+  it("loads only the overview, with guest outcomes and clear missing data", async () => {
+    const { context, content } = buildAdminHarness();
+    context.state.currentView = "overview";
+    await context.loadView("overview");
+    expect(
+      context.fetchCalls.filter((url) => url.includes("action=overview")),
+    ).toHaveLength(1);
+    expect(content.innerHTML).toContain("Guest trials");
+    expect(content.innerHTML).toContain("Account linked");
+    expect(content.innerHTML).toContain("1 failed");
+    expect(content.innerHTML).toContain("1 guest draft");
+    expect(content.innerHTML).toContain("1 account draft");
+    expect(content.innerHTML).toContain(
+      "Guest credit packs sold</span><strong>Unavailable",
+    );
+    expect(content.innerHTML).toContain("Open blocking issues</span><strong>0");
+    expect(content.innerHTML).not.toContain("@example.com");
   });
 
   it("labels MRR as Stripe-backed in the costs view", async () => {

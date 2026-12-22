@@ -1,4 +1,5 @@
 import { sellerWallet } from "./sellerWallet";
+import { mountSellerPlans } from "../../data/sellerPlans.js";
 
 import { getUiLocale, localizeUiFragment, uiText } from "./ui";
 import { getMobilePaywall } from "./paywallPolicy";
@@ -18,18 +19,6 @@ import {
 import { getBillingCopy } from "../../utils/billingDisplay";
 
 type Interval = "monthly" | "annual" | "once";
-type SellerUi = {
-  mountSellerPlans: (
-    host: HTMLElement,
-    locale: string,
-    initial: Interval | "packs",
-    checkout: (
-      id: "starter" | "pro" | CreditPackId,
-      mode: Interval,
-      button: HTMLButtonElement,
-    ) => Promise<void>,
-  ) => void;
-};
 const support =
   "mailto:support@autolister.app?subject=AutoLister%20AI%20account%20review";
 export type MobilePaywallEntryPoint =
@@ -218,9 +207,7 @@ export function mountMobilePaywall(
         button.onclick = () => void checkout("manage", button);
         list.replaceChildren(button);
       } else {
-        (
-          globalThis as typeof globalThis & { AutoListerSharedUiCopy: SellerUi }
-        ).AutoListerSharedUiCopy.mountSellerPlans(
+        mountSellerPlans(
           list,
           locale,
           paid ? "packs" : packs ? "once" : "monthly",

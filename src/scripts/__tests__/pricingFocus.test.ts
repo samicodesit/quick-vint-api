@@ -154,7 +154,7 @@ it("keeps a background-installed extension detected when focus checks overlap", 
   );
 });
 
-it("restores a paid install choice once on return without starting checkout", async () => {
+it("mounts with stale shared copy and restores a paid install choice once without starting checkout", async () => {
   const { outputFiles } = await build({
     entryPoints: ["src/scripts/pricing.js"],
     bundle: true,
@@ -174,7 +174,25 @@ it("restores a paid install choice once on return without starting checkout", as
   saveInstallPlanIntent(localStorage, "pro");
   const handlers: Record<string, () => Promise<void>> = {};
   const clicks: string[] = [];
+  function element() {
+    return {
+      dataset: {},
+      children: [] as any[],
+      append(...nodes: unknown[]) {
+        this.children.push(...nodes);
+      },
+      replaceChildren(...nodes: unknown[]) {
+        this.children = nodes;
+      },
+      querySelector() {
+        return this.children.find((node) => node.value === "annual");
+      },
+      setAttribute() {},
+      dispatchEvent() {},
+    };
+  }
   const host = {
+    ...element(),
     dataset: { locale: "en" },
     addEventListener(name: string, fn: () => Promise<void>) {
       handlers[name] = fn;
@@ -195,8 +213,11 @@ it("restores a paid install choice once on return without starting checkout", as
     URLSearchParams,
     setTimeout,
     clearTimeout,
-    AutoListerSharedUiCopy: { mountSellerPlans() {} },
+    AutoListerSharedUiCopy: { billing: {} },
+    CustomEvent: class {},
     document: {
+      createElement: element,
+      createElementNS: element,
       documentElement: { lang: "en", dataset: { homeEntryRoute: "extension" } },
       getElementById() {},
       querySelector: () => host,
@@ -213,6 +234,7 @@ it("restores a paid install choice once on return without starting checkout", as
   };
   vm.runInNewContext(outputFiles[0].text, context);
   await handlers.DOMContentLoaded();
+  expect(host.children[0].className).toBe("al-offer");
   expect(clicks).toEqual([]);
   const messages: string[] = [];
   context.chrome = context.window.chrome = {

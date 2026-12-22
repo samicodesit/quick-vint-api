@@ -1,4 +1,6 @@
 import { localizedAppPath } from "../i18n/routing";
+import { mountSellerPlans } from "../data/sellerPlans.js";
+import { getBillingCopy } from "../utils/billingDisplay.ts";
 import { normalizeSiteLocale } from "../i18n/site";
 import { trackEvent } from "./analytics.js";
 import {
@@ -261,10 +263,7 @@ function showStatusMessage(message, type = "info") {
 }
 
 function checkoutError() {
-  return (
-    globalThis.AutoListerSharedUiCopy?.billing?.[getPricingLocale()]
-      ?.checkoutError || "Could not open checkout. Please try again."
-  );
+  return getBillingCopy(getPricingLocale()).checkoutError;
 }
 
 function openExternalWindow(loadingLabel) {
@@ -588,11 +587,11 @@ function bindPricingActions() {
   if (pricingActionsBound) return;
   pricingActionsBound = true;
   const host = document.querySelector?.("[data-seller-plans]");
-  if (host && globalThis.AutoListerSharedUiCopy) {
+  if (host) {
     const query = new URLSearchParams(location.search);
     const once = query.get("billing") === "once";
     const annual = query.get("interval") === "annual";
-    globalThis.AutoListerSharedUiCopy.mountSellerPlans(
+    mountSellerPlans(
       host,
       host.dataset.locale,
       once ? "once" : annual ? "annual" : "monthly",

@@ -1,3 +1,17 @@
+import billing from "./billingCopy.json";
+import catalog from "./sellerPlans.json";
+
+const data = { billing, catalog };
+export { mountSellerPlans };
+
+// Shared locale resolver
+function normalizeLocale(language) {
+  const value = String(language || "en").toLowerCase().split(/[-_]/)[0];
+  const code = value === "cs" ? "cz" : value;
+  return Object.hasOwn(data.billing, code) ? code : "en";
+}
+
+// Shared plan renderer
 // Bundled for the app and MV3 by sync-shared-translations.mjs.
 // All values are fixed catalog entries. The API independently resolves the price.
 function mountSellerPlans(

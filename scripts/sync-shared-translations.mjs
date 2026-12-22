@@ -117,7 +117,12 @@ const modelCopy = readFileSync(
   "utf8",
 );
 const modelCopyHash = createHash("sha256").update(modelCopy).digest("hex");
-const renderer = readFileSync(resolve(root,"src/data/sellerPlans.js"),"utf8");
+// MV3 uses the same functions with its own embedded data, without module imports.
+const [, localeResolver, renderer] = readFileSync(
+  resolve(root, "src/data/sellerPlans.js"),
+  "utf8",
+).split(/^\/\/ Shared (?:locale resolver|plan renderer)\r?$/m);
+if (!localeResolver || !renderer) throw Error("Missing shared seller plan source");
 const data = {
   catalog: JSON.parse(readFileSync(resolve(root,"src/data/sellerPlans.json"),"utf8")),
   schemaVersion: 1,
@@ -134,11 +139,7 @@ const code = await format(
   "use strict";
   const data = ${JSON.stringify(data)};
   const sourceHash = ${JSON.stringify(hash)};
-  function normalizeLocale(language) {
-    const value = String(language || "en").toLowerCase().split(/[-_]/)[0];
-    const code = value === "cs" ? "cz" : value;
-    return Object.hasOwn(data.billing, code) ? code : "en";
-  }
+  ${localeResolver.trim()}
   function get(id, language = "en") {
     const message = data.messages[id];
     if (!message) throw Error("Unknown shared UI message: " + id);
@@ -147,7 +148,7 @@ const code = await format(
   function project(bindings, language) {
     return Object.fromEntries(Object.entries(bindings).map(([key, id]) => [key, get(id, language)]));
   }
-  ${renderer}
+  ${renderer.trim()}
   const api = { mountSellerPlans, data, sourceHash, billing: data.billing, normalizeLocale, get, project };
   root.AutoListerSharedUiCopy = api;
   if (typeof module === "object" && module.exports) module.exports = api;

@@ -1995,6 +1995,14 @@ html:has([data-drafts-enabled="true"]) {
   outline-offset: 3px;
 }
 @media (min-width: 768px) {
+  .draft-import.is-complete.has-started .draft-grouping-layout {
+    display: block;
+  }
+  .draft-import.is-complete.has-started [data-draft-created-groups] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    column-gap: var(--app-space-6);
+  }
   .draft-editor.is-preparing .draft-text-panel {
     position: sticky;
     top: 96px;

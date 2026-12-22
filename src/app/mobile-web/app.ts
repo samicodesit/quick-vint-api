@@ -11,6 +11,7 @@ import { mountUserModels } from "./userModels";
 import { applyPreAuthStyle } from "./styleOnboardingState";
 import { validDraftId, type DraftSettings } from "./draftContracts";
 import { mountMobilePaywall, type MobilePaywallEntryPoint } from "./paywall";
+import type { BatchOffer } from "./batchEntryCopy";
 import { getBillingCopy } from "../../utils/billingDisplay";
 import { mountExtensionSuggestion } from "./extensionSuggestion";
 import { getMobilePaywall } from "./paywallPolicy";
@@ -1117,6 +1118,7 @@ export function mountMobileWebApp(
     usage: MobileUsage,
     requested: string | undefined,
     entryPoint: MobilePaywallEntryPoint,
+    batch?: BatchOffer,
   ) => {
     if (!getMobilePaywall(usage, requested)) return false;
     extensionSuggestion.close();
@@ -1128,7 +1130,7 @@ export function mountMobileWebApp(
     });
     closeMobileProfileMenu(root, false);
     draftWorkspace?.closeOverlays();
-    return paywall.show(usage, requested, entryPoint);
+    return paywall.show(usage, requested, entryPoint, batch);
   };
   async function claimFirstDraft(owner: string, receipt: string) {
     const result = await fetchMobileJson<{ claimed: boolean }>(
@@ -1217,24 +1219,34 @@ export function mountMobileWebApp(
               const { importPhotoFirstDraft } =
                 await import("./photoFirstStorage.js");
               if (disposed || session?.user.id !== owner) return null;
-              return importPhotoFirstDraft(owner, settings, async (receipt) => {
-                try {
-                  await claimFirstDraft(owner, receipt);
-                } catch (error) {
-                  if (disposed || session?.user.id !== owner) throw error;
-                  await claimFirstDraft(owner, receipt);
-                }
-                if (!disposed && session?.user.id === owner)
-                  void refreshUsage();
-              });
+              const imported = await importPhotoFirstDraft(
+                owner,
+                settings,
+                async (receipt) => {
+                  try {
+                    await claimFirstDraft(owner, receipt);
+                  } catch (error) {
+                    if (disposed || session?.user.id !== owner) throw error;
+                    await claimFirstDraft(owner, receipt);
+                  }
+                },
+              );
+              if (
+                imported &&
+                !imported.batch?.continue &&
+                !disposed &&
+                session?.user.id === owner
+              )
+                void refreshUsage();
+              return imported;
             },
           }
         : {}),
       userId: session.user.id,
       onModelSetup: () => userModels.openSetup(owner),
       onUsageChange: () => refreshUsage(),
-      onGenerationBlocked: (usage, code) =>
-        usage ? showPaywall(usage, code, "generation_limit") : false,
+      onGenerationBlocked: (usage, code, batch) =>
+        usage ? showPaywall(usage, code, "generation_limit", batch) : false,
       onGetMoreDrafts: () => {
         if (latestUsage && !showPaywall(latestUsage, undefined, "plans_link"))
           showPaywall(latestUsage, "plans", "plans_link");

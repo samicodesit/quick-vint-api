@@ -1,7 +1,11 @@
 import "../../styles/photo-first-entry.css";
 import { prepareMobileImage } from "./imagePreparation";
 import { getBillingCopy } from "../../utils/billingDisplay";
-import { getUiLocale, uiText } from "./ui";
+import { getUiLocale, uiFormat, uiText } from "./ui";
+import { DRAFT_LIMITS } from "./draftContracts";
+import { batchEntryCopy } from "./batchEntryCopy";
+import { mountGuestBatchPlans } from "./guestBatchPlans";
+import { firstItemPhotos, mountPhotoFirstBatch } from "./photoFirstBatch";
 import { trackMobileEvent } from "./analytics";
 import { mountFirstDraft, tryFirstDraft } from "./firstDraft";
 import {
@@ -11,6 +15,8 @@ import {
   saveFirstDraft,
   discardFirstDraft,
   removePendingPhoto,
+  replacePendingBatch,
+  switchPendingMode,
   type PendingPhoto,
 } from "./photoFirstStorage";
 
@@ -20,12 +26,18 @@ export async function mountPhotoFirstEntry(
   signIn: (source: "header" | "generate" | "save" | "next" | "model") => void,
 ) {
   const saved = await pendingPhotoFirst();
+  const copy = batchEntryCopy();
   const section = document.createElement("section");
   section.className = "photo-first-entry";
   section.dataset.photoFirstEntry = "";
   section.setAttribute("aria-labelledby", "photo-first-title");
   section.innerHTML = `
     <h1 id="photo-first-title"></h1>
+    <div class="photo-first-mode" role="group">
+      <button type="button" data-photo-first-mode="single"></button>
+      <button type="button" data-photo-first-mode="batch"></button>
+    </div>
+    <p class="photo-first-disclosure" hidden></p>
     <ul class="photo-first-photos" aria-label="${uiText("Item photos")}"></ul>
     <div class="photo-first-picker">
       <label class="photo-first-library">
@@ -54,6 +66,18 @@ export async function mountPhotoFirstEntry(
   const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
     section.querySelector<T>(selector)!;
   const generate = find<HTMLButtonElement>("[data-photo-first-generate]");
+  const modes = find(".photo-first-mode");
+  modes.setAttribute("aria-label", uiText("Processing mode"));
+  const singleButton = find<HTMLButtonElement>(
+    '[data-photo-first-mode="single"]',
+  );
+  const batchButton = find<HTMLButtonElement>(
+    '[data-photo-first-mode="batch"]',
+  );
+  singleButton.textContent = copy.single;
+  batchButton.textContent = copy.batch;
+  const disclosure = find(".photo-first-disclosure");
+  disclosure.textContent = copy.disclosure;
   const setup = find<HTMLButtonElement>(".photo-first-model");
   setup.querySelector("strong")!.textContent =
     getBillingCopy(getUiLocale()).modelFree;
@@ -74,15 +98,52 @@ export async function mountPhotoFirstEntry(
   find("[data-photo-first-picker-label]").textContent = uiText("Choose photos");
   find("[data-photo-first-camera-label]").textContent = uiText("Take photo");
   generate.textContent = uiText("Generate draft");
-  let item = saved?.owner ? null : saved;
+  let item = saved?.owner || !saved?.photos.length ? null : saved;
+  let batch = !!item?.batch;
   let busy = false;
   let disposed = false;
-  const previews = new Set<string>();
-  const request = new AbortController();
+  const previews = new Map<string, string>();
+  const preview = (photo: PendingPhoto) => {
+    let url = previews.get(photo.id);
+    if (!url) {
+      url = URL.createObjectURL(photo.blob);
+      previews.set(photo.id, url);
+    }
+    return url;
+  };
+  let request: AbortController | undefined;
   let article: HTMLElement | undefined;
+  let plans: ReturnType<typeof mountGuestBatchPlans> | undefined;
+  let showPlans = false;
+  const editor = mountPhotoFirstBatch(
+    section,
+    preview,
+    (photos, groups) =>
+      void run(async () => {
+        item = await replacePendingBatch(item, photos, groups);
+      }),
+    (message) => (status.textContent = message),
+  );
+  const changeMode = (mode: "single" | "batch") => {
+    if (busy || disposed || batch === (mode === "batch")) return;
+    if (!item) {
+      batch = mode === "batch";
+      status.textContent = "";
+      render();
+      return;
+    }
+    void run(async () => {
+      item = await switchPendingMode(item!, mode);
+      batch = !!item.batch;
+    });
+  };
+  singleButton.onclick = () => changeMode("single");
+  batchButton.onclick = () => changeMode("batch");
   const proceed = (next: boolean) =>
     void run(async () => {
-      if (!item?.result) return;
+      if (!item || (!item.result && !item.batch)) return;
+      if (item.batch && !item.result && !photos.hidden)
+        throw new Error(copy.finishGrouping);
       await beginPhotoFirstSignIn(item.id, next);
       if (!disposed) signIn(next ? "next" : "save");
     });
@@ -92,37 +153,47 @@ export async function mountPhotoFirstEntry(
       const saved = await discardFirstDraft(item.id);
       if (saved) throw new Error(uiText("This item changed."));
       item = null;
+      plans?.dispose();
+      plans = undefined;
       article?.remove();
       article = undefined;
       delete section.dataset.showFirstDraft;
       section.setAttribute("aria-labelledby", "photo-first-title");
-      const title = find("#photo-first-title");
-      title.tabIndex = -1;
-      title.focus({ preventScroll: true });
+      find("#photo-first-title").tabIndex = -1;
+      find("#photo-first-title").focus({ preventScroll: true });
     });
 
-  const clearPreviews = () => {
-    previews.forEach((url) => URL.revokeObjectURL(url));
-    previews.clear();
-  };
-
   function render() {
-    if (disposed) return;
-    if (article) {
-      article
-        .querySelectorAll("button")
-        .forEach((button) => (button.disabled = busy));
-      signInButton.disabled = busy;
-      return;
+    if (disposed || article) return;
+    const groups = item?.batch?.groups || [];
+    modes.hidden =
+      !!item?.result ||
+      !!groups.length ||
+      (item?.photos.length || 0) > DRAFT_LIMITS.photos;
+    singleButton.setAttribute("aria-pressed", String(!batch));
+    batchButton.setAttribute("aria-pressed", String(batch));
+    disclosure.hidden = !batch || !!item?.result;
+    const currentIds = new Set(item?.photos.map((photo) => photo.id));
+    for (const [id, url] of previews) {
+      if (currentIds.has(id)) continue;
+      URL.revokeObjectURL(url);
+      previews.delete(id);
     }
-    clearPreviews();
     photos.replaceChildren();
-    for (const photo of item?.photos || []) {
+    editor.render(item);
+    // mountFirstDraft reads the leading thumbnail as its cover.
+    const shown = !item
+      ? []
+      : item.result
+        ? firstItemPhotos(item)
+        : batch
+          ? []
+          : item.photos;
+    for (const photo of shown) {
       const row = document.createElement("li");
       const image = document.createElement("img");
       image.alt = uiText("Item photo");
-      image.src = URL.createObjectURL(photo.blob);
-      previews.add(image.src);
+      image.src = preview(photo);
       const remove = document.createElement("button");
       remove.type = "button";
       remove.setAttribute("aria-label", uiText("Remove photo"));
@@ -130,10 +201,13 @@ export async function mountPhotoFirstEntry(
       mark.setAttribute("aria-hidden", "true");
       mark.textContent = "×";
       remove.append(mark);
-      remove.disabled = busy;
       remove.addEventListener("click", () => {
         void run(async () => {
-          if (item) item = await removePendingPhoto(item.id, photo.id);
+          if (!item) return;
+          const next = await removePendingPhoto(item.id, photo.id);
+          if (next?.owner || next?.batch || (next && next.id !== item.id))
+            throw new Error(uiText("This item changed."));
+          item = next?.photos.length ? next : null;
         });
       });
       row.append(image, remove);
@@ -144,24 +218,67 @@ export async function mountPhotoFirstEntry(
       article = mountFirstDraft(section, item.result, proceed, discard);
       section.setAttribute("aria-labelledby", "first-result-title");
       article.querySelector("h1")!.id = "first-result-title";
+      if (groups.length === 1) {
+        find("[data-first-next]").hidden = true;
+        find("[data-first-save]").className = "mobile-primary-button";
+      }
+      if (groups.length > 1) {
+        const remaining = groups.length - 1;
+        plans = mountGuestBatchPlans(section, (selection) =>
+          run(async () => {
+            if (!item?.result || !item.batch) return;
+            await beginPhotoFirstSignIn(item.id, false, false, {
+              continue: true,
+              selection,
+            });
+            if (!disposed) signIn("save");
+          }),
+        );
+        const next = find<HTMLButtonElement>("[data-first-next]");
+        next.textContent = copy.continueBatch;
+        find("[data-first-save]").hidden = true;
+        next.onclick = () => plans?.show(remaining);
+        find<HTMLButtonElement>("[data-first-delete]").onclick = () => {
+          if (
+            item &&
+            confirm(
+              uiFormat(
+                "Delete {0} items and {2} photos? This cannot be undone.",
+                [groups.length, 0, item.photos.length],
+              ),
+            )
+          )
+            discard();
+        };
+        if (showPlans) {
+          showPlans = false;
+          plans.show(remaining);
+        }
+      }
     }
     setup.hidden =
+      batch ||
       photos.hidden ||
       !window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.userModelsEnabled;
-    setup.disabled = busy || setup.hidden;
-    generate.hidden = photos.hidden;
-    generate.disabled = busy || photos.hidden;
-    signInButton.disabled = busy;
-    inputs.forEach((input) => {
-      input.disabled = busy;
-    });
+    generate.hidden = !item || !!item.result || (batch && !photos.hidden);
+    generate.textContent =
+      groups.length > 1 ? uiText("Generate drafts") : uiText("Generate draft");
   }
 
   async function run(task: () => Promise<void>) {
     if (busy || disposed) return;
     busy = true;
     status.textContent = "";
-    render();
+    const focused = document.activeElement;
+    const keyboard =
+      focused instanceof HTMLElement && focused.matches(":focus-visible");
+    const controls = Array.from(
+      section.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+        "button:enabled, input:enabled",
+      ),
+    );
+    controls.push(signInButton);
+    controls.forEach((control) => (control.disabled = true));
     try {
       await task();
     } catch (error) {
@@ -171,7 +288,20 @@ export async function mountPhotoFirstEntry(
           : uiText("Could not prepare your photos. Try again.");
     } finally {
       busy = false;
-      render();
+      if (!disposed) {
+        controls.forEach((control) => (control.disabled = false));
+        render();
+        if (keyboard && document.activeElement === document.body) {
+          const target =
+            focused.isConnected &&
+            focused.getClientRects().length &&
+            !focused.matches(":disabled")
+              ? focused
+              : section.querySelector<HTMLElement>(".photo-first-select") ||
+                (generate.hidden ? inputs[0] : generate);
+          target.focus({ preventScroll: true });
+        }
+      }
     }
   }
   for (const input of inputs) {
@@ -180,41 +310,69 @@ export async function mountPhotoFirstEntry(
       input.value = "";
       if (!chosen.length) return;
       void run(async () => {
-        if (chosen.length + (item?.photos.length || 0) > 10)
-          throw new Error(uiText("Choose up to 10 photos for one item."));
+        const limit = batch ? DRAFT_LIMITS.importPhotos : DRAFT_LIMITS.photos;
+        if (chosen.length + (item?.photos.length || 0) > limit)
+          throw new Error(
+            batch
+              ? uiText("Choose up to 100 photos per import.")
+              : uiText("Choose up to 10 photos for one item."),
+          );
         const prepared: PendingPhoto[] = [];
         for (const original of chosen) {
+          if (disposed) return;
+          if (batch)
+            status.textContent =
+              uiText("Preparing your photos…") +
+              " " +
+              (prepared.length + 1) +
+              "/" +
+              chosen.length;
           const result = await prepareMobileImage(original);
           URL.revokeObjectURL(result.previewUrl);
           prepared.push({ id: crypto.randomUUID(), blob: result.file });
         }
-        item = await addPendingPhotos(prepared);
+        if (disposed) return;
+        item = batch
+          ? await replacePendingBatch(
+              item,
+              [...(item?.photos || []), ...prepared],
+              item?.batch?.groups || [],
+            )
+          : await addPendingPhotos(prepared);
+        status.textContent = "";
       });
     });
   }
   const openFromHeader = () =>
-    item?.result ? proceed(false) : signIn("header");
+    item?.result || item?.batch ? proceed(false) : signIn("header");
   signInButton.addEventListener("click", openFromHeader);
   generate.addEventListener("click", () => {
     void run(async () => {
-      if (!item) return;
+      if (!item || item.result || generate.hidden) return;
       if (
         window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.firstDraftEnabled &&
-        !item.result &&
         !item.armed
       ) {
         generate.textContent = uiText("Writing item description…");
         generate.setAttribute("aria-busy", "true");
-        const timer = setTimeout(() => request.abort(), 165000);
-        const result = await tryFirstDraft(item.photos, request.signal).catch(
-          () => null,
-        );
+        request = new AbortController();
+        const timer = setTimeout(() => request?.abort(), 165000);
+        const result = await tryFirstDraft(
+          firstItemPhotos(item),
+          request.signal,
+        ).catch(() => null);
         clearTimeout(timer);
         generate.removeAttribute("aria-busy");
         generate.textContent = uiText("Generate draft");
         if (disposed) return;
         if (result) {
-          item = await saveFirstDraft(item.id, item.photos, result);
+          item = await saveFirstDraft(
+            item.id,
+            item.photos,
+            result,
+            item.batch?.groups,
+          );
+          showPlans = (item.batch?.groups.length || 0) > 1;
           void trackMobileEvent("first_draft_step", { entryPoint: "ready" });
           return;
         }
@@ -228,11 +386,13 @@ export async function mountPhotoFirstEntry(
   signInButton.hidden = false;
   return () => {
     disposed = true;
-    request.abort();
+    request?.abort();
+    plans?.dispose();
     signInButton.hidden = true;
     signInButton.disabled = false;
     signInButton.removeEventListener("click", openFromHeader);
-    clearPreviews();
+    previews.forEach((url) => URL.revokeObjectURL(url));
+    previews.clear();
     section.remove();
   };
 }

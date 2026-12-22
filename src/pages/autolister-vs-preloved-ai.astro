@@ -1,0 +1,221 @@
+---
+import ChromeMark from "../components/ChromeMark.astro";
+import catalog from "../data/sellerPlans.json";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { formatPrice } from "../utils/billingDisplay";
+
+const canonical = "https://autolister.app/autolister-vs-preloved-ai";
+const chromeStore = "https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl";
+const appStore = "https://apps.apple.com/ie/app/preloved-ai-vinted-listings/id6749449859";
+const heading = "A PreLoved AI alternative for Vinted sellers";
+const description = "Comparing PreLoved AI alternatives for Vinted? AutoLister fills the title and description in Chrome. Compare photo limits, pricing and phone uploads.";
+const checked = "2026-12-22";
+const page = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  url: canonical,
+  name: heading,
+  description,
+  inLanguage: "en",
+  lastReviewed: checked,
+  publisher: { "@type": "Organization", name: "AutoLister AI", url: "https://autolister.app/" },
+  about: [
+    { "@id": "https://autolister.app/#browser-extension" },
+    { "@id": "https://autolister.app/#web-application" },
+    { "@type": "MobileApplication", name: "PreLoved AI", operatingSystem: "iOS", url: appStore },
+  ],
+  citation: [appStore, chromeStore, "https://autolister.app/pricing"],
+};
+
+// Keep the comparison tied to specific plans even if the checkout order changes.
+function offer(period: keyof typeof catalog, id: string) {
+  const plan = catalog[period].find(([key]) => key === id);
+  if (!plan) throw new Error(`Missing ${period} offer for ${id} in the PreLoved AI comparison`);
+  const [, count, cents] = plan;
+  const label = period === "once" ? `${count} credits` : id === "starter" ? "Starter" : "Pro";
+  return {
+    label,
+    price: formatPrice(Number(cents) / 100),
+    detail: period === "once" ? "" : period === "annual" ? `${count} credits a month` : `${count} credits`,
+  };
+}
+
+const proMonthly = offer("monthly", "pro");
+const standardMonthly = { label: "Standard", price: "€14.99", detail: "250 listings" };
+const prices = [
+  {
+    period: "Monthly",
+    rows: [
+      [offer("monthly", "starter"), { label: "Basic", price: "€5.99", detail: "20 listings" }],
+      [proMonthly, standardMonthly],
+    ],
+  },
+  {
+    period: "Yearly",
+    rows: [
+      [offer("annual", "starter"), { label: "Basic", price: "€34.99", detail: "" }],
+      [offer("annual", "pro"), { label: "Standard", price: "€99.99", detail: "" }],
+    ],
+  },
+  {
+    period: "Top-ups",
+    rows: [
+      [offer("once", "credits_10"), { label: "10 items", price: "€2.99", detail: "" }],
+      [offer("once", "credits_30"), { label: "30 items", price: "€7.99", detail: "" }],
+    ],
+  },
+];
+---
+
+<SiteLayout title={`${heading} | AutoLister`} description={description} canonical={canonical} ogUrl={canonical} includeWebApplication>
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(page).replace(/</g, "\\u003c")} />
+
+  <main class="mx-auto max-w-5xl px-4 pt-28 pb-14 sm:px-8 sm:pt-36">
+    <header class="grid items-center gap-8 pb-8 md:grid-cols-[1.65fr_1fr] md:gap-12 md:pb-12">
+      <div>
+        <h1 class="text-[clamp(1.7rem,7.8vw,2.25rem)] leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl">A <span class="whitespace-nowrap">PreLoved AI</span> alternative for Vinted sellers</h1>
+        <p class="mt-5 text-lg leading-relaxed text-slate-800">
+          <strong>Skip the copy and paste.</strong> Add photos on Vinted and click Generate in Chrome.
+          AutoLister fills in the title and description for you to review.
+        </p>
+        <p class="mt-3 leading-relaxed text-slate-600">
+          PreLoved AI on iPhone opens Vinted for you to paste the text and add photos.
+          AutoLister’s <a href="#phone">standalone web app</a> also uses copy and paste.
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <a class="action desktop-action" href={chromeStore} data-track-event="chrome_store_click" data-track-context="preloved_comparison_extension">
+            <ChromeMark id="comparison-chrome" /> Add AutoLister to Chrome
+          </a>
+          <a class="action phone-action" href="/app" data-track-event="web_app_click" data-track-context="preloved_comparison_web">Try free online</a>
+          <a class="inline-flex min-h-11 items-center text-sm" href="#pricing">Compare prices</a>
+        </div>
+      </div>
+      <figure class="relative hidden justify-self-center pr-14 md:block">
+        <img src="/home-listings/optimized/knitwear-540.webp" width="540" height="720" class="h-auto w-full max-w-64 rounded-2xl" alt="Cream cable-knit cardigan with brown buttons." />
+        <img src="/home-listings/optimized/knitwear-detail-320.webp" width="320" height="426" class="absolute right-0 bottom-[8%] h-auto w-2/5 rounded-xl border-4 border-white" alt="Close-up of the Polo Ralph Lauren label showing size M." />
+      </figure>
+    </header>
+
+    <section class="border-y border-slate-200 py-7 sm:py-9" aria-labelledby="photos">
+      <h2 id="photos">Photo uploads per Vinted listing</h2>
+      <div class="mt-5 grid grid-cols-2 gap-4 sm:gap-10">
+        <div>
+          <h3>AutoLister</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <strong class="limit">Up to 20 photos</strong> Sign in to the Chrome extension for the full limit.
+            Use 18 or fewer for model photos.
+          </p>
+        </div>
+        <div>
+          <h3>PreLoved AI</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <strong class="limit">Up to 4 photos</strong> The iPhone app guides you through the front, back, label and a close-up.
+          </p>
+        </div>
+      </div>
+      <p class="mt-4 text-sm leading-relaxed text-slate-600">
+        AutoLister’s web app and first draft without a login support up to 10 photos per item, depending on file size.
+      </p>
+    </section>
+
+    <section class="grid gap-6 py-8 sm:grid-cols-2 sm:gap-10 sm:py-10" aria-label="Listing on Vinted">
+      <div>
+        <h2>Phone photos and batches</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">
+          Selling a jacket? Scan AutoLister’s QR code to <a href="/vinted-photo-to-listing">send photos from your phone</a>
+          to the Vinted listing on your computer. Include the label, lining and any wear on the cuffs.
+        </p>
+        <p class="mt-3 leading-relaxed text-slate-600">
+          Both tools support batches. In our 22 December Chrome test on Vinted.nl, we grouped 19 photos into five items.
+          One click in AutoLister filled five editable titles and descriptions. We left them unpublished.
+        </p>
+      </div>
+      <div>
+        <h2>Seller notes and layout</h2>
+        <p class="mt-3 leading-relaxed text-slate-600">
+          AutoLister uses OpenAI to write your draft. Choose a short or long description, in bullet points or paragraphs.
+          Save a seller note once and choose which listings to add it to.
+        </p>
+        <blockquote class="mt-4 border-l-2 border-emerald-700 pl-4 text-lg leading-relaxed text-emerald-800">
+          “Smoke-free home. I usually dispatch within two working days.”
+        </blockquote>
+      </div>
+    </section>
+
+    <section id="pricing" class="scroll-mt-28 border-t border-slate-200 pt-8" aria-labelledby="price-title">
+      <h2 id="price-title">AutoLister and PreLoved AI prices</h2>
+      <p class="mt-3 max-w-3xl leading-relaxed text-slate-600">
+        Both offer a free first listing. For 250 listings a month without back photos,
+        AutoLister Pro costs <strong>{proMonthly.price}</strong> and PreLoved AI Standard costs <strong>{standardMonthly.price}</strong>.
+      </p>
+      <p class="mt-2 text-sm leading-relaxed text-slate-600">Regular prices for new customers in Ireland. Local prices and offers can vary.</p>
+      <table class="mt-5 w-full table-fixed text-left text-sm tabular-nums sm:text-base">
+        <caption class="sr-only">Selected plans and top-ups in euros</caption>
+        <thead class="bg-slate-100">
+          <tr>
+            <th class="w-[25%] sm:w-1/5" scope="col">Billing</th>
+            <th scope="col">AutoLister</th>
+            <th scope="col">PreLoved AI</th>
+          </tr>
+        </thead>
+        {prices.map(({ period, rows }) => (
+          <tbody class="border-b border-slate-200">
+            {rows.map((row, index) => (
+              <tr>
+                {index === 0 && <th scope="rowgroup" rowspan={rows.length}>{period}</th>}
+                {row.map(({ label, price, detail }) => (
+                  <td>
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:gap-x-2">
+                      <span>{label}</span>
+                      <strong>{price}</strong>
+                    </div>
+                    {detail && <span class="block text-slate-600 sm:text-sm">{detail}</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+      <p class="mt-5 max-w-3xl leading-relaxed text-slate-600">
+        With AutoLister 1.4.61, one credit covers a draft and an optional front model photo for eligible clothing.
+        A back view costs one extra credit. PreLoved AI also counts a back view as one extra item.
+      </p>
+    </section>
+
+    <section id="phone" class="mt-8 scroll-mt-28 border-t border-slate-200 pt-8" aria-labelledby="phone-title">
+      <h2 id="phone-title">Can I switch to AutoLister if I only use my phone?</h2>
+      <p class="mt-3 max-w-3xl leading-relaxed text-slate-600">
+        Yes. Open the <a href="/app" data-track-event="web_app_click" data-track-context="preloved_comparison_phone">AutoLister web app</a>
+        in your Android or iPhone browser. Choose photos from your camera roll, review the draft and copy the title
+        and description into Vinted. Add your original photos there before publishing.
+      </p>
+    </section>
+
+    <footer class="mt-8 max-w-3xl border-t border-slate-200 pt-5 text-sm leading-relaxed text-slate-600">
+      We checked <a href="/pricing">AutoLister pricing</a> and the
+      <a href={appStore}>PreLoved AI App Store listing</a> (iOS 1.9.41) on <time datetime={checked}>22 December 2026</time>.
+      The app sometimes searched for as “preloved.ai” is listed by Apple as PreLoved AI (prelovedai.com).
+    </footer>
+  </main>
+</SiteLayout>
+
+<style>
+  h2 { font-size: clamp(1.3rem, 3vw, 1.625rem); line-height: 1.25; letter-spacing: -.03em; font-weight: 700; }
+  h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -.02em; }
+  strong { color: var(--color-slate-900); font-weight: 650; }
+  .limit { display: block; color: #1b4d3e; font-size: clamp(1rem, 3vw, 1.4rem); margin-bottom: .25rem; }
+  a { color: var(--color-emerald-800); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+  a:focus-visible { outline: 2px solid var(--color-emerald-700); outline-offset: 4px; }
+  .action { display: inline-flex; align-items: center; justify-content: center; gap: .625rem; min-height: 3rem; padding: .75rem 1.125rem; border-radius: .75rem; background: #1b4d3e; color: white; text-decoration: none; font-size: .9375rem; }
+  .action:hover { background: #143b30; }
+  .phone-action, :global(html[data-client-device="phone"]) .desktop-action { display: none; }
+  :global(html[data-client-device="phone"]) .phone-action { display: inline-flex; }
+  @media (max-width: 639px) {
+    .desktop-action { display: none; }
+    .phone-action { display: inline-flex; }
+  }
+  th, td { padding: .75rem clamp(.25rem, 1.5vw, 1rem); vertical-align: top; overflow-wrap: anywhere; }
+  th { font-weight: 600; }
+  tr + tr td { border-top: 1px solid var(--color-slate-100); }
+</style>

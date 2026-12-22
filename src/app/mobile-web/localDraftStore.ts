@@ -5,6 +5,7 @@ import {
   normalizeDraftSettings,
   validateDraftAction,
   type Draft,
+  type DraftSettings,
   type DraftTextVariants,
   type DraftLibrary,
   type DraftPhoto,
@@ -102,6 +103,37 @@ const conflict = () =>
   );
 const busy = (draft: Row) =>
   draft.operation_state === "running" || draft.operation_state === "pending";
+
+type GuestText = { title: string; description: string; receipt: string };
+function newRow(id: string, settings: DraftSettings, now: string): Row {
+  return {
+    id,
+    title: "",
+    description: "",
+    settings: normalizeDraftSettings(settings),
+    state: "draft",
+    version: 1,
+    input_version: 1,
+    operation_id: null,
+    operation_state: "idle",
+    created_at: now,
+    updated_at: now,
+  };
+}
+function setGuestText(row: Row, result: GuestText) {
+  if (
+    !validDraftId(result.receipt) ||
+    !result.title.trim() ||
+    result.title.length > 200 ||
+    !result.description.trim() ||
+    result.description.length > 2400
+  )
+    throw conflict();
+  row.title = result.title;
+  row.description = result.description;
+  row.operation_id = row.id;
+  row.operation_state = "succeeded";
+}
 function editable(draft: Row) {
   if (busy(draft))
     throw localDraftError(
@@ -503,22 +535,11 @@ export class LocalDraftStore {
               "photo_not_found",
               uiText("Choose photos that have not been grouped yet."),
             );
-          const now = new Date().toISOString();
-          const row: Row = {
+          const row = newRow(
             id,
-            title: "",
-            description: "",
-            settings: normalizeDraftSettings(
-              input.settings || DEFAULT_DRAFT_SETTINGS,
-            ),
-            state: "draft",
-            version: 1,
-            input_version: 1,
-            operation_id: null,
-            operation_state: "idle",
-            created_at: now,
-            updated_at: now,
-          };
+            input.settings || DEFAULT_DRAFT_SETTINGS,
+            new Date().toISOString(),
+          );
           data.drafts.set(id, row);
           data.tx.objectStore("drafts").add(row);
           photos.forEach((photo, position) => {
@@ -882,33 +903,171 @@ export class LocalDraftStore {
       { draftIds: [attempt.draftId], noPhotos: true },
     );
   }
+  /** All blobs are detached before this transaction. Never expose a partial batch. */
+  async importGuestBatch(
+    groups: { id: string; photos: { id: string; blob: Blob }[] }[],
+    settings: DraftSettings,
+    result?: GuestText & { language: string; front?: Blob },
+  ) {
+    const ids = groups.map(({ id }) => id);
+    const importId = ids[0];
+    if (
+      !groups.length ||
+      groups.length > DRAFT_LIMITS.batch ||
+      groups.some(
+        ({ id, photos }) =>
+          !validDraftId(id) ||
+          !photos.length ||
+          photos.length > DRAFT_LIMITS.photos,
+      )
+    )
+      throw conflict();
+    const photos = groups.flatMap((group) => group.photos);
+    const blobs = photos.map(({ blob }) => blob);
+    if (result?.front) blobs.push(result.front);
+    if (
+      photos.length > DRAFT_LIMITS.importPhotos ||
+      photos.some(({ id }) => !validDraftId(id)) ||
+      blobs.some(
+        (blob) =>
+          blob.type !== "image/jpeg" ||
+          !blob.size ||
+          blob.size > DRAFT_LIMITS.uploadBytes,
+      )
+    )
+      throw conflict();
+
+    await this.transact(
+      "readwrite",
+      (data) => {
+        if (data.drafts.size) {
+          // A tab may have committed the batch before the temporary record was
+          // cleared. Only resume an exact, untouched import. Never append to it.
+          groups.forEach((group, index) => {
+            const row = this.row(data, group.id);
+            const first = index === 0 && result;
+            const saved = this.view(data, row).photos;
+            const sources = sourcePhotos(saved);
+            if (
+              row.version !== 1 ||
+              row.state !== "draft" ||
+              row.operation_state !== (first ? "succeeded" : "idle") ||
+              saved.length !==
+                group.photos.length + (first && first.front ? 1 : 0) ||
+              (first &&
+                (row.operation_id !== importId ||
+                  row.title !== first.title ||
+                  row.description !== first.description ||
+                  (first.front && row.modelPhotos?.jobId !== first.receipt))) ||
+              sources.length !== group.photos.length ||
+              sources.some(
+                (photo, i) =>
+                  photo.import_id !== importId ||
+                  photo.id !== group.photos[i].id ||
+                  photo.bytes !== group.photos[i].blob.size,
+              )
+            )
+              throw conflict();
+          });
+          return;
+        }
+        if (data.draftCount + groups.length > DRAFT_LIMITS.drafts)
+          throw localDraftError(
+            "draft_limit",
+            uiText(
+              "You have 500 saved items. Delete unused items to make space.",
+            ),
+          );
+        const used = [...data.photos.values()].reduce(
+          (sum, p) => sum + p.bytes + (p.original_bytes || 0),
+          0,
+        );
+        if (
+          used + blobs.reduce((sum, blob) => sum + blob.size, 0) >
+          DRAFT_LIMITS.storageBytes
+        )
+          throw localDraftError(
+            "storage_limit",
+            uiText("This browser's storage is full."),
+          );
+
+        const add = (photo: DraftPhoto, blob: Blob) => {
+          data.tx
+            .objectStore("photos")
+            .add({ ...photo, group_key: photo.draft_id });
+          data.tx.objectStore("blobs").add({ id: photo.id, blob });
+        };
+        const timestamp = Date.now();
+        groups.forEach((group, index) => {
+          // The library shows newest first, including on a later reload.
+          const now = new Date(timestamp - index).toISOString();
+          const first = index === 0 ? result : undefined;
+          const row = newRow(
+            group.id,
+            first
+              ? {
+                  ...settings,
+                  titleLanguageCode: first.language,
+                  descriptionLanguageCode: first.language,
+                }
+              : settings,
+            now,
+          );
+          const sources = group.photos.map(
+            ({ id, blob }, i): DraftPhoto => ({
+              id,
+              draft_id: group.id,
+              import_id: importId,
+              position: i + (first?.front ? 1 : 0),
+              bytes: blob.size,
+              status: "ready",
+              created_at: now,
+            }),
+          );
+          sources.forEach((photo, i) => add(photo, group.photos[i].blob));
+          if (first) setGuestText(row, first);
+          if (first?.front) {
+            const jobId = first.receipt;
+            row.modelPhotos = {
+              jobId,
+              status: "attached",
+              attached: true,
+              eligible: true,
+              receivedSlots: ["primary"],
+              sourceSignature: sourcePhotoSignature(sources),
+            };
+            add(
+              {
+                id: crypto.randomUUID(),
+                draft_id: group.id,
+                import_id: jobId,
+                position: 0,
+                bytes: first.front.size,
+                status: "ready",
+                created_at: now,
+                origin: "model",
+                modelJobId: jobId,
+                modelSlot: "primary",
+              },
+              first.front,
+            );
+          }
+          data.tx.objectStore("drafts").add(row);
+        });
+      },
+      { draftIds: ids },
+    );
+  }
   // Save text only after all photos have been detached from temporary storage.
   // Concurrent auth tabs must never overwrite edits or start a second request.
-  async importGuestText(
-    id: string,
-    result: {
-      title: string;
-      description: string;
-      receipt: string;
-      front?: string;
-    },
-  ) {
+  async importGuestText(id: string, result: GuestText & { front?: string }) {
     await this.transact(
       "readwrite",
       (data) => {
         const row = this.row(data, id);
         if (row.operation_state !== "idle" || row.title || row.description)
           return;
-        if (
-          !validDraftId(result.receipt) ||
-          !result.title.trim() ||
-          result.title.length > 200 ||
-          !result.description.trim() ||
-          result.description.length > 2400
-        )
-          throw conflict();
-        row.title = result.title;
-        row.description = result.description;
+        setGuestText(row, result);
         if (result.front)
           row.modelPhotos = {
             jobId: result.receipt,
@@ -918,8 +1077,6 @@ export class LocalDraftStore {
               [...data.photos.values()].filter((p) => p.draft_id === id),
             ),
           };
-        row.operation_id = id;
-        row.operation_state = "succeeded";
         this.saveRow(data, row);
       },
       { draftIds: [id], noPhotos: !result.front },

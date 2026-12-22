@@ -3,6 +3,8 @@ import {
   type QuickPhotoTransfer,
 } from "./quickPhotoTransfer";
 import { getBillingCopy } from "../../utils/billingDisplay";
+import type { BatchOffer } from "./batchEntryCopy";
+import type { ImportedPhotoFirstDraft } from "./photoFirstStorage";
 import { getUiLocale, uiFormat, uiText } from "./ui";
 import {
   canAddModelPhotos,
@@ -72,19 +74,20 @@ export function mountDraftWorkspace(
   options: {
     userId: string;
     onUsageChange: () => Promise<MobileUsage | null>;
-    onGenerationBlocked?: (usage: MobileUsage | null, code?: string) => boolean;
+    onGenerationBlocked?: (
+      usage: MobileUsage | null,
+      code?: string,
+      batch?: BatchOffer,
+    ) => boolean;
     onGetMoreDrafts?: () => void;
     onViewPlans?: () => void;
     defaultSettings?: DraftSettings;
     resetBatchSettings?: boolean;
     startWithNewItem?: boolean;
     onModelSetup?: () => Promise<void>;
-    importFirstItem?: (settings: DraftSettings) => Promise<{
-      draftId: string;
-      autoGenerate: boolean;
-      setupModel?: boolean;
-      nextItem?: boolean;
-    } | null>;
+    importFirstItem?: (
+      settings: DraftSettings,
+    ) => Promise<ImportedPhotoFirstDraft | null>;
   },
 ) {
   const backOption = root.querySelector<HTMLElement>("[data-back-option]");
@@ -1593,7 +1596,9 @@ export function mountDraftWorkspace(
     find("[data-draft-batch-cost]").textContent = eligible
       ? costLabel + unassigned
       : "";
-    action("generate-groups").hidden = !eligible && !queue.running;
+    action("generate-groups").hidden =
+      (!eligible && !queue.running) ||
+      queue.remaining.some((id) => groupIds.includes(id));
     const status = !groups.length
       ? uiText("Group photos to create an item.")
       : groups.every((d) => Boolean(d.description))
@@ -2886,6 +2891,7 @@ export function mountDraftWorkspace(
     renderGenerationMessage();
   });
   const creditBlocks = ["free_lifetime_limit", "daily_limit", "monthly_limit"];
+  let guestPlan: BatchOffer["selection"];
   function batchCredits(usage: MobileUsage | null) {
     if (
       usage?.canGenerate === false &&
@@ -2925,7 +2931,19 @@ export function mountDraftWorkspace(
     }
     if (batchCredits(batchUsage) >= needed) return true;
     queue.waitingForCredits = true;
-    if (!options.onGenerationBlocked?.(batchUsage)) options.onGetMoreDrafts?.();
+    const selection = guestPlan;
+    guestPlan = undefined;
+    if (
+      !options.onGenerationBlocked?.(
+        batchUsage,
+        batchUsage?.canGenerate ? "credits" : undefined,
+        {
+          remaining: queue.remaining.length,
+          selection,
+        },
+      )
+    )
+      options.onGetMoreDrafts?.();
     return false;
   }
   async function generateQueuedDraft(id: string, nextAllowedId?: string) {
@@ -3033,7 +3051,13 @@ export function mountDraftWorkspace(
             "payment_required",
           ].includes(blockCode)
         )
-          options.onGenerationBlocked?.(blockedUsage, blockCode);
+          options.onGenerationBlocked?.(
+            blockedUsage,
+            blockCode,
+            queue.waitingForCredits
+              ? { remaining: queue.remaining.length + 1 }
+              : undefined,
+          );
         if (
           recovered?.operation_state !== "succeeded" ||
           recovered.operation_id !== attempt.operationId
@@ -3136,24 +3160,38 @@ export function mountDraftWorkspace(
           "connection_failed",
         ].includes(d.modelPhotos.status),
     );
+    // Include drafts finished before checkout without queuing or charging them again.
+    const alreadyReady =
+      bulk &&
+      queueReviewIds.length > 0 &&
+      queueReviewIds.every((id) => groupIds.includes(id))
+        ? library.drafts.filter(
+            (draft) =>
+              groupIds.includes(draft.id) &&
+              !queueReviewIds.includes(draft.id) &&
+              draft.description,
+          ).length
+        : 0;
+    const ready = queue.completed.length + alreadyReady;
+    const total = generationCount + alreadyReady;
     const queueTitle =
       photosPending && !queue.running && !queue.remaining.length
         ? photoUI()?.text("Text ready · Model photos pending") ||
           uiText("Text ready · Model photos pending")
         : queue.running
           ? uiFormat("{0} of {1} ready{2}", [
-              queue.completed.length,
-              generationCount,
+              ready,
+              total,
               queue.paused ? ` · ${uiText("Pausing…")}` : "",
             ])
           : queue.remaining.length
             ? uiFormat("Paused · {0} of {1} ready", [
-                queue.completed.length,
-                generationCount,
+                ready,
+                total,
               ])
             : uiFormat("{0} of {1} ready{2}", [
-                queue.completed.length,
-                generationCount,
+                ready,
+                total,
                 queue.failed.size
                   ? uiFormat(" · {0} failed", [queue.failed.size])
                   : "",
@@ -3359,21 +3397,6 @@ export function mountDraftWorkspace(
       return;
     }
     const total = batch?.total ?? ids.length;
-    if (batch && typeof selection === "string") {
-      const { count } = draftBatchPlan(ids, batch.backs, available);
-      const selectedCount = batchItems(selection).length;
-      if (
-        count > 0 &&
-        count < selectedCount &&
-        !window.confirm(
-          uiFormat(
-            "Generate {0} of {1} items? The remaining items stay saved.",
-            [count, selectedCount],
-          ),
-        )
-      )
-        return;
-    }
     if (
       ids.some((id) => {
         const d = library.drafts.find((item) => item.id === id);
@@ -3834,25 +3857,8 @@ export function mountDraftWorkspace(
         options.onGenerationBlocked?.(usage)
       )
         return;
-      const available = batch
-        ? batchCredits(usage)
-        : draftGenerationAllowance(usage);
-      const { count } = draftBatchPlan(
-        queue.remaining,
-        queue.backIds,
-        available,
-      );
-      if (
-        count > 0 &&
-        count < queue.remaining.length &&
-        !window.confirm(
-          uiFormat(
-            "Generate {0} of {1} items? The remaining items stay saved.",
-            [count, queue.remaining.length],
-          ),
-        )
-      )
-        return;
+      if (batch) batchCredits(usage);
+      else draftGenerationAllowance(usage);
       batchUsage = usage;
       tell("");
       await queue.resume();
@@ -4451,7 +4457,46 @@ export function mountDraftWorkspace(
             })
         : null;
       if (disposed) return;
-      if (firstItem) {
+      if (firstItem?.batch) {
+        const batch = firstItem.batch;
+        const usage = batch.continue ? await options.onUsageChange() : null;
+        if (disposed) return;
+        if (queue.remaining.length || queue.failed.size || queue.running) {
+          // Leave an earlier queue in place. The incoming items are in the library.
+          await reload();
+          await openDraft(firstItem.draftId);
+        } else {
+          groupIds = batch.ids;
+          rememberGroups();
+          await restoreView({ owner: options.userId, bulk: true });
+          if (disposed) return;
+          root.hidden = false;
+          const pending = batchItems("groups");
+          // Signing in never spends existing credits. Only stage a checkout
+          // queue for an exhausted account and the exact untouched remainder.
+          if (
+            batch.continue &&
+            batch.completedFirst &&
+            bulk &&
+            !selected &&
+            usage?.canGenerate === false &&
+            pending.length === batch.ids.length - 1 &&
+            pending.every(
+              (draft, index) =>
+                draft.id === batch.ids[index + 1] &&
+                draft.version === 1 &&
+                !draft.title,
+            )
+          ) {
+            guestPlan = batch.selection;
+            try {
+              await startGeneration("groups", usage);
+            } finally {
+              guestPlan = undefined;
+            }
+          }
+        }
+      } else if (firstItem) {
         await reload();
         await openDraft(firstItem.draftId);
         if (

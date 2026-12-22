@@ -1,4 +1,8 @@
-import { DRAFT_LIMITS, type DraftSettings } from "./draftContracts";
+import {
+  DRAFT_LIMITS,
+  validDraftId,
+  type DraftSettings,
+} from "./draftContracts";
 import { LocalDraftStore } from "./localDraftStore";
 import {
   photoFirstIntentInTab,
@@ -18,7 +22,20 @@ export type FirstDraft = {
   receipt: string;
   language: string;
 };
-type PendingItem = {
+type Group = { id: string; photoIds: string[] };
+type BatchIntent = {
+  continue: boolean;
+  selection?: { id: string; mode: "monthly" | "annual" | "once" };
+};
+export type ImportedPhotoFirstDraft = {
+  draftId: string;
+  autoGenerate: boolean;
+  setupModel?: boolean;
+  nextItem?: boolean;
+  batch?: { ids: string[]; completedFirst: boolean } & BatchIntent;
+};
+export type PendingItem = {
+  batch?: { groups: Group[] } & Partial<BatchIntent>;
   result?: FirstDraft;
   nextItem?: boolean;
   setupModel?: boolean;
@@ -111,6 +128,145 @@ async function copyPhoto(blob: Blob): Promise<Blob> {
 
 export const pendingPhotoFirst = () => updatePending();
 
+const changed = () => new Error(uiText("This item changed."));
+
+function sameSelection(
+  item: PendingItem,
+  photos: PendingPhoto[],
+  groups?: Group[],
+) {
+  const saved = item.batch?.groups;
+  return (
+    item.photos.length === photos.length &&
+    photos.every(({ id }, index) => id === item.photos[index].id) &&
+    saved?.length === groups?.length &&
+    (!saved ||
+      saved.every(({ id, photoIds }, index) => {
+        const group = groups![index];
+        return (
+          id === group.id &&
+          photoIds.length === group.photoIds.length &&
+          photoIds.every((photoId, i) => photoId === group.photoIds[i])
+        );
+      }))
+  );
+}
+
+function validateBatch(
+  id: string,
+  photos: PendingPhoto[],
+  groups: Group[],
+  complete = false,
+) {
+  if (
+    !validDraftId(id) ||
+    photos.length > DRAFT_LIMITS.importPhotos ||
+    groups.length > DRAFT_LIMITS.batch ||
+    (groups.length && groups[0].id !== id)
+  )
+    throw changed();
+  const available = new Set<string>();
+  const ids = new Set<string>();
+  for (const photo of photos) {
+    if (
+      !validDraftId(photo.id) ||
+      available.has(photo.id) ||
+      photo.blob.type !== "image/jpeg" ||
+      !photo.blob.size ||
+      photo.blob.size > DRAFT_LIMITS.uploadBytes
+    )
+      throw changed();
+    available.add(photo.id);
+  }
+  for (const group of groups) {
+    if (
+      !validDraftId(group.id) ||
+      ids.has(group.id) ||
+      !group.photoIds.length ||
+      group.photoIds.length > DRAFT_LIMITS.photos ||
+      !group.photoIds.every((photoId) => available.delete(photoId))
+    )
+      throw changed();
+    ids.add(group.id);
+  }
+  if (complete && (!groups.length || available.size)) throw changed();
+}
+
+function checkEditable(
+  current: PendingItem | null,
+  previous: PendingItem | null,
+) {
+  if (!previous) {
+    // A prior successful import leaves an empty owner marker.
+    if (current && (current.photos.length || current.armed || current.result))
+      throw changed();
+    return;
+  }
+  if (
+    !current ||
+    current.owner ||
+    current.armed ||
+    current.result ||
+    previous.owner ||
+    previous.armed ||
+    previous.result ||
+    current.id !== previous.id ||
+    current.expiresAt !== previous.expiresAt ||
+    !sameSelection(current, previous.photos, previous.batch?.groups)
+  )
+    throw changed();
+}
+
+export async function replacePendingBatch(
+  previous: PendingItem | null,
+  photos: PendingPhoto[],
+  groups: Group[],
+) {
+  return updatePending((current) => {
+    checkEditable(current, previous);
+    if (previous && !previous.batch) throw changed();
+    const id = previous?.id ?? groups[0]?.id ?? crypto.randomUUID();
+    validateBatch(id, photos, groups);
+    if (!photos.length) return null;
+    const originals = new Map(
+      current?.photos.map((photo) => [photo.id, photo]),
+    );
+    return {
+      id,
+      expiresAt: Math.max(
+        Date.now() + LIFETIME,
+        (previous?.expiresAt ?? 0) + 1,
+      ),
+      photos: photos.map((photo) => originals.get(photo.id) ?? photo),
+      batch: { groups },
+    };
+  });
+}
+
+export async function switchPendingMode(
+  previous: PendingItem,
+  mode: "single" | "batch",
+) {
+  const saved = await updatePending((current) => {
+    checkEditable(current, previous);
+    if (
+      !current?.photos.length ||
+      current.photos.length > DRAFT_LIMITS.photos ||
+      current.batch?.groups.length ||
+      !!current.batch === (mode === "batch")
+    )
+      throw changed();
+    if (mode === "batch") validateBatch(current.id, current.photos, []);
+    return {
+      id: current.id,
+      photos: current.photos,
+      expiresAt: Math.max(Date.now() + LIFETIME, current.expiresAt + 1),
+      ...(mode === "batch" ? { batch: { groups: [] } } : {}),
+    };
+  });
+  return saved!;
+}
+
 export async function pendingPhotoFirstAuthPhotos() {
   const id = photoFirstPendingHint();
   if (!id || !photoFirstIntentInTab()) return [];
@@ -129,6 +285,8 @@ export async function pendingPhotoFirstAuthPhotos() {
 
 export async function addPendingPhotos(photos: PendingPhoto[]) {
   return (await updatePending((current) => {
+    if (current?.batch || (current?.owner && current.photos.length))
+      throw changed();
     const item = current?.owner ? null : current;
     if (item?.result) throw new Error(uiText("This item changed."));
     const combined = [...(item?.photos || []), ...photos];
@@ -143,21 +301,22 @@ export async function addPendingPhotos(photos: PendingPhoto[]) {
 }
 
 export async function removePendingPhoto(itemId: string, photoId: string) {
-  return updatePending((item) =>
-    item?.id === itemId && !item.owner && !item.result
-      ? {
-          id: item.id,
-          expiresAt: item.expiresAt,
-          photos: item.photos.filter((photo) => photo.id !== photoId),
-        }
-      : item,
-  );
+  return updatePending((item) => {
+    if (!item) return null;
+    if (item.id !== itemId || item.owner || item.result || item.batch)
+      throw changed();
+    const photos = item.photos.filter((photo) => photo.id !== photoId);
+    return photos.length
+      ? { id: item.id, expiresAt: item.expiresAt, photos }
+      : null;
+  });
 }
 
 export async function saveFirstDraft(
   id: string,
   photos: PendingPhoto[],
   result: FirstDraft,
+  groups?: Group[],
 ) {
   const saved = await updatePending((item) => {
     if (
@@ -166,10 +325,10 @@ export async function saveFirstDraft(
       item.armed ||
       item.result ||
       item.id !== id ||
-      item.photos.length !== photos.length ||
-      !photos.every((photo, i) => photo.id === item.photos[i].id)
+      !sameSelection(item, photos, groups)
     )
       throw new Error(uiText("This item changed."));
+    if (item.batch) validateBatch(id, item.photos, item.batch.groups, true);
     return { ...item, result };
   });
   return saved!;
@@ -185,11 +344,24 @@ export async function returnToFirstDraft() {
   const id = photoFirstPendingHint();
   if (!id || !photoFirstIntentInTab()) return false;
   const item = await updatePending((item) =>
-    item?.id === id && item.result && !item.owner
-      ? { ...item, armed: false, auth: undefined, nextItem: false }
+    item?.id === id && item.armed && !item.owner && photoFirstIntentInTab()
+      ? {
+          ...item,
+          armed: false,
+          auth: undefined,
+          nextItem: false,
+          setupModel: false,
+          ...(item.batch ? { batch: { groups: item.batch.groups } } : {}),
+        }
       : item,
   );
-  if (item?.id !== id || item.owner || !item.result || item.armed) return false;
+  if (
+    item?.id !== id ||
+    item.owner ||
+    item.armed ||
+    photoFirstPendingHint() !== id
+  )
+    return false;
   setPhotoFirstPendingHint(null);
   sessionStorage.removeItem(GOOGLE_TICKET);
   return true;
@@ -199,14 +371,30 @@ export async function beginPhotoFirstSignIn(
   id: string,
   nextItem = false,
   setupModel = false,
+  batchIntent?: BatchIntent,
 ) {
-  const saved = await updatePending((item) =>
-    item?.id === id && item.photos.length && !item.owner
-      ? { ...item, armed: true, auth: undefined, nextItem, setupModel }
-      : item,
-  );
-  if (!saved?.armed || saved.id !== id || saved.owner)
-    throw new Error(uiText("Add a photo before generating."));
+  await updatePending((item) => {
+    if (item?.id !== id || !item.photos.length || item.owner)
+      throw new Error(uiText("Add a photo before generating."));
+    if (batchIntent && !item.batch) throw changed();
+    const armed = {
+      ...item,
+      armed: true,
+      auth: undefined,
+      nextItem,
+      setupModel,
+    };
+    if (!item.batch) return armed;
+    validateBatch(id, item.photos, item.batch.groups, true);
+    return {
+      ...armed,
+      batch: {
+        groups: item.batch.groups,
+        continue: !!item.result && batchIntent?.continue === true,
+        selection: batchIntent?.selection,
+      },
+    };
+  });
   setPhotoFirstPendingHint(id);
 }
 
@@ -249,11 +437,93 @@ export async function claimPhotoFirstSignIn(
   return claimed;
 }
 
+function frontPhoto(front: string) {
+  const bytes = Uint8Array.from(atob(front), (ch) => ch.charCodeAt(0));
+  return new Blob([bytes], { type: "image/jpeg" });
+}
+
+async function importPendingBatch(
+  store: LocalDraftStore,
+  item: PendingItem,
+  settings: DraftSettings,
+  claim?: (receipt: string) => Promise<void>,
+) {
+  const { id, photos, result, batch } = item;
+  const owner = store.userId;
+  if (!batch || !item.armed || item.owner !== owner) throw changed();
+  validateBatch(id, photos, batch.groups, true);
+  const originals = new Map<string, Blob>();
+  for (const photo of photos)
+    originals.set(photo.id, await copyPhoto(photo.blob));
+  await store.importGuestBatch(
+    batch.groups.map(({ id, photoIds }) => ({
+      id,
+      photos: photoIds.map((id) => ({ id, blob: originals.get(id)! })),
+    })),
+    settings,
+    result && {
+      ...result,
+      front: result.front ? frontPhoto(result.front) : undefined,
+    },
+  );
+
+  // Only the tab consuming this exact handoff can claim or continue. Persist
+  // the receipt before clearing the pending copy in case the tab closes.
+  const key = "autolister:pending-first-draft:" + owner;
+  const retry =
+    result &&
+    JSON.stringify({ receipt: result.receipt, expires: item.expiresAt });
+  let consumed = false;
+  await updatePending((current) => {
+    if (
+      current?.id !== id ||
+      current.owner !== owner ||
+      !current.armed ||
+      current.result?.receipt !== result?.receipt ||
+      !sameSelection(current, photos, batch.groups)
+    )
+      return current;
+    if (retry) {
+      const saved = localStorage.getItem(key);
+      if (saved && saved !== retry) throw changed();
+      localStorage.setItem(key, retry);
+    }
+    consumed = true;
+    return { id, owner, expiresAt: current.expiresAt, photos: [] };
+  });
+  if (!consumed) return null;
+  try {
+    if (photoFirstPendingHint() === id) setPhotoFirstPendingHint(null);
+  } catch {}
+  let settled = false;
+  if (result && claim) {
+    try {
+      await claim(result.receipt);
+      if (localStorage.getItem(key) === retry) localStorage.removeItem(key);
+      settled = true;
+    } catch {
+      // The normal usage refresh retries the saved receipt. Never auto-start
+      // generation or checkout when the first listing's charge is uncertain.
+    }
+  }
+  const resume = settled && batch.continue === true && batch.groups.length > 1;
+  return {
+    draftId: id,
+    autoGenerate: false,
+    batch: {
+      ids: batch.groups.map(({ id }) => id),
+      completedFirst: !!result,
+      continue: resume,
+      ...(resume && batch.selection ? { selection: batch.selection } : {}),
+    },
+  };
+}
+
 export async function importPhotoFirstDraft(
   owner: string,
   settings: DraftSettings,
   claim?: (receipt: string) => Promise<void>,
-) {
+): Promise<ImportedPhotoFirstDraft | null> {
   const id = photoFirstPendingHint();
   if (!id) return null;
   const item = await pendingPhotoFirst();
@@ -262,6 +532,8 @@ export async function importPhotoFirstDraft(
 
   const store = new LocalDraftStore(owner);
   try {
+    if (item.batch)
+      return await importPendingBatch(store, item, settings, claim);
     const result = item.result;
     if (result && claim) {
       try {
@@ -297,16 +569,13 @@ export async function importPhotoFirstDraft(
     if (result) {
       await store.importGuestText(id, result);
       if (result.front) {
-        const bytes = Uint8Array.from(atob(result.front), (ch) =>
-          ch.charCodeAt(0),
-        );
         await store.attachModelPhotos(
           id,
           result.receipt,
           [
             {
               slot: "primary",
-              blob: new Blob([bytes], { type: "image/jpeg" }),
+              blob: frontPhoto(result.front),
             },
           ],
           true,

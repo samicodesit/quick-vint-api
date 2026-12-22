@@ -1,5 +1,21 @@
 # AutoLister AI Growth Current Sprint
 
+## 2026-12-22. Guest web batches
+
+- Main Chrome, hosted previews. Single and Batch appeared on fresh entry. The 19 release photos survived grouping into 4/4/4/4/3, reload, sign-in cancellation and regrouping as 19 separate items.
+- Preview authentication and an invalid temporary database key initially led to sign-in. The isolated run used same-origin preview cookies, the branch's current server key and text generation only. One completed guest draft opened the plan picker with four remaining. All three tabs stayed centered at the same height at 390 pixels. Checked the Polish picker at 320 pixels. Escape, closing, re-opening, cancelling sign-in and reloading preserved the completed draft. Removed the temporary branch.
+- In main Chrome, a separate hosted test with real Supabase authentication and Stripe sandbox used the 19 photos plus one repeat. The temporary database initially lacked the guest attempts table and token hook. After restoring those from migrations, the first free draft opened the 19-item picker, sign-in kept all 20 items, and a 10-credit payment restarted work. At 11 ready the picker opened for the remaining nine. A second 10-credit payment resumed them without manual intervention. Chrome and the ledger both showed one credit left. Two distinct paid test sessions, one customer, 19 successful paid operations, no live payments or outbound email. The verification code went to a restricted test inbox. An isolated attribution table was missing during sign-in, so this run does not verify acquisition attribution.
+- The original progress label counted only the 19 paid items. Updated the display to include completed drafts and expanded the desktop results grid. Verified all 20 review actions after reload at 1366 and 390 pixels. No second checkout run after the display adjustment. Touch, mobile WebKit, production payments and email delivery remain untested.
+
+## 2026-12-22. AutoLister vs PreLoved AI
+
+- Updated the canonical page title, heading, description and English guide links for searches for a PreLoved AI alternative. AutoLister is the only alternative presented. Reviewed the revised preview in main Chrome at 1366 and 390 pixels.
+
+- Added one English comparison at `/autolister-vs-preloved-ai`, linked from English listing resources. The generated sitemap includes the slashless canonical. Final Search Console rows for September 20 to December 18 had no identifiable PreLoved AI brand queries for this site. This does not measure total search demand.
+- Rechecked the [Irish iOS listing and version 1.9.41](https://apps.apple.com/ie/app/preloved-ai-vinted-listings/id6749449859) against the current price catalogue. The five-item example is the December 22 Vinted.nl Chrome run on 1.4.60. The optional back charge is labelled for 1.4.61. The 14:26 UTC upload marker for 1.4.61 was followed by the Chrome Web Store publication confirmation for the same item at 14:47 UTC.
+- Reviewed the unindexed Vercel preview in main Chrome at 1366, 390 and 320 pixels. Checked the homepage and guide links, pricing anchor, app destination and Chrome Store URL. Fixed small-screen price wrapping. No real iPhone, touch or WebKit check. No paid acquisition, customer contact or production publication.
+- After publication, measure Google impressions and clicks on this URL separately from new users, first completed drafts and paid conversions. No ranking or conversion lift is established.
+
 ## 2026-12-14. Google search and the Vinted description templates
 
 - Production release `35e6d957` passed the main branch gate. All four canonical URLs returned 200 with the new example, retained search signals and working localized entry. The live homepage and English description article matched their saved pre-release HTML byte for byte. Search Console accepted one indexing request per URL. English and Italian were unindexed at inspection. Spanish and Polish were indexed. Wait for a new crawl before evaluating the search changes.

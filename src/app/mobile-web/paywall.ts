@@ -1,4 +1,5 @@
 import { sellerWallet } from "./sellerWallet";
+import { batchEntryCopy, type BatchOffer } from "./batchEntryCopy";
 import { mountSellerPlans } from "../../data/sellerPlans.js";
 
 import { getUiLocale, localizeUiFragment, uiText } from "./ui";
@@ -28,6 +29,22 @@ export type MobilePaywallEntryPoint =
   | "generation_limit"
   | "unknown";
 
+export function createPaywallDialog(root: HTMLElement) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "mobile-paywall two-plans";
+  dialog.setAttribute("aria-labelledby", "mobile-paywall-title");
+  dialog.innerHTML = `<div class="mobile-paywall-heading"><img src="/home-listings/arch.svg" width="40" height="40" alt="" /><div><span class="mobile-paywall-brand">AutoLister AI</span><h2 id="mobile-paywall-title" tabindex="-1" autofocus></h2></div><button type="button" aria-label="Close paid options">×</button></div><div class="mobile-paywall-body"><p data-paywall-copy></p><div data-paywall-options role="group" aria-label="Paid options"></div><p role="status" data-paywall-status hidden></p><a data-paywall-support href="${support}" hidden>Contact support</a></div>`;
+  localizeUiFragment(dialog);
+  root.append(dialog);
+  const find = (selector: string) =>
+    dialog.querySelector<HTMLElement>(selector)!;
+  find("button").setAttribute(
+    "aria-label",
+    getBillingCopy(getUiLocale()).closePaywall,
+  );
+  return { dialog, find };
+}
+
 export function mountMobilePaywall(
   root: HTMLElement,
   options: {
@@ -37,14 +54,7 @@ export function mountMobilePaywall(
 ) {
   const locale = getUiLocale();
   const billingCopy = getBillingCopy(locale);
-  const dialog = document.createElement("dialog");
-  dialog.className = "mobile-paywall two-plans";
-  dialog.setAttribute("aria-labelledby", "mobile-paywall-title");
-  dialog.innerHTML = `<div class="mobile-paywall-heading"><img src="/home-listings/arch.svg" width="40" height="40" alt="" /><div><span class="mobile-paywall-brand">AutoLister AI</span><h2 id="mobile-paywall-title" tabindex="-1" autofocus></h2></div><button type="button" aria-label="Close paid options">×</button></div><div class="mobile-paywall-body"><p data-paywall-copy></p><div data-paywall-options role="group" aria-label="Paid options"></div><p role="status" data-paywall-status hidden></p><a data-paywall-support href="${support}" hidden>Contact support</a></div>`;
-  localizeUiFragment(dialog);
-  root.append(dialog);
-  const find = (selector: string) =>
-    dialog.querySelector<HTMLElement>(selector)!;
+  const { dialog, find } = createPaywallDialog(root);
   let previous: HTMLElement | null = null;
   let overflow = "";
   let busy = false;
@@ -145,7 +155,6 @@ export function mountMobilePaywall(
     }
   };
   find("button").addEventListener("click", close);
-  find("button").setAttribute("aria-label", billingCopy.closePaywall);
   dialog.addEventListener("click", (event) => {
     const box = dialog.getBoundingClientRect();
     if (
@@ -166,6 +175,7 @@ export function mountMobilePaywall(
       usage: MobileUsage,
       requested?: string,
       entryPoint: MobilePaywallEntryPoint = "unknown",
+      batch?: BatchOffer,
     ): boolean {
       const policy = getMobilePaywall(usage, requested, locale);
       if (!policy || disposed || busy) return false;
@@ -184,15 +194,22 @@ export function mountMobilePaywall(
       heading.textContent =
         manage || policy.support
           ? policy.title
-          : packs
-            ? billingCopy.buyCredits
-            : billingCopy.sellerTitle;
-      find(".mobile-paywall-brand").textContent = manage
-        ? "AutoLister AI"
-        : billingCopy.sellers.replace(
-            "{count}",
-            new Intl.NumberFormat(locale === "cz" ? "cs" : locale).format(2300),
-          );
+          : batch
+            ? batchEntryCopy().remaining(batch.remaining)
+            : packs
+              ? billingCopy.buyCredits
+              : billingCopy.sellerTitle;
+      find(".mobile-paywall-brand").textContent =
+        batch && !manage && !policy.support
+          ? uiText("Continue batch")
+          : manage
+            ? "AutoLister AI"
+            : billingCopy.sellers.replace(
+                "{count}",
+                new Intl.NumberFormat(locale === "cz" ? "cs" : locale).format(
+                  2300,
+                ),
+              );
       find("[data-paywall-copy]").hidden =
         !policy.message || (!policy.support && !manage);
       find("[data-paywall-copy]").textContent = policy.message;
@@ -210,10 +227,25 @@ export function mountMobilePaywall(
         mountSellerPlans(
           list,
           locale,
-          paid ? "packs" : packs ? "once" : "monthly",
+          paid
+            ? "packs"
+            : packs
+              ? "once"
+              : batch
+                ? (batch.selection?.mode ?? "once")
+                : "monthly",
           (id, mode, button) => checkout(id, button, mode),
         );
-        if (entryPoint === "plans_link") {
+        if (batch?.selection && !policy.support) {
+          const { id, mode } = batch.selection;
+          if (
+            (mode === "once" && id === "credits_30") ||
+            (!paid && mode !== "once" && id === "pro")
+          )
+            list
+              .querySelector<HTMLButtonElement>(`.al-row[value="${id}"]`)
+              ?.click();
+        } else if (entryPoint === "plans_link") {
           const params = new URLSearchParams(location.search);
           if (!packs && params.get("interval") === "annual")
             list.querySelector<HTMLButtonElement>('[value="annual"]')?.click();

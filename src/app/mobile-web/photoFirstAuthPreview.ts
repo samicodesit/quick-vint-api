@@ -9,6 +9,8 @@ export function mountPhotoFirstAuthPreview(root: ParentNode) {
   const recap = root.querySelector<HTMLElement>("[data-photo-first-recap]");
   const list = recap?.querySelector("ul");
   const count = recap?.querySelector("[data-photo-first-recap-count]");
+  const recapTitle = recap?.querySelector("h2");
+  const originalTitle = recapTitle?.textContent;
   const urls: string[] = [];
   let active = true;
   const back = document.createElement("button");
@@ -45,7 +47,7 @@ export function mountPhotoFirstAuthPreview(root: ParentNode) {
         const item = await pendingPhotoFirst();
         if (
           active &&
-          item?.result &&
+          (item?.result || item?.batch) &&
           !item.owner &&
           item.photos[0]?.id === photos[0].id
         ) {
@@ -53,6 +55,13 @@ export function mountPhotoFirstAuthPreview(root: ParentNode) {
             '[data-mobile-web="auth-card"]',
           );
           if (card) {
+            if (item.batch) {
+              back.textContent = uiText("Back to batch");
+              if (recapTitle)
+                recapTitle.textContent = uiFormat("Items ({0})", [
+                  item.batch.groups.length,
+                ]);
+            }
             card.dataset.guestReady = "";
             const title = card.querySelector("#mobile-auth-title");
             if (
@@ -72,6 +81,7 @@ export function mountPhotoFirstAuthPreview(root: ParentNode) {
     active = false;
     back.remove();
     if (recap) recap.hidden = true;
+    if (recapTitle && originalTitle) recapTitle.textContent = originalTitle;
     list?.replaceChildren();
     urls.forEach((url) => URL.revokeObjectURL(url));
   };

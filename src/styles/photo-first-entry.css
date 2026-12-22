@@ -58,7 +58,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.photo-first-photos[hidden] + .photo-first-picker .photo-first-library {
+.photo-first-photos[hidden] ~ .photo-first-picker .photo-first-library {
   border-color: var(--mobile-brand);
   color: #fff;
   background: var(--mobile-brand);
@@ -72,7 +72,7 @@
   opacity: 0;
   cursor: pointer;
 }
-.photo-first-picker label:focus-within {
+.photo-first-picker label:has(input:focus-visible) {
   outline: 2px solid var(--mobile-brand);
   outline-offset: 2px;
 }
@@ -124,7 +124,7 @@
   object-fit: cover;
   border-radius: 8px;
 }
-.photo-first-photos button {
+.photo-first-photos button:not(.photo-first-select) {
   position: absolute;
   top: 0;
   right: 0;
@@ -140,7 +140,7 @@
   font: 650 16px/1 var(--autolister-font-ui, system-ui, sans-serif);
   cursor: pointer;
 }
-.photo-first-photos button::before {
+.photo-first-photos button:not(.photo-first-select)::before {
   content: "";
   position: absolute;
   inset: 5px 5px auto auto;
@@ -160,6 +160,140 @@
 }
 .photo-first-entry [data-photo-first-status]:empty {
   display: none;
+}
+.photo-first-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--mobile-surface-soft);
+  border-radius: 10px;
+}
+.photo-first-mode button {
+  padding: 6px;
+  color: var(--mobile-ink);
+  background: transparent;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.photo-first-mode button[aria-pressed="true"] {
+  background: var(--mobile-surface);
+  box-shadow: 0 1px 3px #25292312;
+}
+.photo-first-entry :is(button, label) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.photo-first-disclosure,
+.photo-first-instruction {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--mobile-muted);
+}
+.photo-first-instruction {
+  color: var(--mobile-ink);
+  font-weight: 600;
+}
+.photo-first-photos:has(.photo-first-select) {
+  /* Keep the center tap on the photo clear of the 44px remove target. */
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  max-height: 42dvh;
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px -4px 8px;
+}
+.photo-first-select {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.photo-first-select img {
+  pointer-events: none;
+}
+.photo-first-select::after {
+  content: "";
+  position: absolute;
+  inset: auto auto 7px 7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #0003;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px #0004;
+}
+.photo-first-select[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--mobile-brand);
+}
+.photo-first-select[aria-pressed="true"]::after {
+  content: "✓";
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+  background: var(--mobile-brand);
+}
+.photo-first-group-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 12px;
+  gap: 8px;
+}
+.photo-first-group-actions button,
+.photo-first-groups button {
+  padding-inline: 5px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.photo-first-group-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.photo-first-groups {
+  max-height: 32dvh;
+  overflow-y: auto;
+  padding: 0 4px;
+  margin: 14px -4px 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.photo-first-groups li {
+  display: grid;
+  grid-template-columns: fit-content(26%) minmax(0, 1fr) fit-content(36%);
+  gap: 8px;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid var(--mobile-border);
+  overflow-wrap: anywhere;
+}
+.photo-first-groups li > div {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.photo-first-groups img {
+  flex: none;
+  width: 38px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.photo-first-entry:has(.photo-first-groups:not([hidden]))
+  .photo-first-picker
+  .photo-first-library {
+  border-color: var(--mobile-border-strong);
+  color: var(--mobile-ink);
+  background: var(--mobile-surface-soft);
 }
 .photo-first-entry [data-photo-first-generate][hidden] {
   display: none;

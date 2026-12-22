@@ -457,6 +457,7 @@ export function mountDraftWorkspace(
   }
   let previousView = "";
   const queuePanel = find("[data-draft-queue]");
+  let paymentCheck: AbortController | undefined;
   const queueAnchor = document.createComment("Batch progress home");
   queuePanel.before(queueAnchor);
   function positionQueuePanel() {
@@ -465,13 +466,15 @@ export function mountDraftWorkspace(
       selected?.value.title || selected?.value.description,
     );
     const reviewSlot = find("[data-draft-editor-progress]");
-    const target = bulk
-      ? find("[data-draft-group-generation]")
-      : selected && reviewing
-        ? reviewSlot
-        : selected || composing
-          ? find("[data-draft-generation-actions]")
-          : root;
+    const target = paymentCheck
+      ? root
+      : bulk
+        ? find("[data-draft-group-generation]")
+        : selected && reviewing
+          ? reviewSlot
+          : selected || composing
+            ? find("[data-draft-generation-actions]")
+            : root;
     if (target === root) {
       if (queuePanel.parentElement !== root) queueAnchor.after(queuePanel);
     } else if (queuePanel.parentElement !== target) target.append(queuePanel);
@@ -2876,11 +2879,13 @@ export function mountDraftWorkspace(
     if (copy.textContent !== queueMessage) copy.textContent = queueMessage;
     copy.hidden = !queueMessage;
     const status = find("[data-draft-generation-status]");
-    const announcement = queuePanel.hidden
-      ? editorIsPreparing
-        ? message
-        : ""
-      : queueMessage;
+    const announcement = paymentCheck
+      ? uiText("Checking payment…")
+      : queuePanel.hidden
+        ? editorIsPreparing
+          ? message
+          : ""
+        : queueMessage;
     if (status.textContent !== announcement) status.textContent = announcement;
   }
   const generationProgress = createDraftGenerationProgress((message) => {
@@ -3195,13 +3200,15 @@ export function mountDraftWorkspace(
               ]);
     statusLabel(
       find("[data-draft-queue-title]"),
-      queueTitle,
-      queue.running ? "working" : "idle",
+      paymentCheck ? uiText("Checking payment…") : queueTitle,
+      queue.running || paymentCheck ? "working" : "idle",
     );
     renderGenerationMessage();
-    action("pause").hidden = !queue.running || queue.paused;
-    action("resume").hidden = queue.running || !queue.remaining.length;
+    action("pause").hidden = !paymentCheck && (!queue.running || queue.paused);
+    action("resume").hidden =
+      !!paymentCheck || queue.running || !queue.remaining.length;
     const rows = find("[data-draft-queue-items]");
+    rows.hidden = !!paymentCheck;
     rows.replaceChildren();
     const ids = [
       ...new Set([
@@ -3348,6 +3355,7 @@ export function mountDraftWorkspace(
     stillSelected?: () => boolean,
   ) {
     if (disposed || (stillSelected && !stillSelected())) return;
+    if (paymentCheck) return;
     const batch =
       typeof selection === "string" ? renderBatchChoice(selection) : null;
     const ids = typeof selection === "string" ? batch!.ids : selection;
@@ -3841,10 +3849,17 @@ export function mountDraftWorkspace(
     },
     "generate-groups": () => startGeneration("groups"),
     pause: () => {
+      if (paymentCheck) {
+        paymentCheck.abort();
+        paymentCheck = undefined;
+        queue.waitingForCredits = false;
+        void options.onUsageChange();
+      }
       queue.pause();
       creditWait?.abort();
     },
     resume: async () => {
+      if (paymentCheck) return;
       await flush();
       const usage = await options.onUsageChange();
       const batch = queue.firstBatchItemId !== undefined;
@@ -4572,41 +4587,65 @@ export function mountDraftWorkspace(
   const initialized = initializeWorkspace();
   run(() => initialized);
   return {
+    get checkingPayment() {
+      return !!paymentCheck;
+    },
+    beginPaymentCheck() {
+      const next = queue.remaining[0];
+      if (!next || !queue.waitingForCredits || queue.running) return;
+      paymentCheck = new AbortController();
+      renderQueue();
+      return {
+        credits: queue.backIds.has(next) ? 2 : 1,
+        signal: paymentCheck.signal,
+      };
+    },
     checkoutReturned(usage: MobileUsage | null) {
       run(async () => {
-        await initialized;
-        if (
-          disposed ||
-          !queue.waitingForCredits ||
-          queue.running ||
-          !queue.remaining.length
-        )
-          return;
-        queue.waitingForCredits = false;
-        renderQueue();
-        if (
-          usage?.canGenerate !== true ||
-          pendingEdits() ||
-          !draftBatchPlan(
-            queue.remaining,
-            queue.backIds,
-            draftGenerationAllowance(usage),
-          ).count
-        )
-          return;
-        // A checkout URL alone is never permission to regenerate an edited
-        // draft or an item already finished in a different tab.
-        for (const id of queue.remaining) {
-          const current = await draftAction("detail", { draftId: id });
+        const check = paymentCheck;
+        try {
+          await initialized;
           if (
             disposed ||
-            batchVersions.get(id) !== current.version ||
-            current.state !== "draft" ||
-            attempts.has(id)
+            !queue.waitingForCredits ||
+            !check ||
+            check.signal.aborted ||
+            pendingEdits() ||
+            !queue.remaining.length
           )
             return;
+          if (
+            usage?.canGenerate !== true ||
+            !draftBatchPlan(
+              queue.remaining,
+              queue.backIds,
+              draftGenerationAllowance(usage),
+            ).count
+          ) {
+            tell(uiText("Check your balance before paying again."));
+            return;
+          }
+          // A checkout URL alone is never permission to regenerate an edited
+          // draft or an item already finished in a different tab.
+          for (const id of queue.remaining) {
+            const current = await draftAction("detail", { draftId: id });
+            if (
+              disposed ||
+              check.signal.aborted ||
+              batchVersions.get(id) !== current.version ||
+              current.state !== "draft" ||
+              attempts.has(id)
+            )
+              return;
+          }
+          if (pendingEdits()) return;
+        } finally {
+          if (!disposed && !check?.signal.aborted && queue.waitingForCredits) {
+            paymentCheck = undefined;
+            queue.waitingForCredits = false;
+            renderQueue();
+          }
         }
-        if (pendingEdits()) return;
         batchUsage = usage;
         requestedAt = Date.now();
         await queue.resume();
@@ -4650,6 +4689,7 @@ export function mountDraftWorkspace(
       if (selected) client.flushDraftEdits(selected.value.id);
     },
     dispose(clearRecovery = false) {
+      paymentCheck?.abort();
       usageMeter.dispose();
       remember();
       photoEditor?.close();

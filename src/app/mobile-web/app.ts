@@ -56,6 +56,7 @@ import {
   copyListingField,
   openMobilePortal,
   refreshAfterCheckout,
+  type RefreshAfterCheckoutOptions,
   restoreMobileBillingReturn,
 } from "./billing.js";
 import {
@@ -1120,6 +1121,7 @@ export function mountMobileWebApp(
     entryPoint: MobilePaywallEntryPoint,
     batch?: BatchOffer,
   ) => {
+    if (draftWorkspace?.checkingPayment) return false;
     if (!getMobilePaywall(usage, requested)) return false;
     extensionSuggestion.close();
     paywall ??= mountMobilePaywall(root, {
@@ -1283,16 +1285,18 @@ export function mountMobileWebApp(
 
   const refreshUsage = async (
     afterCheckout = false,
+    batch?: RefreshAfterCheckoutOptions["batch"],
   ): Promise<MobileUsage | null> => {
     if (disposed) return null;
+    const owner = session?.user.id;
     try {
-      const owner = session?.user.id;
       const settled = !owner || (await retryFirstDraft(owner));
       if (disposed || session?.user.id !== owner) return null;
       const usage = afterCheckout
-        ? await refreshAfterCheckout()
+        ? await refreshAfterCheckout({ expectedUserId: owner, batch })
         : await loadUsage();
-      if (disposed || session?.user.id !== owner) return null;
+      if (disposed || session?.user.id !== owner || batch?.signal.aborted)
+        return null;
       if (
         !settled &&
         usage.plan?.tier === "free" &&
@@ -1331,7 +1335,8 @@ export function mountMobileWebApp(
       }
       return usage;
     } catch (error) {
-      if (disposed) return null;
+      if (disposed || session?.user.id !== owner || batch?.signal.aborted)
+        return null;
       if (requiresSignIn(errorDetails(error).code)) {
         userModels.reset();
         session = null;
@@ -2298,11 +2303,18 @@ export function mountMobileWebApp(
           status: checkoutReturnStatus,
         });
         const ownerWorkspace = draftWorkspace;
-        const usage = await refreshUsage(checkoutReturnStatus === "success");
-        if (restoredCheckout && ownerWorkspace === draftWorkspace)
-          ownerWorkspace?.checkoutReturned(
-            checkoutReturnStatus === "success" ? usage : null,
-          );
+        const success = checkoutReturnStatus === "success";
+        const batch =
+          restoredCheckout && success
+            ? ownerWorkspace?.beginPaymentCheck()
+            : undefined;
+        const usage = await refreshUsage(success, batch);
+        if (
+          restoredCheckout &&
+          ownerWorkspace === draftWorkspace &&
+          !batch?.signal.aborted
+        )
+          ownerWorkspace?.checkoutReturned(success ? usage : null);
       } else {
         await refreshUsage();
       }

@@ -108,11 +108,14 @@ function parseGenerationResponse(value: unknown): MobileGenerationResult {
   };
 }
 
-export async function loadUsage(): Promise<MobileUsage> {
+export async function loadUsage(
+  expectedUserId?: string,
+  signal?: AbortSignal,
+): Promise<MobileUsage> {
   return fetchMobileJson<MobileUsage>(
     "/api/user/usage",
-    { method: "GET" },
-    { retryOn401: true },
+    { method: "GET", ...(signal ? { signal } : {}) },
+    { retryOn401: true, ...(expectedUserId ? { expectedUserId } : {}) },
   );
 }
 

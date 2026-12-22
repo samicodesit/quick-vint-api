@@ -252,6 +252,8 @@ export async function openMobilePortal(
 export interface RefreshAfterCheckoutOptions {
   attempts?: number;
   delaysMs?: readonly number[];
+  expectedUserId?: string;
+  batch?: { credits: number; signal: AbortSignal };
 }
 
 function wait(milliseconds: number): Promise<void> {
@@ -259,27 +261,45 @@ function wait(milliseconds: number): Promise<void> {
 }
 
 /**
- * Stripe redirects can arrive before the webhook updates the usage
- * projection. Retry a small, bounded number of times, then surface the last
- * read error to the caller.
+ * The redirect can beat the webhook. A credit-blocked queue has a known
+ * threshold. Other purchases may already have a usable balance before payment.
  */
 export async function refreshAfterCheckout(
   options: RefreshAfterCheckoutOptions = {},
 ): Promise<MobileUsage> {
-  const requestedAttempts = Number(options.attempts ?? 4);
+  const { batch, expectedUserId } = options;
+  const maxAttempts = batch ? 19 : 4;
+  const requestedAttempts = Number(options.attempts ?? maxAttempts);
   const attempts = Number.isFinite(requestedAttempts)
-    ? Math.max(1, Math.min(4, Math.floor(requestedAttempts)))
-    : 4;
-  const delays = options.delaysMs ?? [250, 750, 1500];
+    ? Math.max(1, Math.min(maxAttempts, Math.floor(requestedAttempts)))
+    : maxAttempts;
+  const delays = options.delaysMs ?? [250, 750, 1500, 3000, 5000];
+  const deadline = batch ? AbortSignal.timeout(75000) : undefined;
+  let previouslyBlocked = false;
   let lastError: unknown;
   let latestUsage: MobileUsage | null = null;
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (batch?.signal.aborted || deadline?.aborted) break;
     try {
-      latestUsage = await loadUsage();
+      latestUsage = await loadUsage(expectedUserId, deadline);
+      if (!batch && latestUsage.canGenerate === true && previouslyBlocked)
+        return latestUsage;
+      if (latestUsage.canGenerate === false) previouslyBlocked = true;
+      if (batch) {
+        const remaining = latestUsage.remaining?.generations;
+        if (
+          latestUsage.canGenerate === true &&
+          typeof remaining === "number" &&
+          remaining >= batch.credits
+        )
+          return latestUsage;
+      }
     } catch (error) {
+      if ((error as { status?: number })?.status === 401) throw error;
       lastError = error;
     }
+    if (batch?.signal.aborted || deadline?.aborted) break;
     const delay = Math.max(
       0,
       delays[attempt] ?? delays[delays.length - 1] ?? 0,

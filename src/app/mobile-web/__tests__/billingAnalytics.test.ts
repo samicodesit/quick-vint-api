@@ -115,6 +115,65 @@ describe("mobile result, billing, and analytics", () => {
     },
   );
 
+  it("continues a paid batch on the first affordable balance", async () => {
+    const { refreshAfterCheckout } = await import("../billing.js");
+    const usage = { canGenerate: true, remaining: { generations: 1 } };
+    loadUsageMock.mockResolvedValueOnce(usage);
+    await expect(
+      refreshAfterCheckout({
+        expectedUserId: "owner",
+        batch: { credits: 1, signal: new AbortController().signal },
+        delaysMs: [0],
+      }),
+    ).resolves.toEqual(usage);
+    expect(loadUsageMock).toHaveBeenCalledTimes(1);
+    expect(loadUsageMock).toHaveBeenCalledWith(
+      "owner",
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("waits beyond four reads for both credits when Back is selected", async () => {
+    const { refreshAfterCheckout } = await import("../billing.js");
+    const stale = { canGenerate: true, remaining: { generations: 1 } };
+    const paid = { canGenerate: true, remaining: { generations: 11 } };
+    for (let i = 0; i < 4; i++) loadUsageMock.mockResolvedValueOnce(stale);
+    loadUsageMock.mockResolvedValueOnce(paid);
+    await expect(
+      refreshAfterCheckout({
+        batch: { credits: 2, signal: new AbortController().signal },
+        delaysMs: [0],
+      }),
+    ).resolves.toEqual(paid);
+    expect(loadUsageMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("stops checking when the seller pauses or the account changes", async () => {
+    const { refreshAfterCheckout } = await import("../billing.js");
+    const stop = new AbortController();
+    const stale = { canGenerate: false, remaining: { generations: 0 } };
+    loadUsageMock.mockImplementationOnce(async () => {
+      stop.abort();
+      return stale;
+    });
+    await expect(
+      refreshAfterCheckout({
+        batch: { credits: 1, signal: stop.signal },
+        delaysMs: [0],
+      }),
+    ).resolves.toEqual(stale);
+    expect(loadUsageMock).toHaveBeenCalledTimes(1);
+    const changed = { status: 401, code: "account_changed" };
+    loadUsageMock.mockRejectedValueOnce(changed);
+    await expect(
+      refreshAfterCheckout({
+        batch: { credits: 1, signal: new AbortController().signal },
+        delaysMs: [0],
+      }),
+    ).rejects.toEqual(changed);
+    expect(loadUsageMock).toHaveBeenCalledTimes(2);
+  });
+
   it("refreshes successful but stale pack balances after payment", async () => {
     vi.useFakeTimers();
     loadUsageMock

@@ -573,8 +573,7 @@
 
   <script>
     const EXTENSION_ID = 'mommklhpammnlojjobejddmidmdcalcl';
-    const VERIFY_RETRIES = 8;
-    const VERIFY_DELAY_MS = 2000;
+    const VERIFY_RETRIES = 18;
 
     // A missing catalog must never block session verification or tab return.
     const returnCopy = (() => {
@@ -844,7 +843,7 @@
     }
 
     async function verifySession(sessionId) {
-      const response = await fetch(`/api/stripe/verify-session?session_id=${encodeURIComponent(sessionId)}`);
+      const response = await fetch(`/api/stripe/verify-session?session_id=${encodeURIComponent(sessionId)}`, {cache: 'no-store'});
       const data = await response.json();
 
       if (!response.ok || !data.valid) {
@@ -952,7 +951,7 @@
             return;
           }
 
-          if (attempt === Math.floor(VERIFY_RETRIES / 2)) {
+          if (attempt === 0) {
             setLoadingCopy(
               returnCopy?.received || 'Payment received. Updating your account...',
               returnCopy?.updating || 'This can take a few seconds. Your account will update shortly.',
@@ -960,7 +959,7 @@
           }
 
           if (attempt < VERIFY_RETRIES) {
-            await wait(VERIFY_DELAY_MS);
+            await wait([500, 1000, 2000, 3000][attempt] ?? 5000);
           }
         }
 

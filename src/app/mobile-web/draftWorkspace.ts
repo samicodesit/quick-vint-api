@@ -3185,10 +3185,7 @@ export function mountDraftWorkspace(
               queue.paused ? ` · ${uiText("Pausing…")}` : "",
             ])
           : queue.remaining.length
-            ? uiFormat("Paused · {0} of {1} ready", [
-                ready,
-                total,
-              ])
+            ? uiFormat("Paused · {0} of {1} ready", [ready, total])
             : uiFormat("{0} of {1} ready{2}", [
                 ready,
                 total,

@@ -28,6 +28,7 @@
   "listing_tour_closed": { "kind": "business" },
   "web_app_click": { "kind": "business" },
   "home_hero_exposure": { "kind": "business" },
+  "site_page_view": { "kind": "business" },
   "web_app_view": { "kind": "business" },
   "web_style_setup": { "kind": "business" },
   "first_draft_step": { "kind": "business" },

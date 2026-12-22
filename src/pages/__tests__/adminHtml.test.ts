@@ -384,6 +384,17 @@ function buildAdminHarness() {
         const hourly = [1, ...Array(23).fill(0)];
         body = {
           asOf: now,
+          traffic: {
+            60: {
+              visitors: 1,
+              views: 2,
+              app: 1,
+              store: 0,
+              buckets: Array(12).fill(0),
+              sources: [{ label: "reddit_paid", views: 2, clicks: 1 }],
+              pages: [{ label: "/pricing", views: 2, clicks: 1 }],
+            },
+          },
           guest: {
             started: 2,
             previousStarted: 0,
@@ -930,7 +941,11 @@ describe("admin HTML", () => {
     expect(content.innerHTML).toContain(
       "Guest credit packs sold</span><strong>Unavailable",
     );
-    expect(content.innerHTML).toContain("Open blocking issues</span><strong>0");
+    expect(content.innerHTML).toContain("0 blocking issues");
+    expect(content.innerHTML).toContain("Reddit (paid)");
+    expect(content.innerHTML).toContain("/pricing");
+    expect(content.innerHTML).toContain("Last 30 minutes");
+    expect(content.innerHTML).toContain("Chrome Store");
     expect(content.innerHTML).not.toContain("@example.com");
   });
 

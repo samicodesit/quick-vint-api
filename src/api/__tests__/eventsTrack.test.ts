@@ -1607,6 +1607,47 @@ describe("events tracking endpoint", () => {
           }),
         },
       ]);
+      const view = {
+        id: "c423926a-35a6-4bf5-8027-8ab335c72221",
+        event: "site_page_view",
+        source: "website",
+        page: "/pricing?private=1",
+        occurredAt: new Date().toISOString(),
+        context: {
+          visitSource: "reddit_paid",
+          analyticsClientId: "b423926a-35a6-4bf5-8027-8ab335c72221",
+          message: "private",
+        },
+      };
+      await postEvent(
+        { schemaVersion: 2, events: [view] },
+        false,
+        "Mozilla/5.0",
+      );
+      await postEvent(
+        {
+          schemaVersion: 2,
+          events: [{ ...view, id: "c423926a-35a6-4bf5-8027-8ab335c72222" }],
+        },
+        false,
+        "Googlebot/2.1",
+      );
+      const visits = await db.query<any>(
+        "SELECT user_agent,ip_address,full_request_body FROM api_logs WHERE endpoint='/event/site_page_view'",
+      );
+      expect(visits.rows).toHaveLength(1);
+      expect(visits.rows[0]).toMatchObject({
+        user_agent: null,
+        ip_address: null,
+        full_request_body: {
+          page: "/pricing",
+          context: {
+            visitSource: "reddit_paid",
+            analyticsClientId: view.context.analyticsClientId,
+          },
+        },
+      });
+      expect(JSON.stringify(visits.rows)).not.toContain("private");
       for (const [index, event] of [
         "home_hero_exposure",
         "chrome_store_click",

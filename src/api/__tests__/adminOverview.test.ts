@@ -58,6 +58,9 @@ function mockTables(tables: Record<string, Row[]>, broken = "") {
           data.sort((a, b) => b[key].localeCompare(a[key]));
         return q;
       },
+      returns() {
+        return q;
+      },
       range(start: number) {
         offset = start;
         return q;
@@ -129,7 +132,9 @@ describe("GET admin overview", () => {
     const hourly = [1, ...Array(22).fill(0), 1];
     expect(res.body).toEqual({
       asOf: now,
+      traffic: expect.any(Object),
       guest: {
+        recentStarted: { 30: 1, 60: 2, 180: 3, 360: 3 },
         started: 4,
         previousStarted: 2,
         completed: 2,
@@ -145,11 +150,77 @@ describe("GET admin overview", () => {
           { at: ago(24), state: "complete" },
         ],
       },
-      members: { completed: 2, previousCompleted: 1, active: 1, hourly },
+      members: {
+        recentCompleted: { 30: 0, 60: 1, 180: 1, 360: 1 },
+        completed: 2,
+        previousCompleted: 1,
+        active: 1,
+        hourly,
+      },
       signups: { count: 1 },
       payments: { count: 1 },
       issues: { blocking: 1 },
     });
+  });
+
+  it("uses one projected read for all traffic windows and keeps browser IDs private", async () => {
+    const base = {
+      source: "website",
+      endpoint: "/event/site_page_view",
+      visit: "private-session",
+      visitor: "private-browser",
+      page: "/pricing?private",
+      channel: "reddit_paid",
+      created_at: ago(1),
+    };
+    mockTables({
+      api_logs: [
+        base,
+        { ...base, created_at: ago(0.5), page: "/" },
+        {
+          ...base,
+          created_at: ago(0.4),
+          endpoint: "/event/web_app_click",
+          channel: "",
+        },
+        {
+          ...base,
+          created_at: ago(0.3),
+          endpoint: "/event/web_app_view",
+          source: "mobile_web",
+          channel: "internal",
+        },
+        {
+          ...base,
+          created_at: ago(0.2),
+          endpoint: "/event/chrome_store_click",
+          source: "extension_popup",
+        },
+        {
+          ...base,
+          created_at: ago(0.2),
+          occurred: ago(2),
+          visitor: "old",
+          visit: "old",
+        },
+        { ...base, created_at: ago(6.1) },
+      ],
+    });
+    const { body } = await request();
+    expect(
+      from.mock.calls.filter(([name]) => name === "api_logs"),
+    ).toHaveLength(1);
+    expect(body.traffic[30]).toMatchObject({
+      views: 2,
+      visitors: 1,
+      app: 1,
+      store: 0,
+      sources: [{ label: "reddit_paid", views: 2, clicks: 1 }],
+    });
+    expect(body.traffic[60]).toMatchObject({ views: 3, visitors: 1 });
+    expect(body.traffic[60].buckets[0]).toBe(1);
+    expect(body.traffic[360]).toMatchObject({ views: 4, visitors: 2 });
+    expect(JSON.stringify(body)).not.toContain("private");
   });
 
   it("isolates unavailable sections from confirmed zero counts", async () => {

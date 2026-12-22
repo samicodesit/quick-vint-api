@@ -19,6 +19,7 @@ async function rows<T>(
     start: number,
     end: number,
   ) => PromiseLike<Result & { data: T[] | null }>,
+  maxRows = Infinity,
 ) {
   const result: T[] = [];
   let total: number | null = null;
@@ -29,12 +30,24 @@ async function rows<T>(
     );
     if (error || !data || count == null || (total != null && count !== total))
       throw new Error("Incomplete overview");
+    if (count > maxRows) throw new Error("Overview limit reached");
     total = count;
     if (!data.length && total > result.length)
       throw new Error("Missing overview page");
     result.push(...data);
   } while (result.length < total);
   return result;
+}
+
+const periods = [30, 60, 180, 360];
+const minute = 60_000;
+function recentCounts(times: number[], now: number) {
+  return Object.fromEntries(
+    periods.map((n) => [
+      n,
+      times.filter((at) => at >= now - n * minute).length,
+    ]),
+  );
 }
 
 async function guestDrafts(now: number) {
@@ -79,7 +92,13 @@ async function guestDrafts(now: number) {
       summary.hourly[Math.floor((at - (now - day)) / hour)]++;
     }
   }
-  return summary;
+  return {
+    ...summary,
+    recentStarted: recentCounts(
+      attempts.map((row) => Date.parse(row.started)),
+      now,
+    ),
+  };
 }
 
 async function memberDrafts(now: number) {
@@ -110,11 +129,175 @@ async function memberDrafts(now: number) {
     hourly[Math.floor((at - (now - day)) / hour)]++;
   }
   return {
+    recentCompleted: recentCounts(
+      reservations.map((row) => Date.parse(row.created_at)),
+      now,
+    ),
     completed: reservations.length - previousCompleted,
     previousCompleted,
     active: users.size,
     hourly,
   };
+}
+
+type TrafficEvent = {
+  endpoint: string;
+  created_at: string;
+  occurred: string | null;
+  page: string | null;
+  source: string;
+  channel: string | null;
+  visitor: string | null;
+  visit: string | null;
+  bot: boolean | null;
+};
+
+const trafficFields = [
+  "endpoint",
+  "created_at",
+  "occurred:full_request_body->occurredAt",
+  "page:full_request_body->page",
+  "source:full_request_body->source",
+  "channel:full_request_body->context->visitSource",
+  "visitor:full_request_body->context->analyticsClientId",
+  "visit:full_request_body->context->webSessionId",
+  "bot:full_request_body->automatedTraffic",
+].join(",");
+
+type Rank = { label: string; views: number; clicks: number };
+function increment(map: Map<string, Rank>, label: string, view: boolean) {
+  const row = map.get(label) || { label, views: 0, clicks: 0 };
+  if (view) row.views++;
+  else row.clicks++;
+  map.set(label, row);
+}
+function sorted(map: Map<string, Rank>) {
+  return [...map.values()]
+    .sort(
+      (a, b) =>
+        b.views - a.views ||
+        b.clicks - a.clicks ||
+        a.label.localeCompare(b.label),
+    )
+    .slice(0, 10);
+}
+
+// One narrow, time-bounded read for every range. Never fetch full log bodies,
+// or return page queries, referrers, IPs, browser IDs or raw events to the UI.
+async function websiteTraffic(now: number) {
+  const events = await rows<TrafficEvent>(
+    (start, end) =>
+      supabase
+        .from("api_logs")
+        .select(trafficFields, { count: "exact" })
+        .in("endpoint", [
+          "/event/site_page_view",
+          "/event/web_app_view",
+          "/event/chrome_store_click",
+          "/event/web_app_click",
+        ])
+        .gte("created_at", iso(now - 6 * hour))
+        .lt("created_at", iso(now))
+        .order("created_at")
+        .order("id")
+        .range(start, end)
+        .returns<TrafficEvent[]>(),
+    5000,
+  );
+  const sources = new Map<string, string>();
+  const hits = events
+    .map((row) => {
+      const recorded = Date.parse(row.created_at);
+      const occurred = Date.parse(row.occurred || "");
+      return {
+        ...row,
+        at: Number.isFinite(occurred) ? Math.min(occurred, recorded) : recorded,
+      };
+    })
+    .filter(
+      (row) =>
+        !row.bot &&
+        row.at >= now - 6 * hour &&
+        (row.endpoint === "/event/web_app_view"
+          ? row.source === "mobile_web"
+          : row.source === "website" ||
+            (row.endpoint === "/event/chrome_store_click" &&
+              row.source === "mobile_web")),
+    )
+    .sort((a, b) => a.at - b.at)
+    .map((row) => {
+      const view = row.endpoint.endsWith("_view");
+      const page =
+        row.source === "mobile_web"
+          ? "/app"
+          : String(row.page || "")
+              .split(/[?#]/)[0]
+              .replace(/(.+)\/$/, "$1");
+      const label = /^\/[a-z0-9_/-]{0,179}$/i.test(page)
+        ? page
+        : "Unknown page";
+      const key =
+        row.visit && row.visitor ? row.visitor + ":" + row.visit : null;
+      const channel =
+        typeof row.channel === "string" && /^[a-z_]{1,24}$/.test(row.channel)
+          ? row.channel
+          : "unknown";
+      if (
+        key &&
+        view &&
+        (!sources.has(key) ||
+          !["internal", "direct", "unknown"].includes(channel))
+      )
+        sources.set(key, channel);
+      return {
+        at: row.at,
+        page: label,
+        visitor: row.visitor,
+        view,
+        store: row.endpoint === "/event/chrome_store_click",
+        channel: (key && sources.get(key)) || channel,
+      };
+    });
+  return Object.fromEntries(
+    periods.map((n) => {
+      const start = now - n * minute;
+      const visitors = new Set<string>();
+      const pages = new Map<string, Rank>(),
+        channels = new Map<string, Rank>();
+      const buckets = Array<number>(n === 30 ? 15 : 12).fill(0);
+      let views = 0,
+        app = 0,
+        store = 0,
+        unidentified = 0;
+      for (const hit of hits) {
+        if (hit.at < start) continue;
+        if (hit.view) {
+          views++;
+          if (hit.visitor) visitors.add(hit.visitor);
+          else unidentified++;
+          buckets[
+            Math.floor(((hit.at - start) * buckets.length) / (n * minute))
+          ]++;
+        } else if (hit.store) store++;
+        else app++;
+        increment(pages, hit.page, hit.view);
+        increment(channels, hit.channel, hit.view);
+      }
+      return [
+        n,
+        {
+          visitors: visitors.size,
+          views,
+          unidentified,
+          app,
+          store,
+          buckets,
+          pages: sorted(pages),
+          sources: sorted(channels),
+        },
+      ];
+    }),
+  );
 }
 
 async function lastDay(table: string, field: string, now: number) {
@@ -145,12 +328,14 @@ async function issuesInInbox(now: number) {
 export async function getAdminOverview() {
   const now = Date.now();
   const unavailable = () => null;
-  const [guest, members, signups, payments, issues] = await Promise.all([
-    guestDrafts(now).catch(unavailable),
-    memberDrafts(now).catch(unavailable),
-    lastDay("profiles", "created_at", now).catch(unavailable),
-    lastDay("guest_checkouts", "paid_at", now).catch(unavailable),
-    issuesInInbox(now).catch(unavailable),
-  ]);
-  return { asOf: iso(now), guest, members, signups, payments, issues };
+  const [guest, members, signups, payments, issues, traffic] =
+    await Promise.all([
+      guestDrafts(now).catch(unavailable),
+      memberDrafts(now).catch(unavailable),
+      lastDay("profiles", "created_at", now).catch(unavailable),
+      lastDay("guest_checkouts", "paid_at", now).catch(unavailable),
+      issuesInInbox(now).catch(unavailable),
+      websiteTraffic(now).catch(unavailable),
+    ]);
+  return { asOf: iso(now), guest, members, signups, payments, issues, traffic };
 }

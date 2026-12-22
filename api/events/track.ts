@@ -495,6 +495,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           },
         };
       }
+      const automatedTraffic =
+        /bot\b|crawler|spider|headlesschrome|lighthouse/i.test(
+          metadata.userAgent || "",
+        );
+      if (raw.event === "site_page_view") {
+        const { analyticsClientId, webSessionId, visitSource } = context;
+        const page = String(raw.page || "").split(/[?#]/)[0];
+        if (
+          automatedTraffic ||
+          raw.source !== "website" ||
+          !/^\/[a-z0-9_/-]{0,179}$/i.test(page) ||
+          /\/(admin|app|auth|withdraw|customer-usage|billing-terms|uninstall|success|cancel|checkout|phone-upload)(\/|$)/i.test(
+            page,
+          )
+        )
+          return null;
+        return {
+          endpoint: "/event/site_page_view",
+          request_method: metadata.requestMethod,
+          response_status: 204,
+          full_request_body: {
+            event: raw.event,
+            source: raw.source,
+            page,
+            occurredAt: raw.occurredAt,
+            context: {
+              ...(isUuid(analyticsClientId) ? { analyticsClientId } : {}),
+              ...(isUuid(webSessionId) ? { webSessionId } : {}),
+              ...(typeof visitSource === "string" &&
+              /^[a-z_]{1,24}$/.test(visitSource)
+                ? { visitSource }
+                : {}),
+            },
+          },
+        };
+      }
       if (raw.event === "listing_photo_action") {
         // A control activation and an observed grid change are different facts.
         // Keep only enumerated actions and correlation IDs, never photo data.
@@ -900,13 +936,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               .map((key) => [key, redact(raw.utm[key], 120)]),
           ),
           context,
-          ...(raw.event === "home_hero_exposure"
-            ? {
-                automatedTraffic:
-                  /bot\b|crawler|spider|headlesschrome|lighthouse/i.test(
-                    metadata.userAgent || "",
-                  ),
-              }
+          ...([
+            "home_hero_exposure",
+            "web_app_view",
+            "web_app_click",
+            "chrome_store_click",
+          ].includes(raw.event)
+            ? { automatedTraffic }
             : {}),
           ...(dropCarrier ||
           raw.source === "mobile_web" ||

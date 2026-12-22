@@ -87,13 +87,18 @@ globalThis.AutoListerEventRegistry = {
   home_hero_exposure: {
     kind: "business",
   },
+  site_page_view: {
+    kind: "business",
+  },
   web_app_view: {
     kind: "business",
   },
   web_style_setup: {
     kind: "business",
   },
-  first_draft_step: { kind: "business" },
+  first_draft_step: {
+    kind: "business",
+  },
   photo_first_auth_gate: {
     kind: "business",
   },
@@ -792,6 +797,7 @@ globalThis.AutoListerContextPolicy = {
     "firstFailureErrorName",
     "firstFailurePhase",
     "webSessionId",
+    "visitSource",
     "target",
     "method",
     "field",

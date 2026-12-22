@@ -1,6 +1,7 @@
 import { validDraftId } from "./draftContracts";
 import { fetchMobileJson } from "./api.js";
 import type { MobileWebSession } from "./types.js";
+import { visitSource } from "../../scripts/visitSource";
 import { getWebAnalyticsContext } from "../../scripts/webAnalyticsContext";
 import {
   captureFirstTouch,
@@ -282,6 +283,7 @@ export async function trackMobileEvent(
       context: {
         ...sanitizeContext(context, event),
         ...getWebAnalyticsContext(),
+        ...(event === "web_app_view" ? { visitSource: visitSource() } : {}),
         source: readRef() || "app_direct",
       },
       utm: getMobileUtmParameters(),

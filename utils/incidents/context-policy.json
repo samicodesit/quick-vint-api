@@ -36,6 +36,7 @@
     "firstFailureErrorName",
     "firstFailurePhase",
     "webSessionId",
+    "visitSource",
     "target",
     "method",
     "field",

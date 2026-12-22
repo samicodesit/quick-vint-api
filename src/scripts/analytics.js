@@ -2,6 +2,7 @@ import "../../public/telemetry-registry.js";
 import "../../public/telemetry-core.js";
 import "../../public/telemetry-client.js";
 import "../../public/telemetry-website.js";
+import { visitSource } from "./visitSource";
 import { captureFirstTouch } from "./attribution.js";
 import { getWebAnalyticsContext } from "./webAnalyticsContext";
 const KNOWN_UTM_KEYS = [
@@ -173,5 +174,33 @@ function bindTrackedClicks() {
   });
 }
 
+// One event per visible public document. The app already emits web_app_view.
+function recordPublicView() {
+  try {
+    const path = window.location.pathname;
+    if (
+      !/^\/[a-z0-9_\/-]*$/i.test(path) ||
+      path.length > 180 ||
+      /\/(admin|app|auth|withdraw|customer-usage|billing-terms|uninstall|success|cancel|checkout|phone-upload)(\/|$)/i.test(
+        path,
+      )
+    )
+      return;
+    if (document.visibilityState === "hidden") {
+      document.addEventListener("visibilitychange", recordPublicView, {
+        once: true,
+      });
+      return;
+    }
+    void globalThis.AutoListerWebsiteTelemetry.track("site_page_view", {
+      source: "website",
+      page: path,
+      context: { ...getWebAnalyticsContext(), visitSource: visitSource() },
+    });
+  } catch {
+    // Navigation and controls must work without storage.
+  }
+}
 bindTrackedClicks();
+recordPublicView();
 document.addEventListener("astro:page-load", bindTrackedClicks);

@@ -59,13 +59,13 @@ function mountSellerPlans(
 .al-offer .al-wallet label a{display:inline;padding:0;margin:0;font:inherit;line-height:inherit;text-decoration:underline;color:var(--accent)}
 .al-offer .al-wallet input{margin:2px;accent-color:var(--accent)}
 .al-offer .al-terms{text-align:center;color:#5c5f66;font-size:12px;margin-top:-5px}
-#quickvint-toast .al-offer .al-row{min-height:76px}
-#quickvint-toast .al-offer .al-terms{display:grid}
-#quickvint-toast .al-offer .al-terms>*{grid-area:1/1}
-#quickvint-toast .al-offer .al-terms [aria-hidden]{visibility:hidden;pointer-events:none}
+.al-offer .al-row{min-height:76px}
+.al-offer .al-terms{display:grid}
+.al-offer .al-terms>*{grid-area:1/1}
+.al-offer .al-terms [aria-hidden]{visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
-  #quickvint-toast .al-interval{transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
-  #quickvint-toast .al-row{animation:al-price-in .18s ease-out}
+  .al-offer .al-interval{transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
+  .al-offer .al-row{animation:al-price-in .18s ease-out}
   @keyframes al-price-in{from{opacity:.55;transform:translateY(2px)}to{opacity:1;transform:none}}
 }
 @media(max-width:410px){.al-offer .al-row{padding:12px 10px;gap:8px;font-size:15px}.al-offer .al-price{font-size:16px}.al-offer .al-interval{font-size:12px}.al-offer .al-badge{font-size:10px;padding:3px 4px;margin-inline-start:4px}.al-offer .al-detail{font-size:12px}}
@@ -114,12 +114,10 @@ function mountSellerPlans(
   const terms = el("div", "al-terms");
   const activeTerms = el("span", "");
   terms.append(activeTerms);
-  if (host.closest("#quickvint-toast")) {
-    for (const text of [c.terms, c.monthlyTerms, c.annualTerms]) {
-      const measure = el("span", "", text);
-      measure.setAttribute("aria-hidden", "true");
-      terms.append(measure);
-    }
+  for (const text of [c.terms, c.monthlyTerms, c.annualTerms]) {
+    const measure = el("span", "", text);
+    measure.setAttribute("aria-hidden", "true");
+    terms.append(measure);
   }
   const pick = (index) => {
     selected = index;

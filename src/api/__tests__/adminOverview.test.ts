@@ -163,7 +163,7 @@ describe("GET admin overview", () => {
     });
   });
 
-  it("uses one projected read for all traffic windows and keeps browser IDs private", async () => {
+  it("shares a single paginated scan across ranges and keeps browser IDs private", async () => {
     const base = {
       source: "website",
       endpoint: "/event/site_page_view",
@@ -207,9 +207,10 @@ describe("GET admin overview", () => {
       ],
     });
     const { body } = await request();
+    // Six rows inside the query window at the forced two-row page limit.
     expect(
       from.mock.calls.filter(([name]) => name === "api_logs"),
-    ).toHaveLength(1);
+    ).toHaveLength(3);
     expect(body.traffic[30]).toMatchObject({
       views: 2,
       visitors: 1,
@@ -227,6 +228,9 @@ describe("GET admin overview", () => {
     mockTables({}, "first_draft_attempts");
     const { body } = await request();
     expect(body.guest).toBeNull();
+    expect(
+      from.mock.calls.filter(([name]) => name === "api_logs"),
+    ).toHaveLength(1);
     expect(body.members.completed).toBe(0);
     expect(body.payments.count).toBe(0);
     expect(JSON.stringify(body)).not.toContain("private diagnostic");

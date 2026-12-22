@@ -45,8 +45,9 @@ const subtitleParts =
 ---
 
 {redesign ? <>
-  <ListingShowcase locale={normalizeSiteLocale(locale)} examplesLabel={copy.heroTitle} compatibility={locale==="en" && copy.heroMobileSubtitle.startsWith("Compatible with") ? copy.heroMobileSubtitle : undefined} />
+  <ListingShowcase locale={normalizeSiteLocale(locale)} examplesLabel={copy.heroTitle} compatibility={locale==="en" && copy.heroMobileSubtitle.startsWith("Compatible with") ? copy.heroMobileSubtitle : undefined}>
     <HomeBatch locale={normalizeSiteLocale(locale)} />
+  </ListingShowcase>
 </> : <>
 <!-- Hero Section -->
 <div

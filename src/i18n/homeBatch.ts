@@ -4,6 +4,7 @@ interface BatchCopy {
   label: string;
   heading: string;
   body: string;
+  about: string;
   cta: string;
   openVinted: string;
   gallery: string;
@@ -16,8 +17,9 @@ interface BatchCopy {
 export const HOME_BATCH = {
   en: {
     label: "Batch listing",
-    heading: "Draft several Vinted listings at once.",
-    body: "Add photos from your phone or computer and group them by item. AutoLister writes a separate title and description for each one, ready for you to review.",
+    heading: "Draft multiple listings in one click.",
+    body: "Group your photos by item. The extension opens a separate Vinted tab for each one, with the title and description filled in.",
+    about: "About your item",
     cta: "Try it with your photos",
     openVinted: "Open on Vinted",
     gallery: "Photo library",
@@ -28,8 +30,9 @@ export const HOME_BATCH = {
   },
   fr: {
     label: "Annonces par lots",
-    heading: "Préparez plusieurs annonces Vinted en une fois.",
-    body: "Ajoutez vos photos depuis votre téléphone ou votre ordinateur, puis regroupez-les par article. AutoLister rédige pour chacun un titre et une description que vous pouvez relire.",
+    heading: "Un clic, un brouillon par article.",
+    body: "Regroupez les photos de votre téléphone ou ordinateur par article. L’extension ouvre un onglet Vinted par article et remplit le titre et la description.",
+    about: "À propos de votre article",
     cta: "Essayer avec mes photos",
     openVinted: "Ouvrir sur Vinted",
     gallery: "Photothèque",
@@ -40,8 +43,9 @@ export const HOME_BATCH = {
   },
   de: {
     label: "Mehrere Anzeigen erstellen",
-    heading: "Erstelle mehrere Vinted-Entwürfe auf einmal.",
-    body: "Lade Fotos vom Handy oder Computer hoch und gruppiere sie nach Artikel. AutoLister schreibt für jeden Artikel einen eigenen Titel und eine Beschreibung. Beides kannst du in Ruhe prüfen.",
+    heading: "Ein Klick, ein Entwurf pro Artikel.",
+    body: "Gruppiere die Fotos vom Handy oder Computer nach Artikel. Die Erweiterung öffnet für jeden Artikel einen eigenen Vinted-Tab und füllt Titel und Beschreibung aus.",
+    about: "Über deinen Artikel",
     cta: "Mit eigenen Fotos ausprobieren",
     openVinted: "Auf Vinted öffnen",
     gallery: "Fotomediathek",
@@ -52,8 +56,9 @@ export const HOME_BATCH = {
   },
   nl: {
     label: "Meerdere advertenties tegelijk",
-    heading: "Maak meerdere Vinted-advertenties in één keer.",
-    body: "Voeg foto’s toe vanaf je telefoon of computer en groepeer ze per item. AutoLister schrijft voor elk item een eigen titel en beschrijving die je kunt nalezen.",
+    heading: "Eén klik, een concept per item.",
+    body: "Groepeer de foto’s van je telefoon of computer per item. De extensie opent voor elk item een apart Vinted-tabblad en vult de titel en beschrijving in.",
+    about: "Over je item",
     cta: "Probeer het met je eigen foto’s",
     openVinted: "Openen op Vinted",
     gallery: "Fotobibliotheek",
@@ -64,8 +69,9 @@ export const HOME_BATCH = {
   },
   es: {
     label: "Anuncios por lotes",
-    heading: "Prepara varios anuncios de Vinted a la vez.",
-    body: "Añade las fotos desde el móvil o el ordenador y agrúpalas por artículo. AutoLister redacta un título y una descripción para cada uno, listos para que los revises.",
+    heading: "Un clic, un borrador por artículo.",
+    body: "Agrupa las fotos del móvil o del ordenador por artículo. La extensión abre una pestaña de Vinted por artículo y rellena el título y la descripción.",
+    about: "Sobre tu artículo",
     cta: "Pruébalo con tus fotos",
     openVinted: "Abrir en Vinted",
     gallery: "Fototeca",
@@ -76,8 +82,9 @@ export const HOME_BATCH = {
   },
   it: {
     label: "Annunci in blocco",
-    heading: "Prepara più annunci Vinted in una volta sola.",
-    body: "Carica le foto dal telefono o dal computer e raggruppale per articolo. AutoLister scrive un titolo e una descrizione per ciascuno, pronti da rivedere.",
+    heading: "Un clic, una bozza per articolo.",
+    body: "Raggruppa le foto del telefono o del computer per articolo. L’estensione apre una scheda Vinted per ogni articolo e compila titolo e descrizione.",
+    about: "Informazioni sul tuo articolo",
     cta: "Prova con le tue foto",
     openVinted: "Apri su Vinted",
     gallery: "Libreria foto",
@@ -88,8 +95,9 @@ export const HOME_BATCH = {
   },
   pl: {
     label: "Ogłoszenia seriami",
-    heading: "Przygotuj kilka ogłoszeń na Vinted naraz.",
-    body: "Dodaj zdjęcia z telefonu lub komputera i pogrupuj je według przedmiotów. AutoLister napisze dla każdej rzeczy osobny tytuł i opis. Możesz je sprawdzić przed publikacją.",
+    heading: "Jedno kliknięcie, osobny szkic dla każdej rzeczy.",
+    body: "Pogrupuj zdjęcia z telefonu lub komputera według przedmiotów. Rozszerzenie otwiera każdy z nich w osobnej karcie Vinted i uzupełnia tytuł oraz opis.",
+    about: "O przedmiocie",
     cta: "Wypróbuj na swoich zdjęciach",
     openVinted: "Otwórz na Vinted",
     gallery: "Biblioteka zdjęć",
@@ -100,8 +108,9 @@ export const HOME_BATCH = {
   },
   pt: {
     label: "Anúncios em lote",
-    heading: "Prepara vários anúncios para a Vinted de uma só vez.",
-    body: "Adiciona fotos do telemóvel ou do computador e agrupa-as por artigo. O AutoLister escreve um título e uma descrição para cada um, prontos para reveres.",
+    heading: "Um clique, um rascunho por artigo.",
+    body: "Agrupa as fotos do telemóvel ou do computador por artigo. A extensão abre um separador da Vinted para cada artigo e preenche o título e a descrição.",
+    about: "Sobre o teu artigo",
     cta: "Experimenta com as tuas fotos",
     openVinted: "Abrir na Vinted",
     gallery: "Fototeca",
@@ -112,8 +121,9 @@ export const HOME_BATCH = {
   },
   el: {
     label: "Πολλές αγγελίες μαζί",
-    heading: "Ετοιμάστε πολλές αγγελίες για το Vinted ταυτόχρονα.",
-    body: "Προσθέστε φωτογραφίες από το κινητό ή τον υπολογιστή και ομαδοποιήστε τες ανά είδος. Το AutoLister γράφει ξεχωριστό τίτλο και περιγραφή για καθένα, έτοιμα για έλεγχο.",
+    heading: "Ένα κλικ, ένα προσχέδιο για κάθε προϊόν.",
+    body: "Ομαδοποιήστε τις φωτογραφίες από το κινητό ή τον υπολογιστή ανά προϊόν. Η επέκταση ανοίγει ξεχωριστή καρτέλα Vinted για κάθε προϊόν και συμπληρώνει τον τίτλο και την περιγραφή.",
+    about: "Σχετικά με το προϊόν σας",
     cta: "Δοκιμάστε με δικές σας φωτογραφίες",
     openVinted: "Άνοιγμα στο Vinted",
     gallery: "Συλλογή φωτογραφιών",

@@ -1,4 +1,4 @@
-const STAGE_DURATIONS_MS = [3200, 2800, 3600, 4400] as const;
+const STAGE_DURATIONS_MS = [2400, 2200, 2900, 8100] as const;
 const DRAFTS_PHASE = STAGE_DURATIONS_MS.length - 1;
 
 class BatchListingDemo extends HTMLElement {
@@ -13,6 +13,51 @@ class BatchListingDemo extends HTMLElement {
     const options = { signal: this.events.signal };
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const buttons = this.querySelectorAll<HTMLButtonElement>("[data-step]");
+    const tabs = this.querySelectorAll<HTMLButtonElement>(".draft-tab");
+    const forms = this.querySelectorAll<HTMLElement>(".draft-form");
+    const showDraft = (index: number) => {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-pressed", String(i === index));
+        forms[i].hidden = i !== index;
+      });
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener(
+        "focus",
+        () => {
+          if (tab.matches(":focus-visible")) {
+            this.paused = true;
+            this.update(true);
+          }
+        },
+        options,
+      );
+      tab.addEventListener(
+        "click",
+        () => {
+          this.paused = true;
+          showDraft(index);
+          this.update(true);
+        },
+        options,
+      );
+    });
+    const clock = this.querySelector<HTMLElement>(".draft-strip")!;
+    clock.style.setProperty(
+      "--draft-duration",
+      `${STAGE_DURATIONS_MS[DRAFTS_PHASE] / tabs.length}ms`,
+    );
+    clock.addEventListener(
+      "animationiteration",
+      (event) => {
+        if (event.target !== clock || this.paused) return;
+        const index = Array.from(tabs).findIndex(
+          (tab) => tab.getAttribute("aria-pressed") === "true",
+        );
+        if (index + 1 < tabs.length) showDraft(index + 1);
+      },
+      options,
+    );
     this.visible = false;
     this.paused = motion.matches;
     this.phase = this.paused ? DRAFTS_PHASE : 0;
@@ -27,6 +72,7 @@ class BatchListingDemo extends HTMLElement {
         "click",
         () => {
           this.paused = true;
+          if (this.phase !== DRAFTS_PHASE) showDraft(0);
           this.phase = index;
           this.update(true);
         },
@@ -38,6 +84,7 @@ class BatchListingDemo extends HTMLElement {
         () => {
           if (index !== this.phase || this.paused) return;
           this.phase = (index + 1) % buttons.length;
+          if (this.phase === DRAFTS_PHASE) showDraft(0);
           this.update();
         },
         options,

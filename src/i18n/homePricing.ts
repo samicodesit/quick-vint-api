@@ -5,7 +5,6 @@ export const HOME_PRICING = {
     portraitNote:
       "I first built AutoLister for my girlfriend. She’s a huge Vinted fan.",
     heading: "Simple plans for every closet.",
-    subtitle: "Start with 1 free listing. Upgrade only when you need more.",
     starting: "Starting from {price}",
     packs: "One-Time Packs",
     packBody:
@@ -23,8 +22,6 @@ export const HOME_PRICING = {
     portraitNote:
       "Ik maakte AutoLister eerst voor mijn vriendin. Ze is gek op Vinted.",
     heading: "Eenvoudige opties voor elke kledingkast.",
-    subtitle:
-      "Begin met 1 gratis advertentie. Upgrade pas als je meer nodig hebt.",
     starting: "Vanaf {price}",
     packs: "Eenmalige pakketten",
     packBody:
@@ -42,8 +39,6 @@ export const HOME_PRICING = {
     portraitNote:
       "Au départ, j’ai créé AutoLister pour ma copine. Elle adore Vinted.",
     heading: "Des formules pour chaque dressing.",
-    subtitle:
-      "Commencez avec 1 annonce gratuite. Changez de formule quand vous en avez besoin.",
     starting: "À partir de {price}",
     packs: "Packs à l’unité",
     packBody:
@@ -61,8 +56,6 @@ export const HOME_PRICING = {
     portraitNote:
       "Am Anfang habe ich AutoLister für meine Freundin gebaut. Sie liebt Vinted.",
     heading: "Einfache Tarife für jeden Kleiderschrank.",
-    subtitle:
-      "Starte mit einer kostenlosen Anzeige. Wechsle erst, wenn du mehr brauchst.",
     starting: "Ab {price}",
     packs: "Einmalige Pakete",
     packBody:
@@ -80,8 +73,6 @@ export const HOME_PRICING = {
     portraitNote:
       "Al principio creé AutoLister para mi novia. Le encanta Vinted.",
     heading: "Planes sencillos para cada armario.",
-    subtitle:
-      "Empieza con 1 anuncio gratis. Cambia de plan solo cuando necesites más.",
     starting: "Desde {price}",
     packs: "Packs de pago único",
     packBody:
@@ -99,8 +90,6 @@ export const HOME_PRICING = {
     portraitNote:
       "All’inizio ho creato AutoLister per la mia ragazza. Adora Vinted.",
     heading: "Piani semplici per ogni guardaroba.",
-    subtitle:
-      "Inizia con 1 annuncio gratuito. Cambia piano solo quando te ne servono altri.",
     starting: "A partire da {price}",
     packs: "Pacchetti una tantum",
     packBody:
@@ -119,8 +108,6 @@ export const HOME_PRICING = {
     portraitNote:
       "Na początku stworzyłem AutoLister dla mojej dziewczyny. Uwielbia Vinted.",
     heading: "Pakiety i abonamenty.",
-    subtitle:
-      "Zacznij od 1 darmowego ogłoszenia. Zmień plan, gdy będziesz potrzebować więcej.",
     starting: "Już od {price}",
     packs: "Pakiety jednorazowe",
     packBody:
@@ -138,8 +125,6 @@ export const HOME_PRICING = {
     portraitNote:
       "Comecei por criar o AutoLister para a minha namorada. Ela adora a Vinted.",
     heading: "Packs e subscrições.",
-    subtitle:
-      "Começa com 1 anúncio grátis. Muda de plano só quando precisares de mais.",
     starting: "A partir de {price}",
     packs: "Packs de créditos",
     packBody:
@@ -157,8 +142,6 @@ export const HOME_PRICING = {
     portraitNote:
       "Έφτιαξα το AutoLister αρχικά για την κοπέλα μου. Λατρεύει το Vinted.",
     heading: "Απλά πακέτα για κάθε ντουλάπα.",
-    subtitle:
-      "Ξεκινήστε με 1 δωρεάν αγγελία. Αναβαθμίστε μόνο αν χρειαστείτε περισσότερες.",
     starting: "Από {price}",
     packs: "Εφάπαξ πακέτα",
     packBody:

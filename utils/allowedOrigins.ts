@@ -1,3 +1,6 @@
+export const CHROME_EXTENSION_ORIGIN =
+  "chrome-extension://mommklhpammnlojjobejddmidmdcalcl";
+
 const PRODUCTION_APP_ORIGINS = [
   "https://autolister.app",
   "https://www.autolister.app",

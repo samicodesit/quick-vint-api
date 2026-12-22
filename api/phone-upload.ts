@@ -4,6 +4,11 @@ import { waitUntil } from "@vercel/functions";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import Busboy from "busboy";
 import Cors from "cors";
+import { CHROME_EXTENSION_ORIGIN } from "../utils/allowedOrigins";
+import {
+  getFreeTrialIpKey,
+  getTrustedTrialIp,
+} from "../utils/freeTrialIpQuota";
 import {
   publicUploadSessionAllowed,
   retireUploadFiles,
@@ -14,7 +19,12 @@ import { registerPhoneEvidenceOwner } from "../utils/incidents/phone";
 import { continueIncidentWork } from "../utils/incidents/service";
 import { supabase } from "../utils/supabaseClient";
 import { reportCriticalEndpointFailure } from "../utils/criticalEndpointAlert";
-import { getMobileWebClient, MOBILE_WEB_CLIENT } from "../utils/mobileWeb";
+import {
+  getMobileWebClient,
+  isMobileWebEnabled,
+  MOBILE_WEB_CLIENT,
+} from "../utils/mobileWeb";
+
 import {
   classifyPhoneStorageError,
   invalidPhoneMarker,
@@ -75,6 +85,8 @@ const V2_COMPLETED_RECOVERY_MS = 6 * 60 * 60 * 1000;
 const V2_SIGNED_URL_TTL_SECONDS = 60 * 60;
 const MAX_V2_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_V2_UPLOAD_COUNT = 500;
+const GUEST_PHOTO_LIMIT = 20;
+const GUEST_LIFETIME_MS = 15 * 60 * 1000;
 const V2_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -98,6 +110,27 @@ type V2SessionMarker = {
   lastActivityAt: string;
   expiresAt: string;
 };
+
+function isGuest(marker: V2SessionMarker | null) {
+  return marker?.ownerId === "guest";
+}
+
+function signedUrlTtl(marker: V2SessionMarker) {
+  return isGuest(marker)
+    ? Math.max(
+        1,
+        Math.floor((Date.parse(marker.expiresAt) - Date.now()) / 1000),
+      )
+    : V2_SIGNED_URL_TTL_SECONDS;
+}
+
+// Legacy uploads may use a UUID too. Never let a v1 request bypass a
+// guest marker's slot cap or read an expired guest session.
+async function guestRequiresV2(sessionId: string) {
+  return (
+    V2_SESSION_ID.test(sessionId) && isGuest(await readV2Session(sessionId))
+  );
+}
 
 function getMetadataValue(
   metadata: Record<string, unknown> | null | undefined,
@@ -351,7 +384,10 @@ async function markV2SessionTerminal(
   marker.status = status;
   marker.expectedCount = null;
   marker.lastActivityAt = now.toISOString();
-  await removeV2SessionFiles(sessionId, status === "expired");
+  await removeV2SessionFiles(
+    sessionId,
+    status === "expired" && !isGuest(marker),
+  );
   return marker;
 }
 
@@ -368,7 +404,10 @@ async function expireV2SessionIfNeeded(
     try {
       return await markV2SessionTerminal(sessionId, marker, "expired");
     } catch (error) {
-      console.error("Expired session cleanup failed:", error);
+      console.error(
+        "Expired session cleanup failed",
+        classifyPhoneStorageError(error).status,
+      );
       marker.status = "expired";
       marker.expectedCount = null;
       return marker;
@@ -520,6 +559,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Invalid sessionId" });
     }
 
+    if (req.query.action === "guest-open") {
+      if (req.method !== "POST")
+        return res.status(405).json({ success: false });
+      return await handleGuestOpen(req, res);
+    }
+
     if (req.method === "GET") {
       if (req.query.action === "status" && req.query.v === "2") {
         return await handleV2Status(req, res);
@@ -581,7 +626,93 @@ async function handleV2Status(req: VercelRequest, res: VercelResponse) {
     status: marker.status,
     complete: marker.status === "complete",
     expectedCount: marker.expectedCount,
+    ...(isGuest(marker)
+      ? { maxPhotos: GUEST_PHOTO_LIMIT, expiresAt: marker.expiresAt }
+      : {}),
   });
+}
+
+async function handleGuestOpen(req: VercelRequest, res: VercelResponse) {
+  res.setHeader("Cache-Control", "private, no-store");
+  const { sessionId, v, mode } = req.query;
+  const fail = (status: number) => res.status(status).json({ success: false });
+  if (
+    req.headers.origin !== CHROME_EXTENSION_ORIGIN ||
+    req.headers.authorization ||
+    req.headers["x-autolister-client"] ||
+    !req.headers["x-vercel-forwarded-for"]
+  )
+    return fail(403);
+  if (
+    v !== "2" ||
+    (mode !== "single" && mode !== "batch") ||
+    typeof sessionId !== "string" ||
+    !V2_SESSION_ID.test(sessionId) ||
+    Object.keys(req.query).length !== 4
+  )
+    return fail(400);
+  if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json")
+    return fail(415);
+  const body = await readCompletionBody(req, true);
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    Object.keys(body).length
+  )
+    return fail(400);
+  if (!isMobileWebEnabled() || !process.env.VERCEL_APP_OPENAI_API_KEY)
+    return fail(503);
+  const ip = getFreeTrialIpKey(getTrustedTrialIp(req.headers));
+  if (!ip || ip === "unavailable") return fail(403);
+  try {
+    const { data, error } = await supabase.rpc("guest_pilot_step", {
+      p_action: "phone",
+      p_session_key: createHash("sha256")
+        .update(sessionId.toLowerCase())
+        .digest("hex"),
+      p_ip: ip,
+    });
+    if (error) return fail(503);
+    if (data === "used") return res.status(429).json({ used: true });
+    if (data === "limited") return fail(429);
+    if (data === "duplicate") return fail(409);
+    if (data !== "reserved") return fail(503);
+    const bucket = supabase.storage.from(UPLOAD_BUCKET);
+    // Never adopt existing legacy objects, even without a session marker.
+    const existing = await bucket.list(sessionId, { limit: 1 });
+    if (existing.error || !existing.data) return fail(503);
+    if (existing.data.length) return fail(409);
+    const now = new Date();
+    const marker: V2SessionMarker = {
+      v: 2,
+      ownerId: "guest",
+      mode,
+      source: "phone",
+      status: "open",
+      expectedCount: null,
+      createdAt: now.toISOString(),
+      lastActivityAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + GUEST_LIFETIME_MS).toISOString(),
+    };
+    const stored = await bucket.upload(
+      `${sessionId}/${SESSION_MARKER}`,
+      Buffer.from(JSON.stringify(marker)),
+      { contentType: "application/json", upsert: false },
+    );
+    if (stored.error)
+      return fail(classifyPhoneStorageError(stored.error).conflict ? 409 : 503);
+    return res.status(201).json({
+      success: true,
+      v: 2,
+      status: marker.status,
+      sessionId,
+      expiresAt: marker.expiresAt,
+      maxPhotos: GUEST_PHOTO_LIMIT,
+    });
+  } catch {
+    return fail(503);
+  }
 }
 
 async function handleOpenV2(req: VercelRequest, res: VercelResponse) {
@@ -714,6 +845,12 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
     }
     const files = await listSessionFiles(sessionId);
 
+    if (
+      !v2Marker &&
+      files.some((f) => f.name === SESSION_MARKER) &&
+      (await guestRequiresV2(sessionId))
+    )
+      return res.status(400).json({ error: "Use the v2 upload session" });
     const hasCompleteMarker = Boolean(files?.some(isBatchMarkerFile));
     const complete = v2Marker
       ? v2Marker.status === "complete" || hasCompleteMarker
@@ -764,7 +901,7 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
             ...(await createStoredFileResponses(
               sessionId,
               ordered.slice(first),
-              V2_SIGNED_URL_TTL_SECONDS,
+              v2Marker ? signedUrlTtl(v2Marker) : V2_SIGNED_URL_TTL_SECONDS,
             )),
           ]
         : metadata;
@@ -774,7 +911,7 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
           ? await createStoredFileResponses(
               sessionId,
               responsePhotoFiles,
-              V2_SIGNED_URL_TTL_SECONDS,
+              signedUrlTtl(v2Marker),
             )
           : responsePhotoFiles.map((file) =>
               createStoredFileMetadata(sessionId, file),
@@ -838,6 +975,13 @@ async function handleUpload(req: VercelRequest, res: VercelResponse) {
         status: "complete",
       });
     }
+    if (
+      isGuest(v2Marker) &&
+      (!requestedExpectedCount ||
+        requestedExpectedCount > GUEST_PHOTO_LIMIT ||
+        requestedExpectedCount !== v2Marker.expectedCount)
+    )
+      return res.status(400).json({ error: "Invalid expectedCount" });
   }
 
   const busboy = Busboy({
@@ -901,6 +1045,8 @@ async function handleUpload(req: VercelRequest, res: VercelResponse) {
       if (!publicUploadSessionAllowed(finalSessionId)) {
         return sendError(400, "Invalid sessionId");
       }
+      if (!isV2 && (await guestRequiresV2(finalSessionId)))
+        return sendError(400, "Use the v2 upload session");
 
       if (fileUploads.length === 0) {
         return sendError(400, "No files received");
@@ -1041,6 +1187,8 @@ async function handlePrepare(req: VercelRequest, res: VercelResponse) {
         expectedCount: marker.expectedCount,
       });
     }
+    if (isGuest(marker) && (expectedCount > GUEST_PHOTO_LIMIT || !uploaderId))
+      return res.status(400).json({ error: "Invalid upload preparation" });
     if (uploaderId && !(await acquireV2Uploader(sessionId, uploaderId))) {
       return res.status(409).json({
         success: false,
@@ -1066,9 +1214,10 @@ async function handlePrepare(req: VercelRequest, res: VercelResponse) {
       marker.status = "uploading";
       marker.expectedCount = expectedCount;
       marker.lastActivityAt = now.toISOString();
-      marker.expiresAt = new Date(
-        now.getTime() + V2_SESSION_IDLE_MS,
-      ).toISOString();
+      if (!isGuest(marker))
+        marker.expiresAt = new Date(
+          now.getTime() + V2_SESSION_IDLE_MS,
+        ).toISOString();
       await writeV2Session(sessionId, marker);
     }
     await writeExpectedCountMarker(sessionId, expectedCount);
@@ -1089,6 +1238,8 @@ async function handlePrepare(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
+    if (await guestRequiresV2(sessionId))
+      return res.status(400).json({ error: "Use the v2 upload session" });
     await writeExpectedCountMarker(sessionId, expectedCount);
 
     res.status(200).json({ success: true, expectedCount });
@@ -1133,13 +1284,13 @@ async function readCompletion(sessionId: string): Promise<CompletionManifest> {
 
 // The endpoint has bodyParser disabled for multipart. Read only bounded metadata
 // JSON here, never consume the upload stream in the general router.
-async function readCompletionBody(req: VercelRequest) {
+async function readCompletionBody(req: VercelRequest, required = false) {
   if (req.body && typeof req.body === "object") return req.body;
   if (
     !req.headers["content-type"]?.includes("application/json") ||
     typeof req[Symbol.asyncIterator] !== "function"
   )
-    return {};
+    return required ? null : {};
   const chunks: Buffer[] = [];
   let length = 0;
   for await (const chunk of req) {
@@ -1148,7 +1299,7 @@ async function readCompletionBody(req: VercelRequest) {
     if (length > 8192) return { invalid: true };
     chunks.push(buffer);
   }
-  if (!length) return {};
+  if (!length) return required ? null : {};
   try {
     return JSON.parse(Buffer.concat(chunks).toString());
   } catch {
@@ -1207,6 +1358,11 @@ async function handleComplete(req: VercelRequest, res: VercelResponse) {
         });
       }
       if (
+        isGuest(marker) &&
+        (expectedCount > GUEST_PHOTO_LIMIT || marker.expectedCount === null)
+      )
+        return res.status(400).json({ error: "Invalid expectedCount" });
+      if (
         marker.expectedCount !== null &&
         marker.expectedCount !== expectedCount
       ) {
@@ -1220,6 +1376,12 @@ async function handleComplete(req: VercelRequest, res: VercelResponse) {
       }
     }
     const files = await listSessionFiles(sessionId);
+    if (
+      !marker &&
+      files.some((f) => f.name === SESSION_MARKER) &&
+      (await guestRequiresV2(sessionId))
+    )
+      return res.status(400).json({ error: "Use the v2 upload session" });
     const photoFiles = files.filter((file) => !isSessionMarkerFile(file));
     if (marker && expectedCount !== null) {
       if (photoFiles.length > expectedCount) {
@@ -1366,9 +1528,10 @@ async function handleComplete(req: VercelRequest, res: VercelResponse) {
         sessionMarker.expectedCount = expectedCount;
         const completedAt = new Date(manifest.completedAt);
         sessionMarker.lastActivityAt = completedAt.toISOString();
-        sessionMarker.expiresAt = new Date(
-          completedAt.getTime() + V2_COMPLETED_RECOVERY_MS,
-        ).toISOString();
+        if (!isGuest(sessionMarker))
+          sessionMarker.expiresAt = new Date(
+            completedAt.getTime() + V2_COMPLETED_RECOVERY_MS,
+          ).toISOString();
         await writeV2Session(sessionId, sessionMarker);
       }
     }
@@ -1431,7 +1594,17 @@ async function handleCleanup(req: VercelRequest, res: VercelResponse) {
     const files = await listSessionFiles(sessionId);
 
     if (files && files.length > 0) {
-      if (V2_SESSION_ID.test(sessionId) && req.query.reason !== "cancelled") {
+      if (
+        !isV2 &&
+        files.some((f) => f.name === SESSION_MARKER) &&
+        (await guestRequiresV2(sessionId))
+      )
+        return res.status(400).json({ error: "Use the v2 upload session" });
+      if (
+        !isGuest(marker) &&
+        V2_SESSION_ID.test(sessionId) &&
+        req.query.reason !== "cancelled"
+      ) {
         const cleanup = retireUploadFiles(sessionId, files).catch(() => {
           console.error("Photo review background cleanup failed");
         });
@@ -1448,16 +1621,13 @@ async function handleCleanup(req: VercelRequest, res: VercelResponse) {
         .remove(filesToRemove);
 
       if (removeError) throw removeError;
-      console.log(
-        `Cleaned up session ${sessionId}: ${files.length} files removed.`,
-      );
     }
 
     res
       .status(200)
       .json({ success: true, message: "Session completed and cleaned up" });
   } catch (error: any) {
-    console.error("Cleanup error:", error);
+    console.error("Cleanup error", classifyPhoneStorageError(error).status);
     res.status(500).json({
       success: false,
       error: "Could not clean up upload session",

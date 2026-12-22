@@ -1,5 +1,6 @@
+import { Blob } from "node:buffer";
 import { Readable } from "node:stream";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const listMock = vi.fn();
 const uploadMock = vi.fn();
@@ -9,6 +10,7 @@ const downloadMock = vi.fn();
 const removeMock = vi.fn();
 const getUserMock = vi.fn();
 const rpcMock = vi.fn();
+
 const continueWorkMock = vi.fn();
 const reviewWork = vi.hoisted(() => [] as Promise<unknown>[]);
 const moveMock = vi.fn();
@@ -251,6 +253,283 @@ function mockV2Session(
     error: null,
   });
 }
+
+describe("guest QR access", () => {
+  const sessionId = "550e8400-e29b-41d4-a716-446655440099";
+  const uploaderId = "550e8400-e29b-41d4-a716-446655440100";
+  const headers = {
+    origin: "chrome-extension://mommklhpammnlojjobejddmidmdcalcl",
+    "content-type": "application/json",
+    "x-vercel-forwarded-for": "192.0.2.10",
+  };
+  const query = { sessionId, v: "2", action: "guest-open", mode: "single" };
+  const objects = new Map<string, Buffer>();
+  const send = async (overrides: Record<string, unknown> = {}) => {
+    const handler = (await import("../../../api/phone-upload.js"))
+      .default as any;
+    const res = createResponse();
+    await handler(
+      { method: "POST", headers, query, body: {}, ...overrides } as never,
+      res as never,
+    );
+    return res;
+  };
+  const photo = async (
+    uploadOrder: number,
+    expectedCount: string,
+    version = "2",
+  ) => {
+    const handler = (await import("../../../api/phone-upload.js"))
+      .default as any;
+    const req = createMultipartUploadRequest({
+      sessionId,
+      uploadOrder,
+      filename: "photo.jpg",
+    });
+    req.query = { sessionId, v: version, expectedCount };
+    const res = createResponse();
+    await handler(req, res as never);
+    await res.finished;
+    return res;
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
+
+    vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
+    vi.stubEnv("FREE_TRIAL_IP_QUOTA_ENABLED", "true");
+    vi.stubEnv("FREE_TRIAL_IP_HASH_KEY", "x".repeat(32));
+    objects.clear();
+    rpcMock.mockResolvedValue({ data: "reserved" });
+    listMock.mockImplementation(async () => ({
+      data: [...objects.keys()].map((path) => ({
+        name: path.split("/").at(-1),
+      })),
+    }));
+    uploadMock.mockImplementation(async (path, bytes) => {
+      objects.set(path, bytes);
+      return { error: null };
+    });
+    downloadMock.mockImplementation(async (path) => ({
+      data: new Blob([objects.get(path)!]),
+    }));
+    removeMock.mockImplementation(async (paths) => {
+      paths.forEach((path: string) => objects.delete(path));
+      return { error: null };
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const mock of [
+      listMock,
+      uploadMock,
+      downloadMock,
+      removeMock,
+      rpcMock,
+
+      getUserMock,
+    ])
+      mock.mockReset();
+  });
+  it("only opens supported guest modes from the shipped extension when guest generation is configured", async () => {
+    expect(
+      (
+        await send({
+          headers: { ...headers, origin: "https://autolister.app" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await send({ headers: { ...headers, "x-vercel-forwarded-for": "" } }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await send({ query: { ...query, mode: "unsupported" } })).statusCode,
+    ).toBe(400);
+    expect(
+      (await send({ query: { ...query, sessionId: "example" } })).statusCode,
+    ).toBe(400);
+    expect((await send({ body: { ownerId: "admin" } })).statusCode).toBe(400);
+    expect(
+      (await send({ query: { ...query, action: "open" } })).statusCode,
+    ).toBe(401);
+    vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "");
+    expect((await send()).statusCode).toBe(503);
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(uploadMock).not.toHaveBeenCalled();
+  });
+  it("makes ordered guest batch photos available for grouping before desktop confirmation without another allowance", async () => {
+    const batch = { ...query, mode: "batch" };
+    rpcMock.mockResolvedValueOnce({ data: "used" });
+    expect((await send({ query: batch })).body).toEqual({ used: true });
+    const open = await send({ query: batch });
+    expect(open.statusCode).toBe(201);
+    expect(open.body.maxPhotos).toBe(20);
+    const key = sessionId + "/_session.json";
+    const marker = JSON.parse(objects.get(key)!.toString());
+    expect(marker).toMatchObject({ mode: "batch", ownerId: "guest" });
+    expect(Date.parse(marker.expiresAt) - Date.parse(marker.createdAt)).toBe(
+      900000,
+    );
+    const base = { sessionId, v: "2" };
+    const prepare = { ...base, action: "prepare", uploaderId };
+    expect(
+      (await send({ query: { ...prepare, expectedCount: "21" } })).statusCode,
+    ).toBe(400);
+    expect(
+      (await send({ query: { ...prepare, expectedCount: "2" } })).statusCode,
+    ).toBe(200);
+    const poll = () =>
+      send({ method: "GET", query: { ...base, readyUrlsFromOrder: "0" } });
+    expect((await photo(1, "2")).statusCode).toBe(200);
+    expect((await poll()).body.files[0].url).toBeUndefined();
+    expect((await photo(0, "2")).statusCode).toBe(200);
+    createSignedUrlsMock.mockResolvedValueOnce({
+      data: [1, 0].map((order) => ({
+        path: sessionId + "/00000" + order + "-upload.jpg",
+        signedUrl: "https://fixture.invalid/photo-" + order + ".jpg",
+      })),
+    });
+    const ready = await poll();
+    expect(ready.body).toMatchObject({
+      complete: false,
+      expectedCount: 2,
+      files: [
+        { order: 0, url: "https://fixture.invalid/photo-0.jpg" },
+        { order: 1, url: "https://fixture.invalid/photo-1.jpg" },
+      ],
+    });
+    const confirm = await send({
+      query: { ...base, action: "complete", expectedCount: "2" },
+      body: { orders: [0, 1], expectedCount: 2 },
+    });
+    expect(confirm.body.complete).toBe(true);
+    const status = await send({
+      method: "GET",
+      query: { ...base, action: "status" },
+    });
+    expect(status.body).toMatchObject({
+      complete: true,
+      expiresAt: open.body.expiresAt,
+    });
+    expect(rpcMock.mock.calls.map(([name]) => name)).toEqual([
+      "guest_pilot_step",
+      "guest_pilot_step",
+    ]);
+    expect(getUserMock).not.toHaveBeenCalled();
+  });
+  it("distinguishes confirmed usage from a temporary cap, replay or outage", async () => {
+    for (const [result, code] of [
+      ["used", 429],
+      ["limited", 429],
+      ["duplicate", 409],
+      ["unavailable", 503],
+      [null, 503],
+    ]) {
+      rpcMock.mockResolvedValueOnce({ data: result });
+      const res = await send();
+      expect(res.statusCode).toBe(code);
+      expect(res.body.used).toBe(result === "used" ? true : undefined);
+    }
+    expect(uploadMock).not.toHaveBeenCalled();
+  });
+  it("uses the v2 phone contract without auth, never extending or charging the guest session", async () => {
+    const open = await send();
+    expect(open.statusCode).toBe(201);
+    expect(open.body).toMatchObject({
+      v: 2,
+      maxPhotos: 20,
+      status: "open",
+      sessionId,
+    });
+    expect(rpcMock).toHaveBeenCalledWith("guest_pilot_step", {
+      p_session_key: expect.stringMatching(/^[a-f0-9]{64}$/),
+      p_ip: expect.stringMatching(/^[a-f0-9]{64}$/),
+      p_action: "phone",
+    });
+    const status = await send({
+      method: "GET",
+      query: { sessionId, v: "2", action: "status" },
+    });
+    expect(status.body.maxPhotos).toBe(20);
+    const prepare = {
+      sessionId,
+      v: "2",
+      action: "prepare",
+      uploaderId,
+      expectedCount: "1",
+    };
+    expect((await send({ query: prepare })).statusCode).toBe(200);
+    expect((await photo(0, "1")).statusCode).toBe(200);
+    expect(
+      (
+        await send({
+          query: { sessionId, v: "2", action: "complete", expectedCount: "1" },
+          body: { orders: [0], expectedCount: 1 },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      JSON.parse(objects.get(sessionId + "/_session.json")!.toString())
+        .expiresAt,
+    ).toBe(open.body.expiresAt);
+    expect((await photo(0, "1")).statusCode).toBe(409);
+    createSignedUrlsMock.mockResolvedValueOnce({
+      data: [
+        {
+          path: sessionId + "/000000-upload.jpg",
+          signedUrl: "https://fixture.invalid/photo.jpg",
+        },
+      ],
+    });
+    expect(
+      (
+        await send({
+          method: "GET",
+          query: { sessionId, v: "2", includeUrls: "0" },
+        })
+      ).body.count,
+    ).toBe(1);
+    expect(createSignedUrlsMock.mock.calls[0][1]).toBeLessThanOrEqual(900);
+    expect(
+      (await send({ query: { sessionId, v: "2", action: "cleanup" } }))
+        .statusCode,
+    ).toBe(200);
+    expect(objects.size).toBe(0);
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(getUserMock).not.toHaveBeenCalled();
+  });
+  it("rejects excess slots, legacy writes, mismatched counts and expired uploads", async () => {
+    await send();
+    const prepare = {
+      sessionId,
+      v: "2",
+      action: "prepare",
+      uploaderId,
+      expectedCount: "21",
+    };
+    expect((await send({ query: prepare })).statusCode).toBe(400);
+    expect(
+      (await send({ query: { ...prepare, expectedCount: "20" } })).statusCode,
+    ).toBe(200);
+    expect((await photo(19, "20")).statusCode).toBe(200);
+    expect((await photo(20, "20")).statusCode).toBe(400);
+    expect((await photo(20, "21")).statusCode).toBe(400);
+    expect((await photo(20, "21", "1")).statusCode).toBe(400);
+    expect((await send({ query: { ...prepare, v: "1" } })).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await send({ query: { ...prepare, action: "complete" } })).statusCode,
+    ).toBe(400);
+    const key = sessionId + "/_session.json";
+    const marker = JSON.parse(objects.get(key)!.toString());
+    marker.expiresAt = new Date(Date.now() - 1000).toISOString();
+    objects.set(key, Buffer.from(JSON.stringify(marker)));
+    expect((await photo(1, "20")).statusCode).toBe(410);
+    expect(objects.size).toBe(0);
+  });
+});
 
 describe("phone upload endpoint", () => {
   it("records bounded storage proof after a real multipart upload completes", async () => {

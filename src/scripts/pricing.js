@@ -109,6 +109,7 @@ let currentProfile = null;
 let hasExtension = false;
 let isPricingStateLoading = true;
 let pricingActionsBound = false;
+const homePicker = document.documentElement.dataset?.homeRedesign === "b";
 let currentPricingOffer = null;
 let currentPricingOfferToken = null;
 let signInRefreshTimer = null;
@@ -588,7 +589,7 @@ function bindPricingActions() {
   pricingActionsBound = true;
   const host = document.querySelector?.("[data-seller-plans]");
   if (host) {
-    const query = new URLSearchParams(location.search);
+    const query = new URLSearchParams(homePicker ? "" : location.search);
     const once = query.get("billing") === "once";
     const annual = query.get("interval") === "annual";
     mountSellerPlans(
@@ -688,6 +689,7 @@ function bindPricingActions() {
 // Older paid install buttons saved a monthly plan before opening the store.
 // On return, select that row only. Checkout still requires a separate click.
 function restoreInstallPlan() {
+  if (homePicker) return;
   const host = document.querySelector?.("[data-seller-plans]");
   if (!host || !hasExtension || currentPricingOffer) return;
   const query = new URLSearchParams(window.location.search);
@@ -1077,6 +1079,14 @@ async function initializePage() {
 }
 
 async function initializeBillingContext() {
+  // Only the dedicated pricing route accepts offer links and checkout intents.
+  if (homePicker) {
+    if (usesChromeStore() && (await checkExtensionInstalled())) {
+      hasExtension = true;
+      applyExtensionUserData(await getUserFromExtension());
+    }
+    return;
+  }
   // Check URL parameters first (they have priority if coming from extension)
   const urlParams = new URLSearchParams(window.location.search);
   const offerToken = urlParams.get("offer") || urlParams.get("offer_token");
@@ -1200,7 +1210,8 @@ async function initializeBillingContext() {
 }
 
 // Initialize on page load
-window.addEventListener("DOMContentLoaded", initializePage);
+if (homePicker) void initializePage();
+else window.addEventListener("DOMContentLoaded", initializePage);
 
 // Refresh user data when page gains focus (in case user signed in through extension)
 window.addEventListener("focus", async () => {

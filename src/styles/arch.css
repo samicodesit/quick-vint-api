@@ -146,24 +146,15 @@ html[data-home-redesign="b"]
     sans-serif;
   letter-spacing: -0.025em;
 }
-html[data-home-redesign="b"]
-  :is(.comparison-card, .price-options)
-  h3 {
+html[data-home-redesign="b"] .comparison-card h3 {
   font:
     600 20px/26px ListingJakarta,
     Arial,
     sans-serif;
   letter-spacing: -0.02em;
 }
-html[data-home-redesign="b"] .price-options article p {
-  font:
-    400 15px/23px ListingInter,
-    Arial,
-    sans-serif;
-  color: var(--arch-muted);
-}
 html[data-home-redesign="b"]
-  :is(.comparison-sub, .proof-copy > p, .home-pricing-section header p) {
+  :is(.comparison-sub, .proof-copy > p) {
   font:
     400 16px/24px ListingInter,
     Arial,
@@ -238,17 +229,6 @@ html[data-home-redesign="b"] .results [data-count] {
 html[data-home-redesign="b"] .home-pricing-section {
   padding-bottom: 112px;
 }
-html[data-home-redesign="b"] .home-pricing-section header {
-  margin-bottom: 40px;
-}
-html[data-home-redesign="b"] .price-options {
-  max-width: 880px;
-  gap: 24px;
-}
-html[data-home-redesign="b"] .price-options article {
-  border: 1px solid var(--arch-line);
-  box-shadow: none;
-}
 html[data-home-redesign="b"] .arch-final {
   margin: 48px auto 0;
   text-align: center;
@@ -296,11 +276,11 @@ html[data-home-redesign="b"]
   :is(.arch-start, .ctas .primary, .arch-final a):active {
   transform: scale(0.98);
 }
-html[data-home-redesign="b"] :is(.price-options a, .secondary a) > span {
+html[data-home-redesign="b"] .secondary a > span {
   display: inline-block;
   transition: transform 160ms ease;
 }
-html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
+html[data-home-redesign="b"] .secondary a:hover > span {
   transform: translateX(3px);
 }
 @media (min-width: 768px) {
@@ -348,21 +328,13 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
     line-height: 34px;
   }
   html[data-home-redesign="b"]
-    :is(.comparison-sub, .proof-copy > p, .home-pricing-section header p) {
+    :is(.comparison-sub, .proof-copy > p) {
     font-size: 15px;
     line-height: 22px;
   }
-  html[data-home-redesign="b"]
-    :is(.comparison-card, .price-options)
-    h3 {
+  html[data-home-redesign="b"] .comparison-card h3 {
     font-size: 18px;
     line-height: 24px;
-  }
-  html[data-home-redesign="b"]
-    .price-options article
-    p {
-    font-size: 14px;
-    line-height: 21px;
   }
   html[data-home-redesign="b"] .listing-showcase .card .title {
     font-size: 13px;
@@ -372,14 +344,11 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
     font-size: 12px;
     line-height: 17px;
   }
-  html[data-home-redesign="b"] .price-options {
-    gap: 14px;
-  }
   html[data-home-redesign="b"] .home-pricing-section {
     padding-bottom: 72px;
   }
   html[data-home-redesign="b"]
-    :is(.home-pricing-section header, .comparison-sub, .workflow-inner > h2) {
+    :is(.comparison-sub, .workflow-inner > h2) {
     margin-bottom: 28px;
   }
   html[data-home-redesign="b"] .arch-final a {
@@ -443,7 +412,6 @@ html[data-home-redesign="b"] :is(.price-options a, .secondary a):hover > span {
       .arch-start,
       .ctas .primary,
       .arch-final a,
-      .price-options a span,
       .secondary a span
     ) {
     transition: none;

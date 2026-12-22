@@ -123,5 +123,5 @@ const billing=getBillingCopy(locale);
 .seller-pricing article>p{font-size:14px;color:#5c5f66;margin:3px 0 20px}
 .seller-pricing a{display:block;color:var(--autolister-arch-positive,#1b4d3e);text-align:center;margin-top:16px;font-size:14px}
 .seller-pricing a[hidden]{display:none}
-@media(max-width:440px){.seller-pricing article{padding:16px}}
+@media(max-width:440px){.seller-pricing article{padding:16px clamp(8px, calc(25vw - 72px), 16px)}}
 </style>

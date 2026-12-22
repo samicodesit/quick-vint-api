@@ -1,27 +1,27 @@
 ---
-import { CREDIT_PACK_CONFIG, TIER_CONFIGS } from "../../utils/tierConfig";
-import { formatPrice } from "../utils/billingDisplay";
 import { HOME_PRICING } from "../i18n/homePricing";
 import { ARCH_COPY } from "../i18n/arch";
 import { localizedAppPath, localizedPath } from "../i18n/routing";
+import { uiText } from "../app/mobile-web/ui";
 import type { SiteLocale } from "../i18n/site";
+
 interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const c = HOME_PRICING[locale];
-const starting = (amount: number) => c.starting.replace("{price}", formatPrice(amount, locale));
 const pricing = localizedPath(locale, "/pricing");
 ---
 <section class="home-pricing-section" id="pricing" aria-labelledby="home-pricing-title">
-  <header>
-    <h2 id="home-pricing-title">{c.heading}</h2>
-  </header>
   <div class="price-scene">
+    <div class="pricing-intro">
+      <h2 id="home-pricing-title">{c.heading}</h2>
+      <p>{c.summary}</p>
+    </div>
     <figure class="pricing-person">
       <div class="pricing-portrait" aria-hidden="true">
         <img
           data-src="/home-listings/optimized/pricing-skating-240.webp"
           data-srcset="/home-listings/optimized/pricing-skating-240.webp 240w, /home-listings/optimized/pricing-skating-360.webp 360w"
-          sizes="(max-width: 760px) clamp(90px, 27vw, 108px), (max-width: 1040px) 112px, 136px"
+          sizes="(max-width: 760px) 96px, 136px"
           width="240"
           height="530"
           alt=""
@@ -32,61 +32,71 @@ const pricing = localizedPath(locale, "/pricing");
       </div>
       <figcaption>{c.portraitNote}</figcaption>
     </figure>
-    <div class="price-options">
-      {[
-        { title: c.packs, price: CREDIT_PACK_CONFIG.priceEur, body: c.packBody, link: c.packLink, href: pricing + "?billing=once" },
-        { title: c.monthly, price: TIER_CONFIGS.starter.monthlyPrice, body: c.monthlyBody, link: c.monthlyLink, href: pricing },
-      ].map(({ title, price, body, link, href }) => <article>
-        <h3>{title}</h3>
-        <span class="plan-start">{starting(price)}</span>
-        <p>{body}</p>
-        <a href={href}>{link}<span aria-hidden="true"> →</span></a>
-      </article>)}
+    <div id="home-seller-plans" data-seller-plans data-locale={locale}
+      data-update={uiText("Update payment",locale)} data-manage={uiText("Manage plan",locale)}>
+      <a href={pricing}>{c.monthlyLink}</a>
+      <a href={pricing + "?billing=once"}>{c.packLink}</a>
+    </div>
+    <div class="arch-final" data-pricing-free>
+      <a class="home-route-web" href={localizedAppPath(locale, "/app?ref=home_final")} data-track-event="web_app_click" data-track-context="home_final_web">{ARCH_COPY[locale].final}</a>
+      <a class="home-route-extension" data-installed-entry href="https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl" target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_final_extension">{ARCH_COPY[locale].final}</a>
+      <p>{ARCH_COPY[locale].trust}</p>
     </div>
   </div>
-  <div class="arch-final">
-    <a class="home-route-web" href={localizedAppPath(locale, "/app?ref=home_final")} data-track-event="web_app_click" data-track-context="home_final_web">{ARCH_COPY[locale].final}</a>
-    <a class="home-route-extension" data-installed-entry href="https://chromewebstore.google.com/detail/autolister-ai-vinted-desc/mommklhpammnlojjobejddmidmdcalcl" target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_final_extension">{ARCH_COPY[locale].final}</a>
-    <p>{ARCH_COPY[locale].trust}</p>
-  </div>
 </section>
-<style>
-  .home-pricing-section { background:#fbfbf9; color:#111315; padding:0 32px 100px; scroll-margin-top:100px; font:400 16px/1.5 ListingInter,Arial,sans-serif; }
-  header { max-width:900px; margin:0 auto 36px; text-align:center; }
-  h2,h3 { margin:0; font-family:ListingJakarta,Arial,sans-serif; font-weight:600; }
-  h2 { font-size:36px; letter-spacing:-.043em; line-height:1.16; text-wrap:balance; }
-  .plan-start { margin-top: 6px; color:#1b4d3e; font-weight:500; }
-  .price-scene {
-    --portrait-width: 136px;
-    --portrait-end: clamp(-50px, calc((1040px - 100vw) / 2), 0px);
-    position: relative;
-    isolation: isolate;
-    max-width: 1040px;
-    margin-inline: auto;
+<script>
+  const picker = document.getElementById("home-seller-plans");
+  if (picker) {
+    // Keep billing off the initial render. The ordinary links work without JS.
+    const load = () => import("../scripts/pricing.js").catch(() => {
+      // Leave both standard pricing links available if the chunk fails to load.
+    });
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        void load();
+      }, { rootMargin: "650px" });
+      observer.observe(picker);
+    } else void load();
   }
+</script>
+<style>
+  .home-pricing-section {
+    background: #fbfbf9;
+    color: #111315;
+    padding: 0 32px 100px;
+    scroll-margin-top: 100px;
+    font: 400 16px/1.5 ListingInter, Arial, sans-serif;
+  }
+  .price-scene {
+    max-width: 960px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(365px, 450px);
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: clamp(32px, 6vw, 96px);
+  }
+  .pricing-intro { align-self: end; }
+  .pricing-intro h2 { margin: 0; max-width: 16ch; text-wrap: balance; }
+  .pricing-intro p { margin: 14px 0 0; max-width: 38ch; color: #5c5f66; text-wrap: pretty; }
   .pricing-person {
     display: flex;
-    justify-content: flex-end;
-    align-items: flex-end;
-    margin: 0 0 14px;
-    min-block-size: 46px;
-    padding-inline: 16px calc(var(--portrait-width) + var(--portrait-end) + 22px);
-  }
-  .pricing-person figcaption {
+    align-items: center;
+    max-width: 385px;
+    gap: 16px;
     position: relative;
-    max-inline-size: 220px;
-    color: #355347;
-    font-size: 13px;
-    line-height: 1.5;
-    text-wrap: pretty;
+    isolation: isolate;
+    margin: 18px 0;
   }
+  .pricing-person figcaption { color: #355347; font-size: 14px; max-width: 25ch; text-wrap: pretty; }
   .pricing-portrait {
-    position: absolute;
+    position: relative;
+    width: clamp(100px, 12vw, 136px);
+    height: 164px;
+    flex: none;
     z-index: -1;
-    inset-block-start: -74px;
-    inset-inline-end: var(--portrait-end);
-    inline-size: var(--portrait-width);
-    pointer-events: none;
+    mask-image: linear-gradient(black 74%, transparent);
   }
   .pricing-portrait:has(img[src])::before {
     content: "";
@@ -110,48 +120,30 @@ const pricing = localizedPath(locale, "/pricing");
     mask-composite: add, intersect;
   }
   .pricing-portrait img:not([src]) { visibility: hidden; }
-  @media (max-width: 1040px) {
-    .home-pricing-section header { margin-bottom: 20px; }
-    .price-scene {
-      --portrait-width: 112px;
-      --portrait-end: 0px;
-    }
-    .pricing-person {
-      align-items: center;
-      min-block-size: 144px;
-      margin-bottom: 0;
-    }
-    .pricing-portrait { inset-block-start: -6px; }
+  #home-seller-plans {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: center;
+    min-width: 0;
+    background: white;
+    border: 1px solid #deded7;
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 12px 48px #1113150c;
   }
+  #home-seller-plans:has(> a) { min-height: 510px; align-content: center; }
+  #home-seller-plans > a { display: block; padding: 12px; text-decoration: underline; }
+  html[data-home-redesign="b"] .price-scene .arch-final { margin: 0; text-align: left; }
+  .arch-final[hidden] { display: none; }
   @media (max-width: 760px) {
-    .home-pricing-section header { margin-bottom: 16px; }
-    .price-scene {
-      --portrait-width: clamp(90px, 27vw, 108px);
-      --portrait-end: max(-18px, calc((100% - 552px) / 2));
-    }
-    .pricing-person {
-      max-inline-size: 520px;
-      margin-inline: auto;
-      min-block-size: clamp(132px, 40vw, 164px);
-      padding-inline: 14px calc(var(--portrait-width) + 4px);
-    }
-    .pricing-portrait { inset-block-start: -10px; }
-  }
-  .price-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; max-width:912px; margin:auto; }
-  article { display:flex; flex-direction:column; min-width:0; min-height:216px; padding:28px; background:white; border:1px solid #e5e4df; border-radius:16px; }
-  article:last-child { border-color:#222522; box-shadow:inset 0 0 0 .5px #222522,0 5px 12px -8px #11131535; }
-  h3 { font-size:22px; line-height:1.2; letter-spacing:-.035em; }
-  article p { color:#45494a; margin:14px 0 24px; }
-  article a { width:fit-content; margin-top:auto; display:inline-block; padding-block:5px; font-weight:500; color:inherit; text-decoration:underline; text-underline-offset:4px; }
-  article a:hover { color:#1b4d3e; }
-  article a:focus-visible { outline:2px solid #1b4d3e; outline-offset:3px; border-radius:2px; }
-  @media(max-width:700px) {
-    .home-pricing-section { padding:0 20px 72px; }
-    header { max-width:480px; margin-bottom:24px; }
-    h2 { font-size:29px; }
-    .price-options { grid-template-columns:1fr; max-width:520px; gap:14px; }
-    article { min-height:0; padding:22px; }
-    h3 { font-size:20px; }
-    article p { margin:12px 0 16px; }
+    .home-pricing-section { padding: 0 12px 72px; }
+    .price-scene { display: block; max-width: 450px; }
+    .pricing-intro { text-align: center; padding: 0 8px; }
+    .pricing-intro h2, .pricing-intro p { margin-inline: auto; }
+    .pricing-intro p { font-size: 15px; line-height: 22px; margin-top: 10px; }
+    .pricing-person { flex-direction: row-reverse; justify-content: center; margin: 12px auto -8px; }
+    .pricing-person figcaption { font-size: 13px; max-width: 23ch; }
+    .pricing-portrait { width: 96px; height: 124px; mask-image: none; }
+    #home-seller-plans { padding: 16px clamp(8px, calc(25vw - 72px), 16px); position: relative; }
+    html[data-home-redesign="b"] .price-scene .arch-final { margin-top: 24px; text-align: center; }
   }
 </style>

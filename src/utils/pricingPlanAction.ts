@@ -1,5 +1,16 @@
 import { hasPaidEntitlementStatus } from "./subscriptionStatus";
 
+// An explicit pack stays a pack. A subscription choice cannot start a second plan.
+export function sellerBillingRoute(
+  paymentRequired: boolean,
+  subscribed: boolean,
+  selection: "plans" | "credits",
+) {
+  if (paymentRequired) return "update";
+  if (subscribed && selection === "plans") return "manage";
+  return selection;
+}
+
 export type PricingPlanAction =
   | "current_portal"
   | "subscription_portal"

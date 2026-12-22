@@ -9,6 +9,37 @@ const usage = (tier: string, blockedReason: string): MobileUsage => ({
 });
 
 describe("extension-compatible web paywall rules", () => {
+  const subscriber = {
+    plan: { tier: "starter", isPaid: true },
+    canGenerate: true,
+  };
+  it("keeps plan links separate from pack links for subscribers", () => {
+    expect(getMobilePaywall(subscriber, "plans")).toMatchObject({
+      options: ["manage"],
+      portalAction: "Manage plan",
+    });
+    expect(getMobilePaywall(subscriber, "credits")?.options).toContain(
+      "credit_pack",
+    );
+    expect(getMobilePaywall({ canGenerate: true }, "plans")?.options).toContain(
+      "pro",
+    );
+  });
+  it.each(["plans", "credits"])(
+    "prioritizes failed payment over %s links",
+    (requested) => {
+      expect(
+        getMobilePaywall(
+          {
+            ...subscriber,
+            canGenerate: false,
+            blockedReason: "payment_required",
+          },
+          requested,
+        ),
+      ).toMatchObject({ options: ["manage"], portalAction: "Update payment" });
+    },
+  );
   it("localizes the whole paused-account message in Dutch", () => {
     const result = getMobilePaywall(
       usage("free", "account_paused"),

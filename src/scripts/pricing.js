@@ -3,9 +3,13 @@ import { normalizeSiteLocale } from "../i18n/site";
 import { trackEvent } from "./analytics.js";
 import {
   getPricingPlanAction,
+  sellerBillingRoute,
   normalizePricingPlanTier,
 } from "../utils/pricingPlanAction.ts";
-import { hasPaidEntitlementStatus } from "../utils/subscriptionStatus.ts";
+import {
+  hasPaidEntitlementStatus,
+  isGenerationSuspendedForPayment,
+} from "../utils/subscriptionStatus.ts";
 import {
   clearInstallPlanIntent,
   readInstallPlanIntent,
@@ -421,10 +425,19 @@ function decodeUserData(token) {
 
 // The shared picker rewrites the Pay label on each selection. Preserve its
 // localized amount for packs and restore it if the seller signs out.
+function sellerRoute(once) {
+  const status = currentUser?.email
+    ? currentProfile?.subscription_status
+    : null;
+  return sellerBillingRoute(
+    isGenerationSuspendedForPayment(status),
+    hasPaidEntitlementStatus(status),
+    once ? "credits" : "plans",
+  );
+}
+
 function updateSellerAction(selectionChanged = false) {
-  const subscribed =
-    !!currentUser?.email &&
-    hasPaidEntitlementStatus(currentProfile?.subscription_status);
+  const subscribed = ["update", "manage"].includes(sellerRoute(false));
   document.querySelectorAll("[data-pricing-free]").forEach((link) => {
     link.hidden = subscribed;
   });
@@ -436,15 +449,17 @@ function updateSellerAction(selectionChanged = false) {
       submit.dataset.payText = submit.textContent;
       submit.dataset.payLabel = submit.getAttribute("aria-label");
     }
-    const manage =
-      subscribed && !host.querySelector('[value="once"][aria-pressed="true"]');
-    submit.textContent = manage
-      ? pricingMessage("managePlan")
-      : submit.dataset.payText;
-    submit.setAttribute(
-      "aria-label",
-      manage ? pricingMessage("managePlan") : submit.dataset.payLabel,
+    const route = sellerRoute(
+      !!host.querySelector('[value="once"][aria-pressed="true"]'),
     );
+    const action =
+      route === "update"
+        ? host.dataset.update
+        : route === "manage"
+          ? host.dataset.manage
+          : null;
+    submit.textContent = action || submit.dataset.payText;
+    submit.setAttribute("aria-label", action || submit.dataset.payLabel);
   });
 }
 
@@ -596,10 +611,10 @@ function bindPricingActions() {
               "/app?" + params,
             ),
           );
-        } else if (mode === "once")
-          await handleCreditPackSelection(id, { sameWindow: true });
-        else if (getPricingPlanAction(currentProfile, id) !== "checkout")
+        } else if (["update", "manage"].includes(sellerRoute(mode === "once")))
           await openCustomerPortal();
+        else if (mode === "once")
+          await handleCreditPackSelection(id, { sameWindow: true });
         else
           await handlePaidPlanSelection(id, {
             sameWindow: true,

@@ -1,6 +1,7 @@
 ---
 import type { PricingDisplayLabels } from "../utils/pricingDisplay.js";
 import { getBillingCopy, formatPrice } from "../utils/billingDisplay";
+import { uiText } from "../app/mobile-web/ui";
 import catalog from "../data/sellerPlans.json";
 
 
@@ -106,7 +107,7 @@ const billing=getBillingCopy(locale);
  <article>
   <h1>{billing.sellerTitle}</h1>
   <p>{billing.sellers.replace("{count}",new Intl.NumberFormat(locale).format(2300))}</p>
-  <div data-seller-plans data-locale={locale}>
+  <div data-seller-plans data-locale={locale} data-update={uiText("Update payment",locale)} data-manage={uiText("Manage plan",locale)}>
    <p>{billing.monthly}</p>
    {catalog.monthly.map(([id, count, cents]) => (
     <p>{id === "starter" ? "Starter" : "Pro"} · {formatPrice(Number(cents) / 100, locale)} · {billing.creditCount.replace("{credits}", String(count))}{billing.perMonth}</p>

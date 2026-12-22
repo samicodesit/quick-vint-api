@@ -181,7 +181,11 @@ export function mountMobilePaywall(
       const policy = getMobilePaywall(usage, requested, locale);
       if (!policy || disposed || busy) return false;
       clearWallet();
-      const reason = requested || usage.blockedReason || "paid_options";
+      const reason =
+        usage.blockedReason === "payment_required" ||
+        usage.plan?.status === "payment_required"
+          ? "payment_required"
+          : requested || usage.blockedReason || "paid_options";
       const manage = policy.options.includes("manage");
       const paid = usage.plan?.isPaid === true;
       const packs = reason === "credits" || (paid && !manage);
@@ -200,7 +204,8 @@ export function mountMobilePaywall(
             "{count}",
             new Intl.NumberFormat(locale === "cz" ? "cs" : locale).format(2300),
           );
-      find("[data-paywall-copy]").hidden = !policy.support && !manage;
+      find("[data-paywall-copy]").hidden =
+        !policy.message || (!policy.support && !manage);
       find("[data-paywall-copy]").textContent = policy.message;
       find("[data-paywall-support]").hidden = !policy.support;
       find("[data-paywall-status]").hidden = true;
@@ -209,7 +214,7 @@ export function mountMobilePaywall(
         const button = document.createElement("button");
         button.type = "button";
         button.className = "mobile-primary-button";
-        button.textContent = uiText("Update payment");
+        button.textContent = policy.portalAction || uiText("Manage plan");
         button.onclick = () => void checkout("manage", button);
         list.replaceChildren(button);
       } else {

@@ -169,7 +169,7 @@ try {
     const sample = page.locator("[data-welcome-sample]");
     assert.equal(await page.locator(".first-listing .tour-note").count(), 0);
     await sample.locator("summary").click();
-    const image = sample.locator("img");
+    const image = sample.locator(".sample-result img");
     await image.scrollIntoViewIfNeeded();
     await image.evaluate((el) => el.decode());
     await settled();
@@ -177,9 +177,16 @@ try {
       await sample.innerText(),
       /Black wrap-style dress with puff sleeves/,
     );
+    const primary = page.locator("#welcome-primary-cta");
+    assert.equal(await primary.isVisible(), true);
     assert.match(
-      await page.locator("#welcome-primary-cta").getAttribute("href"),
-      /vinted\..*\/items\/new/,
+      await primary.getAttribute("href"),
+      /^https:\/\/www\.vinted\.[a-z.]+\/items\/new$/,
+    );
+    await page.locator("#welcome-market").selectOption("vinted.ie");
+    assert.equal(
+      await primary.getAttribute("href"),
+      "https://www.vinted.ie/items/new",
     );
     await page
       .locator(".first-listing")

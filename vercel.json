@@ -50,6 +50,10 @@
   ],
   "regions": ["fra1"],
   "functions": {
+    "api/first-draft.ts": {
+      "maxDuration": 180,
+      "includeFiles": "public/images/user-model-female.webp"
+    },
     "api/generate.ts": { "maxDuration": 180 },
     "api/listing-model-photos.ts": { "maxDuration": 180 },
     "api/user/model.ts": { "maxDuration": 180 },

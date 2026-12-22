@@ -1,4 +1,5 @@
 import { it, expect, vi, afterEach } from "vitest";
+const { Response } = globalThis;
 const m = vi.hoisted(() => ({
   rpc: vi.fn(),
   upload: vi.fn(),
@@ -43,7 +44,11 @@ vi.mock("../../../utils/supabaseClient", () => ({
   },
 }));
 import { processListingPhotoJob } from "../../../utils/listingPhotoJobs";
-afterEach(() => vi.unstubAllEnvs());
+import { batchPhotoReader } from "../../../utils/openaiImageUrls";
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 it("settles every source snapshot and records storage failure before releasing the job lease", async () => {
   vi.stubEnv("LISTING_MODEL_PHOTOS_ENABLED", "true");
   vi.stubEnv("USER_MODELS_ENABLED", "true");
@@ -109,9 +114,22 @@ it("settles every source snapshot and records storage failure before releasing t
   );
 });
 
-it.each([13, 16, 20])(
-  "persists %i ordered originals through a source status timeout without repeating uploads",
-  async (count) => {
+it.each([
+  [13, false],
+  [16, false],
+  [20, false],
+  [20, true],
+] as const)(
+  "persists %i ordered originals through a source status timeout without repeating uploads (shared %s)",
+  async (count, shared) => {
+    vi.stubEnv("VERCEL_APP_SUPABASE_URL", "https://storage.test");
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(new Uint8Array([255, 216, 255, 217]), {
+          headers: { "content-type": "image/jpeg" },
+        }),
+    );
     vi.stubEnv("LISTING_MODEL_PHOTOS_ENABLED", "true");
     vi.stubEnv("USER_MODELS_ENABLED", "true");
     vi.clearAllMocks();
@@ -138,7 +156,21 @@ it.each([13, 16, 20])(
     const completed: string[] = [];
     const saves: any[] = [];
     const stages: string[] = [];
-    const payload = { sources: originals };
+    const urls = originals.map(
+      (_, i) =>
+        "https://storage.test/storage/v1/object/sign/temp-uploads/set/" +
+        i +
+        ".jpg?token=fixture",
+    );
+    const get = vi.fn(
+      async (url: Parameters<typeof fetch>[0]) =>
+        new Response(new Uint8Array(160000).fill(urls.indexOf(String(url))), {
+          headers: { "content-type": "image/jpeg" },
+        }),
+    );
+    const read = shared ? batchPhotoReader(urls, get) : undefined;
+    if (shared) expect(await read!([...urls])).toEqual(originals);
+    const payload = { sources: shared ? [...urls] : originals };
     m.upload.mockImplementation(async () => {
       peak = Math.max(peak, ++active);
       await Promise.resolve();
@@ -179,7 +211,8 @@ it.each([13, 16, 20])(
       if (p_action === "get") return { data: { payload } };
       return { data: {} };
     });
-    await processListingPhotoJob("u", "j");
+    await processListingPhotoJob("u", "j", read);
+    expect(get).toHaveBeenCalledTimes(shared ? count : 0);
     expect(timedOut).toBe(true);
     expect(saves).toContainEqual({
       id: "j",

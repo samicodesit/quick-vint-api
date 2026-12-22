@@ -19,7 +19,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 
 rl_config.invariant = 1
 root = Path(__file__).resolve().parents[1]
-source = root / "src/data/subscription-policy-2026-10-28.json"
+source = root / "src/data/subscription-policy-2026-12-22.json"
 policy = json.loads(source.read_text(encoding="utf-8"))
 buffer = io.BytesIO()
 doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=48, leftMargin=48,

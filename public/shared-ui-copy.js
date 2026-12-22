@@ -4,6 +4,20 @@
 (function (root) {
   "use strict";
   const data = {
+    catalog: {
+      monthly: [
+        ["starter", 25, 399],
+        ["pro", 250, 1199],
+      ],
+      annual: [
+        ["starter", 30, 2999],
+        ["pro", 275, 9999],
+      ],
+      once: [
+        ["credits_10", 10, 299],
+        ["credits_30", 30, 699],
+      ],
+    },
     schemaVersion: 1,
     messages: {
       "action.addPhotos": {
@@ -500,7 +514,7 @@
         limits: "{daily}/day · {monthly}/month",
         perMonth: "/month",
         buyCredits: "Buy credits",
-        freeLimitTitle: "You’ve used all {limit} free listings",
+        freeLimitTitle: "Your free listing is used",
         freeLimitMessage: "Choose a plan or buy one-time credits to continue.",
         continueWith: "Continue with {plan}",
         openingCheckout: "Opening checkout...",
@@ -525,6 +539,31 @@
         coffeeWorthQuestion: "Is it worth {price}?",
         coffeeWorthAnswer:
           "If you make {sale} on one item, that covers a month of Starter.",
+        sellerTitle: "List more, faster",
+        listingBenefit: "Turn photos into titles and descriptions",
+        modelBenefit: "Show clothes on an AI model",
+        batchBenefit: "Create multiple drafts at once",
+        sellers: "{count}+ sellers",
+        monthlyListings: "{monthly} listings/month",
+        annual: "Annual",
+        perYear: "/year",
+        annualTerms: "Renews yearly. Cancel anytime.",
+        frontRule: "Listing + front photo · 1 credit",
+        backRule: "Listing + front and back photos · 2 credits",
+        moreCredits: "10× credits",
+        pay: "Pay",
+        otherPayment: "Other payment methods",
+        addBack: "Add a back photo · +1 credit",
+        modelFree: "Create your AI model for free",
+        modelIncluded: "Front photo included",
+        backHint: "Upload a clear photo of the back.",
+        backLocked: "You need 2 credits for both views.",
+        costOne: "1 credit",
+        costTwo: "2 credits",
+        modelSetup: "Create for free",
+        backLabel: "Back photo",
+        backNeeds: "Needs 2 credits",
+        backCost: "+1 credit",
       },
       fr: {
         monthly: "Mensuel",
@@ -539,7 +578,7 @@
         limits: "{daily}/jour · {monthly}/mois",
         perMonth: "/mois",
         buyCredits: "Acheter des crédits",
-        freeLimitTitle: "Vous avez utilisé vos {limit} annonces gratuites",
+        freeLimitTitle: "Annonce gratuite utilisée",
         freeLimitMessage:
           "Choisissez un forfait ou achetez des crédits sans abonnement pour continuer.",
         continueWith: "Continuer avec {plan}",
@@ -567,6 +606,31 @@
         coffeeWorthQuestion: "Ça vaut {price} ?",
         coffeeWorthAnswer:
           "Si la vente d’un article vous rapporte {sale}, cela couvre un mois de Starter.",
+        sellerTitle: "Choisissez votre offre",
+        listingBenefit: "Titres et descriptions à partir des photos",
+        modelBenefit: "Photos de vêtements portés par un modèle IA",
+        batchBenefit: "Plusieurs brouillons à la fois",
+        sellers: "{count}+ vendeurs",
+        monthlyListings: "{monthly} annonces/mois",
+        annual: "Annuel",
+        perYear: "/an",
+        annualTerms: "Renouvellement annuel. Résiliez à tout moment.",
+        frontRule: "Annonce avec photo de face sur modèle · 1 crédit",
+        backRule: "Annonce + photos de face et de dos · 2 crédits",
+        moreCredits: "10× crédits",
+        pay: "Payer",
+        otherPayment: "Autres moyens de paiement",
+        addBack: "Ajouter une photo de dos · +1 crédit",
+        modelFree: "Créez gratuitement votre mannequin IA",
+        modelIncluded: "Photo de face incluse",
+        backHint: "Ajoutez une photo nette du dos.",
+        backLocked: "Il faut 2 crédits pour les deux vues.",
+        costOne: "1 crédit",
+        costTwo: "2 crédits",
+        modelSetup: "Créer gratuitement",
+        backLabel: "Photo de dos",
+        backNeeds: "2 crédits requis",
+        backCost: "+1 crédit",
       },
       de: {
         monthly: "Monatlich",
@@ -580,7 +644,7 @@
         limits: "{daily}/Tag · {monthly}/Monat",
         perMonth: "/Monat",
         buyCredits: "Credits kaufen",
-        freeLimitTitle: "Du hast alle {limit} kostenlosen Anzeigen genutzt",
+        freeLimitTitle: "Gratis-Inserat genutzt",
         freeLimitMessage:
           "Wähle ein Abo oder kaufe einmalig Credits, um fortzufahren.",
         continueWith: "Weiter mit {plan}",
@@ -607,6 +671,31 @@
         coffeeWorthQuestion: "Ist es {price} wert?",
         coffeeWorthAnswer:
           "Wenn du mit einem Artikel {sale} einnimmst, deckt das einen Monat Starter.",
+        sellerTitle: "Tarif auswählen",
+        listingBenefit: "Titel und Beschreibung aus Fotos",
+        modelBenefit: "KI-Modelfotos für Kleidung",
+        batchBenefit: "Mehrere Entwürfe auf einmal",
+        sellers: "{count}+ Verkäufer",
+        monthlyListings: "{monthly} Angebote/Monat",
+        annual: "Jährlich",
+        perYear: "/Jahr",
+        annualTerms: "Jährliche Verlängerung. Jederzeit kündbar.",
+        frontRule: "Inserat mit Modelbild von vorn · 1 Credit",
+        backRule: "Inserat + Vorder- und Rückansicht · 2 Credits",
+        moreCredits: "10× Credits",
+        pay: "Bezahlen",
+        otherPayment: "Andere Zahlungsmethoden",
+        addBack: "Rückansicht hinzufügen · +1 Credit",
+        modelFree: "KI-Model kostenlos erstellen",
+        modelIncluded: "Vorderansicht inklusive",
+        backHint: "Lade ein klares Foto der Rückseite hoch.",
+        backLocked: "Für beide Ansichten brauchst du 2 Credits.",
+        costOne: "1 Credit",
+        costTwo: "2 Credits",
+        modelSetup: "Kostenlos erstellen",
+        backLabel: "Rückansicht",
+        backNeeds: "2 Credits nötig",
+        backCost: "+1 Credit",
       },
       nl: {
         monthly: "Maandelijks",
@@ -620,7 +709,7 @@
         limits: "{daily}/dag · {monthly}/maand",
         perMonth: "/maand",
         buyCredits: "Credits kopen",
-        freeLimitTitle: "Je hebt alle {limit} gratis advertenties gebruikt",
+        freeLimitTitle: "Gratis advertentie gebruikt",
         freeLimitMessage:
           "Kies een abonnement of koop eenmalig credits om door te gaan.",
         continueWith: "Doorgaan met {plan}",
@@ -646,6 +735,31 @@
         coffeeWorthQuestion: "Is het {price} waard?",
         coffeeWorthAnswer:
           "Als je {sale} verdient met één verkoop, heb je een maand Starter betaald.",
+        sellerTitle: "Kies je abonnement",
+        listingBenefit: "Titels en beschrijvingen uit foto’s",
+        modelBenefit: "AI-modelfoto’s voor kleding",
+        batchBenefit: "Meerdere concepten tegelijk",
+        sellers: "{count}+ verkopers",
+        monthlyListings: "{monthly} advertenties/maand",
+        annual: "Jaarlijks",
+        perYear: "/jaar",
+        annualTerms: "Jaarlijks verlengd. Altijd opzegbaar.",
+        frontRule: "Advertentie met modelfoto van voren · 1 credit",
+        backRule: "Advertentie + voor- en achterkant · 2 credits",
+        moreCredits: "10× credits",
+        pay: "Betaal",
+        otherPayment: "Andere betaalmethoden",
+        addBack: "Achteraanzicht toevoegen · +1 credit",
+        modelFree: "Maak gratis je AI-model",
+        modelIncluded: "Vooraanzicht inbegrepen",
+        backHint: "Upload een duidelijke foto van de achterkant.",
+        backLocked: "Je hebt 2 credits nodig voor beide kanten.",
+        costOne: "1 credit",
+        costTwo: "2 credits",
+        modelSetup: "Gratis aanmaken",
+        backLabel: "Achterkant",
+        backNeeds: "2 credits nodig",
+        backCost: "+1 credit",
       },
       es: {
         monthly: "Mensual",
@@ -659,7 +773,7 @@
         limits: "{daily}/día · {monthly}/mes",
         perMonth: "/mes",
         buyCredits: "Comprar créditos",
-        freeLimitTitle: "Has usado tus {limit} anuncios gratuitos",
+        freeLimitTitle: "Anuncio gratis usado",
         freeLimitMessage:
           "Elige un plan o compra créditos sin suscripción para continuar.",
         continueWith: "Continuar con {plan}",
@@ -686,6 +800,31 @@
         coffeeWorthQuestion: "¿Vale la pena por {price}?",
         coffeeWorthAnswer:
           "Si ganas {sale} al vender un artículo, cubres un mes de Starter.",
+        sellerTitle: "Elige tu plan",
+        listingBenefit: "Títulos y descripciones a partir de fotos",
+        modelBenefit: "Fotos de ropa en modelos de IA",
+        batchBenefit: "Varios borradores a la vez",
+        sellers: "{count}+ vendedores",
+        monthlyListings: "{monthly} anuncios/mes",
+        annual: "Anual",
+        perYear: "/año",
+        annualTerms: "Renovación anual. Cancela cuando quieras.",
+        frontRule: "Anuncio con foto frontal en modelo · 1 crédito",
+        backRule: "Anuncio + fotos de frente y espalda · 2 créditos",
+        moreCredits: "10× créditos",
+        pay: "Pagar",
+        otherPayment: "Otros métodos de pago",
+        addBack: "Añadir foto de espalda · +1 crédito",
+        modelFree: "Crea tu modelo de IA gratis",
+        modelIncluded: "Foto frontal incluida",
+        backHint: "Sube una foto clara de la parte trasera.",
+        backLocked: "Necesitas 2 créditos para ambas vistas.",
+        costOne: "1 crédito",
+        costTwo: "2 créditos",
+        modelSetup: "Crear gratis",
+        backLabel: "Foto trasera",
+        backNeeds: "Requiere 2 créditos",
+        backCost: "+1 crédito",
       },
       it: {
         monthly: "Mensile",
@@ -700,7 +839,7 @@
         limits: "{daily}/giorno · {monthly}/mese",
         perMonth: "/mese",
         buyCredits: "Acquista crediti",
-        freeLimitTitle: "Hai usato tutti i {limit} annunci gratuiti",
+        freeLimitTitle: "Annuncio gratuito usato",
         freeLimitMessage:
           "Scegli un piano o acquista crediti senza abbonamento per continuare.",
         continueWith: "Continua con {plan}",
@@ -726,6 +865,31 @@
         coffeeWorthQuestion: "Vale {price}?",
         coffeeWorthAnswer:
           "Se ricavi {sale} vendendo un articolo, copri un mese di Starter.",
+        sellerTitle: "Scegli il piano",
+        listingBenefit: "Titoli e descrizioni dalle foto",
+        modelBenefit: "Foto dei capi su modelli IA",
+        batchBenefit: "Più bozze alla volta",
+        sellers: "{count}+ venditori",
+        monthlyListings: "{monthly} annunci/mese",
+        annual: "Annuale",
+        perYear: "/anno",
+        annualTerms: "Rinnovo annuale. Disdici quando vuoi.",
+        frontRule: "Annuncio con foto frontale su modello · 1 credito",
+        backRule: "Annuncio + foto fronte e retro · 2 crediti",
+        moreCredits: "10× crediti",
+        pay: "Paga",
+        otherPayment: "Altri metodi di pagamento",
+        addBack: "Aggiungi foto del retro · +1 credito",
+        modelFree: "Crea gratis il tuo modello IA",
+        modelIncluded: "Foto frontale inclusa",
+        backHint: "Carica una foto nitida del retro.",
+        backLocked: "Servono 2 crediti per entrambe le viste.",
+        costOne: "1 credito",
+        costTwo: "2 crediti",
+        modelSetup: "Crea gratis",
+        backLabel: "Foto del retro",
+        backNeeds: "Servono 2 crediti",
+        backCost: "+1 credito",
       },
       pt: {
         monthly: "Mensal",
@@ -739,7 +903,7 @@
         limits: "{daily}/dia · {monthly}/mês",
         perMonth: "/mês",
         buyCredits: "Comprar créditos",
-        freeLimitTitle: "Usaste os teus {limit} anúncios gratuitos",
+        freeLimitTitle: "Anúncio grátis usado",
         freeLimitMessage:
           "Escolhe um plano ou compra créditos sem subscrição para continuar.",
         continueWith: "Continuar com {plan}",
@@ -767,6 +931,31 @@
         coffeeWorthQuestion: "Vale a pena por {price}?",
         coffeeWorthAnswer:
           "Se ganhares {sale} a vender um artigo, cobres um mês de Starter.",
+        sellerTitle: "Escolhe o plano",
+        listingBenefit: "Títulos e descrições a partir de fotos",
+        modelBenefit: "Fotos da roupa em modelos de IA",
+        batchBenefit: "Vários rascunhos de uma só vez",
+        sellers: "{count}+ vendedores",
+        monthlyListings: "{monthly} anúncios/mês",
+        annual: "Anual",
+        perYear: "/ano",
+        annualTerms: "Renova anualmente. Cancela quando quiseres.",
+        frontRule: "Anúncio com foto frontal em modelo · 1 crédito",
+        backRule: "Anúncio + fotos de frente e costas · 2 créditos",
+        moreCredits: "10× créditos",
+        pay: "Pagar",
+        otherPayment: "Outros métodos de pagamento",
+        addBack: "Adicionar foto de costas · +1 crédito",
+        modelFree: "Cria o teu modelo de IA grátis",
+        modelIncluded: "Foto da frente incluída",
+        backHint: "Envia uma foto nítida da parte de trás.",
+        backLocked: "Precisas de 2 créditos para ambas as vistas.",
+        costOne: "1 crédito",
+        costTwo: "2 créditos",
+        modelSetup: "Criar grátis",
+        backLabel: "Foto de trás",
+        backNeeds: "Requer 2 créditos",
+        backCost: "+1 crédito",
       },
       pl: {
         monthly: "Miesięcznie",
@@ -781,7 +970,7 @@
         limits: "{daily}/dzień · {monthly}/miesiąc",
         perMonth: "/miesiąc",
         buyCredits: "Kup kredyty",
-        freeLimitTitle: "Wykorzystano wszystkie darmowe ogłoszenia ({limit})",
+        freeLimitTitle: "Darmowe ogłoszenie wykorzystane",
         freeLimitMessage:
           "Wybierz plan lub kup kredyty bez subskrypcji, aby kontynuować.",
         continueWith: "Kontynuuj z {plan}",
@@ -809,6 +998,31 @@
         coffeeWorthQuestion: "Czy warto zapłacić {price}?",
         coffeeWorthAnswer:
           "Jeśli ze sprzedaży jednej rzeczy zarobisz {sale}, wystarczy to na miesiąc Startera.",
+        sellerTitle: "Wybierz plan",
+        listingBenefit: "Tytuły i opisy ze zdjęć",
+        modelBenefit: "Zdjęcia ubrań na modelach AI",
+        batchBenefit: "Wiele szkiców naraz",
+        sellers: "{count}+ sprzedawców",
+        monthlyListings: "{monthly} ogłoszeń/mies.",
+        annual: "Rocznie",
+        perYear: "/rok",
+        annualTerms: "Odnawiany co rok. Anuluj w dowolnej chwili.",
+        frontRule: "Ogłoszenie ze zdjęciem na modelu z przodu · 1 kredyt",
+        backRule: "Ogłoszenie + zdjęcia z przodu i z tyłu · 2 kredyty",
+        moreCredits: "10× kredytów",
+        pay: "Zapłać",
+        otherPayment: "Inne metody płatności",
+        addBack: "Dodaj zdjęcie z tyłu · +1 kredyt",
+        modelFree: "Utwórz model AI za darmo",
+        modelIncluded: "Zdjęcie z przodu w cenie",
+        backHint: "Dodaj wyraźne zdjęcie tyłu.",
+        backLocked: "Oba ujęcia wymagają 2 kredytów.",
+        costOne: "1 kredyt",
+        costTwo: "2 kredyty",
+        modelSetup: "Utwórz za darmo",
+        backLabel: "Zdjęcie tyłu",
+        backNeeds: "Potrzeba 2 kredytów",
+        backCost: "+1 kredyt",
       },
       cz: {
         monthly: "Měsíčně",
@@ -822,7 +1036,7 @@
         limits: "{daily}/den · {monthly}/měsíc",
         perMonth: "/měsíc",
         buyCredits: "Koupit kredity",
-        freeLimitTitle: "Využili jste všech {limit} bezplatných inzerátů",
+        freeLimitTitle: "Inzerát zdarma využit",
         freeLimitMessage:
           "Pro pokračování vyberte tarif nebo jednorázově kupte kredity.",
         continueWith: "Pokračovat s {plan}",
@@ -848,6 +1062,31 @@
         coffeeWorthQuestion: "Stojí to za {price}?",
         coffeeWorthAnswer:
           "Pokud prodejem jedné věci získáš {sale}, pokryje to měsíc plánu Starter.",
+        sellerTitle: "Vyberte tarif",
+        listingBenefit: "Názvy a popisy z fotek",
+        modelBenefit: "Fotky oblečení na AI modelech",
+        batchBenefit: "Více konceptů najednou",
+        sellers: "{count}+ prodejců",
+        monthlyListings: "{monthly} inzerátů/měs.",
+        annual: "Ročně",
+        perYear: "/rok",
+        annualTerms: "Roční obnovení. Zrušte kdykoli.",
+        frontRule: "Inzerát s fotkou na modelu zepředu · 1 kredit",
+        backRule: "Inzerát + fotky zepředu i zezadu · 2 kredity",
+        moreCredits: "10× kreditů",
+        pay: "Zaplatit",
+        otherPayment: "Další platební metody",
+        addBack: "Přidat fotku zezadu · +1 kredit",
+        modelFree: "Vytvořte si AI model zdarma",
+        modelIncluded: "Přední pohled v ceně",
+        backHint: "Nahrajte jasnou fotku zadní strany.",
+        backLocked: "Na oba pohledy potřebujete 2 kredity.",
+        costOne: "1 kredit",
+        costTwo: "2 kredity",
+        modelSetup: "Vytvořit zdarma",
+        backLabel: "Zadní pohled",
+        backNeeds: "Potřeba 2 kreditů",
+        backCost: "+1 kredit",
       },
       da: {
         monthly: "Månedligt",
@@ -861,7 +1100,7 @@
         limits: "{daily}/dag · {monthly}/måned",
         perMonth: "/måned",
         buyCredits: "Køb kreditter",
-        freeLimitTitle: "Du har brugt alle {limit} gratis annoncer",
+        freeLimitTitle: "Gratis annonce brugt",
         freeLimitMessage:
           "Vælg et abonnement eller køb kreditter med engangsbetaling for at fortsætte.",
         continueWith: "Fortsæt med {plan}",
@@ -888,6 +1127,31 @@
         coffeeWorthQuestion: "Er det {price} værd?",
         coffeeWorthAnswer:
           "Hvis du tjener {sale} på én vare, dækker det en måned med Starter.",
+        sellerTitle: "Vælg abonnement",
+        listingBenefit: "Titler og beskrivelser fra fotos",
+        modelBenefit: "Tøj på AI-modeller",
+        batchBenefit: "Flere kladder på én gang",
+        sellers: "{count}+ sælgere",
+        monthlyListings: "{monthly} annoncer/md.",
+        annual: "Årligt",
+        perYear: "/år",
+        annualTerms: "Fornyes årligt. Opsig når som helst.",
+        frontRule: "Annonce med modelbillede forfra · 1 kredit",
+        backRule: "Annonce + fotos forfra og bagfra · 2 kreditter",
+        moreCredits: "10× kreditter",
+        pay: "Betal",
+        otherPayment: "Andre betalingsmetoder",
+        addBack: "Tilføj foto bagfra · +1 kredit",
+        modelFree: "Opret din AI-model gratis",
+        modelIncluded: "Foto forfra er inkluderet",
+        backHint: "Upload et tydeligt foto af bagsiden.",
+        backLocked: "Du skal bruge 2 kreditter til begge visninger.",
+        costOne: "1 kredit",
+        costTwo: "2 kreditter",
+        modelSetup: "Opret gratis",
+        backLabel: "Foto bagfra",
+        backNeeds: "Kræver 2 kreditter",
+        backCost: "+1 kredit",
       },
       el: {
         monthly: "Μηνιαία",
@@ -901,7 +1165,7 @@
         limits: "{daily}/ημέρα · {monthly}/μήνα",
         perMonth: "/μήνα",
         buyCredits: "Αγορά πιστώσεων",
-        freeLimitTitle: "Χρησιμοποιήσατε και τις {limit} δωρεάν αγγελίες",
+        freeLimitTitle: "Χρησιμοποίησες τη δωρεάν αγγελία",
         freeLimitMessage:
           "Επιλέξτε πρόγραμμα ή αγοράστε πιστώσεις χωρίς συνδρομή για να συνεχίσετε.",
         continueWith: "Συνέχεια με {plan}",
@@ -929,6 +1193,31 @@
         coffeeWorthQuestion: "Αξίζει τα {price};",
         coffeeWorthAnswer:
           "Αν βγάλεις {sale} από την πώληση ενός είδους, καλύπτεις έναν μήνα Starter.",
+        sellerTitle: "Επίλεξε πρόγραμμα",
+        listingBenefit: "Τίτλοι και περιγραφές από φωτογραφίες",
+        modelBenefit: "Ρούχα σε μοντέλα AI",
+        batchBenefit: "Πολλά πρόχειρα μαζί",
+        sellers: "{count}+ πωλητές",
+        monthlyListings: "{monthly} αγγελίες/μήνα",
+        annual: "Ετήσιο",
+        perYear: "/έτος",
+        annualTerms: "Ετήσια ανανέωση. Ακύρωση ανά πάσα στιγμή.",
+        frontRule: "Αγγελία με μπροστινή φωτογραφία μοντέλου · 1 μονάδα",
+        backRule: "Αγγελία + φωτογραφίες εμπρός και πίσω · 2 μονάδες",
+        moreCredits: "10× μονάδες",
+        pay: "Πληρωμή",
+        otherPayment: "Άλλοι τρόποι πληρωμής",
+        addBack: "Προσθήκη πίσω όψης · +1 μονάδα",
+        modelFree: "Δημιούργησε δωρεάν το μοντέλο AI σου",
+        modelIncluded: "Περιλαμβάνεται μπροστινή όψη",
+        backHint: "Ανέβασε μια καθαρή φωτογραφία της πίσω όψης.",
+        backLocked: "Χρειάζεσαι 2 μονάδες για τις δύο όψεις.",
+        costOne: "1 μονάδα",
+        costTwo: "2 μονάδες",
+        modelSetup: "Δωρεάν δημιουργία",
+        backLabel: "Πίσω όψη",
+        backNeeds: "Απαιτούνται 2 μονάδες",
+        backCost: "+1 μονάδα",
       },
       hr: {
         monthly: "Mjesečno",
@@ -942,7 +1231,7 @@
         limits: "{daily}/dan · {monthly}/mjesec",
         perMonth: "/mjesec",
         buyCredits: "Kupi kredite",
-        freeLimitTitle: "Iskoristili ste svih {limit} besplatnih oglasa",
+        freeLimitTitle: "Besplatni oglas iskorišten",
         freeLimitMessage:
           "Odaberite pretplatu ili jednokratno kupite kredite za nastavak.",
         continueWith: "Nastavi s {plan}",
@@ -969,6 +1258,31 @@
         coffeeWorthQuestion: "Isplati li se za {price}?",
         coffeeWorthAnswer:
           "Ako od prodaje jednog artikla zaradiš {sale}, to pokriva mjesec dana paketa Starter.",
+        sellerTitle: "Odaberi plan",
+        listingBenefit: "Naslovi i opisi iz fotografija",
+        modelBenefit: "Fotografije odjeće na AI modelima",
+        batchBenefit: "Više skica odjednom",
+        sellers: "{count}+ prodavača",
+        monthlyListings: "{monthly} oglasa mjesečno",
+        annual: "Godišnje",
+        perYear: "/god.",
+        annualTerms: "Godišnja obnova. Otkaži bilo kada.",
+        frontRule: "Oglas s fotografijom modela sprijeda · 1 kredit",
+        backRule: "Oglas + slike sprijeda i straga · 2 kredita",
+        moreCredits: "10× kredita",
+        pay: "Plati",
+        otherPayment: "Drugi načini plaćanja",
+        addBack: "Dodaj sliku straga · +1 kredit",
+        modelFree: "Izradi svoj AI model besplatno",
+        modelIncluded: "Uključena je fotografija sprijeda",
+        backHint: "Dodaj jasnu fotografiju stražnje strane.",
+        backLocked: "Za oba prikaza trebaju ti 2 kredita.",
+        costOne: "1 kredit",
+        costTwo: "2 kredita",
+        modelSetup: "Izradi besplatno",
+        backLabel: "Slika straga",
+        backNeeds: "Trebaju 2 kredita",
+        backCost: "+1 kredit",
       },
       fi: {
         monthly: "Kuukausittain",
@@ -983,7 +1297,7 @@
         limits: "{daily}/päivä · {monthly}/kuukausi",
         perMonth: "/kuukausi",
         buyCredits: "Osta krediittejä",
-        freeLimitTitle: "Olet käyttänyt kaikki {limit} ilmaista ilmoitusta",
+        freeLimitTitle: "Ilmainen ilmoitus käytetty",
         freeLimitMessage:
           "Valitse tilaus tai osta krediittejä kertamaksulla jatkaaksesi.",
         continueWith: "Jatka tilauksella {plan}",
@@ -1010,6 +1324,31 @@
         coffeeWorthQuestion: "Kannattaako maksaa {price}?",
         coffeeWorthAnswer:
           "Jos saat yhdestä myynnistä {sale}, sillä katat kuukauden Starter-tilauksen.",
+        sellerTitle: "Valitse tilaus",
+        listingBenefit: "Otsikot ja kuvaukset valokuvista",
+        modelBenefit: "Vaatteet tekoälymallin yllä",
+        batchBenefit: "Useita luonnoksia kerralla",
+        sellers: "{count}+ myyjää",
+        monthlyListings: "{monthly} ilmoitusta/kk",
+        annual: "Vuosittain",
+        perYear: "/vuosi",
+        annualTerms: "Uusitaan vuosittain. Peru milloin vain.",
+        frontRule: "Ilmoitus ja mallikuva edestä · 1 krediitti",
+        backRule: "Ilmoitus + kuvat edestä ja takaa · 2 krediittiä",
+        moreCredits: "10× krediittiä",
+        pay: "Maksa",
+        otherPayment: "Muut maksutavat",
+        addBack: "Lisää kuva takaa · +1 krediitti",
+        modelFree: "Luo tekoälymallisi ilmaiseksi",
+        modelIncluded: "Etukuva sisältyy hintaan",
+        backHint: "Lataa selkeä kuva takaa.",
+        backLocked: "Tarvitset molempiin kuviin 2 krediittiä.",
+        costOne: "1 krediitti",
+        costTwo: "2 krediittiä",
+        modelSetup: "Luo ilmaiseksi",
+        backLabel: "Takakuva",
+        backNeeds: "Tarvitset 2 krediittiä",
+        backCost: "+1 krediitti",
       },
       hu: {
         monthly: "Havi",
@@ -1023,7 +1362,7 @@
         limits: "{daily}/nap · {monthly}/hónap",
         perMonth: "/hónap",
         buyCredits: "Kreditek vásárlása",
-        freeLimitTitle: "Mind az {limit} ingyenes hirdetést felhasználtad",
+        freeLimitTitle: "Az ingyenes hirdetést felhasználtad",
         freeLimitMessage:
           "Válassz előfizetést vagy vásárolj krediteket egyszeri fizetéssel a folytatáshoz.",
         continueWith: "Folytatás ezzel: {plan}",
@@ -1051,6 +1390,31 @@
         coffeeWorthQuestion: "Megér {price}-t?",
         coffeeWorthAnswer:
           "Ha egy termék eladásából {sale} bevételed lesz, az fedez egy hónap Starter-előfizetést.",
+        sellerTitle: "Válassz csomagot",
+        listingBenefit: "Címek és leírások fotókból",
+        modelBenefit: "Ruhafotók MI-modelleken",
+        batchBenefit: "Több piszkozat egyszerre",
+        sellers: "{count}+ eladó",
+        monthlyListings: "{monthly} hirdetés/hó",
+        annual: "Éves",
+        perYear: "/év",
+        annualTerms: "Évente megújul. Bármikor lemondható.",
+        frontRule: "Hirdetés elölnézeti modellfotóval · 1 kredit",
+        backRule: "Hirdetés + fotó elölről és hátulról · 2 kredit",
+        moreCredits: "10× kredit",
+        pay: "Fizetés",
+        otherPayment: "Más fizetési módok",
+        addBack: "Hátulnézeti fotó hozzáadása · +1 kredit",
+        modelFree: "Készítsd el ingyen az AI-modelled",
+        modelIncluded: "Az elölnézeti kép benne van az árban",
+        backHint: "Tölts fel éles képet a hátoldalról.",
+        backLocked: "A két nézethez 2 kredit kell.",
+        costOne: "1 kredit",
+        costTwo: "2 kredit",
+        modelSetup: "Ingyenes létrehozás",
+        backLabel: "Hátulnézet",
+        backNeeds: "2 kredit kell",
+        backCost: "+1 kredit",
       },
       lt: {
         monthly: "Kas mėnesį",
@@ -1064,7 +1428,7 @@
         limits: "{daily}/dieną · {monthly}/mėnesį",
         perMonth: "/mėnesį",
         buyCredits: "Pirkti kreditų",
-        freeLimitTitle: "Išnaudojote visus {limit} nemokamus skelbimus",
+        freeLimitTitle: "Nemokamas skelbimas panaudotas",
         freeLimitMessage:
           "Pasirinkite planą arba įsigykite kreditų be prenumeratos, kad galėtumėte tęsti.",
         continueWith: "Tęsti su {plan}",
@@ -1091,6 +1455,31 @@
         coffeeWorthQuestion: "Ar verta mokėti {price}?",
         coffeeWorthAnswer:
           "Jei pardavęs vieną daiktą uždirbi {sale}, to užtenka mėnesiui su „Starter“.",
+        sellerTitle: "Pasirinkite planą",
+        listingBenefit: "Pavadinimai ir aprašymai iš nuotraukų",
+        modelBenefit: "Drabužių nuotraukos ant DI modelių",
+        batchBenefit: "Keli juodraščiai vienu metu",
+        sellers: "{count}+ pardavėjų",
+        monthlyListings: "{monthly} skelbimų/mėn.",
+        annual: "Metinis",
+        perYear: "/metus",
+        annualTerms: "Pratęsiama kasmet. Atšaukite bet kada.",
+        frontRule: "Skelbimas su modelio nuotrauka iš priekio · 1 kreditas",
+        backRule: "Skelbimas + nuotraukos iš priekio ir nugaros · 2 kreditai",
+        moreCredits: "10× kreditų",
+        pay: "Mokėti",
+        otherPayment: "Kiti mokėjimo būdai",
+        addBack: "Pridėti nuotrauką iš nugaros · +1 kreditas",
+        modelFree: "Sukurk savo DI modelį nemokamai",
+        modelIncluded: "Nuotrauka iš priekio įskaičiuota",
+        backHint: "Įkelk aiškią galinės pusės nuotrauką.",
+        backLocked: "Abiem vaizdams reikia 2 kreditų.",
+        costOne: "1 kreditas",
+        costTwo: "2 kreditai",
+        modelSetup: "Sukurti nemokamai",
+        backLabel: "Iš galo",
+        backNeeds: "Reikia 2 kreditų",
+        backCost: "+1 kreditas",
       },
       ro: {
         monthly: "Lunar",
@@ -1104,7 +1493,7 @@
         limits: "{daily}/zi · {monthly}/lună",
         perMonth: "/lună",
         buyCredits: "Cumpără credite",
-        freeLimitTitle: "Ai folosit toate cele {limit} anunțuri gratuite",
+        freeLimitTitle: "Anunț gratuit folosit",
         freeLimitMessage:
           "Alege un plan sau cumpără credite fără abonament pentru a continua.",
         continueWith: "Continuă cu {plan}",
@@ -1130,6 +1519,31 @@
         coffeeWorthQuestion: "Merită {price}?",
         coffeeWorthAnswer:
           "Dacă câștigi {sale} din vânzarea unui articol, acoperi o lună de Starter.",
+        sellerTitle: "Alege planul",
+        listingBenefit: "Titluri și descrieri din fotografii",
+        modelBenefit: "Haine pe modele AI",
+        batchBenefit: "Mai multe ciorne simultan",
+        sellers: "{count}+ vânzători",
+        monthlyListings: "{monthly} anunțuri/lună",
+        annual: "Anual",
+        perYear: "/an",
+        annualTerms: "Reînnoire anuală. Anulează oricând.",
+        frontRule: "Anunț cu poză pe model din față · 1 credit",
+        backRule: "Anunț + poze din față și spate · 2 credite",
+        moreCredits: "10× credite",
+        pay: "Plătește",
+        otherPayment: "Alte metode de plată",
+        addBack: "Adaugă poză din spate · +1 credit",
+        modelFree: "Creează-ți gratuit modelul AI",
+        modelIncluded: "Fotografia din față este inclusă",
+        backHint: "Încarcă o fotografie clară din spate.",
+        backLocked: "Ai nevoie de 2 credite pentru ambele vederi.",
+        costOne: "1 credit",
+        costTwo: "2 credite",
+        modelSetup: "Creează gratuit",
+        backLabel: "Din spate",
+        backNeeds: "Necesită 2 credite",
+        backCost: "+1 credit",
       },
       sk: {
         monthly: "Mesačne",
@@ -1143,7 +1557,7 @@
         limits: "{daily}/deň · {monthly}/mesiac",
         perMonth: "/mesiac",
         buyCredits: "Kúpiť kredity",
-        freeLimitTitle: "Využili ste všetkých {limit} bezplatných inzerátov",
+        freeLimitTitle: "Bezplatný inzerát využitý",
         freeLimitMessage:
           "Ak chcete pokračovať, vyberte si program alebo jednorazovo kúpte kredity.",
         continueWith: "Pokračovať s {plan}",
@@ -1169,6 +1583,31 @@
         coffeeWorthQuestion: "Stojí to za {price}?",
         coffeeWorthAnswer:
           "Ak predajom jednej veci získaš {sale}, pokryje to mesiac programu Starter.",
+        sellerTitle: "Vyber si plán",
+        listingBenefit: "Názvy a opisy z fotiek",
+        modelBenefit: "Fotky oblečenia na AI modeloch",
+        batchBenefit: "Viac konceptov naraz",
+        sellers: "{count}+ predajcov",
+        monthlyListings: "{monthly} inzerátov/mes.",
+        annual: "Ročne",
+        perYear: "/rok",
+        annualTerms: "Ročné obnovenie. Zruš kedykoľvek.",
+        frontRule: "Inzerát s fotkou na modeli spredu · 1 kredit",
+        backRule: "Inzerát + fotky spredu aj zozadu · 2 kredity",
+        moreCredits: "10× kreditov",
+        pay: "Zaplatiť",
+        otherPayment: "Ďalšie spôsoby platby",
+        addBack: "Pridať fotku zozadu · +1 kredit",
+        modelFree: "Vytvorte si AI model zadarmo",
+        modelIncluded: "Predný pohľad v cene",
+        backHint: "Nahrajte jasnú fotku zadnej strany.",
+        backLocked: "Na oba pohľady potrebujete 2 kredity.",
+        costOne: "1 kredit",
+        costTwo: "2 kredity",
+        modelSetup: "Vytvoriť zadarmo",
+        backLabel: "Zadný pohľad",
+        backNeeds: "Treba 2 kredity",
+        backCost: "+1 kredit",
       },
       sv: {
         monthly: "Månadsvis",
@@ -1182,7 +1621,7 @@
         limits: "{daily}/dag · {monthly}/månad",
         perMonth: "/månad",
         buyCredits: "Köp krediter",
-        freeLimitTitle: "Du har använt alla {limit} gratisannonser",
+        freeLimitTitle: "Gratisannonsen är använd",
         freeLimitMessage:
           "Välj ett abonnemang eller köp krediter med engångsbetalning för att fortsätta.",
         continueWith: "Fortsätt med {plan}",
@@ -1210,6 +1649,31 @@
         coffeeWorthQuestion: "Är det värt {price}?",
         coffeeWorthAnswer:
           "Om du tjänar {sale} på en vara täcker det en månad med Starter.",
+        sellerTitle: "Välj abonnemang",
+        listingBenefit: "Titlar och beskrivningar från foton",
+        modelBenefit: "Kläder på AI-modeller",
+        batchBenefit: "Flera utkast samtidigt",
+        sellers: "{count}+ säljare",
+        monthlyListings: "{monthly} annonser/mån.",
+        annual: "Årsvis",
+        perYear: "/år",
+        annualTerms: "Förnyas årligen. Avsluta när du vill.",
+        frontRule: "Annons med modellbild framifrån · 1 kredit",
+        backRule: "Annons + bilder framifrån och bakifrån · 2 krediter",
+        moreCredits: "10× krediter",
+        pay: "Betala",
+        otherPayment: "Andra betalsätt",
+        addBack: "Lägg till foto bakifrån · +1 kredit",
+        modelFree: "Skapa din AI-modell gratis",
+        modelIncluded: "Foto framifrån ingår",
+        backHint: "Ladda upp ett tydligt foto av baksidan.",
+        backLocked: "Du behöver 2 krediter för båda vyerna.",
+        costOne: "1 kredit",
+        costTwo: "2 krediter",
+        modelSetup: "Skapa gratis",
+        backLabel: "Foto bakifrån",
+        backNeeds: "Kräver 2 krediter",
+        backCost: "+1 kredit",
       },
     },
     componentHashes: {
@@ -1218,7 +1682,7 @@
     },
   };
   const sourceHash =
-    "d594767e2f2c454f1a031b26e71989c16eb6be1012053bc22b4b2fac06a60e06";
+    "eec5bfffb52e2fb65282213aeb467d7e6a9b637bd794633aaecda853d5703d85";
   function normalizeLocale(language) {
     const value = String(language || "en")
       .toLowerCase()
@@ -1236,7 +1700,264 @@
       Object.entries(bindings).map(([key, id]) => [key, get(id, language)]),
     );
   }
+  // Bundled for the app and MV3 by sync-shared-translations.mjs.
+  // All values are fixed catalog entries. The API independently resolves the price.
+  function mountSellerPlans(
+    host,
+    language,
+    initial,
+    checkout,
+    reposition = () => {},
+  ) {
+    const locale = normalizeLocale(language);
+    const c = data.billing[locale];
+    const money = new Intl.NumberFormat(locale === "cz" ? "cs" : locale, {
+      style: "currency",
+      currency: "EUR",
+    });
+    const el = (tag, cls, text) => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      if (text) node.textContent = text;
+      if (tag === "button") node.type = "button";
+      return node;
+    };
+    const root = el("div", "al-offer");
+    const css = el(
+      "style",
+      "",
+      `
+.al-offer{display:grid;gap:14px;min-width:0;font:inherit;color:#111315;line-height:1.35;--accent:var(--autolister-arch-action,#111315)}
+.al-offer *{box-sizing:border-box}
+.al-offer button{margin:0;border:0;font:inherit;letter-spacing:normal;text-transform:none;cursor:pointer;user-select:none;-webkit-user-select:none;appearance:none;color:inherit;min-width:0;box-shadow:none;background:none;line-height:1.3}
+.al-offer button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.al-offer button:disabled{opacity:.64;cursor:progress}
+.al-offer .al-benefits{display:grid;gap:8px;margin:0 2px 3px;padding:0;list-style:none}
+.al-offer .al-feature{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;color:#383b40}
+.al-offer .al-feature svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.al-offer .al-badge{display:inline-block;vertical-align:middle;border-radius:6px;padding:3px 6px;background:#d9f6ec;color:#086149;font-size:11px;line-height:1.15;font-weight:650;margin-inline-start:6px;white-space:nowrap}
+.al-offer .al-intervals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:13px;background:var(--autolister-arch-stone,#f3f2ee);padding:4px;gap:2px}
+.al-offer .al-interval{padding:7px 3px;white-space:normal;overflow-wrap:anywhere;min-height:36px;font-size:13px;font-weight:600;text-align:center;border-radius:10px;color:#5c5f66}
+.al-offer .al-interval[aria-pressed=true]{color:#111315;background:white;box-shadow:0 1px 5px #11131520}
+.al-offer .al-items{display:grid;gap:9px}
+.al-offer .al-row{display:grid;align-items:center;text-align:left;width:100%;padding:14px;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;border:1px solid #deded7;border-radius:14px;background:white;white-space:normal;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.al-offer .al-row:before{content:"";box-sizing:border-box;width:18px;height:18px;border:1.5px solid #a3aba6;border-radius:50%}
+.al-offer .al-row[aria-pressed=true]{border-color:var(--accent);background:var(--autolister-arch-tint,#ebf3ee);box-shadow:inset 0 0 0 1px var(--accent)}
+.al-offer .al-row[aria-pressed=true]:before{background:white;border:5px solid var(--accent)}
+.al-offer .al-row:hover{border-color:var(--accent)}
+.al-offer .al-label{overflow-wrap:anywhere}
+.al-offer .al-price{text-align:right;font-size:18px;letter-spacing:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+.al-offer .al-period{font-size:.77em;font-weight:500;letter-spacing:normal;white-space:nowrap;color:var(--autolister-arch-muted,#5c5f66)}
+.al-offer .al-detail{display:block;color:#5c5f66;font-size:13px;letter-spacing:normal;font-weight:450;margin-top:3px}
+.al-offer .al-rules{display:grid;gap:6px;margin:0;padding:10px 12px;border-radius:12px;background:var(--autolister-arch-stone,#f3f2ee);color:#383b40;font-size:13px}
+.al-offer .al-rule{display:grid;grid-template-columns:auto auto;gap:5px;align-items:baseline;justify-content:space-between}
+.al-offer .al-cost{white-space:nowrap;font-weight:650;color:#191b1d}
+.al-offer .al-buy{display:block;background:var(--accent);color:white;border-radius:12px;width:100%;min-height:48px;padding:12px;font-size:15px;text-align:center;font-weight:650}
+.al-offer .al-buy:hover{background:var(--autolister-arch-hover,#26292e)}
+.al-offer .al-wallet{display:grid;gap:8px;min-width:0}
+.al-offer .al-wallet[hidden]{display:none}
+.al-offer .al-wallet:not([hidden])+.al-buy{background:white;color:var(--accent);border:1px solid #deded7;min-height:40px;padding:8px}
+.al-offer .al-wallet label{line-height:1.45;display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#383b40}
+.al-offer .al-wallet label a{display:inline;padding:0;margin:0;font:inherit;line-height:inherit;text-decoration:underline;color:var(--accent)}
+.al-offer .al-wallet input{margin:2px;accent-color:var(--accent)}
+.al-offer .al-terms{text-align:center;color:#5c5f66;font-size:12px;margin-top:-5px}
+#quickvint-toast .al-offer .al-row{min-height:76px}
+#quickvint-toast .al-offer .al-terms{display:grid}
+#quickvint-toast .al-offer .al-terms>*{grid-area:1/1}
+#quickvint-toast .al-offer .al-terms [aria-hidden]{visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  #quickvint-toast .al-interval{transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
+  #quickvint-toast .al-row{animation:al-price-in .18s ease-out}
+  @keyframes al-price-in{from{opacity:.55;transform:translateY(2px)}to{opacity:1;transform:none}}
+}
+@media(max-width:410px){.al-offer .al-row{padding:12px 10px;gap:8px;font-size:15px}.al-offer .al-price{font-size:16px}.al-offer .al-interval{font-size:12px}.al-offer .al-badge{font-size:10px;padding:3px 4px;margin-inline-start:4px}.al-offer .al-detail{font-size:12px}}
+`,
+    );
+    let mode = initial === "packs" ? "once" : initial,
+      selected = 0,
+      pending = false;
+    const benefits = el("ul", "al-benefits");
+    for (const [text, path] of [
+      [
+        c.listingBenefit,
+        "M4 5h10M4 10h8M4 15h5M12 20l1-4 7-7 3 3-7 7zM18 11l3 3",
+      ],
+      [c.modelBenefit, "M8 3a4 4 0 0 0 8 0l6 3-2 6-3-1v10H7V11l-3 1-2-6z"],
+      [c.batchBenefit, "M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5"],
+    ]) {
+      const row = el("li", "al-feature");
+      const ns = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(ns, "svg"),
+        shape = document.createElementNS(ns, "path");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      shape.setAttribute("d", path);
+      shape.setAttribute("fill", "none");
+      shape.setAttribute("stroke", "currentColor");
+      shape.setAttribute("stroke-width", "1.8");
+      shape.setAttribute("stroke-linejoin", "round");
+      shape.setAttribute("stroke-linecap", "round");
+      icon.append(shape);
+      row.append(icon, el("span", "", text));
+      benefits.append(row);
+    }
+    const tabs = el("div", "al-intervals");
+    const rows = el("div", "al-items");
+    const rules = el("div", "al-rules");
+    for (const rule of [c.frontRule, c.backRule]) {
+      const [label, cost] = rule.split(" · ");
+      const row = el("div", "al-rule");
+      row.append(el("span", "", label), el("span", "al-cost", cost));
+      rules.append(row);
+    }
+    const submit = el("button", "al-buy seller-submit");
+    submit.dataset.planSubmit = "";
+    submit.value = "submit";
+    const terms = el("div", "al-terms");
+    const activeTerms = el("span", "");
+    terms.append(activeTerms);
+    if (host.closest("#quickvint-toast")) {
+      for (const text of [c.terms, c.monthlyTerms, c.annualTerms]) {
+        const measure = el("span", "", text);
+        measure.setAttribute("aria-hidden", "true");
+        terms.append(measure);
+      }
+    }
+    const pick = (index) => {
+      selected = index;
+      const [id, count] = data.catalog[mode][index];
+      Array.from(rows.children).forEach((row, i) =>
+        row.setAttribute("aria-pressed", String(i === index)),
+      );
+      const annualTab = tabs.querySelector('[value="annual"]');
+      const planIndex = mode === "once" ? 0 : index;
+      const saving = Math.floor(
+        100 *
+          (1 -
+            data.catalog.annual[planIndex][2] /
+              (12 * data.catalog.monthly[planIndex][2])),
+      );
+      annualTab.replaceChildren(c.annual);
+      annualTab.append(el("span", "al-badge", "−" + saving + "%"));
+      const amount = money.format(data.catalog[mode][index][2] / 100);
+      const label = c.pay + " " + amount;
+      submit.textContent = label;
+      submit.setAttribute(
+        "aria-label",
+        label +
+          " · " +
+          (mode === "once"
+            ? c.creditCount.replace("{credits}", count)
+            : id === "starter"
+              ? "Starter"
+              : "Pro"),
+      );
+      root.dispatchEvent(
+        new CustomEvent("seller-selection", {
+          bubbles: true,
+          detail: { id, mode },
+        }),
+      );
+    };
+    function render() {
+      const once = mode === "once",
+        annual = mode === "annual";
+      for (const tab of tabs.children)
+        tab.setAttribute("aria-pressed", String(tab.value === mode));
+      rows.replaceChildren();
+      data.catalog[mode].forEach(([id, count, cents], i) => {
+        const option = el("button", "al-row");
+        option.value = id;
+        const label = el(
+          "span",
+          "al-label",
+          once
+            ? c.creditCount.replace("{credits}", count)
+            : id === "starter"
+              ? "Starter"
+              : "Pro",
+        );
+        if (mode === "monthly" && i === 1)
+          label.append(el("span", "al-badge", c.moreCredits));
+        if (!once)
+          label.append(
+            el(
+              "span",
+              "al-detail",
+              c.creditCount.replace("{credits}", count) + c.perMonth,
+            ),
+          );
+        const amount = el("span", "al-price", money.format(cents / 100));
+        if (annual) amount.append(el("span", "al-period", c.perYear));
+        if (annual)
+          amount.append(
+            el("span", "al-detail", money.format(cents / 1200) + c.perMonth),
+          );
+        else if (!once) amount.append(el("span", "al-detail", c.monthly));
+        option.append(label, amount);
+        option.onclick = () => pick(i);
+        rows.append(option);
+      });
+      pick(selected);
+      activeTerms.textContent = once
+        ? c.terms
+        : annual
+          ? c.annualTerms
+          : c.monthlyTerms;
+      reposition();
+    }
+    for (const [key, text] of [
+      ["monthly", c.monthly],
+      ["annual", c.annual],
+      ["once", c.oneTime],
+    ]) {
+      const button = el("button", "al-interval", text);
+      button.value = key;
+      button.onclick = () => {
+        if (pending || mode === key) return;
+        if (mode === "once" || key === "once") selected = 0;
+        mode = key;
+        render();
+      };
+      button.onkeydown = (e) => {
+        const list = Array.from(tabs.children);
+        const n = list.indexOf(button);
+        const next = {
+          ArrowLeft: (n + 2) % 3,
+          ArrowRight: (n + 1) % 3,
+          Home: 0,
+          End: 2,
+        }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        list[next].click();
+        list[next].focus({ preventScroll: true });
+      };
+      tabs.append(button);
+    }
+    submit.onclick = async () => {
+      if (pending) return;
+      pending = true;
+      const [id] = data.catalog[mode][selected];
+      const controls = root.querySelectorAll("button");
+      controls.forEach((button) => (button.disabled = true));
+      try {
+        await checkout(id, mode, submit);
+      } finally {
+        pending = false;
+        controls.forEach((button) => (button.disabled = false));
+      }
+    };
+    const wallet = el("div", "al-wallet");
+    wallet.hidden = true;
+    root.append(css, benefits, tabs, rows, rules, wallet, submit, terms);
+    if (initial === "packs") tabs.remove();
+    host.replaceChildren(root);
+    render();
+  }
+
   const api = {
+    mountSellerPlans,
     data,
     sourceHash,
     billing: data.billing,

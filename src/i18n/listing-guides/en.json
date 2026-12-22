@@ -21,7 +21,7 @@
     "workflowReview": "Review and publish",
     "workflowReviewBody": "In the web app, copy the text into Vinted. The extension fills the listing fields directly. Review your listing and publish when ready.",
     "ctaBody": "AutoLister prepares editable titles and descriptions from your item photos. Review the draft, add details the photos cannot show, and publish yourself.",
-    "freeNote": "5 free generations after signup. No card required.",
+    "freeNote": "1 free listing. No card required.",
     "setup": "Installation help",
     "setupNote": "The browser extension is optional. For generating directly on a marketplace listing page, follow the extension setup guide.",
     "photoCaption": "AutoLister's desktop extension photo organizer after a phone upload. Check that each group contains photos of the same item.",
@@ -84,7 +84,7 @@
         },
         {
           "question": "Are these templates free, and do I need an account?",
-          "answer": "The templates on this page are free to copy without an account. AutoLister's photo-based AI generation is available in the web app and browser extension, with 5 free generations after signup and paid plans for further use."
+          "answer": "The templates on this page are free to copy without an account. AutoLister's photo-based AI generation is available in the web app and browser extension, with 1 free listing and paid plans for further use."
         }
       ]
     },

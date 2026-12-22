@@ -174,7 +174,7 @@ describe("listing photo recipes", () => {
     vi.stubGlobal("fetch", fetcher);
     const result = await classifyListingPhotos(sources);
     const body = JSON.parse(fetcher.mock.calls[0][1].body);
-    expect(body.model).toBe("gpt-6.1-sol");
+    expect(body.model).toBe("gpt-6.1-terra");
     expect(body.reasoning).toEqual({ effort: "low" });
     expect(body.prompt_cache_options).toEqual({ mode: "explicit" });
     expect(
@@ -770,7 +770,9 @@ describe("listing photo recipes", () => {
       (await classifyListingPhotos(["data:image/jpeg;base64,collage"])).plan,
     ).toEqual(result);
     const schema = JSON.parse(fetcher.mock.calls[0][1].body).text.format.schema;
-    expect(JSON.parse(fetcher.mock.calls[0][1].body).model).toBe("gpt-6.1-sol");
+    expect(JSON.parse(fetcher.mock.calls[0][1].body).model).toBe(
+      "gpt-6.1-terra",
+    );
     for (const key of ["frontIndex", "backIndex", "detailIndex"])
       expect(schema.properties[key].enum).toEqual([-1, 0]);
     expect(() =>
@@ -891,7 +893,7 @@ describe("listing photo recipes", () => {
     );
     const body = JSON.parse(fetcher.mock.calls[0][1].body);
     expect(body).toMatchObject({
-      model: "gpt-image-2.5-flare-2026-09-08",
+      model: "gpt-image-2.5-sunburst-2026-09-08",
       quality: "medium",
       size: "768x1152",
       n: 1,

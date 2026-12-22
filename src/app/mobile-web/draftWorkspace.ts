@@ -2,8 +2,13 @@ import {
   quickPhotoTransfer,
   type QuickPhotoTransfer,
 } from "./quickPhotoTransfer";
-import { uiFormat, uiText } from "./ui";
-import { createDraftClient, type DraftAttempt } from "./draftClient";
+import { getBillingCopy } from "../../utils/billingDisplay";
+import { getUiLocale, uiFormat, uiText } from "./ui";
+import {
+  canAddModelPhotos,
+  createDraftClient,
+  type DraftAttempt,
+} from "./draftClient";
 import { isPhoneOrTablet } from "../../utils/clientDevice";
 import {
   DEFAULT_DRAFT_SETTINGS,
@@ -30,6 +35,7 @@ import {
 import {
   DraftAutosave,
   DraftQueue,
+  draftBatchPlan,
   draftGenerationAllowance,
 } from "./draftWorkflow";
 import { prepareMobileImage } from "./imagePreparation";
@@ -47,7 +53,7 @@ import { activateMobileSheet } from "./sheet";
 import { mountDraftSelects } from "./draftSelect";
 import { animateSurface } from "./surfaceMotion";
 import { mountPhoneEntry } from "./phoneEntry";
-import { mountDraftFiveOffer } from "./draftFiveOffer";
+import { mountDraftUsageMeter } from "./draftUsageMeter";
 
 interface Upload {
   id: string;
@@ -68,27 +74,62 @@ export function mountDraftWorkspace(
     onUsageChange: () => Promise<MobileUsage | null>;
     onGenerationBlocked?: (usage: MobileUsage | null, code?: string) => boolean;
     onGetMoreDrafts?: () => void;
-    onProOffer?: () => void;
     onViewPlans?: () => void;
     defaultSettings?: DraftSettings;
     resetBatchSettings?: boolean;
     startWithNewItem?: boolean;
+    onModelSetup?: () => Promise<void>;
     importFirstItem?: (settings: DraftSettings) => Promise<{
       draftId: string;
       autoGenerate: boolean;
+      setupModel?: boolean;
+      nextItem?: boolean;
     } | null>;
   },
 ) {
-  const client = createDraftClient(options.userId);
-  const draftFiveOffer = mountDraftFiveOffer(
-    root,
-    options.userId,
-    () => {
-      trackWorkspaceAction("usage_meter_get_more");
-      options.onGetMoreDrafts?.();
-    },
-    options.onProOffer,
-  );
+  const backOption = root.querySelector<HTMLElement>("[data-back-option]");
+  const backInput = backOption?.querySelector("input");
+  const modelControls = root.querySelector<HTMLElement>("[data-draft-model]");
+  const modelCopy = getBillingCopy(getUiLocale());
+  const wantsBack = (id: string) =>
+    !!backInput?.checked &&
+    backInput.dataset.item === id &&
+    !backOption?.hidden;
+  function updateCreditHint() {
+    if (!backInput || !backOption || !modelControls) return;
+    const button = action("generate");
+    const busy = button.getAttribute("aria-busy") === "true";
+    const insufficient = allowance !== null && allowance < 2;
+    if (backOption.hidden || (!busy && (insufficient || allowance === null)))
+      backInput.checked = false;
+    backInput.disabled =
+      busy ||
+      queue.running ||
+      insufficient ||
+      allowance === null ||
+      backOption.hidden;
+    backOption.title = insufficient ? modelCopy.backLocked : modelCopy.backHint;
+    backInput.setAttribute("aria-description", backOption.title);
+    backOption.querySelector("strong")!.textContent = modelCopy.backLabel;
+    backOption.querySelector("small")!.textContent = insufficient
+      ? modelCopy.backNeeds
+      : modelCopy.backCost;
+    modelControls.toggleAttribute("data-empty-balance", allowance === 0);
+    const cost = button.querySelector<HTMLElement>("[data-draft-cost]")!;
+    cost.hidden = busy;
+    cost.textContent =
+      "· " + (backInput.checked ? modelCopy.costTwo : modelCopy.costOne);
+  }
+  const client = createDraftClient(options.userId, {
+    includeBack: (id) =>
+      queue.batchPosition(id) === undefined
+        ? wantsBack(id)
+        : queue.backIds.has(id),
+  });
+  const usageMeter = mountDraftUsageMeter(root, options.userId, () => {
+    trackWorkspaceAction("usage_meter_get_more");
+    options.onGetMoreDrafts?.();
+  });
   const photoUI = () => (window as any).AutoListerPhotoUI;
   client.onModelPhotosChange(() => {
     void (async () => {
@@ -158,6 +199,8 @@ export function mountDraftWorkspace(
   let startingGenerationId: string | null = null;
   let generationMessage = "";
   let allowance: number | null = null;
+  let batchUsage: MobileUsage | null = null;
+  let creditWait: AbortController | undefined;
   let generationAvailable = false;
   const defaultsKey = `autolister:listing-defaults:${options.userId}`;
   const freshDefaults = {
@@ -204,6 +247,7 @@ export function mountDraftWorkspace(
   };
   const nextPhotoActions = new Map<string, string>();
   const attempts = new Map<string, DraftAttempt>();
+  const batchVersions = new Map<string, number>();
   const listeners: Array<() => void> = [];
   let descriptionSizeKey = "";
   function trackWorkspaceAction(
@@ -281,6 +325,7 @@ export function mountDraftWorkspace(
     .closest(".mobile-workspace-shell")
     ?.querySelector<HTMLElement>(".mobile-workspace-header");
   const generationFooter = find("[data-draft-generation-actions]");
+
   const schedulePhotoViewport = () => {
     cancelAnimationFrame(photoViewportFrame);
     photoViewportFrame = requestAnimationFrame(() => {
@@ -799,6 +844,24 @@ export function mountDraftWorkspace(
     target.addEventListener(type, fn);
     listeners.push(() => target.removeEventListener(type, fn));
   };
+  if (backInput && modelControls) {
+    bind(backInput, "change", updateCreditHint);
+    bind(modelControls, "modelstate", () => {
+      if (disposed) return;
+      if (selected) renderEditor();
+      if (bulk) renderGroups();
+      if (selectionMode) renderSelection();
+    });
+  }
+  root
+    .querySelectorAll<HTMLElement>("[data-batch-back]")
+    .forEach((choice) =>
+      bind(choice, "change", () =>
+        choice.dataset.batchBack === "groups"
+          ? renderGroups()
+          : renderSelection(),
+      ),
+    );
   const button = (label: string, click: () => void, className = "") => {
     const el = document.createElement("button");
     el.type = "button";
@@ -866,7 +929,7 @@ export function mountDraftWorkspace(
     draft.operation_state === "succeeded" &&
     Boolean(draft.title && draft.description);
   const upsert = (draft: Draft) => {
-    if (isCompletedTextDraft(draft)) draftFiveOffer.rememberCompletedDraft();
+    if (isCompletedTextDraft(draft)) usageMeter.rememberCompletedDraft();
     const index = library.drafts.findIndex((d) => d.id === draft.id);
     if (draft.state === tab) {
       if (index < 0) library.drafts.unshift(draft);
@@ -1100,21 +1163,64 @@ export function mountDraftWorkspace(
     renderSelection();
     restoreFocus();
   }
+  type BatchScope = "groups" | "selected";
+  function batchItems(scope: BatchScope) {
+    const ids = scope === "groups" ? groupIds : [...chosen];
+    return ids
+      .map((id) => library.drafts.find((d) => d.id === id))
+      .filter(
+        (d): d is Draft =>
+          !!d &&
+          (scope !== "groups" || !d.description) &&
+          !!d.photos.length &&
+          d.photos.every((p) => p.status === "ready") &&
+          !busy(d),
+      );
+  }
+  function renderBatchChoice(scope: BatchScope) {
+    const items = batchItems(scope).slice(0, DRAFT_LIMITS.batch);
+    const choice = find(`[data-batch-back="${scope}"]`);
+    const input = choice.querySelector("input")!;
+    const eligible = items.filter(canAddModelPhotos);
+    choice.hidden =
+      !eligible.length ||
+      !backOption ||
+      backOption.hidden ||
+      queue.running ||
+      (scope === "selected" && !selectionMode);
+    const insufficient = allowance !== null && allowance < 2;
+    input.disabled = choice.hidden || allowance === null || insufficient;
+    if (input.disabled) input.checked = false;
+    choice.title = insufficient
+      ? modelCopy.backLocked
+      : modelCopy.backHint +
+        " " +
+        uiText("Only generated back photos cost extra.");
+    input.setAttribute("aria-description", choice.title);
+    choice.querySelector("strong")!.textContent = modelCopy.backLabel;
+    choice.querySelector("small")!.textContent = insufficient
+      ? modelCopy.backNeeds
+      : uiText("+1 credit per item");
+    const ids = items.map((item) => item.id);
+    const backs = new Set(input.checked ? eligible.map((item) => item.id) : []);
+    const total = ids.length + backs.size;
+    const costLabel = backs.size
+      ? uiFormat("Up to {0} credits", [total])
+      : total === 1
+        ? modelCopy.costOne
+        : total === 2
+          ? modelCopy.costTwo
+          : modelCopy.creditCount.replace("{credits}", String(total));
+    return { ids, backs, total, costLabel };
+  }
   function renderSelection() {
     root.classList.toggle("is-selecting", selectionMode);
     label("selection", selectionMode ? uiText("Cancel") : uiText("Select"));
     action("selection").setAttribute("aria-pressed", String(selectionMode));
     action("selection").hidden = tab === "done" || !library.drafts.length;
     hide("[data-draft-batch-actions]", !selectionMode);
-    const eligible = [...chosen].filter((id) => {
-      const d = library.drafts.find((d) => d.id === id);
-      return (
-        d &&
-        d.photos.length &&
-        d.photos.every((p) => p.status === "ready") &&
-        !busy(d)
-      );
-    });
+    const { ids: eligible, costLabel } = renderBatchChoice("selected");
+    const runSize = eligible.length;
     action("delete-selected").hidden = !chosen.size;
     action("delete-selected").disabled = queue.running || processing;
     root
@@ -1134,11 +1240,9 @@ export function mountDraftWorkspace(
     find("[data-draft-selected-count]").textContent = chosen.size
       ? uiFormat("{0} selected", [chosen.size])
       : "";
-    const runSize = Math.min(
-      eligible.length,
-      DRAFT_LIMITS.batch,
-      allowance !== null && allowance > 0 ? allowance : DRAFT_LIMITS.batch,
-    );
+    const cost = find("[data-selection-cost]");
+    cost.hidden = !runSize;
+    cost.textContent = runSize ? costLabel : "";
     action("generate-selected").hidden = !eligible.length;
     label(
       "generate-selected",
@@ -1462,13 +1566,8 @@ export function mountDraftWorkspace(
       } else row.append(remove, card, settings);
       container.append(row);
     }
-    const eligibleCount = groups.filter(
-      (d) =>
-        d.photos.length &&
-        !busy(d) &&
-        !d.description &&
-        d.photos.every((p) => p.status === "ready"),
-    ).length;
+    const { ids, costLabel } = renderBatchChoice("groups");
+    const eligibleCount = ids.length;
     const eligible = eligibleCount > 0;
     find("[data-draft-grouping-complete] p").textContent = queue.running
       ? uiText("Drafts are being prepared.")
@@ -1486,16 +1585,13 @@ export function mountDraftWorkspace(
         eligibleCount === 1 ? "" : "s",
       ]),
     );
-    find("[data-draft-batch-cost]").textContent = eligibleCount
-      ? uiFormat("Uses {0} generation{1}{2}", [
-          eligibleCount,
-          eligibleCount === 1 ? "" : "s",
-          library.imports.length
-            ? uiFormat(". {0} unassigned photos stay saved.", [
-                library.imports.length,
-              ])
-            : "",
+    const unassigned = library.imports.length
+      ? uiFormat(". {0} unassigned photos stay saved.", [
+          library.imports.length,
         ])
+      : "";
+    find("[data-draft-batch-cost]").textContent = eligible
+      ? costLabel + unassigned
       : "";
     action("generate-groups").hidden = !eligible && !queue.running;
     const status = !groups.length
@@ -1794,7 +1890,6 @@ export function mountDraftWorkspace(
           ? "preparation"
           : "library";
     if (!draft) {
-      draftFiveOffer.setResult(false);
       find("[data-draft-editor]").classList.remove("is-preparing");
       if (composing) {
         find("#draft-editor-title").textContent = uiText("Add item");
@@ -1891,7 +1986,6 @@ export function mountDraftWorkspace(
     hide("[data-draft-regenerate-notice]", !hasText);
     hide("[data-draft-copy-fields]", !hasText);
     hide("[data-draft-editor-footer]", !hasText && draft.state !== "done");
-    draftFiveOffer.setResult(hasText && draft.operation_state === "succeeded");
     hide(".draft-item-menu", false);
     find("[data-draft-editor]").classList.toggle(
       "is-empty",
@@ -2051,7 +2145,20 @@ export function mountDraftWorkspace(
     const readyPhotos =
       draft.photos.length > 0 &&
       draft.photos.every((p) => p.status === "ready");
+    if (backInput && backInput.dataset.item !== draft.id) {
+      backInput.dataset.item = draft.id;
+      backInput.checked = false;
+    }
+    if (backInput) {
+      if (modelControls)
+        modelControls.inert = !!singleGenerating || queue.running || hasText;
+      if (hasText) backInput.checked = false;
+      updateCreditHint();
+    }
     action("generate").disabled =
+      modelControls?.getAttribute("aria-busy") === "true" ||
+      modelControls?.hasAttribute("data-creating") ||
+      modelControls?.hasAttribute("data-checking") ||
       singleGenerating ||
       queue.running ||
       queue.remaining.includes(draft.id) ||
@@ -2428,7 +2535,7 @@ export function mountDraftWorkspace(
       } else libraryPages++;
       if (disposed || request !== libraryLoad || requestedTab !== tab) return;
       if (data.drafts.some(isCompletedTextDraft))
-        draftFiveOffer.rememberCompletedDraft();
+        usageMeter.rememberCompletedDraft();
       library = {
         ...data,
         drafts: more
@@ -2778,7 +2885,50 @@ export function mountDraftWorkspace(
     generationMessage = localized;
     renderGenerationMessage();
   });
-  const queue = new DraftQueue(async (id, nextAllowedId) => {
+  const creditBlocks = ["free_lifetime_limit", "daily_limit", "monthly_limit"];
+  function batchCredits(usage: MobileUsage | null) {
+    if (
+      usage?.canGenerate === false &&
+      creditBlocks.includes(usage.blockedReason || "")
+    )
+      return 0;
+    return draftGenerationAllowance(usage);
+  }
+  async function canStartBatchItem(id: string) {
+    if (disposed || queue.paused) return false;
+    if (attempts.has(id)) return true;
+    const needed = queue.backIds.has(id) ? 2 : 1;
+    // At a credit boundary only, wait for the already-running photo jobs and
+    // recheck the account. A refunded Back may cover the next item.
+    const withBack = queue.completed.filter((item) => queue.backIds.has(item));
+    while (withBack.length && batchCredits(batchUsage) < needed) {
+      const pending = client.pendingPhotos(withBack);
+      if (!pending.length) {
+        batchUsage = await options.onUsageChange();
+        if (disposed || queue.paused) return false;
+        break;
+      }
+      const wait = new AbortController();
+      creditWait = wait;
+      await Promise.race([
+        ...pending,
+        new Promise<void>((resolve) =>
+          wait.signal.addEventListener("abort", () => resolve(), {
+            once: true,
+          }),
+        ),
+      ]);
+      creditWait = undefined;
+      if (disposed || queue.paused) return false;
+      batchUsage = await options.onUsageChange();
+      if (disposed || queue.paused) return false;
+    }
+    if (batchCredits(batchUsage) >= needed) return true;
+    queue.waitingForCredits = true;
+    if (!options.onGenerationBlocked?.(batchUsage)) options.onGetMoreDrafts?.();
+    return false;
+  }
+  async function generateQueuedDraft(id: string, nextAllowedId?: string) {
     const staged = queuedTransfer?.draftId === id ? queuedTransfer : undefined;
     if (disposed) return;
     const current = await draftAction("detail", { draftId: id });
@@ -2848,6 +2998,7 @@ export function mountDraftWorkspace(
           }
         }
         const blockedUsage = await options.onUsageChange();
+        batchUsage = blockedUsage;
         const blockCode = (error as { code?: string }).code;
         void trackMobileEvent(
           generationOutcome(blockCode, attempt.operationId, recovered),
@@ -2860,6 +3011,18 @@ export function mountDraftWorkspace(
             count: generationCount,
           },
         );
+        if (
+          queue.batchPosition(id) &&
+          creditBlocks.includes(blockCode || "") &&
+          recovered?.operation_state === "failed" &&
+          recovered.operation_id === attempt.operationId
+        ) {
+          // A confirmed refusal is safe to retry after checkout. Ambiguous
+          // operations must still go through normal result recovery.
+          attempts.delete(id);
+          batchVersions.set(id, recovered.version);
+          queue.waitingForCredits = true;
+        }
         if (
           blockCode &&
           [
@@ -2902,8 +3065,13 @@ export function mountDraftWorkspace(
       selected = makeAutosave(generated);
       renderEditor();
     }
-    await options.onUsageChange();
-  }, renderQueue);
+    batchUsage = await options.onUsageChange();
+  }
+  const queue = new DraftQueue(
+    generateQueuedDraft,
+    renderQueue,
+    canStartBatchItem,
+  );
   function updateQueueVisibility() {
     const keepCompletedProgress =
       generationCount > 1 &&
@@ -2944,6 +3112,9 @@ export function mountDraftWorkspace(
             completed: queue.completed,
             failed: [...queue.failed],
             attempts: [...attempts],
+            backIds: [...queue.backIds],
+            waitingForCredits: queue.waitingForCredits,
+            batchVersions: [...batchVersions],
             total: generationCount,
             firstBatchItemId: queue.firstBatchItemId,
             reviewIds: queueReviewIds,
@@ -3087,6 +3258,21 @@ export function mountDraftWorkspace(
       else if (saved.total > 1 || saved.firstBatchItemId === null)
         queue.firstBatchItemId = null;
       generationCount = saved.total;
+      if (queue.firstBatchItemId !== undefined) {
+        if (Array.isArray(saved.backIds))
+          queue.backIds = new Set(
+            saved.backIds.filter(validDraftId).slice(0, 20),
+          );
+        if (Array.isArray(saved.batchVersions))
+          for (const pair of saved.batchVersions.slice(0, 20))
+            if (
+              Array.isArray(pair) &&
+              validDraftId(pair[0]) &&
+              Number.isSafeInteger(pair[1])
+            )
+              batchVersions.set(pair[0], pair[1]);
+        queue.waitingForCredits = saved.waitingForCredits === true;
+      }
       if (Array.isArray(saved.attempts))
         for (const [id, attempt] of saved.attempts.slice(0, 20))
           if (
@@ -3120,13 +3306,16 @@ export function mountDraftWorkspace(
     }
   } catch {}
   async function startGeneration(
-    ids: string[],
+    selection: string[] | BatchScope,
     checkedUsage?: MobileUsage | null,
     transfer?: QuickPhotoTransfer,
     clickedAt = Date.now(),
     stillSelected?: () => boolean,
   ) {
     if (disposed || (stillSelected && !stillSelected())) return;
+    const batch =
+      typeof selection === "string" ? renderBatchChoice(selection) : null;
+    const ids = typeof selection === "string" ? batch!.ids : selection;
     if (processing)
       throw new Error(
         uiText("Wait for your settings and photos to finish saving."),
@@ -3156,23 +3345,34 @@ export function mountDraftWorkspace(
       throw new Error(uiText("Select at least one item to generate."));
     const usage =
       checkedUsage === undefined ? await options.onUsageChange() : checkedUsage;
-    if (usage?.canGenerate === false && options.onGenerationBlocked?.(usage))
+    if (
+      usage?.canGenerate === false &&
+      (!batch || !creditBlocks.includes(usage.blockedReason || "")) &&
+      options.onGenerationBlocked?.(usage)
+    )
       return;
-    const available = Math.min(
-      DRAFT_LIMITS.batch,
-      draftGenerationAllowance(usage),
-    );
-    if (ids.length > available) {
+    const available = batch
+      ? batchCredits(usage)
+      : draftGenerationAllowance(usage);
+    if (!batch && ids.length === 1 && wantsBack(ids[0]) && available < 2) {
+      options.onGetMoreDrafts?.();
+      return;
+    }
+    const total = batch?.total ?? ids.length;
+    if (batch && typeof selection === "string") {
+      const { count } = draftBatchPlan(ids, batch.backs, available);
+      const selectedCount = batchItems(selection).length;
       if (
+        count > 0 &&
+        count < selectedCount &&
         !window.confirm(
           uiFormat(
-            "Generate the first {0} of {1} selected items? This run uses {2} generations (up to 20 per run). The remaining items stay saved.",
-            [available, ids.length, available],
+            "Generate {0} of {1} items? The remaining items stay saved.",
+            [count, selectedCount],
           ),
         )
       )
         return;
-      ids = ids.slice(0, available);
     }
     if (
       ids.some((id) => {
@@ -3186,8 +3386,8 @@ export function mountDraftWorkspace(
             ids.length === 1
               ? uiText("this item")
               : uiFormat("{0} items", [ids.length]),
-            ids.length,
-            ids.length === 1 ? "" : "s",
+            total,
+            total === 1 ? "" : "s",
           ],
         ),
       )
@@ -3205,11 +3405,18 @@ export function mountDraftWorkspace(
     queueReviewIds = [...ids];
     rememberView();
     attempts.clear();
+    batchUsage = usage;
+    batchVersions.clear();
+    if (batch) {
+      for (const draft of library.drafts) {
+        if (ids.includes(draft.id)) batchVersions.set(draft.id, draft.version);
+      }
+    }
     chosen.clear();
     tell("");
     queuedTransfer = transfer;
     try {
-      const pending = queue.start(ids);
+      const pending = queue.start(ids, batch?.backs);
       renderEditor();
       await pending;
     } finally {
@@ -3506,18 +3713,7 @@ export function mountDraftWorkspace(
         chosen.add(d.id);
       renderLibrary();
     },
-    "generate-selected": () =>
-      startGeneration(
-        [...chosen].filter((id) => {
-          const d = library.drafts.find((d) => d.id === id);
-          return (
-            d &&
-            d.photos.length &&
-            d.photos.every((p) => p.status === "ready") &&
-            !busy(d)
-          );
-        }),
-      ),
+    "generate-selected": () => startGeneration("selected"),
     "delete-selected": async () => {
       const items = library.drafts.filter((d) => chosen.has(d.id));
       if (
@@ -3623,38 +3819,43 @@ export function mountDraftWorkspace(
         status.textContent = uiText("Could not save defaults. Try again.");
       }
     },
-    "generate-groups": () =>
-      startGeneration(
-        groupIds.filter((id) => {
-          const d = library.drafts.find((d) => d.id === id);
-          return (
-            d &&
-            !d.description &&
-            d.photos.length &&
-            d.photos.every((p) => p.status === "ready") &&
-            !busy(d)
-          );
-        }),
-      ),
-    pause: () => queue.pause(),
+    "generate-groups": () => startGeneration("groups"),
+    pause: () => {
+      queue.pause();
+      creditWait?.abort();
+    },
     resume: async () => {
       await flush();
       const usage = await options.onUsageChange();
-      if (usage?.canGenerate === false && options.onGenerationBlocked?.(usage))
-        return;
-      const available = draftGenerationAllowance(usage);
+      const batch = queue.firstBatchItemId !== undefined;
       if (
-        queue.remaining.length > available &&
+        usage?.canGenerate === false &&
+        (!batch || !creditBlocks.includes(usage.blockedReason || "")) &&
+        options.onGenerationBlocked?.(usage)
+      )
+        return;
+      const available = batch
+        ? batchCredits(usage)
+        : draftGenerationAllowance(usage);
+      const { count } = draftBatchPlan(
+        queue.remaining,
+        queue.backIds,
+        available,
+      );
+      if (
+        count > 0 &&
+        count < queue.remaining.length &&
         !window.confirm(
           uiFormat(
-            "You have {0} generations available. Continue with the first {1} and keep the rest paused?",
-            [available, available],
+            "Generate {0} of {1} items? The remaining items stay saved.",
+            [count, queue.remaining.length],
           ),
         )
       )
         return;
+      batchUsage = usage;
       tell("");
-      await queue.resume(available);
+      await queue.resume();
     },
     check: async () => {
       await flush();
@@ -3838,7 +4039,7 @@ export function mountDraftWorkspace(
       find("[data-draft-copy-status]").textContent = uiFormat("{0} copied.", [
         field === "title" ? uiText("Title") : uiText("Description"),
       ]);
-      if (!disposed)
+      if (!disposed && !outputFailed(draft) && selected?.value.id === draft.id)
         root.dispatchEvent(
           new CustomEvent("mobile-copy-complete", { bubbles: true }),
         );
@@ -4113,16 +4314,19 @@ export function mountDraftWorkspace(
     const files = Array.from((event as DragEvent).dataTransfer?.files || []);
     run(() => addFiles(files, bulk || (!selected && !composing)));
   });
-  const hasUnsaved = () =>
+  const pendingEdits = () =>
     Boolean(
       selected?.dirty ||
       batchSettingsItem?.dirty ||
       processing ||
-      queue.running ||
-      queue.remaining.length,
+      queue.running,
     );
+  const hasUnsaved = () => pendingEdits() || !!queue.remaining.length;
   bind(window, "beforeunload", (event) => {
-    if (hasUnsaved()) {
+    if (
+      pendingEdits() ||
+      (queue.remaining.length && !queue.waitingForCredits)
+    ) {
       remember();
       event.preventDefault();
       (event as BeforeUnloadEvent).returnValue = "";
@@ -4231,7 +4435,7 @@ export function mountDraftWorkspace(
   const initialView = history.state?.draftWorkspace;
   // Restore the requested screen before exposing it, rather than flashing the library.
   root.hidden = initialView?.owner === options.userId;
-  run(async () => {
+  async function initializeWorkspace() {
     try {
       const firstItem = options.importFirstItem
         ? await options
@@ -4251,6 +4455,22 @@ export function mountDraftWorkspace(
         await reload();
         await openDraft(firstItem.draftId);
         if (
+          firstItem.nextItem &&
+          !disposed &&
+          selected?.value.id === firstItem.draftId
+        ) {
+          const actionId = crypto.randomUUID();
+          trackWorkspaceAction("add_next_item", firstItem.draftId, actionId);
+          await openNewItem(actionId);
+        }
+        if (
+          firstItem.setupModel &&
+          !disposed &&
+          selected?.value.id === firstItem.draftId
+        ) {
+          root.hidden = false;
+          await options.onModelSetup?.();
+        } else if (
           firstItem.autoGenerate &&
           selected?.value.id === firstItem.draftId &&
           !disposed
@@ -4306,16 +4526,57 @@ export function mountDraftWorkspace(
         });
       }
     }
-  });
+  }
+  const initialized = initializeWorkspace();
+  run(() => initialized);
   return {
-    getProOffer: draftFiveOffer.getOffer,
+    checkoutReturned(usage: MobileUsage | null) {
+      run(async () => {
+        await initialized;
+        if (
+          disposed ||
+          !queue.waitingForCredits ||
+          queue.running ||
+          !queue.remaining.length
+        )
+          return;
+        queue.waitingForCredits = false;
+        renderQueue();
+        if (
+          usage?.canGenerate !== true ||
+          pendingEdits() ||
+          !draftBatchPlan(
+            queue.remaining,
+            queue.backIds,
+            draftGenerationAllowance(usage),
+          ).count
+        )
+          return;
+        // A checkout URL alone is never permission to regenerate an edited
+        // draft or an item already finished in a different tab.
+        for (const id of queue.remaining) {
+          const current = await draftAction("detail", { draftId: id });
+          if (
+            disposed ||
+            batchVersions.get(id) !== current.version ||
+            current.state !== "draft" ||
+            attempts.has(id)
+          )
+            return;
+        }
+        if (pendingEdits()) return;
+        batchUsage = usage;
+        requestedAt = Date.now();
+        await queue.resume();
+      });
+    },
     closeOverlays() {
       root
         .querySelectorAll<HTMLDetailsElement>("[data-draft-popover][open]")
         .forEach((details) => closePopover(details, false));
     },
     updateUsage(usage: MobileUsage) {
-      draftFiveOffer.updateUsage(usage);
+      usageMeter.updateUsage(usage);
       const tier = usage.plan?.tier || "free";
       const active =
         !usage.plan?.status ||
@@ -4336,6 +4597,7 @@ export function mountDraftWorkspace(
             ]);
       generationAvailable = usage.canGenerate !== false && (allowance ?? 0) > 0;
       renderSelection();
+      if (bulk) renderGroups();
       renderEditor();
       renderDefaults();
       renderGlobalSettings();
@@ -4346,7 +4608,7 @@ export function mountDraftWorkspace(
       if (selected) client.flushDraftEdits(selected.value.id);
     },
     dispose(clearRecovery = false) {
-      draftFiveOffer.dispose();
+      usageMeter.dispose();
       remember();
       photoEditor?.close();
       const dialog = find<HTMLDialogElement>("[data-draft-delete-dialog]");
@@ -4357,6 +4619,7 @@ export function mountDraftWorkspace(
       cancelAnimationFrame(editExposureFrame);
       cancelQuickImport();
       client.dispose();
+      creditWait?.abort();
       queue.pause();
       clearTimeout(saveTimer);
       listeners.forEach((remove) => remove());

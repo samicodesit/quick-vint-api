@@ -23,6 +23,7 @@ type ProfileRow = {
   account_status?: string | null;
   pack_credits?: number | null;
   paid_access_expires_at?: string | null;
+  free_trial_limit?: number | null;
   free_lifetime_generations_used?: number | null;
 };
 
@@ -91,7 +92,8 @@ function logShowsLimitHit(log: LogRow) {
 
 function profileShowsUsedFreeLimit(profile?: ProfileRow | null) {
   return (
-    Number(profile?.free_lifetime_generations_used || 0) >= FREE_LIFETIME_LIMIT
+    Number(profile?.free_lifetime_generations_used || 0) >=
+    (profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT)
   );
 }
 
@@ -119,7 +121,7 @@ export async function detectAndPauseDuplicateIpAccount({
     const { data, error } = await supabase
       .from("profiles")
       .select(
-        "id, email, subscription_status, subscription_tier, account_status, free_lifetime_generations_used, pack_credits, paid_access_expires_at",
+        "id, email, subscription_status, subscription_tier, account_status, free_trial_limit, free_lifetime_generations_used, pack_credits, paid_access_expires_at",
       )
       .eq("id", normalizedUserId)
       .maybeSingle();
@@ -172,7 +174,7 @@ export async function detectAndPauseDuplicateIpAccount({
   const { data: profiles, error: profilesError } = await supabase
     .from("profiles")
     .select(
-      "id, email, subscription_status, subscription_tier, account_status, free_lifetime_generations_used, pack_credits, paid_access_expires_at",
+      "id, email, subscription_status, subscription_tier, account_status, free_trial_limit, free_lifetime_generations_used, pack_credits, paid_access_expires_at",
     )
     .in("id", candidateIds.slice(0, 50));
 

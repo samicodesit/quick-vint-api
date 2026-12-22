@@ -15,9 +15,12 @@ vi.mock("../uploadClient", () => ({
   uploadPreparedPhotos: mocks.upload,
   cleanupUploadSession: mocks.cleanup,
 }));
-import { createDraftClient } from "../draftClient";
+import { canAddModelPhotos, createDraftClient } from "../draftClient";
 import { LocalDraftStore } from "../localDraftStore";
-import { DEFAULT_DRAFT_SETTINGS } from "../draftContracts";
+import {
+  DEFAULT_DRAFT_SETTINGS,
+  sourcePhotoSignature,
+} from "../draftContracts";
 import { captureMobileFirstTouch } from "../analytics";
 const id = () => crypto.randomUUID();
 it.each([false, true])(
@@ -147,6 +150,60 @@ async function item() {
   );
   return client.draftAction("detail", { draftId: draft.id });
 }
+it("retries only the photo job and retires Retry if photos are disabled", async () => {
+  const jobId = id();
+  const draft = await item();
+  const detail = () => client.draftAction("detail", { draftId: draft.id });
+  let retries = 0;
+  mocks.api.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path === "/api/generate")
+      return {
+        title: "Jacket",
+        description: "Original",
+        modelPhotos: { jobId, status: "queued" },
+      };
+    if (init?.method === "POST") {
+      retries++;
+      throw Object.assign(new Error("unavailable"), {
+        status: retries === 1 ? 503 : 404,
+      });
+    }
+    return { status: "failed", canRetry: true, eligible: true, photos: [] };
+  });
+  try {
+    await client.executeDraftAttempt(draft, {
+      operationId: id(),
+      inputVersion: draft.input_version,
+    });
+    await vi.waitFor(async () =>
+      expect((await detail()).modelPhotos?.canRetry).toBe(true),
+    );
+    await Promise.all([
+      client.retryModelPhotos(draft.id),
+      client.retryModelPhotos(draft.id),
+    ]);
+    expect(retries).toBe(1);
+    expect((await detail()).modelPhotos?.canRetry).toBe(true);
+    await client.retryModelPhotos(draft.id);
+    await client.retryModelPhotos(draft.id);
+    const current = await detail();
+    expect(current.modelPhotos).toMatchObject({
+      jobId,
+      status: "cancelled",
+      canRetry: false,
+    });
+    expect(current.title).toBe("Jacket");
+    expect(current.photos.map((p) => p.id)).toEqual(
+      draft.photos.map((p) => p.id),
+    );
+    expect(retries).toBe(2);
+    expect(
+      mocks.api.mock.calls.filter(([url]) => url === "/api/generate"),
+    ).toHaveLength(1);
+  } finally {
+    client.dispose();
+  }
+});
 it("keeps a good photo usable after partial failure and retries only the missing photo", async () => {
   const jobId = id();
   let state: any = {
@@ -329,6 +386,35 @@ it("sends bounded edit evidence only after saved changes, and cancels pending wo
   }
 });
 
+it("excludes already attached model photos from projected Back costs until the source changes", async () => {
+  const draft = await item();
+  draft.modelPhotos = {
+    jobId: id(),
+    sourceSignature: sourcePhotoSignature(draft.photos),
+    status: "attached",
+    attached: true,
+  };
+  expect(canAddModelPhotos(draft)).toBe(false);
+  draft.photos[0].revision = 2;
+  expect(canAddModelPhotos(draft)).toBe(true);
+});
+it.each(["first", "later"] as const)(
+  "sends paid batch Back only when explicitly selected on the %s item",
+  async (position) => {
+    client.dispose();
+    client = createDraftClient("owner", { includeBack: () => true });
+    const draft = await item();
+    const attempt = { operationId: id(), inputVersion: draft.input_version };
+    await client.executeDraftAttempt(draft, attempt, position);
+    expect(JSON.parse(mocks.api.mock.calls[0][1].body)).toMatchObject({
+      generationMode: "batch",
+      batchPosition: position,
+      includeBackPhoto: true,
+    });
+    await client.executeDraftAttempt(draft, attempt, position);
+    expect(mocks.api).toHaveBeenCalledTimes(1);
+  },
+);
 it.each(["first", "later", undefined] as const)(
   "sends the stable batch position %s with all settings and saves locally",
   async (batchPosition) => {
@@ -349,6 +435,7 @@ it.each(["first", "later", undefined] as const)(
       expect(JSON.parse(init.body).batchPosition).toBe(batchPosition);
     else expect(JSON.parse(init.body)).not.toHaveProperty("batchPosition");
     expect(JSON.parse(init.body)).not.toHaveProperty("draftId");
+    expect(JSON.parse(init.body)).not.toHaveProperty("includeBackPhoto");
     expect(options.expectedUserId).toBe("owner");
     expect(
       (await client.draftAction("detail", { draftId: draft.id })).description,

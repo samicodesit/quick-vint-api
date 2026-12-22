@@ -44,6 +44,10 @@ const subtitleParts =
     : null;
 ---
 
+{redesign ? <>
+  <ListingShowcase locale={normalizeSiteLocale(locale)} examplesLabel={copy.heroTitle} compatibility={locale==="en" && copy.heroMobileSubtitle.startsWith("Compatible with") ? copy.heroMobileSubtitle : undefined} />
+    <HomeBatch locale={normalizeSiteLocale(locale)} />
+</> : <>
 <!-- Hero Section -->
 <div
   class="relative pt-[84px] pb-8 lg:pt-[97px] lg:pb-0 overflow-hidden bg-white"
@@ -292,23 +296,6 @@ const subtitleParts =
 
   </div>
 </div>
-
-{redesign && <>
-  <template id="home-redesign-content">
-    <ListingShowcase locale={normalizeSiteLocale(locale)} />
-    <HomeBatch locale={normalizeSiteLocale(locale)} />
-  </template>
-  <script is:inline>
-    const treatmentTemplate = document.getElementById("home-redesign-content");
-    if (document.documentElement.dataset.homeRedesign === "b") {
-      document.querySelector("[data-home-original]").replaceWith(treatmentTemplate.content);
-    }
-    if (document.documentElement.dataset.homeRedesign !== "b") {
-      const video = document.querySelector("[data-home-original] [data-hero-video]");
-      if (video) video.poster = "/video-draft-poster.webp";
-    }
-    treatmentTemplate.remove();
-  </script>
 </>}
 
 <div
@@ -399,6 +386,10 @@ const subtitleParts =
 
 <HomeModelFeature locale={locale} redesign={redesign} />
 
+{redesign ? <>
+  <HomeWorkflow locale={normalizeSiteLocale(locale)} />
+    <HomeModelTesting locale={normalizeSiteLocale(locale)} />
+</> : <>
 <section id="features" class="py-20 lg:py-24 bg-white">
   <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
     <div class="text-center max-w-3xl mx-auto mb-16">
@@ -467,21 +458,11 @@ const subtitleParts =
     </div>
   </div>
 </section>
-
-{redesign && <>
-  <template id="workflow-treatment">
-    <HomeWorkflow locale={normalizeSiteLocale(locale)} />
-    <HomeModelTesting locale={normalizeSiteLocale(locale)} />
-  </template>
-  <script is:inline>
-    const workflowTemplate = document.getElementById("workflow-treatment");
-    if (document.documentElement.dataset.homeRedesign === "b") {
-      document.getElementById("features").replaceWith(workflowTemplate.content);
-    }
-    workflowTemplate.remove();
-  </script>
 </>}
 
+{redesign ? <>
+  <HomePricing locale={normalizeSiteLocale(locale)} />
+</> : <>
 <div data-original-home-ending>
 <section class="py-20 lg:py-24 bg-slate-50 border-t border-slate-100">
   <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -585,15 +566,6 @@ const subtitleParts =
 </section>
 
 </div>
-{redesign && <>
-  <template id="pricing-treatment"><HomePricing locale={normalizeSiteLocale(locale)} /></template>
-  <script is:inline>
-    const pricingTemplate = document.getElementById("pricing-treatment");
-    if (document.documentElement.dataset.homeRedesign === "b") {
-      document.querySelector("[data-original-home-ending]").replaceWith(pricingTemplate.content);
-    }
-    pricingTemplate.remove();
-  </script>
 </>}
 
 <script>

@@ -70,6 +70,10 @@ export interface UserProfile {
   subscription_status: string;
   subscription_tier: string;
   api_calls_this_month: number;
+  seller_interval?: string | null;
+  current_period_end?: string | null;
+  seller_reset_at?: string | null;
+  free_trial_limit?: number | null;
   is_legacy_plan?: boolean | null;
   free_lifetime_generations_used?: number | null;
   pack_credits?: number | null;
@@ -135,6 +139,13 @@ function getEffectiveMonthlyLimit(
   return defaultLimit;
 }
 
+export function currentUsage(profile: UserProfile, now = Date.now()) {
+  return profile.seller_interval === "annual" &&
+    Date.parse(profile.seller_reset_at || "") <= now &&
+    Date.parse(profile.current_period_end || "") > now
+    ? 0
+    : profile.api_calls_this_month;
+}
 export function getGenerationReservationParams(
   profile: UserProfile,
   pricingLimitsMode: PricingLimitsMode = getPricingLimitsMode(),
@@ -159,7 +170,7 @@ export function getGenerationReservationParams(
       (hasUnlimitedDaily ? null : tierConfig.limits.daily),
     // Request pacing is independent of the changing credit balance.
     burstLimit: tierConfig.limits.burst.perMinute,
-    freeLifetimeLimit: FREE_LIFETIME_LIMIT,
+    freeLifetimeLimit: profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT,
     hasUnlimitedDaily,
   };
 }
@@ -475,7 +486,10 @@ export class RateLimiter {
           profile.free_lifetime_generations_used || 0,
         );
         const packCredits = Math.max(0, profile.pack_credits || 0);
-        const freeRemaining = Math.max(FREE_LIFETIME_LIMIT - freeUsed, 0);
+        const freeRemaining = Math.max(
+          (profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT) - freeUsed,
+          0,
+        );
 
         if (freeRemaining > 0 || packCredits > 0) {
           return {
@@ -499,7 +513,7 @@ export class RateLimiter {
           currentTier: "free",
           nextTier,
           limitScope: "month",
-          currentLimit: FREE_LIFETIME_LIMIT,
+          currentLimit: profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT,
           error: FREE_LISTING_LIMIT_MESSAGE,
         };
       }
@@ -507,7 +521,7 @@ export class RateLimiter {
       const packCredits = Math.max(0, profile.pack_credits || 0);
 
       // 3. Check monthly limit. Pack credits can top up any tier.
-      if (profile.api_calls_this_month >= effectiveMonthlyLimit) {
+      if (currentUsage(profile) >= effectiveMonthlyLimit) {
         if (packCredits > 0) {
           return {
             allowed: true,
@@ -570,7 +584,7 @@ export class RateLimiter {
               day: 0,
               month: Math.max(
                 0,
-                effectiveMonthlyLimit - profile.api_calls_this_month - 1,
+                effectiveMonthlyLimit - currentUsage(profile) - 1,
               ),
               packCredits,
             },
@@ -602,10 +616,7 @@ export class RateLimiter {
             effectiveDailyLimit !== null
               ? Math.max(0, (effectiveDailyLimit || 0) - dayCount - 1)
               : null,
-          month: Math.max(
-            0,
-            effectiveMonthlyLimit - profile.api_calls_this_month - 1,
-          ),
+          month: Math.max(0, effectiveMonthlyLimit - currentUsage(profile) - 1),
         },
       };
     } catch (err) {
@@ -833,7 +844,7 @@ export class RateLimiter {
           month: 0,
           freeLifetime: Math.max(
             0,
-            FREE_LIFETIME_LIMIT -
+            (profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT) -
               Math.max(0, profile.free_lifetime_generations_used || 0),
           ),
           packCredits: Math.max(0, profile.pack_credits || 0),
@@ -1031,7 +1042,7 @@ export class RateLimiter {
           day: null,
           month: Math.max(
             0,
-            monthlyLimit - Math.max(0, profile.api_calls_this_month || 0),
+            monthlyLimit - Math.max(0, currentUsage(profile) || 0),
           ),
           packCredits,
         },
@@ -1096,7 +1107,10 @@ export class RateLimiter {
           0,
           profile.free_lifetime_generations_used || 0,
         );
-        let freeRemaining = Math.max(FREE_LIFETIME_LIMIT - freeUsed, 0);
+        let freeRemaining = Math.max(
+          (profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT) - freeUsed,
+          0,
+        );
         if (
           ipQuotaApplies &&
           freeTrialIpKey !== "unavailable" &&
@@ -1111,7 +1125,13 @@ export class RateLimiter {
           if (!error) {
             freeRemaining = Math.min(
               freeRemaining,
-              FREE_TRIAL_IP_LIMIT - (data?.used ?? 0),
+              Math.max(
+                0,
+                Math.min(
+                  profile.free_trial_limit ?? FREE_LIFETIME_LIMIT,
+                  FREE_TRIAL_IP_LIMIT,
+                ) - (data?.used ?? 0),
+              ),
             );
           }
         }
@@ -1126,7 +1146,7 @@ export class RateLimiter {
           limits: {
             ...baseCapacity.limits,
             daily: null,
-            freeLifetime: FREE_LIFETIME_LIMIT,
+            freeLifetime: profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT,
           },
           remaining: {
             day: null,
@@ -1139,7 +1159,7 @@ export class RateLimiter {
 
       const minuteCount = await this.getCurrentCountOrNull(userId, "minute");
       const dayCount = await this.getCurrentCount(userId, "day");
-      const monthlyUsed = Math.max(0, profile.api_calls_this_month || 0);
+      const monthlyUsed = Math.max(0, currentUsage(profile) || 0);
       const effectiveMonthlyLimit = getEffectiveMonthlyLimit(
         profileWithCustomLimits,
         tierConfig.limits.monthly,
@@ -1223,7 +1243,7 @@ export class RateLimiter {
       const { data: profile } = await supabase
         .from("profiles")
         .select(
-          "subscription_status, subscription_tier, api_calls_this_month, is_legacy_plan, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, paid_access_expires_at",
+          "subscription_status, subscription_tier, api_calls_this_month, is_legacy_plan, seller_interval, seller_reset_at, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, paid_access_expires_at",
         )
         .eq("id", userId)
         .single();
@@ -1241,7 +1261,7 @@ export class RateLimiter {
         );
         const packCredits = Math.max(0, profile?.pack_credits || 0);
 
-        if (freeUsed < FREE_LIFETIME_LIMIT) {
+        if (freeUsed < (profile?.free_trial_limit ?? FREE_LIFETIME_LIMIT)) {
           ops.push(
             supabase
               .from("profiles")

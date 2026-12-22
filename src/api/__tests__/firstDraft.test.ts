@@ -8,9 +8,28 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   user: vi.fn(),
   create: vi.fn(),
+  front: vi.fn(),
+  usage: vi.fn(),
+  eq: vi.fn(),
+  gt: vi.fn(),
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
-  supabase: { rpc: mocks.rpc },
+  supabase: {
+    rpc: mocks.rpc,
+    from: (table: string) => {
+      expect(table).toBe("free_trial_ip_usage");
+      return {
+        select: () => ({
+          eq: mocks.eq,
+          gt: mocks.gt,
+          maybeSingle: mocks.usage,
+        }),
+      };
+    },
+  },
+}));
+vi.mock("../../../utils/guestListingPhoto", () => ({
+  guestListingPhoto: mocks.front,
 }));
 vi.mock("../../../utils/directUser", () => ({ getDirectUser: mocks.user }));
 vi.mock("openai", () => ({
@@ -28,57 +47,6 @@ const body = {
   ],
 };
 const draft = { title: "Black dress", description: "V-neck" };
-it("keeps a closed pilot inert, pins one network, and spends only one attempt even on failure", async () => {
-  const db = new PGlite();
-  try {
-    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-      create table system_settings(key text, value text);
-      create table daily_stats(date text, estimated_cost numeric);
-      grant select on system_settings, daily_stats to service_role;
-      create function listing_photo_daily_cost() returns numeric language sql as 'select 0';`);
-    await db.exec(
-      readFileSync(
-        "migrations/20261222110927_guest_extension_pilot.sql",
-        "utf8",
-      ),
-    );
-    const receipt = randomUUID();
-    const step = async (action: string, ip = "a", session = "1") =>
-      (
-        await db.query<{ result: string }>(
-          "select public.guest_pilot_step($1,$2,$3,$4) as result",
-          [action, ip.repeat(64), receipt, session.repeat(64)],
-        )
-      ).rows[0].result;
-    for (const role of ["anon", "authenticated"]) {
-      await db.exec("set role " + role);
-      await expect(step("reserve")).rejects.toThrow(/permission denied/);
-      await db.exec("reset role");
-    }
-    await db.exec("set role service_role");
-    expect(await step("reserve")).toBe("unavailable");
-    await db.exec(
-      "reset role; insert into guest_pilot_slots default values; set role service_role",
-    );
-    expect(await step("phone")).toBe("reserved");
-    expect(await step("phone")).toBe("duplicate");
-    expect(await step("reserve", "b")).toBe("unavailable");
-    expect(await step("phone", "a", "2")).toBe("reserved");
-    expect(await step("phone", "a", "3")).toBe("reserved");
-    expect(await step("phone", "a", "4")).toBe("limited");
-    expect(await step("reserve")).toBe("reserved");
-    expect(await step("reserve")).toBe("limited");
-    await db.exec("begin");
-    expect(await step("fail")).toBe("recorded");
-    expect(await step("reserve")).toBe("limited");
-    await db.exec("rollback");
-    expect(await step("complete")).toBe("recorded");
-    expect(await step("reserve")).toBe("used");
-    expect(await step("phone")).toBe("used");
-  } finally {
-    await db.close();
-  }
-}, 30000);
 async function request(
   payload: unknown = body,
   headers: Record<string, string> = {},
@@ -87,6 +55,14 @@ async function request(
     code: 200,
     body: null as unknown,
     setHeader() {},
+    chunks: "",
+    write(chunk: string) {
+      this.chunks += chunk;
+    },
+    end(chunk: string) {
+      this.body = JSON.parse(this.chunks + chunk);
+      return this;
+    },
     status(code: number) {
       this.code = code;
       return this;
@@ -99,7 +75,7 @@ async function request(
     {
       method: "POST",
       headers: {
-        origin: "chrome-extension://mommklhpammnlojjobejddmidmdcalcl",
+        origin: "https://autolister.app",
         "x-vercel-forwarded-for": "192.0.2.1",
         "content-type": "application/json",
         ...headers,
@@ -113,13 +89,14 @@ async function request(
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
-
+  vi.stubEnv("FIRST_DRAFT_DAILY_CAP", "20");
   vi.stubEnv("FREE_TRIAL_IP_QUOTA_ENABLED", "true");
   vi.stubEnv("FREE_TRIAL_IP_HASH_KEY", "x".repeat(32));
   vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
-  mocks.rpc.mockImplementation(async (_name, input) => ({
-    data: input.p_action === "reserve" ? "reserved" : "recorded",
-  }));
+  mocks.rpc.mockResolvedValue({ data: true });
+  mocks.eq.mockReturnThis();
+  mocks.gt.mockReturnThis();
+  mocks.front.mockResolvedValue(undefined);
   mocks.create.mockResolvedValue({
     choices: [
       { finish_reason: "stop", message: { content: JSON.stringify(draft) } },
@@ -144,8 +121,8 @@ it("fails closed before reserving or calling a provider", async () => {
     (await request({ ...body, photos: Array(11).fill(body.photos[0]) })).code,
   ).toBe(400);
   expect((await request({ ...body, owner: randomUUID() })).code).toBe(400);
-  vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "");
-  expect((await request()).code).toBe(503);
+  vi.stubEnv("FIRST_DRAFT_DAILY_CAP", "");
+  expect((await request()).code).toBe(404);
   expect(mocks.rpc).not.toHaveBeenCalled();
   expect(mocks.create).not.toHaveBeenCalled();
 });
@@ -168,6 +145,7 @@ it("accepts only the shipped extension origin for native guest drafts", async ()
     "reserve",
     "complete",
   ]);
+  expect(mocks.front).not.toHaveBeenCalled();
 });
 
 it("uses the extension’s language and writing style without accepting prompt text", async () => {
@@ -189,56 +167,182 @@ it("uses the extension’s language and writing style without accepting prompt t
     ).code,
   ).toBe(400);
   const output = await request({ ...body, preferences }, { origin });
-
+  expect(output.chunks).toBe(" ");
   expect(output.body).toMatchObject(draft);
-
+  expect(mocks.front).not.toHaveBeenCalled();
   expect(mocks.create.mock.calls[0][0].messages[0].content).toMatch(
     /title in Français.*description in English.*very short.*bulleted.*No hashtags.*No emojis/,
   );
   mocks.create.mockResolvedValueOnce({ choices: [] });
-  expect((await request({ ...body, preferences }, { origin })).code).toBe(503);
-  expect(mocks.rpc.mock.calls.at(-1)?.[1].p_action).toBe("fail");
+  expect(
+    (await request({ ...body, preferences }, { origin })).body,
+  ).toMatchObject({ status: 503 });
 });
 
-it("never spends on a model, signed-in, web, expired or repeated request", async () => {
-  expect((await request(body, { origin: "https://autolister.app" })).code).toBe(
-    403,
+it("keeps the web default and only generates an extension front on request", async () => {
+  const origin = "chrome-extension://mommklhpammnlojjobejddmidmdcalcl";
+  const preferences = {
+    titleLanguage: "en",
+    useEmojis: true,
+    useHashtags: true,
+    useBulletPoints: false,
+    descriptionLength: "long",
+    includeFront: true,
+  };
+  expect((await request({ ...body, preferences })).code).toBe(400);
+  mocks.front.mockResolvedValue(body.photos[0]);
+  expect((await request()).body).toMatchObject({ front: body.photos[0] });
+  const result = await request({ ...body, preferences }, { origin });
+  expect(result.body).toMatchObject({ ...draft, front: body.photos[0] });
+  expect(mocks.front).toHaveBeenLastCalledWith(
+    (result.body as { receipt: string }).receipt,
+    body.photos,
   );
-  expect((await request(body, { authorization: "Bearer test" })).code).toBe(
-    403,
-  );
-  expect(
-    (
-      await request({
-        ...body,
-        preferences: {
-          titleLanguage: "en",
-          descriptionLength: "long",
-          useBulletPoints: true,
-          useEmojis: false,
-          useHashtags: true,
-          includeFront: true,
-        },
-      })
-    ).code,
-  ).toBe(403);
-  expect(mocks.rpc).not.toHaveBeenCalled();
-  for (const status of ["unavailable", "limited", "used"]) {
-    mocks.rpc.mockResolvedValueOnce({ data: status });
-    const result = await request();
-    expect(result.code).toBe(status === "unavailable" ? 503 : 429);
-    expect(result.body).toEqual(
-      status === "used" ? { signIn: true, used: true } : { signIn: true },
-    );
+  mocks.front.mockRejectedValueOnce(new Error("photo unavailable"));
+  const fallback = await request({ ...body, preferences }, { origin });
+  expect(fallback.body).toEqual({ ...draft, receipt: expect.any(String) });
+});
+
+it("distinguishes confirmed guest usage from transient reservation denials", async () => {
+  const origin = "chrome-extension://mommklhpammnlojjobejddmidmdcalcl";
+  mocks.rpc.mockResolvedValue({ data: false });
+  for (const data of [null, { used: 0 }]) {
+    mocks.usage.mockResolvedValueOnce({ data });
+    const retry = await request(body, { origin });
+    expect(retry.code).toBe(429);
+    expect(retry.body).toEqual({ signIn: true });
   }
+  mocks.usage.mockResolvedValueOnce({ data: { used: 1 } });
+  const spent = await request(body, { origin });
+  expect(spent.code).toBe(429);
+  expect(spent.body).toEqual({ signIn: true, used: true });
+  expect(mocks.eq).toHaveBeenCalledWith(
+    "ip_key",
+    mocks.rpc.mock.calls[0][1].p_ip,
+  );
+  expect(mocks.gt).toHaveBeenCalledWith("expires_at", expect.any(String));
   expect(mocks.create).not.toHaveBeenCalled();
 });
-it("never converts the pilot into a change to an account", async () => {
-  const receipt = randomUUID();
-  expect((await request({ receipt })).code).toBe(401);
-  mocks.user.mockResolvedValueOnce({ data: { user: { id: randomUUID() } } });
-  expect(
-    (await request({ receipt }, { authorization: "Bearer test" })).body,
-  ).toEqual({ claimed: false });
-  expect(mocks.rpc).not.toHaveBeenCalled();
+
+it("does not generate when over budget and never charges failed drafts", async () => {
+  mocks.rpc.mockResolvedValueOnce({ data: false });
+  expect((await request()).code).toBe(429);
+  expect(mocks.create).not.toHaveBeenCalled();
+  mocks.create.mockResolvedValueOnce({ choices: [] });
+  expect((await request()).code).toBe(503);
+  expect(mocks.rpc.mock.calls.map((c) => c[1].p_action)).toEqual([
+    "reserve",
+    "reserve",
+    "fail",
+  ]);
 });
+it("returns a receipt after completion and binds the claim to the authenticated owner", async () => {
+  const { body: result } = await request();
+  const { receipt } = result as { receipt: string };
+  expect(result).toEqual({ ...draft, receipt: expect.any(String) });
+  expect(mocks.rpc.mock.calls[0][1]).toEqual({
+    p_action: "reserve",
+    p_cap: 20,
+    p_ip: expect.stringMatching(/^[a-f0-9]{64}$/),
+    p_receipt: receipt,
+  });
+  expect(mocks.rpc.mock.calls[1][1]).toEqual({
+    p_action: "complete",
+    p_receipt: receipt,
+  });
+  expect((await request({ receipt })).code).toBe(401);
+  const id = randomUUID();
+  mocks.user.mockResolvedValueOnce({ data: { user: { id } } });
+  vi.stubEnv("FIRST_DRAFT_DAILY_CAP", "");
+  expect(
+    (await request({ receipt }, { authorization: "Bearer fixture" })).body,
+  ).toEqual({ claimed: true });
+  expect(mocks.rpc.mock.calls[2][1]).toEqual({
+    p_action: "claim",
+    p_receipt: receipt,
+    p_owner: id,
+  });
+  expect(mocks.create).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a native receipt retryable until a verified owner gets a definitive claim", async () => {
+  const receipt = randomUUID();
+  const headers = {
+    origin: "chrome-extension://mommklhpammnlojjobejddmidmdcalcl",
+    authorization: "Bearer fixture",
+  };
+  mocks.user.mockResolvedValueOnce({ data: { user: null }, error: {} });
+  expect((await request({ receipt }, headers)).code).toBe(401);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  const owner = randomUUID();
+  mocks.user.mockResolvedValue({ data: { user: { id: owner } } });
+  mocks.rpc
+    .mockResolvedValueOnce({ data: null })
+    .mockResolvedValueOnce({ data: false });
+  expect((await request({ receipt }, headers)).code).toBe(503);
+  expect((await request({ receipt }, headers)).body).toEqual({
+    claimed: false,
+  });
+  expect(mocks.rpc).toHaveBeenLastCalledWith("first_draft_step", {
+    p_action: "claim",
+    p_receipt: receipt,
+    p_owner: owner,
+  });
+  expect(mocks.create).not.toHaveBeenCalled();
+});
+
+it("serializes the budget and counts only successful work once across guest and account", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+ CREATE TABLE system_settings(key text,value text);
+ CREATE TABLE daily_stats(date text primary key,total_api_calls int,estimated_cost numeric,created_at timestamptz,updated_at timestamptz);
+ CREATE FUNCTION listing_photo_daily_cost() RETURNS numeric LANGUAGE sql AS 'SELECT 0';
+ CREATE TABLE profiles(id uuid PRIMARY KEY, created_at timestamptz default now(),subscription_status text default 'free',free_lifetime_generations_used int default 0,pack_credits int default 0,paid_access_expires_at timestamptz);
+ CREATE TABLE free_trial_ip_usage(ip_key text PRIMARY KEY,used int, expires_at timestamptz NOT NULL DEFAULT (now()+interval '2 years'));`);
+    await db.exec(
+      readFileSync("migrations/2026-12-21_guest_first_draft.sql", "utf8"),
+    );
+    const owner = randomUUID(),
+      id = randomUUID(),
+      ip = "a".repeat(64),
+      other = randomUUID();
+    const step = async (action: string, receipt = id, key = ip, cap = 3) =>
+      (
+        await db.query<{ ok: boolean }>(
+          "select first_draft_step($1,$2,$3,$4,$5) as ok",
+          [action, receipt, key, cap, owner],
+        )
+      ).rows[0].ok;
+    expect(await step("reserve")).toBe(true);
+    expect(await step("reserve", other)).toBe(false);
+    expect(await step("claim")).toBe(false);
+    expect(await step("complete")).toBe(true);
+    expect(await step("complete")).toBe(false);
+    await db.query("insert into profiles(id) values($1)", [owner]);
+    expect(await step("claim")).toBe(true);
+    expect(await step("claim")).toBe(false);
+    await db.exec(
+      "update first_draft_attempts set started=now()-interval '10 minutes'",
+    );
+    expect(await step("reserve", other)).toBe(false);
+    expect(await step("reserve", other, "b".repeat(64))).toBe(true);
+    expect(await step("fail", other)).toBe(true);
+    expect(await step("complete", other)).toBe(false);
+    expect(await step("reserve", randomUUID(), "c".repeat(64), 2)).toBe(false);
+    expect(
+      (await db.query("select used from free_trial_ip_usage")).rows,
+    ).toEqual([{ used: 1 }]);
+    expect(
+      (
+        await db.query(
+          "select free_lifetime_generations_used as used from profiles",
+        )
+      ).rows,
+    ).toEqual([{ used: 1 }]);
+    await db.exec("set role anon");
+    await expect(step("claim")).rejects.toThrow(/permission denied/);
+  } finally {
+    await db.close();
+  }
+}, 30000);

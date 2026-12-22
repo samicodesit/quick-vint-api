@@ -1,5 +1,5 @@
-import { readListingTextVariants } from "./listingTextVariants";
 import { createHash } from "node:crypto";
+import { readListingTextVariants } from "./listingTextVariants";
 import { supabase } from "./supabaseClient";
 import { withFreeTrialIpKey } from "./freeTrialIpQuota";
 import type {
@@ -99,6 +99,7 @@ export function normalizeMobileGenerationRequest(
     descriptionFooterText: body.descriptionFooterText,
     generationMode: body.generationMode,
     modelPhotoSourceKey: body.modelPhotoSourceKey,
+    ...(body.includeBackPhoto === true ? { includeBackPhoto: true } : {}),
     modelPhotosEligible: body.modelPhotosEligible,
   };
   const canonical = normalizeValue({

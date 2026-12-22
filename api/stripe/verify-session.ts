@@ -4,7 +4,8 @@ import { firstSubscriptionPurchase } from "../../utils/firstSubscriptionPurchase
 import { supabase } from "../../utils/supabaseClient";
 import { reportCriticalEndpointFailure } from "../../utils/criticalEndpointAlert";
 import {
-  CREDIT_PACK_CONFIG,
+  identifySellerPrice,
+  OLD_CREDIT_PACK_CONFIG as CREDIT_PACK_CONFIG,
   TIER_CONFIGS,
   getCustomBusinessEntitlementForStripePriceId,
   getTierByStripePriceId,
@@ -34,7 +35,9 @@ function getSubscriptionPlanDetails(session: Stripe.Checkout.Session) {
   const tier = normalizeTier(
     session.metadata?.tier || getTierFromPriceId(priceId),
   );
-  const config = TIER_CONFIGS[tier];
+  const seller = identifySellerPrice(priceId);
+  const config =
+    (priceId && getTierByStripePriceId(priceId)) || TIER_CONFIGS[tier];
   const customEntitlement =
     getCustomBusinessEntitlementForStripePriceId(priceId);
 
@@ -45,7 +48,10 @@ function getSubscriptionPlanDetails(session: Stripe.Checkout.Session) {
     name: config.displayName,
     monthly_price_eur:
       customEntitlement?.monthlyPriceEur ?? config.monthlyPrice,
-    daily_limit: customEntitlement?.dailyLimit ?? config.limits.daily,
+    interval: seller?.interval,
+    daily_limit: seller
+      ? null
+      : (customEntitlement?.dailyLimit ?? config.limits.daily),
     monthly_limit: customEntitlement?.monthlyLimit ?? config.limits.monthly,
   };
 }
@@ -132,12 +138,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       purchase_conversion: purchaseConversion,
       valid: true,
+      ...(session.metadata?.guest_checkout_request
+        ? { guest_checkout: true }
+        : {}),
       status: fulfilled ? "fulfilled" : "pending",
       fulfilled,
       fulfillment_type: fulfillmentType,
       session: {
         id: session.id,
-        customer_email: session.customer_details?.email,
+        ...(session.metadata?.guest_checkout_request
+          ? {}
+          : { customer_email: session.customer_details?.email }),
         amount_total: session.amount_total,
         currency: session.currency,
         mode: session.mode,

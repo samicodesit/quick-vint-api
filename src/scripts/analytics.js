@@ -4,12 +4,6 @@ import "../../public/telemetry-client.js";
 import "../../public/telemetry-website.js";
 import { captureFirstTouch } from "./attribution.js";
 import { getWebAnalyticsContext } from "./webAnalyticsContext";
-import {
-  HOMEPAGE_EXPERIMENT,
-  LANDING_REDESIGN,
-  readHomepageAssignment,
-} from "./homepageExperiment";
-
 const KNOWN_UTM_KEYS = [
   "utm_source",
   "utm_medium",
@@ -18,11 +12,38 @@ const KNOWN_UTM_KEYS = [
   "utm_term",
 ];
 
-captureFirstTouch();
+const firstTouch = captureFirstTouch();
 // Wake the isolated extension bridge if site capture finished after its first
 // read. The event carries no data; the bridge reads only the first-touch key.
 if (typeof document.dispatchEvent === "function") {
   document.dispatchEvent(new Event("autolister:attribution-ready"));
+}
+
+// Chrome does not inject the attribution bridge into a tab that was already
+// open at install. On return from the store, send only the same source fields.
+async function handOffFirstTouch() {
+  if (!window.chrome?.runtime?.sendMessage) return;
+  const { source, medium, campaign, content, capturedAt, referrerHost } =
+    firstTouch;
+  try {
+    const result = await window.chrome.runtime.sendMessage(
+      "mommklhpammnlojjobejddmidmdcalcl",
+      {
+        type: "CAPTURE_ATTRIBUTION",
+        attribution: {
+          source,
+          medium,
+          campaign,
+          content,
+          capturedAt,
+          referrerHost,
+        },
+      },
+    );
+    if (result?.ok) window.removeEventListener("focus", handOffFirstTouch);
+  } catch {
+    // Installation may still be in progress. Retry on the next return.
+  }
 }
 
 function getUtmParams() {
@@ -70,8 +91,12 @@ function trackEventUnsafe(event, properties) {
 
 export function trackEvent(event, properties = {}) {
   try {
+    if (firstTouch && event === "chrome_store_click")
+      window.addEventListener("focus", handOffFirstTouch);
     return trackEventUnsafe(event, properties);
-  } catch {}
+  } catch {
+    // Analytics must not block store or app navigation.
+  }
 }
 
 function appendUtmToChromeLink(link) {
@@ -150,38 +175,3 @@ function bindTrackedClicks() {
 
 bindTrackedClicks();
 document.addEventListener("astro:page-load", bindTrackedClicks);
-
-// One durable exposure per assigned browser, not one event per page render.
-try {
-  const { homeRedesign, blogRedesign } = document.documentElement.dataset;
-  const experiment =
-    homeRedesign || blogRedesign ? LANDING_REDESIGN : HOMEPAGE_EXPERIMENT;
-  const assignment = readHomepageAssignment(undefined, Date.now(), experiment);
-  const blogEntry =
-    experiment === LANDING_REDESIGN && assignment?.entry === "blog";
-  const key = `${experiment.key}.${blogEntry ? "blog-exposed" : "exposed"}`;
-  if (
-    assignment &&
-    (blogEntry ? blogRedesign : document.querySelector("[data-home-hero]")) &&
-    (!experiment.mobileOnly ||
-      window.matchMedia("(max-width: 767px)").matches) &&
-    !localStorage.getItem(key)
-  ) {
-    // Keep the existing transport event so the current retention rule applies.
-    const queued = trackEvent("home_hero_exposure", {
-      context: { source: blogEntry ? "blog_entry" : "home_hero" },
-    });
-    if (queued)
-      void Promise.resolve(queued)
-        .then((result) => {
-          if (!result?.queued) return;
-          localStorage.setItem(key, "1");
-          if (experiment === LANDING_REDESIGN && !blogEntry) {
-            document.dispatchEvent(new Event("autolister:homepage-exposure"));
-          }
-        })
-        .catch(() => {});
-  }
-} catch {
-  /* No exposure claimed when browser storage is unavailable. */
-}

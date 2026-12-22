@@ -1,7 +1,7 @@
 // Vinted Country URL mapping for create listing pages
 // Based on Vinted's international domains and their create listing URLs
 
-export const VINTED_DOMAINS = {
+export const INSTALL_VINTED_DOMAINS = {
   // Main European markets
   FR: "vinted.fr",
   DE: "vinted.de",
@@ -15,17 +15,30 @@ export const VINTED_DOMAINS = {
   PL: "vinted.pl",
   CZ: "vinted.cz",
   LT: "vinted.lt",
-  LV: "vinted.lv",
+  DK: "vinted.dk",
+  FI: "vinted.fi",
+  GR: "vinted.gr",
+  HR: "vinted.hr",
+  HU: "vinted.hu",
+  IE: "vinted.ie",
+  RO: "vinted.ro",
+  SE: "vinted.se",
+  SK: "vinted.sk",
   LU: "vinted.lu",
   PT: "vinted.pt",
 
-  // North America
+  // Other markets
   US: "vinted.com",
-  CA: "vinted.ca",
   AU: "vinted.com.au",
 
   // Default fallback
   DEFAULT: "vinted.com",
+} as const;
+
+export const VINTED_DOMAINS = {
+  ...INSTALL_VINTED_DOMAINS,
+  LV: "vinted.lv",
+  CA: "vinted.ca",
 } as const;
 
 export type VintedCountryCode = keyof typeof VINTED_DOMAINS;

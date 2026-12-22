@@ -7,9 +7,11 @@ import type {
   ChatCompletionCreateParamsNonStreaming,
 } from "openai/resources/chat/completions";
 import Cors from "cors";
+import { listingImageInput } from "../utils/listingImageInput";
 import { buildInputPhotoReview } from "../utils/inputPhotoReview";
 import { isFirefoxExtensionOrigin } from "../utils/allowedOrigins";
 import { startListingPhotos } from "../utils/listingPhotoJobs";
+import { needsLegacyPhotoPair } from "../utils/listingPhotoCompatibility";
 import { getDirectUser } from "../utils/directUser";
 import { normalizeDescriptionLength } from "../utils/generationDefaults";
 import { supabase } from "../utils/supabaseClient";
@@ -50,6 +52,7 @@ import {
 import { extractOpenAIRateLimitHeaders } from "../utils/openaiRateLimitHeaders";
 import { parseOpenAIListingOutput } from "../utils/openaiListingOutput";
 import {
+  batchPhotoReader,
   ImageSourceUnavailableError,
   prepareOpenAIImageUrls,
 } from "../utils/openaiImageUrls";
@@ -174,6 +177,7 @@ const cors = Cors({
     "Authorization",
     "X-Autolister-Extension-Version",
     "X-Autolister-Client",
+    "X-Autolister-Photo-Mode",
     "X-Autolister-Request-Id",
   ],
   preflightContinue: true,
@@ -476,7 +480,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select(
-      "api_calls_this_month, subscription_status, subscription_tier, last_api_call_reset, is_legacy_plan, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, ai_instructions, paid_access_expires_at",
+      "api_calls_this_month, subscription_status, subscription_tier, last_api_call_reset, is_legacy_plan, current_period_end, seller_interval, seller_reset_at, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, ai_instructions, paid_access_expires_at",
     )
     .eq("id", user.id)
     .single();
@@ -502,18 +506,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: "Could not retrieve profile." });
   }
 
-  // Initialize profile for new users
-  if (!profile || !profile.last_api_call_reset) {
-    const { error: upsertError } = await supabase.from("profiles").upsert({
-      id: user.id,
-      api_calls_this_month: 0, // Will be incremented by rate limiter
-      last_api_call_reset: new Date().toISOString(),
-      subscription_status: profile?.subscription_status || "free",
-      subscription_tier: profile?.subscription_tier || "free",
-      free_lifetime_generations_used:
-        profile?.free_lifetime_generations_used || 0,
-      pack_credits: profile?.pack_credits || 0,
-    });
+  // Concurrent first requests must never overwrite a reservation, pack grant
+  // or subscription update. A missing reset date does not mean a new account.
+  if (!profile) {
+    const { error: upsertError } = await supabase.from("profiles").upsert(
+      {
+        id: user.id,
+        api_calls_this_month: 0,
+        last_api_call_reset: new Date().toISOString(),
+        subscription_status: "free",
+        subscription_tier: "free",
+        free_lifetime_generations_used: 0,
+        pack_credits: 0,
+      },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
 
     if (upsertError) {
       console.error("Error initializing user profile:", upsertError);
@@ -546,6 +553,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     subscription_tier: "free",
     last_api_call_reset: new Date().toISOString(),
     is_legacy_plan: false,
+    free_trial_limit: 1,
     free_lifetime_generations_used: 0,
     pack_credits: 0,
     paid_access_expires_at: null,
@@ -573,6 +581,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     currentProfile: {
       id: user.id,
       email: user.email,
+      free_trial_limit: userProfile.free_trial_limit,
       pack_credits: userProfile.pack_credits,
       paid_access_expires_at: userProfile.paid_access_expires_at,
       subscription_status: userProfile.subscription_status,
@@ -1063,16 +1072,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
   }
-  // Admission is independent of the text prompt and does not wait for images.
-  const photoAdmission =
+  const readBatchPhotos =
+    client === "extension" && generationMode === "batch"
+      ? batchPhotoReader(imageUrls)
+      : undefined;
+  const requestPhotoSet = () =>
     req.body?.modelPhotosEligible === false ||
-    typeof req.body?.modelPhotoSourceKey !== "string"
+    typeof req.body?.modelPhotoSourceKey !== "string" ||
+    isEmojiRetryRequest
       ? Promise.resolve(undefined)
       : startListingPhotos(
           user.id,
           generationReservationId || "",
           imageUrls,
-          req.body?.modelPhotoSourceKey,
+          req.body.modelPhotoSourceKey,
+          req.body.includeBackPhoto === true
+            ? {
+                freeTrialIpKey,
+                limits: getGenerationReservationParams(
+                  userProfile,
+                  pricingLimitsMode,
+                ),
+              }
+            : needsLegacyPhotoPair(req, user.is_anonymous === true, "generate")
+              ? "legacy-pair"
+              : undefined,
+          readBatchPhotos,
         );
   if (shouldStoreDebugGenerationImages()) {
     try {
@@ -1199,7 +1224,14 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
   // --- GENERATE VIA OPENAI ---
   logData.openaiModel = selectedModel;
   try {
-    const openAIImageUrls = await prepareOpenAIImageUrls(imageUrls);
+    // The text model may resize the first photo. Preserve the originals for
+    // the later model job, which is admitted only after the text succeeds.
+    const batchPhotos = readBatchPhotos?.(imageUrls);
+    const openAIImageUrls = batchPhotos
+      ? [...(await batchPhotos)]
+      : await prepareOpenAIImageUrls(imageUrls);
+    if (draftModelPilot.arm === "terra" && openAIImageUrls.length)
+      openAIImageUrls[0] = await listingImageInput(openAIImageUrls[0], 768);
     mergeLogRequestBody(logData, {
       openaiImageCount: openAIImageUrls.length,
       openaiImageUrlKinds: openAIImageUrls.map((url) =>
@@ -1252,12 +1284,7 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
     >["response"];
     const modelStartTime = Date.now();
     if (draftModelPilot.arm !== "control") {
-      const requestedTier =
-        draftModelPilot.arm === "terra" &&
-        (normalizedGenerationMode !== "batch" ||
-          req.body.batchPosition === "first")
-          ? "fast"
-          : "default";
+      const requestedTier = "default";
       mergeLogRequestBody(logData, {
         openaiRequestedServiceTier: requestedTier,
       });
@@ -1405,7 +1432,7 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
     };
     const messages = messagesMap[descriptionLanguageCodeStr] || messagesEn;
     const isClothing = isClothingItem(title, finalDescription);
-    const modelPhotos = await photoAdmission;
+    const modelPhotos = await requestPhotoSet();
     const measurementAdvice = getMeasurementAdvice(isClothing, messages);
 
     const mobileResponse = {

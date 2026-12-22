@@ -21,7 +21,7 @@
     "workflowReview": "Controleer en publiceer",
     "workflowReviewBody": "In de webapp kopieer je de tekst naar Vinted. De extensie vult de advertentievelden direct in. Controleer je advertentie en publiceer wanneer deze klaar is.",
     "ctaBody": "AutoLister maakt bewerkbare titels en beschrijvingen op basis van je artikelfoto's. Controleer het concept, voeg onzichtbare details toe en publiceer zelf.",
-    "freeNote": "5 gratis generaties na registratie. Geen betaalkaart nodig.",
+    "freeNote": "1 gratis advertentie. Geen betaalkaart nodig.",
     "setup": "Hulp bij installeren",
     "setupNote": "De browserextensie is optioneel. Wil je direct op een advertentiepagina tekst genereren, volg dan de installatiehandleiding voor de extensie.",
     "photoCaption": "De foto-organisator in de AutoLister-desktopextensie na een telefoonupload. Controleer of elke groep alleen foto's van hetzelfde artikel bevat.",
@@ -83,7 +83,7 @@
         },
         {
           "question": "Zijn deze sjablonen gratis en heb ik een account nodig?",
-          "answer": "De sjablonen op deze pagina zijn gratis te kopiëren zonder account. AI-generatie vanuit foto's is beschikbaar in de AutoLister-webapp en browserextensie, met 5 gratis generaties na registratie en betaalde abonnementen voor verder gebruik."
+          "answer": "De sjablonen op deze pagina zijn gratis te kopiëren zonder account. AI-generatie vanuit foto's is beschikbaar in de AutoLister-webapp en browserextensie, met 1 gratis advertentie en betaalde abonnementen voor verder gebruik."
         }
       ]
     },

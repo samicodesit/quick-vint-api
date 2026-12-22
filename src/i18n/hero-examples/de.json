@@ -24,18 +24,18 @@
     "model": "KI-Modell",
     "pricing": "Preise",
     "login": "Anmelden",
-    "start": "5 gratis testen",
-    "free": "5 gratis",
+    "start": "Gratis testen",
+    "free": "1 gratis",
     "heading": "Der KI-Assistent für deine Vinted-Anzeigen.",
     "chrome": "Kostenlos zu Chrome hinzufügen",
     "or": "oder",
     "browser": "im Browser testen",
     "upload": "Fotos kostenlos hochladen",
-    "listings": "5 kostenlose Anzeigen",
+    "listings": "1 kostenlose Anzeige",
     "noLogin": "Kein Vinted-Login",
     "noCard": "Keine Kreditkarte",
     "mobileCard": "Keine Karte nötig",
-    "mobileListings": "5 kostenlose Anzeigen"
+    "mobileListings": "1 kostenlose Anzeige"
   },
   "stats": [
     "Über {count} Entwürfe erstellt",

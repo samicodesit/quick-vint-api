@@ -110,6 +110,12 @@ it("does not restart work for paused accounts or when feature is disabled", asyn
   expect(m.process).not.toHaveBeenCalled();
   process.env.LISTING_MODEL_PHOTOS_ENABLED = "false";
   expect((await call()).statusCode).toBe(404);
+  expect(await call("POST", { id, action: "retry" })).toMatchObject({
+    statusCode: 404,
+    body: { code: "photos_disabled" },
+  });
+  expect(m.mutate).not.toHaveBeenCalled();
+  expect(m.process).not.toHaveBeenCalled();
 });
 it("records owned attachment outcomes without starting provider work", async () => {
   await call("POST", { id, action: "attachment_failed" });
@@ -123,7 +129,13 @@ it("admits a photos-only request without accepting a client allowance or owner",
     (await call("POST", { action: "create", sources, sourceKey: "revision" }))
       .body.jobId,
   ).toBe(id);
-  expect(m.admit).toHaveBeenCalledWith("owner", sources, "revision", undefined);
+  expect(m.admit).toHaveBeenCalledWith(
+    "owner",
+    sources,
+    "revision",
+    undefined,
+    false,
+  );
   expect(
     (await call("POST", { action: "create", sources, allowance: 999 }))
       .statusCode,
@@ -160,10 +172,46 @@ it("passes a server-derived IP key for a photo-only draft", async () => {
       sources,
       undefined,
       expect.stringMatching(/^[0-9a-f]{64}$/),
+      false,
     );
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+it("recognizes the old photo-only worker separately from a new worker or an unrelated caller", async () => {
+  const headers = {
+    authorization: "Bearer valid",
+    origin: "chrome-extension://mommklhpammnlojjobejddmidmdcalcl",
+    "x-autolister-client": "extension",
+  };
+  const body = {
+    action: "create",
+    sources: ["data:image/jpeg;base64,YQ=="],
+    sourceKey: "[]",
+  };
+  const cors = await call("OPTIONS", {}, headers);
+  expect(cors.setHeader).toHaveBeenCalledWith(
+    "Access-Control-Allow-Headers",
+    expect.stringContaining("X-Autolister-Photo-Mode"),
+  );
+  m.admit.mockResolvedValue({ jobId: id, status: "queued" });
+  for (const [extra, legacy] of [
+    [{}, true],
+    [{ "x-autolister-photo-mode": "single-v1" }, false],
+    [{ "x-autolister-extension-version": "1.4.61" }, false],
+    [{ origin: "https://www.vinted.fr" }, false],
+    [{ origin: "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, false],
+    [{ "x-autolister-client": "mobile_web" }, false],
+  ] as const) {
+    expect(
+      (await call("POST", body, { ...headers, ...extra })).statusCode,
+    ).toBe(200);
+    expect(m.admit.mock.calls.at(-1)?.[4]).toBe(legacy);
+  }
+  expect(
+    (await call("POST", { ...body, legacyPair: true }, headers)).statusCode,
+  ).toBe(400);
 });
 
 it.each(["create", "retry", "resume"])(

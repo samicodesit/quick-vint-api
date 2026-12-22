@@ -8,12 +8,15 @@ import {
 import { getSubscriptionCheckoutDisclosure } from "../../utils/subscriptionDisclosure";
 import { supabase } from "../../utils/supabaseClient";
 import {
-  CREDIT_PACK_CONFIG,
+  sellerTier,
+  PRE_SELLER_TIERS,
+  OLD_CREDIT_PACK_CONFIG as CREDIT_PACK_CONFIG,
   PRO_INTRO_PERCENT_OFF,
   proIntroPriceCents,
   TIER_CONFIGS,
 } from "../../utils/tierConfig";
 import { handleCheckoutCors } from "../../utils/checkoutCors";
+import { prepareMemberCheckout } from "../../utils/guestCheckout";
 import {
   createBillingPortalSessionForProfile,
   findManageableBillingByEmail,
@@ -41,6 +44,7 @@ import {
   MOBILE_WEB_DISABLED_RESPONSE,
 } from "../../utils/mobileWeb";
 
+import { checkedSellerPrice, sellerSession } from "../../utils/sellerCheckout";
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {});
 
 const SUCCESS_URL = process.env.STRIPE_SUCCESS_URL!;
@@ -138,7 +142,7 @@ async function getOfferPromotion(
 }
 
 function verifyProIntroTotal(session: Stripe.Checkout.Session) {
-  const monthly = TIER_CONFIGS.pro.monthlyPrice;
+  const monthly = PRE_SELLER_TIERS.pro.monthlyPrice;
   const subtotal = Math.round(monthly * 100);
   const firstMonth = proIntroPriceCents(monthly);
   if (
@@ -208,6 +212,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } = {};
 
   try {
+    const seller = req.body?.catalog === "seller_v2";
+    const interval = req.body?.interval ?? "monthly";
+    if (
+      (req.body?.catalog !== undefined && !seller) ||
+      (seller &&
+        (!["starter", "pro"].includes(req.body.tier) ||
+          !["annual", "monthly"].includes(interval) ||
+          req.body.offerToken)) ||
+      (!seller && req.body?.interval != null)
+    )
+      return res.status(400).json({ error: "Invalid plan or interval." });
     if (isMobileWebRequest(req)) {
       const profile = await resolveMobileBillingProfile(req);
       const body = (req.body || {}) as {
@@ -233,9 +248,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const tierKey = tier as keyof typeof TIER_CONFIGS;
-      const priceId = creditPack
-        ? process.env.STRIPE_CREDIT_PACK_PRICE_ID
-        : TIER_CONFIGS[tierKey].stripe.priceId;
+      const priceId = seller
+        ? await checkedSellerPrice(stripe, tier, interval)
+        : creditPack
+          ? process.env.STRIPE_CREDIT_PACK_PRICE_ID
+          : PRE_SELLER_TIERS[tierKey].stripe.priceId;
       if (!priceId) throw new Error("Stripe price is not configured.");
       const offerToken =
         !creditPack && typeof body.offerToken === "string"
@@ -263,6 +280,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         throw offerErr;
       }
 
+      const guard = await prepareMemberCheckout(
+        stripe,
+        profile.email,
+        creditPack,
+      );
+      if (!guard) return res.status(409).json({ code: "purchase_exists" });
       let customerId = profile.stripe_customer_id;
       let existingCustomer: Stripe.Customer | Stripe.DeletedCustomer | null =
         null;
@@ -383,61 +406,86 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      const session = await stripe.checkout.sessions.create({
-        ...AUTOLISTER_CHECKOUT_BRANDING,
-        ...(creditPack
-          ? {
-              payment_intent_data: {
-                ...AUTOLISTER_CREDIT_PAYMENT_DATA,
-                description: `AutoLister AI - ${CREDIT_PACK_CONFIG.displayName} (one-time purchase)`,
-                metadata: {
+      const express = seller && req.body.express === true;
+      const session = await sellerSession(
+        stripe,
+        {
+          ...AUTOLISTER_CHECKOUT_BRANDING,
+          ...(creditPack
+            ? {
+                payment_intent_data: {
+                  ...AUTOLISTER_CREDIT_PAYMENT_DATA,
+                  description: `AutoLister AI - ${CREDIT_PACK_CONFIG.displayName} (one-time purchase)`,
+                  metadata: {
+                    purchase_type: "credit_pack",
+                    pack_id: CREDIT_PACK_CONFIG.id,
+                    credits: String(CREDIT_PACK_CONFIG.credits),
+                    profile_id: profile.id,
+                  },
+                },
+              }
+            : {}),
+          ...(creditPack ? {} : getSubscriptionCheckoutDisclosure(interval)),
+          mode: creditPack ? "payment" : "subscription",
+          line_items: [{ price: priceId, quantity: 1 }],
+          customer: customerId,
+          success_url: getMobileCheckoutUrls({
+            origin: getRequestOrigin(req),
+            status: "success",
+          }),
+          cancel_url: getMobileCheckoutUrls({
+            origin: getRequestOrigin(req),
+            status: "cancel",
+          }),
+          ...(promotion
+            ? { discounts: [{ promotion_code: promotion.id }] }
+            : { allow_promotion_codes: true }),
+          metadata: {
+            ...(creditPack
+              ? {}
+              : getSubscriptionCheckoutDisclosure(interval).metadata),
+            source: "mobile_web",
+            ...(seller
+              ? {
+                  seller_credits: String(
+                    sellerTier(tier as "starter" | "pro", interval).limits
+                      .monthly,
+                  ),
+                }
+              : {}),
+            tier,
+            ...(creditPack
+              ? {
                   purchase_type: "credit_pack",
                   pack_id: CREDIT_PACK_CONFIG.id,
                   credits: String(CREDIT_PACK_CONFIG.credits),
                   profile_id: profile.id,
-                },
-              },
-            }
-          : {}),
-        ...(creditPack ? {} : getSubscriptionCheckoutDisclosure()),
-        mode: creditPack ? "payment" : "subscription",
-        line_items: [{ price: priceId, quantity: 1 }],
-        customer: customerId,
-        success_url: getMobileCheckoutUrls({
-          origin: getRequestOrigin(req),
-          status: "success",
-        }),
-        cancel_url: getMobileCheckoutUrls({
-          origin: getRequestOrigin(req),
-          status: "cancel",
-        }),
-        ...(promotion
-          ? { discounts: [{ promotion_code: promotion.id }] }
-          : { allow_promotion_codes: true }),
-        metadata: {
-          ...(creditPack ? {} : getSubscriptionCheckoutDisclosure().metadata),
-          source: "mobile_web",
-          tier,
-          ...(creditPack
-            ? {
-                purchase_type: "credit_pack",
-                pack_id: CREDIT_PACK_CONFIG.id,
-                credits: String(CREDIT_PACK_CONFIG.credits),
-                profile_id: profile.id,
-              }
-            : {}),
-          utm_source: typeof utm.utm_source === "string" ? utm.utm_source : "",
-          utm_medium: typeof utm.utm_medium === "string" ? utm.utm_medium : "",
-          utm_campaign:
-            typeof utm.utm_campaign === "string" ? utm.utm_campaign : "",
-          utm_content:
-            typeof utm.utm_content === "string" ? utm.utm_content : "",
-          ref: sanitizeMobileRef(utm.ref),
-          utm_term: typeof utm.utm_term === "string" ? utm.utm_term : "",
+                }
+              : {}),
+            utm_source:
+              typeof utm.utm_source === "string" ? utm.utm_source : "",
+            utm_medium:
+              typeof utm.utm_medium === "string" ? utm.utm_medium : "",
+            utm_campaign:
+              typeof utm.utm_campaign === "string" ? utm.utm_campaign : "",
+            utm_content:
+              typeof utm.utm_content === "string" ? utm.utm_content : "",
+            ref: sanitizeMobileRef(utm.ref),
+            utm_term: typeof utm.utm_term === "string" ? utm.utm_term : "",
+          },
         },
-      });
-
+        express,
+      );
       if (promotion?.proIntro) verifyProIntroTotal(session);
+      if (!(await guard.reserve(session)))
+        return res.status(409).json({ code: "purchase_exists" });
+      if (!(await guard.bind(session)))
+        return res.status(503).json({ code: "service_unavailable" });
+      if (express) {
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.status(200).json({ clientSecret: session.client_secret });
+      }
+
       return res.status(200).json({ url: session.url });
     }
 
@@ -475,8 +523,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Invalid tier specified." });
     }
 
-    const tierConfig = TIER_CONFIGS[tier];
-    const priceId = tierConfig.stripe.priceId;
+    const tierConfig = PRE_SELLER_TIERS[tier];
+    const priceId = seller
+      ? await checkedSellerPrice(stripe, tier, interval)
+      : tierConfig.stripe.priceId;
     let verifyExtensionIntro = false;
     let promotionCodeId: string | null = null;
     try {
@@ -499,6 +549,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // 3) Look up existing stripe_customer_id in Supabase
+    const guard = await prepareMemberCheckout(stripe, email, false);
+    if (!guard) return res.status(409).json({ code: "purchase_exists" });
     let customerId: string | null = null;
     let activeSubscriptionId: string | null = null;
     const { data: profileRow, error: profileLookupError } = await supabase
@@ -586,7 +638,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 6) Create Stripe Checkout Session using priceId and the validated customerId
     const session = await stripe.checkout.sessions.create({
       ...AUTOLISTER_CHECKOUT_BRANDING,
-      ...getSubscriptionCheckoutDisclosure(),
+      ...getSubscriptionCheckoutDisclosure(interval),
       mode: "subscription",
       line_items: [
         {
@@ -601,7 +653,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ? { discounts: [{ promotion_code: promotionCodeId }] }
         : { allow_promotion_codes: true }),
       metadata: {
-        ...getSubscriptionCheckoutDisclosure().metadata,
+        ...getSubscriptionCheckoutDisclosure(interval).metadata,
+        ...(seller
+          ? {
+              seller_credits: String(
+                sellerTier(tier as "starter" | "pro", interval).limits.monthly,
+              ),
+            }
+          : {}),
         source: source || "unknown",
         tier,
         utm_source: utm?.utm_source || "",
@@ -613,6 +672,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     if (verifyExtensionIntro) verifyProIntroTotal(session);
+    if (!(await guard.reserve(session)))
+      return res.status(409).json({ code: "purchase_exists" });
+    if (!(await guard.bind(session)))
+      return res.status(503).json({ code: "service_unavailable" });
     return res.status(200).json({ url: session.url });
   } catch (err: any) {
     if (err instanceof MobileBillingRequestError) {

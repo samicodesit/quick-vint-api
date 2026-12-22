@@ -177,13 +177,13 @@ describe("tier entitlements", () => {
   it("keeps the intended upgrade ladder and credit-pack offer", () => {
     expect(getNextTier("free")).toBe("starter");
     expect(getNextTier("starter")).toBe("pro");
-    expect(getNextTier("pro")).toBe("business");
+    expect(getNextTier("pro")).toBeNull();
     expect(getNextTier("business")).toBeNull();
 
     expect(CREDIT_PACK_CONFIG).toMatchObject({
-      id: "credits_20",
-      credits: 20,
-      priceEur: 5.99,
+      id: "credits_10",
+      credits: 10,
+      priceEur: 2.99,
     });
   });
 

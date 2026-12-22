@@ -1,5 +1,8 @@
 import { it, expect, vi } from "vitest";
-import { runPhotoJob } from "../../../utils/listingPhotoWorker";
+import {
+  recoverablePhotoFailure,
+  runPhotoJob,
+} from "../../../utils/listingPhotoWorker";
 import { checkListingPhoto } from "../../../utils/listingPhotoGeneration";
 function correctionFixture() {
   const job: any = {
@@ -188,9 +191,9 @@ it("records classification with its actual model and service-tier cost", async (
     "metrics",
     expect.objectContaining({
       attemptId: "classify",
-      cost: expect.closeTo(0.004, 9),
+      cost: expect.closeTo(0.002, 9),
       metrics: expect.objectContaining({
-        model: "gpt-6.1-sol",
+        model: "gpt-6.1-terra",
         serviceTier: "default",
         durationMs: 1200,
       }),
@@ -725,3 +728,65 @@ it.each(["timeout", "provider", "quality", "upload"])(
     expect(job.state).toBe("ready");
   },
 );
+it("can recover a failed front quality check without requiring an unrequested back", async () => {
+  const { job, deps } = correctionFixture();
+  delete job.payload.primary;
+  job.payload.includeBack = false;
+  await runPhotoJob("u", "j", deps);
+  expect(recoverablePhotoFailure(job)).toBe(true);
+  expect(job.payload.secondary).toBeUndefined();
+});
+it("renders one front without preparing or paying for a rear pose by default", async () => {
+  const { job, deps } = correctionFixture();
+  delete job.payload.primary;
+  job.payload.includeBack = false;
+  deps.rear = vi.fn();
+  deps.check.mockResolvedValue({ accepted: true, usage: {} });
+  await runPhotoJob("u", "j", deps);
+  expect(deps.rear).not.toHaveBeenCalled();
+  expect(deps.edit).toHaveBeenCalledTimes(1);
+  expect(job.payload.primary.state).toBe("ready");
+  expect(job.state).toBe("ready");
+});
+it.each(["provided", "absent", "rear unavailable"] as const)(
+  "uses the requested Back slot only with an actual rear view and pose (%s)",
+  async (mode) => {
+    const { job, deps } = correctionFixture();
+    delete job.payload.primary;
+    job.payload.includeBack = true;
+    if (mode === "absent")
+      Object.assign(job.payload.plan, {
+        backIndex: -1,
+        inferBack: true,
+        backViewEvidence: "absent",
+      });
+    deps.rear = vi
+      .fn()
+      .mockResolvedValue(mode === "rear unavailable" ? null : "rear-pose");
+    deps.check.mockResolvedValue({ accepted: true, usage: {} });
+    await runPhotoJob("u", "j", deps);
+    expect(job.state).toBe("ready");
+    expect(job.payload.primary).toMatchObject({
+      state: "ready",
+      key: "u/j/0/primary.jpg",
+    });
+    if (mode === "provided") {
+      expect(job.payload.secondary).toMatchObject({
+        state: "ready",
+        key: "u/j/0/secondary.jpg",
+      });
+      expect(deps.edit).toHaveBeenCalledTimes(2);
+    } else {
+      expect(job.payload.secondary).toBeUndefined();
+      expect(deps.edit).toHaveBeenCalledOnce();
+    }
+    expect(deps.rear).toHaveBeenCalledTimes(mode === "absent" ? 0 : 1);
+  },
+);
+it("delivers the front even when the requested back fails its quality check", async () => {
+  const { job, deps } = correctionFixture();
+  job.payload.includeBack = true;
+  await runPhotoJob("u", "j", deps);
+  expect(job.payload.secondary.state).toBe("failed");
+  expect(job.state).toBe("ready");
+});

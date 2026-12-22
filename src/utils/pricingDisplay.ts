@@ -53,9 +53,9 @@ export function getPricingDisplay(
           freeSecondaryText: null,
           freeSecondaryValue: null,
           freeSecondaryLabel: "",
-          starterDaily: formatNumber(configs.starter.limits.daily),
+          starterDaily: labels.noDailyLimit,
           starterMonthly: formatNumber(configs.starter.limits.monthly),
-          proDaily: formatNumber(configs.pro.limits.daily),
+          proDaily: labels.noDailyLimit,
           proMonthly: formatNumber(configs.pro.limits.monthly),
           businessDaily: formatNumber(configs.business.limits.daily),
           businessMonthly: formatNumber(configs.business.limits.monthly),
@@ -83,10 +83,10 @@ export function getPricingGuideCopy(value?: string) {
   return {
     isCurrent,
     freePricingCopy: isCurrent
-      ? "5 lifetime AI-generated listings"
+      ? "1 free listing"
       : "2 AI-generated descriptions per day",
     paidPricingCopy: isCurrent
-      ? "10/day (Starter), 25/day (Pro), and 60/day (Business)"
+      ? "25 credits per month on Starter or 250 on Pro, with extra credits on annual plans"
       : "15/day (Starter), 40/day (Pro), and 75/day (Business)",
   };
 }
@@ -98,16 +98,16 @@ export function getPricingTermsCopy(value?: string) {
   return {
     isCurrent,
     free: isCurrent
-      ? "5 lifetime listings per account"
+      ? "1 lifetime listing per account"
       : "2 listings per day, 8 listings per month",
     starter: isCurrent
-      ? "10 listings per day, 75 per month"
+      ? "25 credits per month, or 30 per month when billed yearly"
       : "15 listings per day, 300 per month",
     pro: isCurrent
-      ? "25 listings per day, 250 per month"
+      ? "250 credits per month, or 275 per month when billed yearly"
       : "40 listings per day, 800 per month",
     business: isCurrent
-      ? "60 listings per day, 600 per month"
+      ? "Existing subscriptions only"
       : "No daily limit, 1,500 per month",
   };
 }

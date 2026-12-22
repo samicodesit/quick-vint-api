@@ -3697,6 +3697,7 @@ try {
         "Saved",
     );
     await click("copy-description");
+    await page.locator("dialog.mobile-extension-suggestion .suggest-later").click();
     assert.equal(
       await page.evaluate(() => navigator.clipboard.readText()),
       "My edited description\n\nExact line breaks.",

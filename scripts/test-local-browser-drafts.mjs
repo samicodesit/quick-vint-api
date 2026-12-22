@@ -104,8 +104,6 @@ let loseResponse = false;
 let quota = false;
 let quotaTier = "free";
 let quotaCode = "free_lifetime_limit";
-let offerEligible = false;
-let proCheckoutCalls = 0;
 let checkoutCalls = 0;
 let portalCalls = 0;
 let portalObserved;
@@ -139,24 +137,6 @@ await context.route(`${base}/api/**`, async (route) => {
   }
   if (["/api/drafts", "/api/draft-photo"].includes(url.pathname))
     return route.abort("failed");
-  if (url.pathname === "/api/user/limit-followup-offer") {
-    return route.fulfill({
-      json: offerEligible
-        ? {
-            eligible: true,
-            offerToken: "fixture-pro-offer",
-            expiresAt: new Date(Date.now() + 3600000).toISOString(),
-          }
-        : { eligible: false },
-    });
-  }
-  if (url.pathname === "/api/stripe/create-checkout") {
-    proCheckoutCalls++;
-    const body = req.postDataJSON();
-    assert.equal(body.tier, "pro");
-    assert.equal(body.offerToken, "fixture-pro-offer");
-    return route.fulfill({ status: 503, json: { error: "Fixture unavailable" } });
-  }
   if (url.pathname === "/api/stripe/create-credit-checkout") {
     checkoutCalls++;
     const body = req.postDataJSON();
@@ -165,7 +145,7 @@ await context.route(`${base}/api/**`, async (route) => {
     assert.equal(body.source, "mobile_web");
     assert.equal("email" in body, false);
     assert.equal("userId" in body, false);
-    assert.equal(body.packId, "credits_20");
+    assert.equal(body.packId, "credits_10");
     await new Promise((resolve) => setTimeout(resolve, 300));
     return route.fulfill(
       checkoutFail
@@ -390,6 +370,11 @@ async function bounds(label) {
   checks.push(label);
 }
 export const reviewJourney = { browser, context, page, click, upload, saved, snapshot, settled, bounds,
+  async openBatch() {
+    await page.locator("[data-draft-items][aria-busy=false]").waitFor({ state: "attached" });
+    if (await action("back").isVisible()) await click("back");
+    await click("bulk");
+  },
   holdNextGeneration() { hold = true; },
   finishGeneration() { release?.(); },
   loseNextResponse() { loseResponse = true; },
@@ -558,7 +543,7 @@ if (process.env.DRAFT_BROWSER_PAYWALL_ONLY === "1") {
     const billingCopy = JSON.parse(await readFile(new URL("../src/data/billingCopy.json", import.meta.url), "utf8"));
     const locale = (process.env.DRAFT_BROWSER_LOCALE || "en").split("-")[0];
     const copy = billingCopy[locale === "cs" ? "cz" : locale] || billingCopy.en;
-    assert.equal(await dialog.locator("h2").textContent(), copy.freeLimitTitle.replace("{limit}", "5"));
+    assert.equal(await dialog.locator("h2").textContent(), copy.sellerTitle);
     assert.equal(await dialog.locator("[data-paywall-copy]").textContent(), copy.freeLimitMessage);
     assert.equal(await dialog.locator('button[value="starter"]').isVisible(), true);
     assert.equal(generations, 0, "Blocked Resume consumes no generation");
@@ -570,12 +555,15 @@ if (process.env.DRAFT_BROWSER_PAYWALL_ONLY === "1") {
       ),
       ids,
     );
-    for (const width of [320, 390, 1440]) {
-      await page.setViewportSize({ width, height: 844 });
+    // Use a fresh mobile profile for each phone size. Resizing an open dialog
+    // under WPE WebKit can leave the compositor rendering a black frame.
+    for (const width of mobileDevice ? [harnessViewport.width] : [320, 390, 1440]) {
+      if (!mobileDevice) await page.setViewportSize({ width, height: 844 });
       assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
       await page.screenshot({ path: `${output}/resume-free-limit-${width}.png` });
     }
-    assert.equal(await dialog.locator('button[value="credits_20"]').isVisible(), true);
+    await dialog.locator('button[value="once"]').click();
+    assert.equal(await dialog.locator('button[value="credits_10"]').isVisible(), true);
     await dialog.locator(".mobile-paywall-heading button").click();
 
     quotaCode = "burst_limit";
@@ -609,18 +597,6 @@ if (process.env.DRAFT_BROWSER_PAYWALL_ONLY === "1") {
       (await snapshot()).drafts.filter((draft) => draft.description).length,
       2,
     );
-    quota = true;
-    quotaCode = "free_lifetime_limit";
-    offerEligible = true;
-    await page.reload();
-    await page.locator(".draft-item-open").first().click();
-    await page.locator("[data-draft-five-offer] button:visible").click();
-    await dialog.waitFor();
-    assert.equal(await dialog.locator("button[value]").count(), 6);
-    assert.equal(proCheckoutCalls, 0, "The inline offer opens the same paywall");
-    await dialog.locator('button[value="pro"]').click();
-    await dialog.locator("[data-paywall-status]").waitFor();
-    assert.equal(proCheckoutCalls, 1, "The chooser passes through the signed Pro offer");
     assert.equal(errors.length, 0, errors.join("\n"));
     console.log(
       JSON.stringify({
@@ -628,7 +604,6 @@ if (process.env.DRAFT_BROWSER_PAYWALL_ONLY === "1") {
           "Blocked Resume opens paid options and preserves drafts and queue",
           "Temporary limits do not sell access",
           "Restored allowance resumes saved items",
-          "The inline Pro offer opens the shared chooser and keeps the discount",
         ],
         generations,
         errors,
@@ -1561,7 +1536,7 @@ try {
   await upload(1);
   quota = true;
   await click("generate");
-  await page.getByRole("dialog", { name: "You’ve used all 5 free listings" }).waitFor();
+  await page.getByRole("dialog", { name: "List more, faster" }).waitFor();
   assert.equal(
     await page.evaluate(() => document.activeElement?.id),
     "mobile-paywall-title",
@@ -1572,37 +1547,22 @@ try {
   assert.equal(checkoutCalls, 0, "Opening the chooser never creates checkout");
   assert.equal(generations, callsBeforeQuota);
   await page.screenshot({ path: `${output}/quota-paywall.png` });
-  for (const [tier, code, title, targets] of [
-    ["starter", "daily_limit", "Daily limit reached", ["Pro", "Business"]],
-    ["starter", "monthly_limit", "Monthly limit reached", ["Pro", "Business"]],
-    ["pro", "monthly_limit", "Monthly limit reached", ["Business"]],
-    ["business", "monthly_limit", "Limit reached", []],
-    [
-      "free",
-      "account_paused",
-      "Continue with a paid option",
-      ["Starter", "Pro", "Business"],
-    ],
+  for (const [tier, code] of [
+    ["starter", "daily_limit"],
+    ["starter", "monthly_limit"],
+    ["pro", "monthly_limit"],
+    ["business", "monthly_limit"],
+    ["free", "account_paused"],
   ]) {
     await page.getByRole("button", { name: "Close paid options" }).click();
     quotaTier = tier;
     quotaCode = code;
     await click("generate");
-    const dialog = page.getByRole("dialog", { name: title });
+    const paused = code === "account_paused";
+    const dialog = page.getByRole("dialog", { name: paused ? "Continue with a paid option" : "Buy credits" });
     await dialog.waitFor();
-    const options = dialog.locator(".mobile-paywall-option");
-    assert.equal(await options.count(), targets.length + 3);
-    for (const target of targets)
-      assert.equal(
-        await dialog
-          .getByRole("button", { name: new RegExp(target) })
-          .isVisible(),
-        true,
-      );
-    assert.equal(
-      await dialog.locator('button[value="credits_20"]').isVisible(),
-      true,
-    );
+    assert.deepEqual(await dialog.locator(".al-row").evaluateAll(rows => rows.map(row => row.value)),
+      paused ? ["starter", "pro"] : ["credits_10", "credits_30"]);
     assert.equal(generations, callsBeforeQuota);
     const box = await dialog.boundingBox();
     assert(box.x >= 0 && box.x + box.width <= 390);
@@ -1621,7 +1581,7 @@ try {
     assert(box.x >= 0 && box.x + box.width <= width);
     assert(box.y >= 0 && box.y + box.height <= height);
     const primary = await dialog
-      .locator(".mobile-paywall-option")
+      .locator(".al-row")
       .first()
       .boundingBox();
     assert(
@@ -1637,7 +1597,7 @@ try {
     await page.screenshot({ path: `${output}/paused-paywall-${width}.png` });
     assert.ok(
       await dialog.evaluate((wall) =>
-        [wall, ...wall.querySelectorAll(".mobile-paywall-option")].every(
+        [wall, ...wall.querySelectorAll(".al-row")].every(
           (element) => element.scrollWidth <= element.clientWidth + 1,
         ),
       ),
@@ -1652,7 +1612,7 @@ try {
     name: "Update your payment",
   });
   await paymentDialog.waitFor();
-  assert.equal(await paymentDialog.locator(".mobile-paywall-option").count(), 1);
+  assert.equal(await paymentDialog.locator(".mobile-primary-button").count(), 1);
   assert.equal(await paymentDialog.getByRole("link", { name: "Compare plan features" }).isVisible(), false);
   await paymentDialog
     .getByRole("button", { name: "Update payment", exact: true })
@@ -1676,7 +1636,8 @@ try {
   quotaCode = "free_lifetime_limit";
   await click("generate");
   assert.equal(checkoutCalls, 0);
-  const firstPack = page.locator('button[value="credits_20"]');
+  await page.locator('button[value="once"]').click();
+  const firstPack = page.locator("[data-plan-submit]");
   await firstPack.dblclick();
   await page.waitForFunction(
     () => document.querySelector("[data-paywall-status]")?.hidden === false,
@@ -1713,6 +1674,7 @@ try {
         body: `<a href="${base}/app?checkout=success">Return after payment</a>`,
       }),
   );
+  await page.locator('button[value="once"]').click();
   await firstPack.click();
   await page.waitForURL("https://checkout.stripe.com/c/web-paywall-fixture");
   assert.equal(checkoutCalls, 3);
@@ -1830,18 +1792,16 @@ try {
       document.querySelector("[data-draft-copy-status]")?.textContent ===
       "Title copied.",
   );
-  assert.equal(
-    await page.locator(".mobile-extension-suggestion:visible").count(),
-    0,
-  );
-  await page.setViewportSize({ width: 1200, height: 900 });
-  await click("copy-description");
-  const suggestion = page.getByRole("complementary", {
-    name: "Prefer to work directly inside Vinted?",
-  });
+  const suggestion = page.getByRole("dialog", { name: "Skip the copy and paste" });
   await suggestion.waitFor();
-  assert.equal(await page.locator("dialog[open]").count(), 0);
-  await click("copy-title");
+  assert.equal(await suggestion.evaluate(el => el.matches(":modal")), true);
+  await suggestion.getByRole("button", { name: "Not now" }).click();
+  await suggestion.waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.evaluate(id => localStorage.removeItem(`autolister.mobile.extension-suggestion.${id}`), userId);
+  await click("copy-description");
+  await suggestion.waitFor();
+  assert.equal(await page.locator("dialog[open]").count(), 1);
   const install = suggestion.getByRole("link", {
     name: "Install Chrome extension",
   });
@@ -1889,6 +1849,7 @@ try {
   );
   await click("copy-title");
   await page.waitForFunction(() => window.__fixturePingCount === 1);
+  await page.waitForTimeout(450);
   assert.equal(await suggestion.count(), 0);
   await page.evaluate(() => {
     delete window.chrome.runtime;
@@ -1897,10 +1858,11 @@ try {
   await suggestion.waitFor();
   await install.focus();
   await page.keyboard.press("Escape");
+  await suggestion.waitFor({ state: "detached" });
   assert.equal(await suggestion.count(), 0);
   assert.equal(await page.evaluate(() => document.body.style.overflow), "");
   checks.push(
-    "Desktop Copy keeps the result usable beside the extension link. Dismissal survives reload, and eligible browsers respect installed status.",
+    "Copy opens a dismissible extension popup on phone and desktop. Dismissal survives reload, and eligible browsers respect installed status.",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await click("done");

@@ -24,18 +24,18 @@
     "model": "AI Model",
     "pricing": "Pricing",
     "login": "Log in",
-    "start": "Start 5 free",
-    "free": "5 free",
+    "start": "Try free",
+    "free": "1 free",
     "heading": "The AI listing<br>agent for Vinted.",
     "chrome": "Add to Chrome for Free",
     "or": "or",
     "browser": "try in browser",
     "upload": "Upload Photos for Free",
-    "listings": "5 free listings included",
+    "listings": "1 free listing",
     "noLogin": "No Vinted login",
     "noCard": "No credit card",
     "mobileCard": "No card",
-    "mobileListings": "5 free listings"
+    "mobileListings": "1 free listing"
   },
   "stats": [
     "{count}+ drafts generated",

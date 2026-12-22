@@ -51,10 +51,10 @@ async function runWelcomeCheckout(options: {
     format: "iife",
     write: false,
   });
-  const cta = elementStub("Go to Vinted and list now");
+  const cta = elementStub("Open Vinted");
   cta.href = "https://www.vinted.com/items/new";
-  cta.target = "_blank";
-  cta.rel = "noopener noreferrer";
+  cta.target = "";
+  cta.rel = "noreferrer";
   cta.dataset = {
     checkoutError: "Could not continue. Please try again.",
     continuePlanTemplate: "Continue with {plan}",
@@ -63,14 +63,14 @@ async function runWelcomeCheckout(options: {
     openingSignIn: "Opening AutoLister AI...",
     selectedPlanTemplate: "{plan} selected",
   };
-  const badge = elementStub("Free plan active");
-  const pricing = elementStub("See pricing plans");
+  const badge = elementStub("Extension installed");
+  const skip = elementStub("Open Vinted");
   const status = elementStub();
   status.hidden = true;
   const elements: Record<string, ElementStub> = {
     "welcome-plan-badge": badge,
     "welcome-primary-cta": cta,
-    "welcome-pricing-cta": pricing,
+    "welcome-skip-checkout": skip,
     "welcome-checkout-status": status,
   };
   const storage = new Map<string, string>();
@@ -207,7 +207,7 @@ async function runWelcomeCheckout(options: {
     badge,
     cta,
     messages,
-    pricing,
+    skip,
     requests,
     setItemCalls: () => setItemCalls,
     status,
@@ -267,10 +267,23 @@ describe("welcome paid install checkout", () => {
   it("leaves the existing free welcome CTA completely unchanged without paid intent", async () => {
     const result = await runWelcomeCheckout({ checkoutOk: true });
 
-    expect(result.cta.textContent).toBe("Go to Vinted and list now");
+    expect(result.cta.textContent).toBe("Open Vinted");
     expect(result.cta.href).toBe("https://www.vinted.com/items/new");
-    expect(result.cta.target).toBe("_blank");
+    expect(result.cta.target).toBe("");
     expect(result.cta.listeners.click).toBeUndefined();
+    expect(result.messages).toEqual([]);
+  });
+
+  it("allows a seller to skip a selected plan and open their own Vinted market", async () => {
+    const result = await runWelcomeCheckout({
+      intent: { plan: "pro", createdAt: Date.now() },
+    });
+    result.skip.href = "https://www.vinted.gr/items/new";
+    await result.skip.listeners.click({});
+    expect(result.storage.has("autolister_pending_install_plan")).toBe(false);
+    expect(result.cta.href).toBe(result.skip.href);
+    expect(result.cta.dataset.checkoutPlan).toBeUndefined();
+    expect(result.requests).toEqual([]);
     expect(result.messages).toEqual([]);
   });
 
@@ -308,8 +321,8 @@ describe("welcome paid install checkout", () => {
 
     expect(result.messages).toEqual([]);
     expect(result.requests).toEqual([]);
-    expect(result.cta.textContent).toBe("Go to Vinted and list now");
-    expect(result.cta.target).toBe("_blank");
+    expect(result.cta.textContent).toBe("Open Vinted");
+    expect(result.cta.target).toBe("");
   });
 
   it("does not submit when another tab replaces the intent during sign-in", async () => {
@@ -324,8 +337,8 @@ describe("welcome paid install checkout", () => {
 
     expect(result.messages).toEqual(["GET_USER_PROFILE"]);
     expect(result.requests).toEqual([]);
-    expect(result.cta.textContent).toBe("Go to Vinted and list now");
-    expect(result.pricing.listeners.click).toBeUndefined();
+    expect(result.cta.textContent).toBe("Open Vinted");
+    expect(result.skip.listeners.click).toBeUndefined();
     expect(
       JSON.parse(
         result.storage.get("autolister_pending_install_plan") || "null",
@@ -345,7 +358,7 @@ describe("welcome paid install checkout", () => {
 
     expect(result.requests).toHaveLength(1);
     expect(result.assigned).toEqual([]);
-    expect(result.cta.textContent).toBe("Go to Vinted and list now");
+    expect(result.cta.textContent).toBe("Open Vinted");
     expect(
       JSON.parse(
         result.storage.get("autolister_pending_install_plan") || "null",

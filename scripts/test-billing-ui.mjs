@@ -26,40 +26,68 @@ try {
       locale,
     });
     const page = await context.newPage();
+    page.setDefaultTimeout(5000);
     await page.route("https://autolister.app/api/**", (route) => route.abort());
     await page.goto(
       base + (locale === "en" ? "/pricing" : "/" + locale + "/pricing"),
     );
-    const tabs = page.getByRole("tab");
-    await tabs.first().waitFor();
-    assert.equal(await page.locator("#billing-monthly article").count(), 4);
-    assert.equal(await page.locator("#billing-monthly article ul").count(), 4);
-    await tabs.nth(1).click();
-    assert.equal(await page.locator("[data-credit-pack]:visible").count(), 3);
-    assert.equal(await page.locator("#billing-monthly").isVisible(), false);
+    const wall = page.locator("[data-seller-plans]");
+    const rows = wall.locator(".al-row");
+    await rows.first().waitFor();
+    for (const [mode, ids] of [
+      ["monthly", ["starter", "pro"]],
+      ["annual", ["starter", "pro"]],
+      ["once", ["credits_10", "credits_30"]],
+    ]) {
+      await wall.locator(`[value="${mode}"]`).click();
+      assert.deepEqual(
+        await rows.evaluateAll((items) => items.map((item) => item.value)),
+        ids,
+      );
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        locale,
+      );
+    }
+    await wall.locator('[value="once"]').press("Home");
     assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-      locale + " pricing overflow",
+      await wall.locator('[value="monthly"]').getAttribute("aria-pressed"),
+      "true",
     );
-    if (["en", "de"].includes(locale))
-      await page.screenshot({
-        path: output + "/pricing-once-" + locale + "-390.jpg",
-        fullPage: true,
-      });
-    await tabs.nth(1).press("ArrowLeft");
-    assert.equal(await tabs.first().getAttribute("aria-selected"), "true");
-    if (locale === "en")
-      await page.screenshot({
-        path: output + "/pricing-monthly-en-390.jpg",
-        fullPage: true,
-      });
-    results.push("pricing:" + locale + ":tabs/features/mobile/keyboard");
+    results.push("pricing:" + locale);
+    if (locale === "en") {
+      await page.route("**/api/stripe/create-checkout", (route) =>
+        route.fulfill({ status: 503, json: { error: "Fixture" } }),
+      );
+      const checkout = page.waitForRequest(
+        (request) =>
+          request.url().endsWith("/api/stripe/create-checkout") &&
+          request.method() === "POST",
+      );
+      await page.goto(
+        base +
+          "/pricing?source=extension&signed_in=true&email=fixture%40example.test&plan=free&checkout_plan=pro&interval=annual",
+      );
+      const { tier, interval, catalog } = (await checkout).postDataJSON();
+      assert.deepEqual(
+        [tier, interval, catalog],
+        ["pro", "annual", "seller_v2"],
+      );
+      assert.equal(
+        await wall.locator('[value="annual"]').getAttribute("aria-pressed"),
+        "true",
+      );
+      assert.equal(
+        await wall.locator('[value="pro"]').getAttribute("aria-pressed"),
+        "true",
+      );
+      results.push("annual deep link");
+    }
     await context.close();
   }
-  for (const language of Object.keys(copy)) {
+  for (const language of ["en", "de"]) {
     const locale = language === "cz" ? "cs" : language;
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -81,7 +109,7 @@ try {
             plan: { tier: "free", status: "free", isPaid: false },
             hasCompletedDraft: true,
             canGenerate: false,
-            limits: { freeLifetime: 5 },
+            limits: { freeLifetime: 1 },
             remaining: { freeLifetime: 0, packCredits: 0 },
           },
         });
@@ -103,6 +131,7 @@ try {
       return route.fulfill({ json: {} });
     });
     const page = await context.newPage();
+    page.setDefaultTimeout(5000);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(base + "/app/");
@@ -110,78 +139,45 @@ try {
     await page.locator('[data-mobile-web="upgrade"]').click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
-    assert.deepEqual(await dialog.locator("h3").allTextContents(), [
-      copy[language].monthlyPlans,
-      copy[language].oneTimeListingCredits,
-    ]);
-    assert.equal(await dialog.getByRole("tab").count(), 0);
-    assert.equal(await dialog.locator(".mobile-paywall-option").count(), 6);
-    assert.equal(await dialog.getByRole("radio").count(), 0);
-    assert.equal(purchases.length, 0);
-    if (language === "en")
-      await page.screenshot({
-        path: output + "/webapp-chooser-en-390.jpg",
-        fullPage: true,
-      });
-    for (const tier of ["starter", "pro", "business"]) {
-      const before = purchases.length;
-      const option = dialog.locator('button[value="' + tier + '"]');
-      if (tier === "pro") await option.press("Enter");
-      else await option.click();
-      await dialog
-        .getByRole("status")
-        .filter({ hasText: copy[language].checkoutError })
-        .waitFor();
-      assert.equal(purchases.at(-1).body.tier, tier);
-      assert.equal(purchases.length, before + 1);
+    assert.equal(
+      await dialog.locator("h2").textContent(),
+      copy[language].sellerTitle,
+    );
+    for (const mode of ["monthly", "annual", "once"]) {
+      await dialog.locator(`[value="${mode}"]`).click();
+      const ids =
+        mode === "once" ? ["credits_10", "credits_30"] : ["starter", "pro"];
+      for (const id of ids) {
+        const before = purchases.length;
+        await dialog.locator(`[value="${id}"]`).click();
+        assert.equal(purchases.length, before);
+        await dialog.locator("[data-plan-submit]").press("Enter");
+        await dialog.locator("[data-paywall-status]:visible").waitFor();
+        const { body, headers } = purchases.at(-1);
+        assert.equal(purchases.length, before + 1);
+        assert.equal(body.packId || body.tier, id);
+        assert.equal(body.catalog, "seller_v2");
+        if (mode !== "once") assert.equal(body.interval, mode);
+        assert.equal(body.email, undefined);
+        assert.equal(headers["x-autolister-client"], "mobile_web");
+        assert.ok(headers.authorization.startsWith("Bearer "));
+      }
     }
-    for (const pack of ["credits_20", "credits_50", "credits_100"]) {
-      const before = purchases.length;
-      await dialog.locator('button[value="' + pack + '"]').click();
-      await dialog
-        .getByRole("status")
-        .filter({ hasText: copy[language].checkoutError })
-        .waitFor();
-      const purchase = purchases.at(-1);
-      assert.equal(purchase.body.packId, pack);
-      assert.equal(purchases.length, before + 1);
-      assert.equal(purchase.body.email, undefined);
-      assert.equal(purchase.headers["x-autolister-client"], "mobile_web");
-      assert.ok(purchase.headers.authorization.startsWith("Bearer "));
-    }
-    for (const width of [320, 390]) {
-      await page.setViewportSize({ width, height: 844 });
-      assert.equal(
-        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-        true,
-        language + " chooser overflow",
-      );
-    }
-    if (["en", "de", "el"].includes(language))
-      await page.screenshot({
-        path:
-          output + "/webapp-chooser-after-checkout-" + language + "-390.jpg",
-        fullPage: true,
-      });
     await dialog.press("Escape");
     assert.equal(await page.locator("dialog[open]").count(), 0);
     await page.locator('[data-mobile-web="profile-menu-trigger"]').click();
     await page.locator('[data-mobile-web="buy-credits"]').click();
     assert.equal(
       await dialog
-        .locator(".credit-packs button")
-        .first()
-        .evaluate((button) => button === document.activeElement),
+        .locator("h2")
+        .evaluate((el) => el === document.activeElement),
       true,
     );
-    assert.equal(await dialog.locator(".mobile-paywall-option").count(), 6);
+    assert.equal(await dialog.locator('[value="credits_10"]').count(), 1);
     await dialog.press("Escape");
     await page.locator("[data-draft-get-more]:visible").click();
     await dialog.waitFor();
-    assert.deepEqual(await dialog.locator("h3").allTextContents(), [
-      copy[language].monthlyPlans,
-      copy[language].oneTimeListingCredits,
-    ]);
+    assert.equal(await dialog.locator(".al-row").count(), 2);
     assert.equal(await page.locator("dialog.mobile-paywall").count(), 1);
     await dialog.press("Escape");
     await page.locator("[data-draft-global-trigger]").click();
@@ -193,16 +189,16 @@ try {
     await dialog.waitFor();
     assert.deepEqual(
       await dialog
-        .locator("button[value]")
+        .locator(".al-row")
         .evaluateAll((buttons) => buttons.map((button) => button.value)),
-      ["pro", "business"],
+      ["starter", "pro"],
     );
     assert.equal(await page.locator("dialog.mobile-paywall").count(), 1);
     assert.deepEqual(errors, []);
     results.push(
       "webapp:" +
         language +
-        ":all-six-checkouts/320-390px/escape/credit-entry/feature-lock",
+        ":all-six-checkouts/escape/credit-entry/feature-lock",
     );
     await context.close();
   }

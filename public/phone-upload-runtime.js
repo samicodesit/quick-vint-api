@@ -30,6 +30,7 @@
             const state = {
                 sessionId: null,
                 uploaderId: null,
+                maxPhotos: null,
                 files: [],
                 isSending: false,
                 nextOrder: 0,
@@ -1089,8 +1090,16 @@
                 }
             }
 
-            function handleFiles(files) {
+            async function handleFiles(files) {
+                if (state.statusCheckPromise) await state.statusCheckPromise;
                 if (isV2() && (state.isSending || state.draftLocked || state.completeSent || state.cancelled)) return;
+                if (state.maxPhotos && state.files.length + files.length > state.maxPhotos) {
+                    pageCopy.setAttribute('role', 'status');
+                    pageCopy.textContent = isBatchMode()
+                        ? uiFormat("Choose up to {0} photos per import.", [state.maxPhotos])
+                        : uiFormat("Choose up to {0} photos for one item.", [state.maxPhotos]);
+                    return;
+                }
                 const emptyDngFiles = Array.from(files).filter(isEmptyDng);
                 if (emptyDngFiles.length) {
                     trackUploadEvent('phone_upload_empty_dng_selected', {
@@ -1199,6 +1208,24 @@
                 )
                     .then(async (response) => {
                         const result = await response.json().catch(() => null);
+                        if (response.ok && result?.maxPhotos === 20) {
+                            state.maxPhotos = result.maxPhotos;
+                            const hint = document.querySelector('.session-expiry-hint');
+                            if (hint && Number.isFinite(Date.parse(result.expiresAt))) {
+                                const time = new Date(result.expiresAt).toLocaleTimeString(document.documentElement.lang, {hour:'numeric',minute:'2-digit'});
+                                hint.textContent = uiFormat("Expires at {0}.", [time]);
+                            }
+                        }
+                        if (response.status === 410 && !state.files.length && !state.cancelled && !state.terminal) {
+                            state.terminal = true;
+                            clearInterval(state.statusPollTimer);
+                            state.statusPollTimer = null;
+                            pageTitle.textContent = uiText("Upload Expired");
+                            pageCopy.textContent = uiText("This upload is no longer available. Start a new phone upload from your desktop.");
+                            setDraftControlsLocked(true);
+                            mainBtn.style.display = sendBtn.style.display = cancelBtn.style.display = 'none';
+                            return true;
+                        }
                         if (response.ok && result?.status === 'complete') {
                             renderTerminalSuccess();
                             return true;

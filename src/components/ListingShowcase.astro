@@ -13,8 +13,8 @@ import glassMap from "../assets/homepage/draft-glass-map.png?inline";
 import "../styles/listing-showcase.css";
 import "../styles/home-hero-preview.css";
 
-interface Props { locale: SiteLocale }
-const { locale } = Astro.props;
+interface Props { locale: SiteLocale; examplesLabel?:string; compatibility?:string }
+const { locale, examplesLabel, compatibility } = Astro.props;
 const catalogs = import.meta.glob<typeof english>("../i18n/hero-examples/*.json", { eager: true, import: "default" });
 const copy = catalogs[`../i18n/hero-examples/${locale}.json`];
 const first = copy.items.knitwear;
@@ -44,6 +44,7 @@ const appHref = localizedAppPath(locale, "/app?ref=home_hero");
         </span>
       )}</div>
       <h1 set:html={copy.page.heading} />
+      {compatibility && <p style="font-size:15px;line-height:1.45;margin:12px 0 0;color:#51555a">{compatibility}</p>}
       <div class="ctas">
         <a class="primary desktop" data-installed-entry href={storeHref} aria-description={ARCH_COPY[locale].helper} data-track-event="chrome_store_click" data-track-context="home_hero_extension" target="_blank" rel="noopener noreferrer"><ChromeMark id="hero-chrome-seams" /><span data-entry-label>{copy.page.chrome}</span></a>
         <a class="primary mobile" href={appHref} data-track-event="web_app_click" data-track-context="home_hero_web"><Upload size={18} aria-hidden="true" />{copy.page.upload}</a>
@@ -53,7 +54,7 @@ const appHref = localizedAppPath(locale, "/app?ref=home_hero");
       <div class="note desktop">{[copy.page.listings,copy.page.noLogin,copy.page.noCard].map(note => <span><b class="check" aria-hidden="true">✓</b> {note}</span>)}</div>
       <div class="note mobile">{[copy.page.mobileListings,copy.page.noLogin,copy.page.mobileCard].join(" · ")}</div>
     </section>
-    <section class="showcase" aria-label={copy.ui.examples} aria-roledescription={copy.ui.carousel}>
+    <section class="showcase" aria-label={examplesLabel || copy.ui.examples} aria-roledescription={copy.ui.carousel}>
       <div class="example-tools">
         <div id="examples" role="group" aria-label={copy.ui.choose}>{itemPhotos.map((item, i) => <button type="button" aria-pressed={i === 0}>{copy.items[item.id].label}<span class="item-clock" aria-hidden="true"><i></i></span></button>)}</div>
         <button id="playback" type="button" class="icon-button" aria-label={copy.ui.pause}></button>

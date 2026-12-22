@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
 
+const { Response } = globalThis;
 const createCompletion = vi.fn();
 const createResponseApi = vi.fn();
 const getUser = vi.fn();
@@ -9,6 +11,11 @@ const reserveGenerationRequest = vi.fn();
 const commitGenerationReservation = vi.fn();
 const refundGenerationReservation = vi.fn();
 const detectAndPauseDuplicateIpAccount = vi.fn();
+const admitPhotos = vi.fn();
+
+vi.mock("../../../utils/listingPhotoJobs", () => ({
+  startListingPhotos: admitPhotos,
+}));
 
 vi.mock("openai", () => ({
   OpenAI: vi.fn(function OpenAI() {
@@ -37,6 +44,7 @@ vi.mock("../../../utils/supabaseClient", () => ({
 }));
 
 vi.mock("../../../utils/rateLimiter", () => ({
+  getGenerationReservationParams: () => ({ tier: "pro" }),
   RateLimiter: {
     reserveGenerationRequest,
     reserveEmojiRetry: reserveGenerationRequest,
@@ -233,9 +241,9 @@ describe("/api/generate remote image handling", () => {
   });
 
   it.each([
-    ["manual", undefined, "fast"],
-    ["phone_upload", undefined, "fast"],
-    ["batch", "first", "fast"],
+    ["manual", undefined, "default"],
+    ["phone_upload", undefined, "default"],
+    ["batch", "first", "default"],
     ["batch", "later", "default"],
     ["batch", undefined, "default"],
     ["batch", "invalid", "default"],
@@ -618,6 +626,86 @@ describe("/api/generate remote image handling", () => {
       }),
     );
   });
+
+  it.each(["paid", "emoji retry", "unavailable"])(
+    "handles %s extension batch reads without duplicating reservations or model attempts",
+    async (scenario) => {
+      vi.stubEnv("OPENAI_DRAFT_ROUTING", undefined);
+      const url =
+        "https://project.supabase.co/storage/v1/object/sign/temp-uploads/item/front.jpg?token=fixture";
+      const original = await sharp({
+        create: { width: 1024, height: 900, channels: 3, background: "red" },
+      })
+        .jpeg()
+        .toBuffer();
+      const get = vi.fn(
+        async () =>
+          new Response(new Uint8Array(original), {
+            headers: { "content-type": "image/jpeg" },
+          }),
+      );
+      get.mockResolvedValueOnce(new Response(null, { status: 503 }));
+      if (scenario === "unavailable")
+        get.mockResolvedValueOnce(new Response(null, { status: 502 }));
+      vi.stubGlobal("fetch", get);
+      try {
+        const request = pilotRequest();
+        Object.assign(request.headers, { "x-autolister-client": "extension" });
+        Object.assign(request.body, {
+          imageUrls: [url],
+          generationMode: "batch",
+          batchPosition: "later",
+          modelPhotoSourceKey: "revision",
+          includeBackPhoto: true,
+          emojiRetry: scenario === "emoji retry",
+        });
+        const res = createResponse();
+        const module = await import("../../../api/generate.js");
+        await (module as any).default(request, res);
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(reserveGenerationRequest).toHaveBeenCalledOnce();
+        if (scenario === "unavailable") {
+          expect(res.statusCode).toBe(503);
+          expect(res.body.code).toBe("image_source_unavailable");
+          expect(refundGenerationReservation).toHaveBeenCalledOnce();
+          expect(commitGenerationReservation).not.toHaveBeenCalled();
+          expect(createResponseApi).not.toHaveBeenCalled();
+          expect(admitPhotos).not.toHaveBeenCalled();
+          return;
+        }
+        expect(res.statusCode).toBe(200);
+        expect(createResponseApi).toHaveBeenCalledOnce();
+        expect(commitGenerationReservation).toHaveBeenCalledOnce();
+        if (scenario === "emoji retry") {
+          expect(admitPhotos).not.toHaveBeenCalled();
+          return;
+        }
+        expect(admitPhotos).toHaveBeenCalledExactlyOnceWith(
+          "user-1",
+          "reservation-1",
+          [url],
+          "revision",
+          expect.objectContaining({ limits: { tier: "pro" } }),
+          expect.any(Function),
+        );
+        expect(admitPhotos.mock.invocationCallOrder[0]).toBeGreaterThan(
+          createResponseApi.mock.invocationCallOrder[0],
+        );
+        const textPhoto =
+          createResponseApi.mock.calls[0][1].body.input[1].content[1].image_url;
+        const originalData =
+          "data:image/jpeg;base64," + original.toString("base64");
+        expect(textPhoto).toMatch(/^data:image\/jpeg;base64,/);
+        expect(textPhoto).not.toBe(originalData);
+        const reader = admitPhotos.mock.calls[0][5];
+        expect(await reader([url])).toEqual([originalData]);
+        expect(get).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 
   it("converts remote signed image URLs before sending images to OpenAI", async () => {
     const remoteImageUrl =

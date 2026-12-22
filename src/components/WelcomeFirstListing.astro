@@ -1,145 +1,66 @@
 ---
-import {ImagePlus,ChevronDown,WandSparkles} from "@lucide/astro";
-const {locale="en"}=Astro.props;
-const copy:Record<string,string[]>={
-  "en": [
-    "Your first listing",
-    "On the Vinted listing page",
-    "Add your item photos",
-    "Use Upload photos in Vinted, or send them from your phone or computer with AutoLister.",
-    "Add photos",
-    "Phone or computer",
-    "Create your listing",
-    "Click Generate, then review your title and description.",
-    "Generate"
-  ],
-  "nl": [
-    "Je eerste advertentie",
-    "Op de advertentiepagina van Vinted",
-    "Voeg je artikelfoto’s toe",
-    "Gebruik Upload photos in Vinted of verstuur ze vanaf je telefoon of computer met AutoLister.",
-    "Foto’s toevoegen",
-    "Telefoon of computer",
-    "Maak je advertentie",
-    "Klik op Genereren en controleer je titel en beschrijving.",
-    "Genereren"
-  ],
-  "fr": [
-    "Votre première annonce",
-    "Sur la page de création d’annonce Vinted",
-    "Ajoutez les photos de l’article",
-    "Utilisez l’ajout de photos de Vinted ou envoyez-les depuis votre téléphone ou ordinateur avec AutoLister.",
-    "Ajouter des photos",
-    "Téléphone ou ordinateur",
-    "Créez votre annonce",
-    "Cliquez sur Générer, puis vérifiez le titre et la description.",
-    "Générer"
-  ],
-  "de": [
-    "Dein erstes Inserat",
-    "Auf der Vinted-Seite zum Erstellen eines Inserats",
-    "Füge deine Artikelfotos hinzu",
-    "Lade Fotos direkt bei Vinted hoch oder sende sie mit AutoLister vom Handy oder Computer.",
-    "Fotos hinzufügen",
-    "Handy oder Computer",
-    "Erstelle dein Inserat",
-    "Klicke auf Generieren und prüfe Titel und Beschreibung.",
-    "Generieren"
-  ],
-  "es": [
-    "Tu primer anuncio",
-    "En la página para crear anuncios de Vinted",
-    "Añade las fotos del artículo",
-    "Sube fotos directamente a Vinted o envíalas desde el móvil u ordenador con AutoLister.",
-    "Añadir fotos",
-    "Móvil u ordenador",
-    "Crea tu anuncio",
-    "Haz clic en Generar y revisa el título y la descripción.",
-    "Generar"
-  ],
-  "it": [
-    "Il tuo primo annuncio",
-    "Nella pagina di creazione annunci di Vinted",
-    "Aggiungi le foto dell’articolo",
-    "Carica le foto su Vinted o inviale dal telefono o dal computer con AutoLister.",
-    "Aggiungi foto",
-    "Telefono o computer",
-    "Crea il tuo annuncio",
-    "Fai clic su Genera, poi controlla titolo e descrizione.",
-    "Genera"
-  ],
-  "pl": [
-    "Twoje pierwsze ogłoszenie",
-    "Na stronie tworzenia ogłoszenia w Vinted",
-    "Dodaj zdjęcia przedmiotu",
-    "Prześlij zdjęcia w Vinted lub wyślij je z telefonu albo komputera przez AutoLister.",
-    "Dodaj zdjęcia",
-    "Telefon lub komputer",
-    "Utwórz ogłoszenie",
-    "Kliknij Generuj, a następnie sprawdź tytuł i opis.",
-    "Generuj"
-  ],
-  "pt": [
-    "O teu primeiro anúncio",
-    "Na página de criação de anúncios do Vinted",
-    "Adiciona as fotos do artigo",
-    "Carrega fotos no Vinted ou envia-as do telemóvel ou computador com o AutoLister.",
-    "Adicionar fotos",
-    "Telemóvel ou computador",
-    "Cria o teu anúncio",
-    "Clica em Gerar e revê o título e a descrição.",
-    "Gerar"
-  ]
-};
-const c=copy[locale]||copy.en;
+import { ChevronDown } from "@lucide/astro";
+const { locale = "en" } = Astro.props;
 const samples: Record<string, [string, string, string, string]> = {
-  en: ["Try a sample photo", "Example draft", "Black wrap-style dress with puff sleeves", "Textured black dress with a V-neck, short puff sleeves and gold-tone buttons at the waist."],
-  nl: ["Probeer een voorbeeldfoto", "Voorbeeldconcept", "Zwarte jurk in wikkelstijl met pofmouwen", "Zwarte jurk met structuur, een V-hals, korte pofmouwen en goudkleurige knopen in de taille."],
-  fr: ["Essayez avec une photo d’exemple", "Exemple de brouillon", "Robe noire style portefeuille à manches bouffantes", "Robe noire texturée à col V, manches courtes bouffantes et boutons dorés à la taille."],
-  de: ["Mit einem Beispielfoto ausprobieren", "Beispielentwurf", "Schwarzes Kleid in Wickeloptik mit Puffärmeln", "Schwarzes Kleid mit Struktur, V-Ausschnitt, kurzen Puffärmeln und goldfarbenen Knöpfen an der Taille."],
-  es: ["Prueba con una foto de ejemplo", "Borrador de ejemplo", "Vestido negro de estilo cruzado con mangas abullonadas", "Vestido negro con textura, escote en V, mangas cortas abullonadas y botones dorados en la cintura."],
-  it: ["Prova con una foto di esempio", "Bozza di esempio", "Vestito nero stile portafoglio con maniche a sbuffo", "Vestito nero con tessuto lavorato, scollo a V, maniche corte a sbuffo e bottoni dorati in vita."],
-  pl: ["Wypróbuj na przykładowym zdjęciu", "Przykładowy szkic", "Czarna sukienka o kroju kopertowym z bufiastymi rękawami", "Czarna sukienka z fakturą, dekoltem w serek, krótkimi bufiastymi rękawami i złotymi guzikami w talii."],
-  pt: ["Experimenta com uma foto de exemplo", "Exemplo de rascunho", "Vestido preto de estilo cruzado com mangas bufantes", "Vestido preto com textura, decote em V, mangas curtas bufantes e botões dourados na cintura."],
+  en: ["See an example listing", "Example draft", "Black wrap-style dress with puff sleeves", "Textured black dress with a V-neck, short puff sleeves and gold-tone buttons at the waist."],
+  nl: ["Bekijk een voorbeeldadvertentie", "Voorbeeldconcept", "Zwarte jurk in wikkelstijl met pofmouwen", "Zwarte jurk met structuur, een V-hals, korte pofmouwen en goudkleurige knopen in de taille."],
+  fr: ["Voir un exemple d’annonce", "Exemple de brouillon", "Robe noire style portefeuille à manches bouffantes", "Robe noire texturée à col V, manches courtes bouffantes et boutons dorés à la taille."],
+  de: ["Beispielinserat ansehen", "Beispielentwurf", "Schwarzes Kleid in Wickeloptik mit Puffärmeln", "Schwarzes Kleid mit Struktur, V-Ausschnitt, kurzen Puffärmeln und goldfarbenen Knöpfen an der Taille."],
+  es: ["Ver un anuncio de ejemplo", "Borrador de ejemplo", "Vestido negro de estilo cruzado con mangas abullonadas", "Vestido negro con textura, escote en V, mangas cortas abullonadas y botones dorados en la cintura."],
+  it: ["Vedi un annuncio di esempio", "Bozza di esempio", "Vestito nero stile portafoglio con maniche a sbuffo", "Vestito nero con tessuto lavorato, scollo a V, maniche corte a sbuffo e bottoni dorati in vita."],
+  pl: ["Zobacz przykładowe ogłoszenie", "Przykładowy szkic", "Czarna sukienka o kroju kopertowym z bufiastymi rękawami", "Czarna sukienka z fakturą, dekoltem w serek, krótkimi bufiastymi rękawami i złotymi guzikami w talii."],
+  pt: ["Ver um exemplo de anúncio", "Exemplo de rascunho", "Vestido preto de estilo cruzado com mangas bufantes", "Vestido preto com textura, decote em V, mangas curtas bufantes e botões dourados na cintura."],
+  el: ["Δείτε ένα παράδειγμα", "Πρόχειρο δείγμα", "Μαύρο κρουαζέ φόρεμα με φουσκωτά μανίκια", "Μαύρο φόρεμα με ανάγλυφη υφή, λαιμόκοψη V, κοντά φουσκωτά μανίκια και χρυσά κουμπιά στη μέση."],
 };
 const [sampleAction, sampleLabel, sampleTitle, sampleDescription] = samples[locale] || samples.en;
 ---
-<section class="first-listing" aria-labelledby="first-listing-title">
- <h2 id="first-listing-title">{c[0]}</h2>
- <p class="location">{c[1]}</p>
- <div class="steps">
-  <div><h3>1. {c[2]}</h3><p>{c[3]}</p>
-   <span class="example" aria-hidden="true"><ImagePlus size={16}/><span><strong>{c[4]}</strong><small>{c[5]}</small></span><ChevronDown size={16}/></span>
-  </div>
-  <div><h3>2. {c[6]}</h3><p>{c[7]}</p>
-   <span class="example generate" aria-hidden="true"><WandSparkles size={18}/>{c[8]}</span>
-  </div>
- </div>
- <details class="sample" data-welcome-sample>
-  <summary>{sampleAction}</summary>
-  <div class="sample-result">
-   <img src="/app/welcome-sample-dress.webp" alt="" width="360" height="480" loading="lazy" decoding="async" />
-   <div><p>{sampleLabel}</p><h3>{sampleTitle}</h3><p>{sampleDescription}</p></div>
-  </div>
- </details>
-</section>
+<div class="first-listing">
+  <details class="sample" data-welcome-sample>
+    <summary>
+      <img src="/app/welcome-sample-dress.webp" alt="" width="42" height="52" />
+      {sampleAction}
+      <ChevronDown size={18} aria-hidden="true" />
+    </summary>
+    <div class="sample-result">
+      <img src="/app/welcome-sample-dress.webp" alt="" width="120" height="160" decoding="async" />
+      <div><p>{sampleLabel}</p><h2>{sampleTitle}</h2><p>{sampleDescription}</p></div>
+    </div>
+  </details>
+</div>
 <style>
-.first-listing{width:100%;max-width:896px;background:white;border:1px solid #dce0e8;border-radius:14px;padding:28px;margin:0 auto 28px;color:#283044;text-align:left}
-h2{font-size:22px;line-height:1.3;letter-spacing:-.4px;font-weight:650;margin:0 0 10px}
-p{font-size:14px;line-height:1.55;color:#647084;margin:0 0 16px}
-.location{font-size:13px;margin-bottom:24px}
-.steps{display:grid;grid-template-columns:1.4fr 1fr;gap:32px}
-.steps>div{display:flex;flex-direction:column;align-items:flex-start}
-.steps>div+div{border-left:1px solid #e8eaf0;padding-left:28px}
-h3{font-size:16px;font-weight:600;margin:0 0 8px}
-.example{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border:1px solid #cbcfe0;background:#fafaff;border-radius:7px;padding:0 12px;font-size:13px;color:#283044;font-weight:500;line-height:1.4;margin-top:auto}
-.example>span{display:flex;flex-direction:column}
-.example strong{font-size:13px;font-weight:550}.example small{font-size:12px;color:#647084;font-weight:400}
-.generate{background:#5143df;border-color:#5143df;color:white;padding:0 22px;font-weight:600}
-.sample{margin-top:22px;border-top:1px solid #e8eaf0;padding-top:12px}
-.sample summary{color:#4334c2;font-size:14px;font-weight:600;min-height:44px;line-height:44px;cursor:pointer}
-.sample-result{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px;align-items:start;padding:8px 0 0}
-.sample-result img{border-radius:8px;width:auto;max-width:100%;height:224px}
-.sample-result p{font-size:13px;line-height:1.5;color:#647084;margin-bottom:6px}
-@media(max-width:640px){.first-listing{padding:22px;margin-bottom:24px}.steps{grid-template-columns:1fr;gap:24px}.steps>div+div{border-left:0;padding-left:0;border-top:1px solid #e8eaf0;padding-top:22px}.sample-result{grid-template-columns:1fr}}
+  .first-listing {
+    max-width: 390px;
+    margin: auto;
+    border-radius: 14px;
+    background: white;
+    border: 1px solid #dedfd9;
+    text-align: left;
+  }
+  summary {
+    display: flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 18px 10px 10px;
+    font-weight: 550;
+    font-size: 15px;
+    border-radius: inherit;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none }
+  summary :global(svg) { margin-left: auto; flex: none }
+  details[open] summary :global(svg) { transform: rotate(180deg) }
+  img { border-radius: 7px; object-fit: cover; flex: none }
+  summary img { height: 52px; width: 42px }
+  .sample-result {
+    border-top: 1px solid #e8e9e3;
+    display: grid;
+    grid-template-columns: 31% 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  .sample-result img { width: 100%; height: auto }
+  .sample-result p { font-size: 14px; color: #565b56; line-height: 1.45 }
+  .sample-result p:first-child { font-size: 12px; color: #1c5641; font-weight: 600 }
+  h2 { font-size: 16px; font-weight: 600; line-height: 1.3; margin: 4px 0 8px }
 </style>

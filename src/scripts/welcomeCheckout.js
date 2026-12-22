@@ -100,7 +100,7 @@ async function waitForSignedInUser() {
 function initializeWelcomeCheckout() {
   const primaryCta = document.getElementById("welcome-primary-cta");
   const planBadge = document.getElementById("welcome-plan-badge");
-  const pricingCta = document.getElementById("welcome-pricing-cta");
+  const skipCheckout = document.getElementById("welcome-skip-checkout");
   const status = document.getElementById("welcome-checkout-status");
   if (!primaryCta || !planBadge || !status) return;
 
@@ -135,8 +135,12 @@ function initializeWelcomeCheckout() {
   primaryCta.href = "#";
   primaryCta.removeAttribute("target");
   primaryCta.removeAttribute("rel");
-  const handlePricingClick = () => clearInstallPlanIntent(storage);
-  pricingCta?.addEventListener("click", handlePricingClick);
+  const handleSkipClick = () => {
+    if (isCurrentIntent(readInstallPlanIntent(storage)))
+      clearInstallPlanIntent(storage);
+    restoreDefaultState();
+  };
+  skipCheckout?.addEventListener("click", handleSkipClick);
 
   const showStatus = (message) => {
     status.textContent = message;
@@ -149,13 +153,13 @@ function initializeWelcomeCheckout() {
   const restoreDefaultState = () => {
     planBadge.textContent = defaultState.badgeText;
     primaryCta.textContent = defaultState.text;
-    primaryCta.href = defaultState.href;
+    primaryCta.href = skipCheckout?.href || defaultState.href;
     primaryCta.target = defaultState.target;
     primaryCta.rel = defaultState.rel;
     delete primaryCta.dataset.checkoutPlan;
     primaryCta.removeAttribute("aria-busy");
     primaryCta.removeEventListener("click", handleCheckout);
-    pricingCta?.removeEventListener("click", handlePricingClick);
+    skipCheckout?.removeEventListener("click", handleSkipClick);
     status.hidden = true;
   };
 

@@ -20,17 +20,12 @@ export function getMobilePaywall(
 ): MobilePaywall | null {
   const uiText = (source: string) => translateUi(source, locale);
   const code = requested || usage.blockedReason;
-  const all: MobileBillingTier[] = [
-    "starter",
-    "pro",
-    "business",
-    "credit_pack",
-  ];
+  const all: MobileBillingTier[] = ["starter", "pro", "credit_pack"];
   if (code === "plans" || code === "feature" || code === "credits")
     return {
       title: uiText("Choose a plan"),
       message: uiText("Use your plan in the web app and extension."),
-      options: code === "feature" ? ["pro", "business"] : all,
+      options: code === "feature" ? ["pro"] : all,
       trust: uiText("Secure checkout by Stripe. Cancel anytime."),
     };
   if (usage.canGenerate !== false && !requested) return null;
@@ -83,9 +78,9 @@ export function getMobilePaywall(
     tier === "starter" ||
     tier === "unlimited_monthly" ||
     tier === "unlimited_annual"
-      ? ["pro", "business", "credit_pack"]
+      ? ["pro", "credit_pack"]
       : tier === "pro"
-        ? ["business", "credit_pack"]
+        ? ["credit_pack"]
         : tier === "free" && usage.nextTier === "starter"
           ? ["starter"]
           : [];

@@ -21,7 +21,7 @@
     "workflowReview": "Controlla e pubblica",
     "workflowReviewBody": "Nell'app web, copia il testo in Vinted. L'estensione compila direttamente i campi dell'annuncio. Controlla l'annuncio e pubblicalo quando è pronto.",
     "ctaBody": "AutoLister prepara titoli e descrizioni modificabili dalle foto dei tuoi articoli. Controlla la bozza, aggiungi i dettagli non visibili e pubblica personalmente.",
-    "freeNote": "5 generazioni gratuite dopo la registrazione. Nessuna carta richiesta.",
+    "freeNote": "1 annuncio gratis. Nessuna carta richiesta.",
     "setup": "Guida all'installazione",
     "setupNote": "L'estensione del browser è facoltativa. Per generare testo direttamente sulla pagina di un annuncio, segui la guida di installazione dell'estensione.",
     "photoCaption": "L'organizzatore di foto dell'estensione AutoLister sul computer dopo un caricamento dal telefono. Verifica che ogni gruppo contenga foto dello stesso articolo.",
@@ -83,7 +83,7 @@
         },
         {
           "question": "I modelli sono gratuiti e serve un account?",
-          "answer": "Puoi copiare gratuitamente i modelli di questa pagina senza account. La generazione IA dalle foto è disponibile nell'app web e nell'estensione AutoLister, con 5 generazioni gratuite dopo la registrazione e piani a pagamento per continuare."
+          "answer": "Puoi copiare gratuitamente i modelli di questa pagina senza account. La generazione IA dalle foto è disponibile nell'app web e nell'estensione AutoLister, con 1 annuncio gratis e piani a pagamento per continuare."
         }
       ]
     },

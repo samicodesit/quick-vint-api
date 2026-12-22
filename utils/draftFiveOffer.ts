@@ -1,3 +1,5 @@
+// This legacy campaign requires five completed drafts, independent of the current trial.
+const FIFTH_DRAFT = 5;
 import {
   LIMIT_FOLLOWUP_COUPON_CODE,
   normalizeEmailForCampaign,
@@ -5,8 +7,7 @@ import {
 import { createPricingOfferToken } from "./pricingOfferToken";
 import { supabase } from "./supabaseClient";
 import {
-  FREE_LIFETIME_LIMIT,
-  TIER_CONFIGS,
+  PRE_SELLER_TIERS as TIER_CONFIGS,
   proIntroPriceCents,
 } from "./tierConfig";
 import { hasPaidEntitlementStatus } from "../src/utils/subscriptionStatus";
@@ -36,7 +37,7 @@ export async function getDraftFiveOffer(user: { id: string; email?: string }) {
     hasPaidEntitlementStatus(profile.subscription_status) ||
     (profile.subscription_tier && profile.subscription_tier !== "free") ||
     Number(profile.pack_credits) > 0 ||
-    Number(profile.free_lifetime_generations_used) < FREE_LIFETIME_LIMIT
+    Number(profile.free_lifetime_generations_used) < FIFTH_DRAFT
   )
     return null;
 
@@ -47,11 +48,9 @@ export async function getDraftFiveOffer(user: { id: string; email?: string }) {
     .eq("status", "committed")
     .eq("entitlement_type", "free_lifetime")
     .order("committed_at", { ascending: true, nullsFirst: false })
-    .limit(FREE_LIFETIME_LIMIT);
+    .limit(FIFTH_DRAFT);
   if (draftError) throw draftError;
-  const fifth = Date.parse(
-    drafts?.[FREE_LIFETIME_LIMIT - 1]?.committed_at || "",
-  );
+  const fifth = Date.parse(drafts?.[FIFTH_DRAFT - 1]?.committed_at || "");
   if (
     !Number.isFinite(fifth) ||
     fifth > Date.now() ||

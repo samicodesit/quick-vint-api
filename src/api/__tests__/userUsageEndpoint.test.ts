@@ -277,14 +277,12 @@ describe("authenticated mobile usage endpoint", () => {
         currency: "EUR",
         tiers: {
           starter: { monthly: 3.99 },
-          pro: { monthly: 9.99 },
-          business: { monthly: 19.99 },
+          pro: { monthly: 11.99 },
         },
-        creditPack: { credits: 20, price: 5.99 },
+        creditPack: { credits: 10, price: 2.99 },
         creditPacks: [
-          { id: "credits_20", credits: 20, price: 5.99 },
-          { id: "credits_50", credits: 50, price: 9.99 },
-          { id: "credits_100", credits: 100, price: 16.99 },
+          { id: "credits_10", credits: 10, price: 2.99 },
+          { id: "credits_30", credits: 30, price: 6.99 },
         ],
       },
     });

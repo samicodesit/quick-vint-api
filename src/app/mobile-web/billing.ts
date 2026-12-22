@@ -20,18 +20,20 @@ export function rememberMobileBillingReturn(userId: string): void {
   } catch {}
 }
 
-export function restoreMobileBillingReturn(userId: string): void {
+export function restoreMobileBillingReturn(userId: string): boolean {
   try {
     const key = `autolister.mobile.billing.return.${userId}`;
     const view = JSON.parse(sessionStorage.getItem(key) || "null");
     sessionStorage.removeItem(key);
-    if (view?.owner === userId)
-      window.history.replaceState(
-        { ...window.history.state, draftWorkspace: view },
-        "",
-        window.location.href,
-      );
+    if (view?.owner !== userId) return false;
+    window.history.replaceState(
+      { ...window.history.state, draftWorkspace: view },
+      "",
+      window.location.href,
+    );
+    return true;
   } catch {}
+  return false;
 }
 
 export type MobileBillingTier = "starter" | "pro" | "business" | "credit_pack";
@@ -172,6 +174,7 @@ export async function startMobileCheckout(
   expectedUserId?: string,
   context: Record<string, unknown> = {},
   offerToken?: string,
+  interval: "monthly" | "annual" = "monthly",
 ): Promise<MobileBillingSession> {
   assertBillingTier(tier);
   return trackedBillingRequest(
@@ -188,6 +191,8 @@ export async function startMobileCheckout(
           },
           body: JSON.stringify({
             tier,
+            interval,
+            catalog: "seller_v2",
             source: MOBILE_BILLING_CLIENT,
             utm: getMobileUtmParameters(),
             ...(offerToken ? { offerToken } : {}),
@@ -216,6 +221,9 @@ export async function startMobileCreditCheckout(
         },
         body: JSON.stringify({
           packId,
+          ...(packId === "credits_10" || packId === "credits_30"
+            ? { catalog: "seller_v2" }
+            : {}),
           source: MOBILE_BILLING_CLIENT,
           utm: getMobileUtmParameters(),
         }),

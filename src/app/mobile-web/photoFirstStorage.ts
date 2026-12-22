@@ -11,7 +11,17 @@ const PENDING_DB = "autolister:photo-first:v1";
 const GOOGLE_TICKET = "autolister:photo-first:google:v1";
 const LIFETIME = 24 * 60 * 60 * 1000;
 export type PendingPhoto = { id: string; blob: Blob };
+export type FirstDraft = {
+  front?: string;
+  title: string;
+  description: string;
+  receipt: string;
+  language: string;
+};
 type PendingItem = {
+  result?: FirstDraft;
+  nextItem?: boolean;
+  setupModel?: boolean;
   id: string;
   expiresAt: number;
   photos: PendingPhoto[];
@@ -120,6 +130,7 @@ export async function pendingPhotoFirstAuthPhotos() {
 export async function addPendingPhotos(photos: PendingPhoto[]) {
   return (await updatePending((current) => {
     const item = current?.owner ? null : current;
+    if (item?.result) throw new Error(uiText("This item changed."));
     const combined = [...(item?.photos || []), ...photos];
     if (combined.length > DRAFT_LIMITS.photos)
       throw new Error(uiText("Choose up to 10 photos for one item."));
@@ -133,7 +144,7 @@ export async function addPendingPhotos(photos: PendingPhoto[]) {
 
 export async function removePendingPhoto(itemId: string, photoId: string) {
   return updatePending((item) =>
-    item?.id === itemId && !item.owner
+    item?.id === itemId && !item.owner && !item.result
       ? {
           id: item.id,
           expiresAt: item.expiresAt,
@@ -143,10 +154,55 @@ export async function removePendingPhoto(itemId: string, photoId: string) {
   );
 }
 
-export async function beginPhotoFirstSignIn(id: string) {
+export async function saveFirstDraft(
+  id: string,
+  photos: PendingPhoto[],
+  result: FirstDraft,
+) {
+  const saved = await updatePending((item) => {
+    if (
+      !item ||
+      item.owner ||
+      item.armed ||
+      item.result ||
+      item.id !== id ||
+      item.photos.length !== photos.length ||
+      !photos.every((photo, i) => photo.id === item.photos[i].id)
+    )
+      throw new Error(uiText("This item changed."));
+    return { ...item, result };
+  });
+  return saved!;
+}
+
+export async function discardFirstDraft(id: string) {
+  return updatePending((item) =>
+    item?.id === id && !item.owner && !item.armed ? null : item,
+  );
+}
+
+export async function returnToFirstDraft() {
+  const id = photoFirstPendingHint();
+  if (!id || !photoFirstIntentInTab()) return false;
+  const item = await updatePending((item) =>
+    item?.id === id && item.result && !item.owner
+      ? { ...item, armed: false, auth: undefined, nextItem: false }
+      : item,
+  );
+  if (item?.id !== id || item.owner || !item.result || item.armed) return false;
+  setPhotoFirstPendingHint(null);
+  sessionStorage.removeItem(GOOGLE_TICKET);
+  return true;
+}
+
+export async function beginPhotoFirstSignIn(
+  id: string,
+  nextItem = false,
+  setupModel = false,
+) {
   const saved = await updatePending((item) =>
     item?.id === id && item.photos.length && !item.owner
-      ? { ...item, armed: true, auth: undefined }
+      ? { ...item, armed: true, auth: undefined, nextItem, setupModel }
       : item,
   );
   if (!saved?.armed || saved.id !== id || saved.owner)
@@ -196,6 +252,7 @@ export async function claimPhotoFirstSignIn(
 export async function importPhotoFirstDraft(
   owner: string,
   settings: DraftSettings,
+  claim?: (receipt: string) => Promise<void>,
 ) {
   const id = photoFirstPendingHint();
   if (!id) return null;
@@ -205,7 +262,29 @@ export async function importPhotoFirstDraft(
 
   const store = new LocalDraftStore(owner);
   try {
-    await store.action("create", { id, settings });
+    const result = item.result;
+    if (result && claim) {
+      try {
+        await claim(result.receipt);
+      } catch {
+        // Preserve the receipt separately before clearing the local-only
+        // import. If storage is full, the original pending item stays intact.
+        localStorage.setItem(
+          "autolister:pending-first-draft:" + owner,
+          JSON.stringify({ receipt: result.receipt, expires: item.expiresAt }),
+        );
+      }
+    }
+    await store.action("create", {
+      id,
+      settings: result
+        ? {
+            ...settings,
+            titleLanguageCode: result.language,
+            descriptionLanguageCode: result.language,
+          }
+        : settings,
+    });
     for (const photo of item.photos) {
       // Detach from the temporary database before its record is cleared.
       // WebKit can otherwise retain a reference to that database's blob file.
@@ -215,19 +294,45 @@ export async function importPhotoFirstDraft(
         draftId: id,
       });
     }
+    if (result) {
+      await store.importGuestText(id, result);
+      if (result.front) {
+        const bytes = Uint8Array.from(atob(result.front), (ch) =>
+          ch.charCodeAt(0),
+        );
+        await store.attachModelPhotos(
+          id,
+          result.receipt,
+          [
+            {
+              slot: "primary",
+              blob: new Blob([bytes], { type: "image/jpeg" }),
+            },
+          ],
+          true,
+        );
+      }
+    }
   } finally {
     store.dispose();
   }
 
   let autoGenerate = false;
+  let setupModel = false;
   await updatePending((current) => {
     if (current?.id !== id || current.owner !== owner || !current.photos.length)
       return current;
-    autoGenerate = true;
-    return { ...current, photos: [] };
+    setupModel = !!current.setupModel && !current.result;
+    autoGenerate = !current.result && !setupModel;
+    return { id: current.id, owner, expiresAt: current.expiresAt, photos: [] };
   });
   try {
     if (photoFirstPendingHint() === id) setPhotoFirstPendingHint(null);
   } catch {}
-  return { draftId: id, autoGenerate };
+  return {
+    draftId: id,
+    autoGenerate,
+    ...(setupModel ? { setupModel: true } : {}),
+    ...(item.result && item.nextItem ? { nextItem: true } : {}),
+  };
 }

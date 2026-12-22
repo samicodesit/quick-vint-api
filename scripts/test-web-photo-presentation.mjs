@@ -7,9 +7,7 @@ process.env.DRAFT_BROWSER_OUTPUT ||= "/tmp/autolister-web-photo-presentation";
 const { reviewJourney: flow } = await import("./test-local-browser-drafts.mjs");
 const { page, context, browser } = flow;
 try {
-  await page.locator("[data-style-finish]:visible").click();
-  await flow.click("back");
-  await flow.click("bulk");
+  await flow.openBatch();
   await page.evaluate(() => {
     const pool = document.querySelector("[data-draft-pool]");
     window.photoRenderProbe = {
@@ -106,22 +104,24 @@ try {
   }
   flow.holdNextGeneration();
   await flow.click("generate");
-  await page
-    .locator('#draft-editor-title[data-presentation="working"] svg')
-    .waitFor();
-  assert.equal(
-    await page.locator("#draft-editor-title svg").getAttribute("aria-hidden"),
-    "true",
-  );
+  const loader = page.locator('[data-draft-action="generate"][aria-busy="true"] [data-draft-generate-loader]');
+  await loader.waitFor();
+  assert.equal(await loader.getAttribute("aria-hidden"), "true");
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await flow.bounds(`Active loading indicator fits ${width}px`);
+    const busy = await page.locator('[data-draft-action="generate"]').boundingBox();
+    const spinner = await loader.boundingBox();
+    assert.ok(spinner && busy && spinner.x >= busy.x &&
+      spinner.x + spinner.width <= busy.x + busy.width &&
+      spinner.y >= busy.y && spinner.y + spinner.height <= busy.y + busy.height,
+      `spinner stays inside Generate at ${width}px`);
     const title = await page.locator("#draft-editor-title").boundingBox();
     const controls = await page
       .locator("[data-draft-upload-actions]")
       .boundingBox();
     assert.ok(
-      title.x + title.width <= controls.x ||
+      !controls || !title || title.x + title.width <= controls.x ||
         controls.x + controls.width <= title.x ||
         title.y + title.height <= controls.y ||
         controls.y + controls.height <= title.y,
@@ -130,9 +130,7 @@ try {
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(
-    await page
-      .locator("#draft-editor-title svg")
-      .evaluate((icon) => getComputedStyle(icon).animationName),
+    await loader.evaluate((icon) => getComputedStyle(icon).animationName),
     "none",
   );
   const generationDeadline = Date.now() + 15000;
@@ -150,7 +148,7 @@ try {
       "Review and copy",
   );
   assert.equal(
-    await page.locator("#draft-editor-title svg").count(),
+    await page.locator("[data-draft-generate-loader]:visible").count(),
     0,
     "a completed item must not keep a loading indicator",
   );

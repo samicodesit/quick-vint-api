@@ -2,6 +2,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { isPhotoFirstEntryEligible } from "../photoFirstFlags";
 import {
   addPendingPhotos,
+  saveFirstDraft,
+  returnToFirstDraft,
   beginPhotoFirstSignIn,
   claimPhotoFirstSignIn,
   importPhotoFirstDraft,
@@ -68,6 +70,32 @@ it("only recaps the armed, unclaimed item in its originating tab", async () => {
     "email",
   );
   expect(await pendingPhotoFirstAuthPhotos()).toEqual([]);
+});
+
+it("keeps the original upload and opens model setup once without spending the listing after sign-in", async () => {
+  const shot = jpeg();
+  const item = await addPendingPhotos([shot]);
+  await beginPhotoFirstSignIn(item.id, false, true);
+  await setPhotoFirstAuth("email", "owner@example.test");
+  await claimPhotoFirstSignIn(
+    { id: "owner", email: "owner@example.test" },
+    "email",
+  );
+  const imported = await importPhotoFirstDraft("owner", DEFAULT_DRAFT_SETTINGS);
+  expect(imported).toEqual({
+    draftId: item.id,
+    setupModel: true,
+    autoGenerate: false,
+  });
+  expect(
+    await importPhotoFirstDraft("owner", DEFAULT_DRAFT_SETTINGS),
+  ).toBeNull();
+  const store = new LocalDraftStore("owner");
+  try {
+    expect((await store.list()).drafts[0].photos[0].id).toBe(shot.id);
+  } finally {
+    store.dispose();
+  }
 });
 
 it("binds an email handoff to the verified email and imports only once for that account", async () => {
@@ -229,4 +257,46 @@ it("keeps selected photos when storage refuses the replacement record", async ()
   expect(pending?.armed).toBeUndefined();
   expect(pending?.photos.map((photo) => photo.id)).toEqual([shot.id]);
   expect(await pending?.photos[0].blob.text()).toBe("jpeg");
+});
+
+it("keeps a completed guest draft through Back and a verified next-item handoff", async () => {
+  const photo = jpeg(),
+    item = await addPendingPhotos([photo]);
+  const result = {
+    title: "Shirt",
+    description: "Blue shirt",
+    language: "en",
+    receipt: crypto.randomUUID(),
+  };
+  await expect(saveFirstDraft(item.id, [jpeg()], result)).rejects.toThrow();
+  await saveFirstDraft(item.id, [photo], result);
+  await expect(addPendingPhotos([jpeg()])).rejects.toThrow();
+  await beginPhotoFirstSignIn(item.id);
+  expect(await returnToFirstDraft()).toBe(true);
+  expect((await pendingPhotoFirst())?.result).toEqual(result);
+  await beginPhotoFirstSignIn(item.id, true);
+  await setPhotoFirstAuth("email", "owner@example.test");
+  await claimPhotoFirstSignIn(
+    { id: "mine", email: "owner@example.test" },
+    "email",
+  );
+  const claim = vi.fn().mockResolvedValue(undefined);
+  expect(
+    await importPhotoFirstDraft("other", DEFAULT_DRAFT_SETTINGS, claim),
+  ).toBeNull();
+  expect(claim).not.toHaveBeenCalled();
+  expect(
+    await importPhotoFirstDraft("mine", DEFAULT_DRAFT_SETTINGS, claim),
+  ).toEqual({ draftId: item.id, nextItem: true, autoGenerate: false });
+  expect(claim).toHaveBeenCalledWith(result.receipt);
+  const store = new LocalDraftStore("mine");
+  const saved = (await store.list()).drafts[0];
+  expect(saved.title).toBe("Shirt");
+  expect(saved.description).toBe("Blue shirt");
+  expect(saved.operation_id).not.toBe(result.receipt);
+  store.dispose();
+  expect(
+    await importPhotoFirstDraft("mine", DEFAULT_DRAFT_SETTINGS, claim),
+  ).toBeNull();
+  expect(claim).toHaveBeenCalledTimes(1);
 });

@@ -190,7 +190,7 @@ describe("RateLimiter entitlement decisions", () => {
     });
   });
 
-  it("blocks free users after exactly 5 lifetime listings when no pack credits exist", async () => {
+  it("blocks grandfathered accounts after exactly 5 lifetime listings when no pack credits exist", async () => {
     queueCommonPreflight();
     queueRateCount(0);
 
@@ -199,6 +199,7 @@ describe("RateLimiter entitlement decisions", () => {
       subscription_status: "free",
       subscription_tier: "free",
       api_calls_this_month: 999,
+      free_trial_limit: 5,
       free_lifetime_generations_used: 5,
       pack_credits: 0,
     });
@@ -221,6 +222,7 @@ describe("RateLimiter entitlement decisions", () => {
       subscription_status: "free",
       subscription_tier: "free",
       api_calls_this_month: 999,
+      free_trial_limit: 5,
       free_lifetime_generations_used: 5,
       pack_credits: 2,
     });
@@ -460,6 +462,7 @@ describe("RateLimiter entitlement decisions", () => {
         subscription_status: "free",
         subscription_tier: "free",
         api_calls_this_month: 8,
+        free_trial_limit: 5,
         free_lifetime_generations_used: 5,
         pack_credits: 0,
       },
@@ -541,6 +544,7 @@ describe("RateLimiter entitlement decisions", () => {
         subscription_status: "free",
         subscription_tier: "free",
         api_calls_this_month: 0,
+        free_trial_limit: 5,
         free_lifetime_generations_used: 2,
         pack_credits: 0,
       },
@@ -569,6 +573,7 @@ describe("RateLimiter entitlement decisions", () => {
         subscription_status: "free",
         subscription_tier: "free",
         api_calls_this_month: 999,
+        free_trial_limit: 5,
         free_lifetime_generations_used: 5,
         pack_credits: 4,
       },
@@ -834,6 +839,7 @@ describe("RateLimiter entitlement decisions", () => {
         subscription_status: "free",
         subscription_tier: "free",
         api_calls_this_month: 15,
+        free_trial_limit: 5,
         free_lifetime_generations_used: 5,
         pack_credits: 20,
       },
@@ -1021,6 +1027,7 @@ describe("RateLimiter entitlement decisions", () => {
       subscription_status: "free",
       subscription_tier: "free",
       api_calls_this_month: 5,
+      free_trial_limit: 5,
       free_lifetime_generations_used: 5,
       pack_credits: 0,
     });
@@ -1053,6 +1060,7 @@ describe("RateLimiter entitlement decisions", () => {
       subscription_status: "free",
       subscription_tier: "free",
       api_calls_this_month: 5,
+      free_trial_limit: 5,
       free_lifetime_generations_used: 5,
       pack_credits: 0,
     });

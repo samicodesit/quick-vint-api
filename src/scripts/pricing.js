@@ -6,7 +6,11 @@ import {
   normalizePricingPlanTier,
 } from "../utils/pricingPlanAction.ts";
 import { hasPaidEntitlementStatus } from "../utils/subscriptionStatus.ts";
-import { saveInstallPlanIntent } from "../utils/installPlanIntent.ts";
+import {
+  clearInstallPlanIntent,
+  readInstallPlanIntent,
+  saveInstallPlanIntent,
+} from "../utils/installPlanIntent.ts";
 
 // Original Pricing Page Logic starts here
 // API Base URL - Use current origin to avoid CORS issues
@@ -18,6 +22,7 @@ const SIGN_IN_REFRESH_TIMEOUT_MS = 5 * 60 * 1000;
 
 const PRICING_MESSAGES = {
   el: {
+    managePlan: "Διαχείριση συνδρομής",
     openingBilling: "Άνοιγμα χρέωσης…",
     openingSignIn: "Άνοιγμα AutoLister…",
     popupOpened: "Συνδέσου και μετά γύρνα εδώ.",
@@ -25,6 +30,7 @@ const PRICING_MESSAGES = {
     signedIn: "Συνδέθηκες. Διάλεξε πρόγραμμα.",
   },
   en: {
+    managePlan: "Manage plan",
     openingBilling: "Opening billing…",
     openingSignIn: "Opening AutoLister AI...",
     popupOpened: "Sign in, then return here.",
@@ -32,6 +38,7 @@ const PRICING_MESSAGES = {
     signedIn: "Signed in. Choose a plan.",
   },
   fr: {
+    managePlan: "Gérer le forfait",
     openingBilling: "Ouverture de la facturation…",
     openingSignIn: "Ouverture d'AutoLister AI...",
     popupOpened: "Connectez-vous, puis revenez ici.",
@@ -40,6 +47,7 @@ const PRICING_MESSAGES = {
     signedIn: "Connecté. Choisissez une offre.",
   },
   de: {
+    managePlan: "Abo verwalten",
     openingBilling: "Abrechnung wird geöffnet…",
     openingSignIn: "AutoLister AI wird geöffnet...",
     popupOpened: "Einloggen, dann hierher zurückkehren.",
@@ -48,6 +56,7 @@ const PRICING_MESSAGES = {
     signedIn: "Eingeloggt. Wähle einen Plan.",
   },
   nl: {
+    managePlan: "Abonnement beheren",
     openingBilling: "Facturering openen…",
     openingSignIn: "AutoLister AI openen...",
     popupOpened: "Log in en kom daarna hier terug.",
@@ -55,6 +64,7 @@ const PRICING_MESSAGES = {
     signedIn: "Ingelogd. Kies een plan.",
   },
   pl: {
+    managePlan: "Zarządzaj planem",
     openingBilling: "Otwieranie rozliczeń…",
     openingSignIn: "Otwieranie AutoLister AI...",
     popupOpened: "Zaloguj się, potem wróć tutaj.",
@@ -62,6 +72,7 @@ const PRICING_MESSAGES = {
     signedIn: "Zalogowano. Wybierz plan.",
   },
   es: {
+    managePlan: "Gestionar plan",
     openingBilling: "Abriendo la facturación…",
     openingSignIn: "Abriendo AutoLister AI...",
     popupOpened: "Inicia sesión y vuelve aquí.",
@@ -69,6 +80,7 @@ const PRICING_MESSAGES = {
     signedIn: "Sesión iniciada. Elige un plan.",
   },
   it: {
+    managePlan: "Gestisci abbonamento",
     openingBilling: "Apertura della fatturazione…",
     openingSignIn: "Apertura di AutoLister AI...",
     popupOpened: "Accedi, poi torna qui.",
@@ -76,6 +88,7 @@ const PRICING_MESSAGES = {
     signedIn: "Accesso effettuato. Scegli un piano.",
   },
   pt: {
+    managePlan: "Gerir plano",
     openingBilling: "A abrir a faturação…",
     openingSignIn: "A abrir o AutoLister AI...",
     popupOpened: "Inicie sessão e volte aqui.",
@@ -194,7 +207,7 @@ function sendExtensionMessage(
         }
         finish(response);
       });
-    } catch (e) {
+    } catch {
       finish(null);
       return;
     }
@@ -215,8 +228,14 @@ function showStatusMessage(message, type = "info") {
     messageBox.style.textAlign = "center";
     messageBox.style.boxShadow = "0 10px 24px rgba(15, 23, 42, 0.08)";
 
+    const sellerTerms = document.querySelector?.(
+      "[data-seller-plans] .al-terms",
+    );
     const monthlyPanel = document.getElementById("billing-monthly");
-    if (monthlyPanel) {
+    if (sellerTerms) {
+      messageBox.style.margin = "0";
+      sellerTerms.after(messageBox);
+    } else if (monthlyPanel) {
       monthlyPanel.before(messageBox);
     } else {
       document.body.prepend(messageBox);
@@ -233,7 +252,15 @@ function showStatusMessage(message, type = "info") {
   messageBox.textContent = message;
   messageBox.style.background = palette.background;
   messageBox.style.border = `1px solid ${palette.border}`;
+  if (type === "error") messageBox.scrollIntoView?.({ block: "nearest" });
   messageBox.style.color = palette.color;
+}
+
+function checkoutError() {
+  return (
+    globalThis.AutoListerSharedUiCopy?.billing?.[getPricingLocale()]
+      ?.checkoutError || "Could not open checkout. Please try again."
+  );
 }
 
 function openExternalWindow(loadingLabel) {
@@ -250,7 +277,7 @@ function openExternalWindow(loadingLabel) {
       page.body.append(message);
     }
     return pendingWindow;
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -392,8 +419,38 @@ function decodeUserData(token) {
   }
 }
 
+// The shared picker rewrites the Pay label on each selection. Preserve its
+// localized amount for packs and restore it if the seller signs out.
+function updateSellerAction(selectionChanged = false) {
+  const subscribed =
+    !!currentUser?.email &&
+    hasPaidEntitlementStatus(currentProfile?.subscription_status);
+  document.querySelectorAll("[data-pricing-free]").forEach((link) => {
+    link.hidden = subscribed;
+  });
+  document.querySelectorAll("[data-seller-plans]").forEach((host) => {
+    host.inert = isPricingStateLoading;
+    const submit = host.querySelector("[data-plan-submit]");
+    if (!submit) return;
+    if (selectionChanged || !submit.dataset.payText) {
+      submit.dataset.payText = submit.textContent;
+      submit.dataset.payLabel = submit.getAttribute("aria-label");
+    }
+    const manage =
+      subscribed && !host.querySelector('[value="once"][aria-pressed="true"]');
+    submit.textContent = manage
+      ? pricingMessage("managePlan")
+      : submit.dataset.payText;
+    submit.setAttribute(
+      "aria-label",
+      manage ? pricingMessage("managePlan") : submit.dataset.payLabel,
+    );
+  });
+}
+
 // Update button states based on user context
 function updateButtonStates() {
+  updateSellerAction();
   const buttons = {
     free: document.getElementById("btn-free"),
     starter: document.getElementById("btn-starter"),
@@ -515,6 +572,54 @@ async function applyPricingOfferToken(token) {
 function bindPricingActions() {
   if (pricingActionsBound) return;
   pricingActionsBound = true;
+  const host = document.querySelector?.("[data-seller-plans]");
+  if (host && globalThis.AutoListerSharedUiCopy) {
+    const query = new URLSearchParams(location.search);
+    const once = query.get("billing") === "once";
+    const annual = query.get("interval") === "annual";
+    globalThis.AutoListerSharedUiCopy.mountSellerPlans(
+      host,
+      host.dataset.locale,
+      once ? "once" : annual ? "annual" : "monthly",
+      async (id, mode) => {
+        if (isPricingStateLoading) return;
+        document.getElementById("pricing-status-message")?.remove();
+        if (!currentUser?.email) {
+          const params = new URLSearchParams({
+            plans: mode === "once" ? "credits" : "1",
+            selection: id,
+            interval: mode,
+          });
+          window.location.assign(
+            localizedAppPath(
+              normalizeSiteLocale(getPricingLocale()),
+              "/app?" + params,
+            ),
+          );
+        } else if (mode === "once")
+          await handleCreditPackSelection(id, { sameWindow: true });
+        else if (getPricingPlanAction(currentProfile, id) !== "checkout")
+          await openCustomerPortal();
+        else
+          await handlePaidPlanSelection(id, {
+            sameWindow: true,
+            interval: mode,
+          });
+      },
+    );
+    if (!once && query.get("checkout_plan") === "pro")
+      host.querySelector('[value="pro"]')?.click();
+    // A newer choice on this page takes priority over a pre-install plan.
+    host.addEventListener("seller-selection", () => {
+      document.getElementById("pricing-status-message")?.remove();
+      updateSellerAction(true);
+      try {
+        clearInstallPlanIntent(window.localStorage);
+      } catch {
+        // Storage may be disabled.
+      }
+    });
+  }
 
   document
     .getElementById("btn-free")
@@ -564,6 +669,27 @@ function bindPricingActions() {
   });
   if (new URLSearchParams(window.location.search).get("billing") === "once")
     selectBillingMode("once");
+}
+
+// Older paid install buttons saved a monthly plan before opening the store.
+// On return, select that row only. Checkout still requires a separate click.
+function restoreInstallPlan() {
+  const host = document.querySelector?.("[data-seller-plans]");
+  if (!host || !hasExtension || currentPricingOffer) return;
+  const query = new URLSearchParams(window.location.search);
+  if (
+    query.has("checkout_plan") ||
+    query.has("billing") ||
+    query.has("interval")
+  )
+    return;
+  try {
+    const intent = readInstallPlanIntent(window.localStorage);
+    if (intent?.plan === "starter" || intent?.plan === "pro")
+      host.querySelector(`.al-row[value="${intent.plan}"]`)?.click();
+  } catch {
+    // Storage may be disabled.
+  }
 }
 
 // Handle button clicks
@@ -661,9 +787,12 @@ function createCheckoutContext(checkoutKind, source = "pricing_page") {
 async function handlePaidPlanSelection(planName, options = {}) {
   const pendingWindow = options.sameWindow ? null : openExternalWindow();
   const offerToken =
-    currentPricingOfferToken && currentPricingOffer?.targetTier === planName
+    !options.interval && currentPricingOffer?.targetTier === planName
       ? currentPricingOfferToken
       : null;
+  // Only previously issued offers use the retired prices. Ordinary direct
+  // links and sign-in resumptions must match the displayed seller catalog.
+  const legacyOffer = offerToken || options.winback;
   const checkoutContext = createCheckoutContext(
     "subscription",
     offerToken ? "pricing_offer" : "pricing_page",
@@ -682,6 +811,9 @@ async function handlePaidPlanSelection(planName, options = {}) {
       body: JSON.stringify({
         email: currentUser.email,
         tier: planName,
+        ...(!legacyOffer
+          ? { interval: options.interval || "monthly", catalog: "seller_v2" }
+          : {}),
         source: offerToken ? "pricing_offer" : "pricing_page",
         utm: getUtmParams(),
         ...(offerToken ? { offerToken } : {}),
@@ -691,12 +823,6 @@ async function handlePaidPlanSelection(planName, options = {}) {
     const data = await response.json();
 
     if (response.ok && data.url) {
-      showStatusMessage(
-        offerToken
-          ? "20% off applied at checkout."
-          : "Opening secure Stripe Checkout.",
-        "success",
-      );
       trackEvent("checkout_opened", {
         plan: planName,
         context: checkoutContext,
@@ -714,10 +840,7 @@ async function handlePaidPlanSelection(planName, options = {}) {
       });
       closeExternalWindow(pendingWindow);
       console.error("Checkout error:", data);
-      showStatusMessage(
-        data.error || "Unable to open Stripe Checkout. Please try again.",
-        "error",
-      );
+      showStatusMessage(data.error || checkoutError(), "error");
     }
   } catch (error) {
     trackEvent("checkout_failed", {
@@ -732,10 +855,7 @@ async function handlePaidPlanSelection(planName, options = {}) {
     });
     closeExternalWindow(pendingWindow);
     console.error("Checkout error:", error);
-    showStatusMessage(
-      "Connection issue while opening checkout. Please try again.",
-      "error",
-    );
+    showStatusMessage(checkoutError(), "error");
   }
 }
 
@@ -801,6 +921,9 @@ async function handleCreditPackSelection(packId, { sameWindow = false } = {}) {
         body: JSON.stringify({
           email: currentUser.email,
           packId,
+          ...(packId === "credits_10" || packId === "credits_30"
+            ? { catalog: "seller_v2" }
+            : {}),
           source: "pricing_page",
           utm: getUtmParams(),
         }),
@@ -810,7 +933,6 @@ async function handleCreditPackSelection(packId, { sameWindow = false } = {}) {
     const data = await response.json();
 
     if (response.ok && data.url) {
-      showStatusMessage("Opening secure Stripe Checkout.", "success");
       trackEvent("checkout_opened", {
         plan: "credit_pack",
         context: checkoutContext,
@@ -828,10 +950,7 @@ async function handleCreditPackSelection(packId, { sameWindow = false } = {}) {
       });
       closeExternalWindow(pendingWindow);
       console.error("Credit checkout error:", data);
-      showStatusMessage(
-        data.error || "Unable to open Stripe Checkout. Please try again.",
-        "error",
-      );
+      showStatusMessage(data.error || checkoutError(), "error");
     }
   } catch (error) {
     trackEvent("checkout_failed", {
@@ -846,10 +965,7 @@ async function handleCreditPackSelection(packId, { sameWindow = false } = {}) {
     });
     closeExternalWindow(pendingWindow);
     console.error("Credit checkout error:", error);
-    showStatusMessage(
-      "Connection issue while opening checkout. Please try again.",
-      "error",
-    );
+    showStatusMessage(checkoutError(), "error");
   }
 }
 
@@ -896,7 +1012,6 @@ async function openCustomerPortal() {
       }
       url = data.url;
     }
-    showStatusMessage("Opening your Stripe customer portal.", "success");
     trackEvent("billing_portal_opened", { context: checkoutContext });
     sendExternalWindowToUrl(pendingWindow, url);
   } catch (error) {
@@ -938,7 +1053,16 @@ async function initializePage() {
   bindPricingActions();
   isPricingStateLoading = true;
   updateButtonStates();
+  try {
+    await initializeBillingContext();
+  } finally {
+    isPricingStateLoading = false;
+    updateButtonStates();
+    restoreInstallPlan();
+  }
+}
 
+async function initializeBillingContext() {
   // Check URL parameters first (they have priority if coming from extension)
   const urlParams = new URLSearchParams(window.location.search);
   const offerToken = urlParams.get("offer") || urlParams.get("offer_token");
@@ -1010,7 +1134,6 @@ async function initializePage() {
         hasExtension,
         isSignedIn,
         userPlan,
-        userEmail,
       });
     }
   }
@@ -1026,10 +1149,6 @@ async function initializePage() {
     }
   }
 
-  // Update button states
-  isPricingStateLoading = false;
-  updateButtonStates();
-
   const offerPlan = currentPricingOffer?.targetTier;
   const requestedCheckoutPlan = normalizeCheckoutPlan(
     urlParams.get("checkout_plan"),
@@ -1043,7 +1162,11 @@ async function initializePage() {
     return;
   }
 
-  if (requestedCheckoutPlan) {
+  const winback = urlParams.get("utm_campaign") === "uninstall_offer";
+  if (
+    requestedCheckoutPlan &&
+    (winback || requestedCheckoutPlan !== "business")
+  ) {
     const requestedButton = document.getElementById(
       `btn-${requestedCheckoutPlan}`,
     );
@@ -1055,6 +1178,8 @@ async function initializePage() {
     ) {
       await handlePaidPlanSelection(requestedCheckoutPlan, {
         sameWindow: true,
+        winback,
+        interval: urlParams.get("interval") === "annual" ? "annual" : "monthly",
       });
     }
   }
@@ -1065,12 +1190,14 @@ window.addEventListener("DOMContentLoaded", initializePage);
 
 // Refresh user data when page gains focus (in case user signed in through extension)
 window.addEventListener("focus", async () => {
+  if (isPricingStateLoading) return;
   if (!hasExtension) {
     if (!usesChromeStore()) return;
     const extensionInstalled = await checkExtensionInstalled();
     if (!extensionInstalled) return;
     hasExtension = true;
     updateButtonStates();
+    restoreInstallPlan();
   }
 
   await refreshUserFromExtension();

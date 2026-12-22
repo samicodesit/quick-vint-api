@@ -1,6 +1,7 @@
 import vm from "node:vm";
 import { build } from "esbuild";
 import { expect, it } from "vitest";
+import { saveInstallPlanIntent } from "../../utils/installPlanIntent";
 
 it("keeps a background-installed extension detected when focus checks overlap", async () => {
   const { outputFiles } = await build({
@@ -151,4 +152,84 @@ it("keeps a background-installed extension detected when focus checks overlap", 
   expect(buttons.get("btn-business")?.text.textContent).toBe(
     "Sign in to continue",
   );
+});
+
+it("restores a paid install choice once on return without starting checkout", async () => {
+  const { outputFiles } = await build({
+    entryPoints: ["src/scripts/pricing.js"],
+    bundle: true,
+    format: "iife",
+    write: false,
+  });
+  let stored: string | null = null;
+  const localStorage = {
+    getItem: () => stored,
+    setItem: (_key: string, value: string) => {
+      stored = value;
+    },
+    removeItem: () => {
+      stored = null;
+    },
+  };
+  saveInstallPlanIntent(localStorage, "pro");
+  const handlers: Record<string, () => Promise<void>> = {};
+  const clicks: string[] = [];
+  const host = {
+    dataset: { locale: "en" },
+    addEventListener(name: string, fn: () => Promise<void>) {
+      handlers[name] = fn;
+    },
+    querySelector(selector: string) {
+      return {
+        click() {
+          clicks.push(selector);
+          handlers["seller-selection"]();
+        },
+      };
+    },
+  };
+  const location = new URL("https://autolister.app/pricing");
+  const context: Record<string, any> = {
+    location,
+    URL,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    AutoListerSharedUiCopy: { mountSellerPlans() {} },
+    document: {
+      documentElement: { lang: "en", dataset: { homeEntryRoute: "extension" } },
+      getElementById() {},
+      querySelector: () => host,
+      querySelectorAll: () => [],
+      addEventListener() {},
+    },
+    window: {
+      location,
+      localStorage,
+      addEventListener(name: string, fn: () => Promise<void>) {
+        handlers[name] = fn;
+      },
+    },
+  };
+  vm.runInNewContext(outputFiles[0].text, context);
+  await handlers.DOMContentLoaded();
+  expect(clicks).toEqual([]);
+  const messages: string[] = [];
+  context.chrome = context.window.chrome = {
+    runtime: {
+      sendMessage(
+        _id: string,
+        message: { type: string },
+        reply: (response: unknown) => void,
+      ) {
+        messages.push(message.type);
+        reply(message.type === "PING" ? { installed: true } : null);
+      },
+    },
+  };
+  await handlers.focus();
+  await handlers.focus();
+  expect(messages).toEqual(["PING", "GET_USER_PROFILE", "GET_USER_PROFILE"]);
+  expect(clicks).toEqual(['.al-row[value="pro"]']);
+  expect(stored).toBeNull();
 });

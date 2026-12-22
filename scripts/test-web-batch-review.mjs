@@ -19,9 +19,7 @@ async function until(predicate, message) {
   }
 }
 try {
-  await page.locator("[data-style-finish]:visible").click();
-  await page.locator('[data-draft-action="back"]:visible').click();
-  await flow.click("bulk");
+  await flow.openBatch();
   await flow.upload(items === 2 ? 4 : items, true);
   if (items === 2) {
     for (let group = 1; group <= 2; group++) {
@@ -65,7 +63,7 @@ try {
     const footer = await page.locator("[data-draft-editor-footer]").boundingBox();
     assert.ok(bar && footer && bar.y + bar.height <= footer.y, "progress cannot overlap the item action");
     const brand = await page.locator(".mobile-workspace-brand").boundingBox();
-    const settings = await page.locator(".mobile-header-settings").boundingBox();
+    const settings = await page.locator(".mobile-header-settings:visible").first().boundingBox();
     assert.ok(brand.x + brand.width <= settings.x, "header settings cannot overlap the brand");
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -78,6 +76,7 @@ try {
   await page.locator('[data-draft-field="description"]').fill("Seller reviewed this first draft while the batch continued.");
   await flow.saved();
   await flow.click("copy-description");
+  await page.locator("dialog.mobile-extension-suggestion .suggest-later").click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "Seller reviewed this first draft while the batch continued.");
   const first = (await flow.snapshot()).drafts.find(draft => draft.title === "Dress 1");
   assert.equal(first.state, "draft", "copying is not publishing");

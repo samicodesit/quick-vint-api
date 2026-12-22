@@ -95,6 +95,7 @@ async function reserveWelcomeEmailClaim(input: {
   stripeCheckoutSessionId?: string | null;
   idempotencyKey: string;
   payload: WelcomePayload;
+  policyVersion?: string;
   renewalStopped?: boolean;
 }): Promise<WelcomeClaim | null> {
   const nowIso = new Date().toISOString();
@@ -112,7 +113,10 @@ async function reserveWelcomeEmailClaim(input: {
       idempotency_key: input.idempotencyKey,
       payload: input.payload,
       payload_sha256: billingEvidenceHash(input.payload),
-      content_version: "paid-welcome/2026-10-28",
+      content_version:
+        input.policyVersion === "2026-12-22"
+          ? "paid-welcome/2026-12-22"
+          : "paid-welcome/2026-10-28",
       first_attempt_at: nowIso,
       status: "sending",
       attempts: 1,
@@ -192,7 +196,10 @@ async function reserveWelcomeEmailClaim(input: {
         ? {
             payload: input.payload,
             payload_sha256: billingEvidenceHash(input.payload),
-            content_version: "paid-welcome/2026-10-28",
+            content_version:
+              input.policyVersion === "2026-12-22"
+                ? "paid-welcome/2026-12-22"
+                : "paid-welcome/2026-10-28",
             first_attempt_at: nowIso,
           }
         : {}),
@@ -249,6 +256,7 @@ export async function sendSubscriptionWelcomeEmailOnce(input: SendInput) {
     stripeSubscriptionId: input.stripeSubscriptionId,
     stripeCheckoutSessionId: input.stripeCheckoutSessionId,
     idempotencyKey,
+    policyVersion: input.billing?.policyVersion,
     renewalStopped: input.billing?.renewalStopped,
     payload: {
       from: BRAND.from,

@@ -15,9 +15,7 @@ async function until(predicate, message) {
   }
 }
 try {
-  await page.locator("[data-style-finish]:visible").click();
-  await flow.click("back");
-  await flow.click("bulk");
+  await flow.openBatch();
   await flow.upload(2, true);
   for (const checkbox of await page.locator("[data-draft-pool] input").all())
     await checkbox.check();
@@ -125,7 +123,7 @@ try {
     await page
       .locator('[data-draft-action="copy-title"]')
       .getAttribute("aria-label"),
-    "Copy previous title",
+    "Copy previous: Title",
   );
   assert.match(
     await page.locator('[data-draft-action="done"]:visible').innerText(),

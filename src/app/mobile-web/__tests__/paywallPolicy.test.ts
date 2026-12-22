@@ -33,8 +33,8 @@ describe("extension-compatible web paywall rules", () => {
     expect(
       getMobilePaywall(usage("free", "free_lifetime_limit")),
     ).toMatchObject({
-      title: "You’ve used all 5 free listings",
-      options: ["starter", "pro", "business", "credit_pack"],
+      title: "Your free listing is used",
+      options: ["starter", "pro", "credit_pack"],
     });
   });
   it("uses the requested billing language for the free-limit explanation", () => {
@@ -45,7 +45,7 @@ describe("extension-compatible web paywall rules", () => {
         "fr-FR",
       ),
     ).toMatchObject({
-      title: "Vous avez utilisé vos 5 annonces gratuites",
+      title: "Annonce gratuite utilisée",
       message:
         "Choisissez un forfait ou achetez des crédits sans abonnement pour continuer.",
     });
@@ -55,18 +55,16 @@ describe("extension-compatible web paywall rules", () => {
         undefined,
         "unknown",
       )?.title,
-    ).toBe("You’ve used all 5 free listings");
+    ).toBe("Your free listing is used");
   });
   it.each(["daily_limit", "monthly_limit"])(
     "tailors %s to the current paid tier",
     (code) => {
       expect(getMobilePaywall(usage("starter", code))?.options).toEqual([
         "pro",
-        "business",
         "credit_pack",
       ]);
       expect(getMobilePaywall(usage("pro", code))?.options).toEqual([
-        "business",
         "credit_pack",
       ]);
       expect(getMobilePaywall(usage("business", code))?.options).toEqual([
@@ -78,7 +76,7 @@ describe("extension-compatible web paywall rules", () => {
   it("keeps paid continuation and account review available for duplicate-trial pauses", () => {
     expect(getMobilePaywall(usage("free", "account_paused"))).toMatchObject({
       title: "Continue with a paid option",
-      options: ["starter", "pro", "business", "credit_pack"],
+      options: ["starter", "pro", "credit_pack"],
       support: true,
     });
   });
@@ -122,7 +120,7 @@ describe("extension-compatible web paywall rules", () => {
   });
   it("shows only plans that unlock paid tone controls", () => {
     expect(getMobilePaywall({ canGenerate: true }, "feature")?.options).toEqual(
-      ["pro", "business"],
+      ["pro"],
     );
   });
 });

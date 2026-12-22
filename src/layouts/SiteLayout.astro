@@ -2,7 +2,6 @@
 import { localizedAppPath, localizedPath } from "../i18n/routing";
 import { homeItemMedia, heroImageSizes } from "../scripts/home-item-media";
 import SiteAppearance from "../components/SiteAppearance.astro";
-import { includeHomepageRedesign, reviewHomepage } from "../scripts/homepageRedesignBuild";
 import "../styles/global.css";
 import "../styles/home-ending.css";
 import LanguageSwitcher from "../components/LanguageSwitcher.astro";
@@ -10,7 +9,6 @@ import { SITE_COPY, SITE_EXTRA_COPY, normalizeSiteLocale } from "../i18n/site.js
 import { HOME_ENTRY_ROUTES } from "../i18n/homeEntryRoutes";
 import { bootstrapHomepageEntryRoute } from "../scripts/homepageEntryRoute";
 import { blogPath, normalizeBlogLocale } from "../i18n/blog";
-import { bootstrapHomepageExperiment, HOMEPAGE_EXPERIMENT, LANDING_REDESIGN } from "../scripts/homepageExperiment";
 import { HOME_PRICING } from "../i18n/homePricing";
 import { ARCH_COPY } from "../i18n/arch";
 import "../styles/arch.css";
@@ -76,9 +74,8 @@ const localePrefix = resolvedLocale === "en" ? "" : `/${resolvedLocale}`;
 const homeHref = `${localePrefix}/`;
 const isHomepage = homepage || Astro.url.pathname.replace(/\/$/, "") === homeHref.replace(/\/$/, "");
 const isBlog = /^(?:\/(?:fr|de|nl))?\/blog(?:\/|$)/.test(Astro.url.pathname);
-const endingEnabled = includeHomepageRedesign && (isHomepage || isBlog);
+const endingEnabled = isHomepage || isBlog;
 const endingCopy = HOME_PRICING[resolvedLocale];
-const homeExperiment = import.meta.env.PUBLIC_HOME_REDESIGN_TEST === "1" ? LANDING_REDESIGN : HOMEPAGE_EXPERIMENT;
 const isPricing = localeBasePath === "/pricing";
 const adaptiveNav = isHomepage || isPricing;
 const navWebPrimary = webPrimary || adaptiveNav;
@@ -94,10 +91,9 @@ const chromeHref =
 ---
 
 <!doctype html>
-<html lang={htmlLang} class="scroll-smooth" data-home-redesign={reviewHomepage && isHomepage ? "b" : undefined} data-blog-redesign={reviewHomepage && isBlog ? "b" : undefined}>
+<html lang={htmlLang} class="scroll-smooth" data-home-redesign={isHomepage ? "b" : undefined} data-blog-redesign={isBlog ? "b" : undefined}>
   <head>
-    {!(includeHomepageRedesign && isHomepage) && <link rel="preload" href="/fonts/geist-latin-wght-normal-19f9c925.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
-    {isHomepage && !includeHomepageRedesign && <link rel="preload" as="image" href="/video-draft-poster.webp" type="image/webp" />}
+    {!isHomepage && <link rel="preload" href="/fonts/geist-latin-wght-normal-19f9c925.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
     <style is:global>
       @media (prefers-reduced-motion: reduce) {
         html.scroll-smooth { scroll-behavior: auto; }
@@ -106,29 +102,8 @@ const chromeHref =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline set:html={`if((${isPhoneOrTablet.toString()})(navigator))document.documentElement.dataset.clientDevice='phone';`} />
-    {isHomepage && !reviewHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(homeExperiment)});`} />}
-    {isBlog && endingEnabled && !reviewHomepage && <script is:inline set:html={`(${bootstrapHomepageExperiment.toString()})(window,${JSON.stringify(LANDING_REDESIGN)});`} />}
     {adaptiveNav && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window,${isPricing});`} />}
-    {isHomepage && includeHomepageRedesign && <script is:inline define:vars={{ responsiveSrc: homeItemMedia("knitwear").main.avifSrcset, displaySizes: heroImageSizes }}>
-      if (document.documentElement.dataset.homeRedesign === "b") {
-        const preload = document.createElement("link");
-        preload.rel = "preload";
-        preload.as = "image";
-        preload.type = "image/avif";
-        preload.imageSrcset = responsiveSrc;
-        preload.imageSizes = displaySizes;
-        preload.fetchPriority = "high";
-        document.head.appendChild(preload);
-      } else {
-        const font = document.createElement("link");
-        font.rel = "preload";
-        font.as = "font";
-        font.type = "font/woff2";
-        font.crossOrigin = "anonymous";
-        font.href = "/fonts/geist-latin-wght-normal-19f9c925.woff2";
-        document.head.appendChild(font);
-      }
-    </script>}
+    {isHomepage && <link rel="preload" as="image" type="image/avif" imagesrcset={homeItemMedia("knitwear").main.avifSrcset} imagesizes={heroImageSizes} fetchpriority="high" />}
     <SiteAppearance homepage={isHomepage} />
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -307,7 +282,7 @@ const chromeHref =
           </div>
 
           <!-- Mobile menu button -->
-          {endingEnabled && isHomepage && <>
+          {isHomepage && <>
             <a class="arch-only arch-start home-route-web" href={localizedAppPath(resolvedLocale, "/app?ref=home_nav")} data-track-event="web_app_click" data-track-context="home_nav_web">{ARCH_COPY[resolvedLocale].start}</a>
             <a class="arch-only arch-start home-route-extension" data-installed-entry href={chromeHref} target="_blank" rel="noopener noreferrer" data-track-event="chrome_store_click" data-track-context="home_nav_extension">{ARCH_COPY[resolvedLocale].start}</a>
           </>}

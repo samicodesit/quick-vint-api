@@ -11,7 +11,11 @@ type WelcomeBillingInput = {
 function confirmationPricing(
   input: WelcomeBillingInput,
 ): Partial<PaidWelcomeBilling> {
-  if (input.checkoutSession?.metadata?.billing_policy_version !== "2026-10-28")
+  if (
+    !["2026-10-28", "2026-12-22"].includes(
+      input.checkoutSession?.metadata?.billing_policy_version || "",
+    )
+  )
     return {};
   const session = input.checkoutSession;
   const amount =
@@ -31,7 +35,7 @@ function confirmationPricing(
     !Number.isInteger(baseAmount) ||
     baseAmount < 0 ||
     !getValidCurrency(price?.currency) ||
-    price?.recurring?.interval !== "month" ||
+    !["month", "year"].includes(price?.recurring?.interval) ||
     price?.recurring?.interval_count !== 1
   ) {
     throw new Error("Incomplete subscription confirmation pricing");
@@ -130,8 +134,9 @@ function getSubscriptionCurrentPeriodEnd(subscription: any): string | null {
 export function getWelcomeBillingDetails(
   input: WelcomeBillingInput,
 ): PaidWelcomeBilling | undefined {
-  const confirmation =
-    input.checkoutSession?.metadata?.billing_policy_version === "2026-10-28";
+  const confirmation = ["2026-10-28", "2026-12-22"].includes(
+    input.checkoutSession?.metadata?.billing_policy_version || "",
+  );
   if (
     (!confirmation &&
       (input.status !== "active" ||
@@ -230,6 +235,10 @@ export function getWelcomeBillingDetails(
     ...(input.checkoutSession?.metadata?.billing_policy_version
       ? {
           policyVersion: input.checkoutSession.metadata.billing_policy_version,
+          annual: price?.recurring?.interval === "year",
+          sellerCredits: input.checkoutSession.metadata.seller_credits
+            ? Number(input.checkoutSession.metadata.seller_credits)
+            : undefined,
         }
       : {}),
   };
@@ -252,7 +261,9 @@ export async function resolveWelcomeBillingDetails(input: {
 }): Promise<PaidWelcomeBilling | undefined> {
   if (input.checkoutSession) {
     if (
-      input.checkoutSession.metadata?.billing_policy_version === "2026-10-28" &&
+      ["2026-10-28", "2026-12-22"].includes(
+        input.checkoutSession.metadata?.billing_policy_version || "",
+      ) &&
       input.stripe.subscriptions?.retrieve
     ) {
       const subscription = await input.stripe.subscriptions.retrieve(

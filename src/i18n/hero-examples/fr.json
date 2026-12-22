@@ -24,18 +24,18 @@
     "model": "Modèle IA",
     "pricing": "Tarifs",
     "login": "Connexion",
-    "start": "Essayer 5 annonces offertes",
-    "free": "5 offertes",
+    "start": "Essayer gratuitement",
+    "free": "1 offerte",
     "heading": "L’assistant IA pour vos annonces Vinted.",
     "chrome": "Ajouter gratuitement à Chrome",
     "or": "ou",
     "browser": "essayer dans le navigateur",
     "upload": "Ajouter mes photos gratuitement",
-    "listings": "5 annonces offertes",
+    "listings": "1 annonce offerte",
     "noLogin": "Sans connexion à Vinted",
     "noCard": "Sans carte bancaire",
     "mobileCard": "Sans carte bancaire",
-    "mobileListings": "5 annonces offertes"
+    "mobileListings": "1 annonce offerte"
   },
   "stats": [
     "Plus de {count} brouillons générés",

@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   DraftAutosave,
   DraftQueue,
+  draftBatchPlan,
   draftGenerationAllowance,
 } from "../draftWorkflow";
 import type { MobileUsage } from "../generationClient";
@@ -134,6 +135,77 @@ it("keeps batch positions when the first item is removed or fails and resets for
   expect(calls).toEqual(["first", "later", undefined]);
 });
 
+it("estimates mixed batch costs in order without skipping an unaffordable Back", () => {
+  const ids = ["front", "pair", "attached"];
+  const backs = new Set(["pair"]);
+  expect(draftBatchPlan(ids, backs, 2)).toEqual({ count: 1, total: 4 });
+  expect(draftBatchPlan(ids, backs, 3)).toEqual({ count: 2, total: 4 });
+  expect(draftBatchPlan(ids, backs, 4)).toEqual({ count: 3, total: 4 });
+  expect(draftBatchPlan(ids, new Set(), 1)).toEqual({ count: 1, total: 3 });
+});
+it("keeps a paused pair's place and original Back choice through a paid resume", async () => {
+  let credits = 3;
+  const calls: string[] = [];
+  const queue: DraftQueue = new DraftQueue(
+    async (id) => {
+      credits -= 2;
+      calls.push(id);
+    },
+    () => {},
+    async () => {
+      queue.waitingForCredits = credits < 2;
+      return !queue.waitingForCredits;
+    },
+  );
+  const backs = new Set(["a", "b"]);
+  await queue.start(["a", "b"], backs);
+  backs.clear();
+  expect(queue.remaining).toEqual(["b"]);
+  expect(queue.backIds.has("b")).toBe(true);
+  expect(queue.waitingForCredits).toBe(true);
+  expect(queue.batchPosition("b")).toBe("later");
+  credits += 10;
+  await queue.resume();
+  await queue.resume();
+  expect(calls).toEqual(["a", "b"]);
+  expect(queue.waitingForCredits).toBe(false);
+  await queue.start(["new"]);
+  expect(queue.backIds.size).toBe(0);
+});
+it("requeues a confirmed quota rejection but never marks it completed", async () => {
+  let denied = true;
+  const queue: DraftQueue = new DraftQueue(
+    async () => {
+      if (denied) {
+        queue.waitingForCredits = true;
+        throw Object.assign(new Error("Quota"), { status: 429 });
+      }
+    },
+    () => {},
+  );
+  await queue.start(["a", "b"]);
+  expect(queue.remaining).toEqual(["a", "b"]);
+  expect(queue.completed).toEqual([]);
+  expect(queue.failed.size).toBe(0);
+  denied = false;
+  await queue.resume();
+  expect(queue.completed).toEqual(["a", "b"]);
+});
+it("honors pause during a pending refund check before consuming an item", async () => {
+  const queue: DraftQueue = new DraftQueue(
+    async () => {
+      throw new Error("unexpected generation");
+    },
+    () => {},
+    async () => {
+      queue.pause();
+      return true;
+    },
+  );
+  await queue.start(["a", "b"]);
+  expect(queue.remaining).toEqual(["a", "b"]);
+  expect(queue.failed.size).toBe(0);
+});
 it("stops the queue on quota exhaustion or an uncertain result", async () => {
   for (const failure of [
     { status: 429 },

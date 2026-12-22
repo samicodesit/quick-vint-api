@@ -10,7 +10,7 @@ const downloadMock = vi.fn();
 const removeMock = vi.fn();
 const getUserMock = vi.fn();
 const rpcMock = vi.fn();
-
+const profileMock = vi.fn();
 const continueWorkMock = vi.fn();
 const reviewWork = vi.hoisted(() => [] as Promise<unknown>[]);
 const moveMock = vi.fn();
@@ -25,6 +25,10 @@ vi.mock("../../../utils/incidents/service", () => ({
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: {
     rpc: rpcMock,
+    from: (table: string) => {
+      expect(table).toBe("profiles");
+      return { select: () => ({ eq: () => ({ maybeSingle: profileMock }) }) };
+    },
     storage: {
       from: vi.fn(() => ({
         list: listMock,
@@ -254,7 +258,7 @@ function mockV2Session(
   });
 }
 
-describe("guest QR access", () => {
+describe("guest QR and paid batch access", () => {
   const sessionId = "550e8400-e29b-41d4-a716-446655440099";
   const uploaderId = "550e8400-e29b-41d4-a716-446655440100";
   const headers = {
@@ -295,7 +299,7 @@ describe("guest QR access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
-
+    vi.stubEnv("FIRST_DRAFT_DAILY_CAP", "20");
     vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
     vi.stubEnv("FREE_TRIAL_IP_QUOTA_ENABLED", "true");
     vi.stubEnv("FREE_TRIAL_IP_HASH_KEY", "x".repeat(32));
@@ -326,7 +330,7 @@ describe("guest QR access", () => {
       downloadMock,
       removeMock,
       rpcMock,
-
+      profileMock,
       getUserMock,
     ])
       mock.mockReset();
@@ -353,7 +357,7 @@ describe("guest QR access", () => {
     expect(
       (await send({ query: { ...query, action: "open" } })).statusCode,
     ).toBe(401);
-    vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "");
+    vi.stubEnv("FIRST_DRAFT_DAILY_CAP", "");
     expect((await send()).statusCode).toBe(503);
     expect(rpcMock).not.toHaveBeenCalled();
     expect(uploadMock).not.toHaveBeenCalled();
@@ -413,8 +417,8 @@ describe("guest QR access", () => {
       expiresAt: open.body.expiresAt,
     });
     expect(rpcMock.mock.calls.map(([name]) => name)).toEqual([
-      "guest_pilot_step",
-      "guest_pilot_step",
+      "reserve_guest_phone_upload",
+      "reserve_guest_phone_upload",
     ]);
     expect(getUserMock).not.toHaveBeenCalled();
   });
@@ -442,10 +446,10 @@ describe("guest QR access", () => {
       status: "open",
       sessionId,
     });
-    expect(rpcMock).toHaveBeenCalledWith("guest_pilot_step", {
+    expect(rpcMock).toHaveBeenCalledWith("reserve_guest_phone_upload", {
       p_session_key: expect.stringMatching(/^[a-f0-9]{64}$/),
       p_ip: expect.stringMatching(/^[a-f0-9]{64}$/),
-      p_action: "phone",
+      p_cap: 20,
     });
     const status = await send({
       method: "GET",
@@ -528,6 +532,82 @@ describe("guest QR access", () => {
     objects.set(key, Buffer.from(JSON.stringify(marker)));
     expect((await photo(1, "20")).statusCode).toBe(410);
     expect(objects.size).toBe(0);
+  });
+  it("allows authenticated previews without waiving account or payment blocks", async () => {
+    const preview = {
+      query: { ...query, action: "open", mode: "batch" },
+      headers: {
+        ...headers,
+        authorization: "Bearer token",
+        "x-autolister-batch-access": "preview-v1",
+      },
+    };
+    getUserMock.mockResolvedValue({ data: { user: { id: "user-1" } } });
+    rpcMock.mockReturnValue({
+      abortSignal: () => Promise.resolve({ error: null }),
+    });
+    profileMock
+      .mockResolvedValueOnce({ data: { account_status: "paused" } })
+      .mockResolvedValueOnce({ data: { subscription_status: "past_due" } })
+      .mockResolvedValueOnce({ error: { message: "unavailable" } })
+      .mockResolvedValueOnce({
+        data: { subscription_status: "free", pack_credits: 0 },
+      });
+    expect((await send(preview)).body.code).toBe("account_paused");
+    expect((await send(preview)).body.code).toBe("payment_required");
+    expect((await send(preview)).statusCode).toBe(503);
+    expect(uploadMock).not.toHaveBeenCalled();
+    expect((await send(preview)).statusCode).toBe(201);
+    const marker = JSON.parse(
+      objects.get(sessionId + "/_session.json")!.toString(),
+    );
+    expect(marker).toMatchObject({ mode: "batch", ownerId: "user-1" });
+  });
+  it("checks paid access only on new authenticated batch opens", async () => {
+    const batch = { ...query, action: "open", mode: "batch" };
+    const auth = {
+      ...headers,
+      authorization: "Bearer token",
+      "x-autolister-batch-access": "paid-v1",
+    };
+    getUserMock.mockResolvedValue({ data: { user: { id: "user-1" } } });
+    rpcMock.mockReturnValue({
+      abortSignal: () => Promise.resolve({ error: null }),
+    });
+    profileMock.mockResolvedValue({
+      data: { subscription_status: "free", pack_credits: 0 },
+    });
+    expect((await send({ headers: auth, query: batch })).body).toMatchObject({
+      code: "paid_batch_required",
+      requiresPaidBatch: true,
+    });
+    profileMock.mockResolvedValueOnce({ data: { account_status: "paused" } });
+    expect((await send({ headers: auth, query: batch })).body.code).toBe(
+      "account_paused",
+    );
+    profileMock.mockResolvedValueOnce({
+      data: { subscription_status: "past_due" },
+    });
+    expect((await send({ headers: auth, query: batch })).body.code).toBe(
+      "payment_required",
+    );
+    profileMock.mockResolvedValueOnce({
+      data: { subscription_status: "free", pack_credits: 1 },
+    });
+    expect((await send({ headers: auth, query: batch })).statusCode).toBe(201);
+    expect(
+      (await send({ headers: auth, query: { ...batch, mode: "single" } }))
+        .statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await send({
+          headers: { authorization: auth.authorization },
+          query: batch,
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(profileMock).toHaveBeenCalledTimes(4);
   });
 });
 

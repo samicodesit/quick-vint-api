@@ -1458,25 +1458,6 @@ html:has([data-drafts-enabled="true"]) {
 .draft-editor-footer p {
   width: 100%;
 }
-.draft-five-offer:not([hidden]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 12px 0 0;
-  margin-top: 12px;
-  border-top: 1px solid var(--mobile-border);
-  font-size: 14px;
-}
-.draft-five-offer p {
-  margin: 4px 0 0;
-  color: var(--mobile-muted);
-  font-size: 13px;
-}
-.draft-five-offer .draft-text-button {
-  color: var(--mobile-link, var(--autolister-arch-action, #234be8));
-  font-weight: 600;
-}
 .draft-free-meter:not([hidden]) {
   display: flex;
   align-items: stretch;
@@ -1763,6 +1744,31 @@ html:has([data-drafts-enabled="true"]) {
 .draft-batch-actions [data-draft-selected-count] {
   font-size: 14px;
   color: var(--mobile-muted);
+}
+.draft-workspace [data-batch-back]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.draft-workspace [data-batch-back] input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mobile-ink, #111315);
+}
+.draft-workspace [data-batch-back] small,
+.draft-workspace [data-batch-back]:has(:disabled) {
+  color: var(--mobile-muted);
+}
+.draft-workspace [data-batch-back]:has(:disabled) {
+  cursor: default;
+}
+.draft-batch-actions [data-selection-cost] {
+  margin: 0;
 }
 .draft-group-generation {
   min-height: 112px;
@@ -2327,7 +2333,8 @@ html:has([data-drafts-enabled="true"]) {
     box-shadow: 0 -6px 24px #25292314;
   }
   .draft-editor.is-editing .draft-editor-footer > button {
-    min-height: 48px;
+    min-height: 50px;
+    padding-inline: 8px;
     font-size: 16px;
   }
   .draft-editor.is-editing .draft-editor-footer:has([data-draft-action="add-next"]:not([hidden])) {
@@ -2480,6 +2487,12 @@ html:has([data-drafts-enabled="true"]) {
   }
   .draft-batch-actions [data-draft-action="generate-selected"] {
     width: 100%;
+  }
+  .draft-batch-actions [data-batch-back] {
+    margin-right: auto;
+  }
+  .draft-workspace:is(.has-import, .is-selecting):has([data-batch-back]:not([hidden])) {
+    padding-bottom: 200px;
   }
   .draft-import-footer .draft-actions {
     width: 100%;

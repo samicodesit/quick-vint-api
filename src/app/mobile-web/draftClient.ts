@@ -37,6 +37,12 @@ export interface DraftAttempt {
   inputVersion: number;
   requestedAt?: number;
 }
+export function canAddModelPhotos(draft: Draft) {
+  return !(
+    draft.modelPhotos?.attached &&
+    draft.modelPhotos.sourceSignature === sourcePhotoSignature(draft.photos)
+  );
+}
 type Recovery = {
   state:
     | "succeeded"
@@ -70,7 +76,13 @@ function availablePhotos(state: any): { slot: ModelPhotoSlot; url: string }[] {
   }));
   if (
     photos.length > 2 ||
-    (state.status === "ready" && photos.length !== 2) ||
+    (state.status === "ready" &&
+      !(
+        photos.length === 2 ||
+        (state.expectedPhotos === 1 &&
+          photos.length === 1 &&
+          photos[0].slot === "primary")
+      )) ||
     new Set(photos.map((p: any) => p.slot)).size !== photos.length ||
     photos.some(
       (p: any) =>
@@ -84,7 +96,11 @@ function availablePhotos(state: any): { slot: ModelPhotoSlot; url: string }[] {
 /** One account and lifetime per workspace, never a global mutable account binding. */
 export function createDraftClient(
   userId: string,
-  options: { storageScope?: string; marketplace?: "shopify" } = {},
+  options: {
+    includeBack?: (id: string) => boolean;
+    storageScope?: string;
+    marketplace?: "shopify";
+  } = {},
 ) {
   const store = new LocalDraftStore(options.storageScope ?? userId);
   const edits = trackSavedDrafts(store);
@@ -94,6 +110,7 @@ export function createDraftClient(
   const results = new Map<string, MobileGenerationResult>();
   let disposed = false;
   const photoTasks = new Map<string, Promise<void>>();
+  const retryingPhotos = new Set<string>();
   const photoListeners = new Set<() => void>();
   const notifyPhotos = () => photoListeners.forEach((listener) => listener());
   const photoRequest = (id: string, action?: string) =>
@@ -178,16 +195,22 @@ export function createDraftClient(
                 notifyPhotos();
                 return;
               }
-              await store.attachModelPhotos(draftId, job.jobId, [
-                { slot: photo.slot, blob },
-              ]);
+              await store.attachModelPhotos(
+                draftId,
+                job.jobId,
+                [{ slot: photo.slot, blob }],
+                state.expectedPhotos === 1,
+              );
               notifyPhotos();
             }
             const current = await store.action("detail", { draftId });
             if (current.modelPhotos?.attached) {
               void trackMobileEvent(
                 "model_photos_attached",
-                { operationId: job.jobId, imageCount: 2 },
+                {
+                  operationId: job.jobId,
+                  imageCount: state.expectedPhotos === 1 ? 1 : 2,
+                },
                 userId,
               );
               void photoRequest(job.jobId, "attached").catch(() => {});
@@ -442,18 +465,16 @@ export function createDraftClient(
         );
       }
       const settings = permittedDraftSettings(current.settings, access);
+      const modelPhotosEligible =
+        options.marketplace !== "shopify" && canAddModelPhotos(current);
       saved.input = {
         imageUrls,
         workspaceItemId: current.id,
+        includeBackPhoto:
+          modelPhotosEligible && options.includeBack?.(current.id) === true,
         modelPhotoSourceKey: sourcePhotoSignature(current.photos),
         marketplace: options.marketplace,
-        modelPhotosEligible:
-          options.marketplace !== "shopify" &&
-          !(
-            current.modelPhotos?.attached &&
-            current.modelPhotos.sourceSignature ===
-              sourcePhotoSignature(current.photos)
-          ),
+        modelPhotosEligible,
         titleLanguageCode: settings.titleLanguageCode,
         descriptionLanguageCode: settings.descriptionLanguageCode,
         descriptionLength: settings.descriptionLength,
@@ -516,6 +537,10 @@ export function createDraftClient(
   }
   return {
     batchPhotoPrefetch,
+    // Reuse the existing job polls. A rejected rear view can return a credit
+    // before the next item starts, without a second request for the job.
+    pendingPhotos: (ids: string[]) =>
+      ids.flatMap((id) => photoTasks.get(id) || []),
     observeDraft: edits.observe,
     trackCopy: async (
       draft: Draft,
@@ -553,17 +578,54 @@ export function createDraftClient(
       return () => photoListeners.delete(callback);
     },
     retryModelPhotos: async (draftId: string) => {
-      await photoTasks.get(draftId);
-      const draft = await store.action("detail", { draftId });
-      const job = draft.modelPhotos;
-      if (!job) return;
-      if (job.status === "failed") await photoRequest(job.jobId, "retry");
-      await store.updateModelPhotos(draftId, job.jobId, {
-        status: "queued",
-        canRetry: false,
-      });
-      watchPhotos(await store.action("detail", { draftId }));
-      notifyPhotos();
+      if (disposed || retryingPhotos.has(draftId)) return;
+      retryingPhotos.add(draftId);
+      try {
+        await photoTasks.get(draftId);
+        const draft = await store.action("detail", { draftId });
+        const job = draft.modelPhotos;
+        if (
+          disposed ||
+          !job?.canRetry ||
+          job.attached ||
+          draft.state !== "draft"
+        )
+          return;
+        if (sourcePhotoSignature(draft.photos) !== job.sourceSignature) {
+          await store.updateModelPhotos(draftId, job.jobId, {
+            status: "cancelled",
+            canRetry: false,
+          });
+          return;
+        }
+        if (job.status === "failed") {
+          try {
+            await photoRequest(job.jobId, "retry");
+          } catch (error: any) {
+            if (disposed) return;
+            // Keep the same job available for temporary network failures only.
+            if ([401, 403, 404, 409].includes(error?.status))
+              await store.updateModelPhotos(draftId, job.jobId, {
+                status: error.status === 409 ? "failed" : "cancelled",
+                canRetry: false,
+              });
+            return;
+          }
+        }
+        if (
+          disposed ||
+          (await getBrowserSession().catch(() => null))?.user.id !== userId
+        )
+          return;
+        await store.updateModelPhotos(draftId, job.jobId, {
+          status: "queued",
+          canRetry: false,
+        });
+        watchPhotos(await store.action("detail", { draftId }));
+      } finally {
+        retryingPhotos.delete(draftId);
+        if (!disposed) notifyPhotos();
+      }
     },
     uploadDraftPhoto: (
       file: File,

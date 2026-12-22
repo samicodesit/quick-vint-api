@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { waitUntil } from "@vercel/functions";
-import { warmRearModel } from "../../utils/listingPhotoJobs";
+
 import { supabase } from "../../utils/supabaseClient";
+import { getDirectUser } from "../../utils/directUser";
 import {
   isAllowedAppOrigin,
   isAllowedVintedOrigin,
@@ -63,7 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const {
       data: { user },
       error,
-    } = await supabase.auth.getUser(token);
+    } = await getDirectUser(token);
     if (error || !user)
       return res
         .status(401)
@@ -77,7 +78,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select(
-          "id,account_status,abuse_reason,subscription_status,subscription_tier,free_lifetime_generations_used,pack_credits,paid_access_expires_at,api_calls_this_month,is_legacy_plan,custom_daily_limit,custom_monthly_limit,custom_limit_expires_at",
+          "id,account_status,abuse_reason,subscription_status,subscription_tier,free_lifetime_generations_used,pack_credits,paid_access_expires_at,api_calls_this_month,current_period_end,seller_interval,seller_reset_at,free_trial_limit,is_legacy_plan,custom_daily_limit,custom_monthly_limit,custom_limit_expires_at",
         )
         .eq("id", user.id)
         .maybeSingle();
@@ -162,13 +163,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
     const state = await getUserModel(user.id);
-    if (
-      req.method === "PATCH" &&
-      req.body?.enabled === true &&
-      state.enabled &&
-      state.model?.state === "ready"
-    )
-      warmRearModel(user.id);
     const operationId = job?.operation_id || state.model?.operationId;
     if (
       !stopsWork &&

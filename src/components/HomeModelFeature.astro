@@ -12,6 +12,7 @@ const { locale = "en", redesign = false } = Astro.props;
 const copy = HOME_MODEL_COPY[normalizeSiteLocale(locale)];
 ---
 
+{redesign ? <HomeSellerProof locale={normalizeSiteLocale(locale)} /> : <>
 <section id="your-model" class="home-model" aria-labelledby="home-model-heading">
   <div class="home-model-frame">
     <div class="home-model-copy">
@@ -60,15 +61,6 @@ const copy = HOME_MODEL_COPY[normalizeSiteLocale(locale)];
 
 <script is:inline set:html={`document.getElementById('your-model').dataset.device = (${isPhoneOrTablet.toString()})(navigator) ? 'phone' : 'computer';`} />
 
-{redesign && <>
-  <template id="seller-proof-treatment"><HomeSellerProof locale={normalizeSiteLocale(locale)} /></template>
-  <script is:inline>
-    const sellerProof = document.getElementById("seller-proof-treatment");
-    if (document.documentElement.dataset.homeRedesign === "b") {
-      document.getElementById("your-model").replaceWith(sellerProof.content);
-    }
-    sellerProof.remove();
-  </script>
 </>}
 
 <style>

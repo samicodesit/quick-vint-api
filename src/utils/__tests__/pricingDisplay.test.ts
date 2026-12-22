@@ -15,7 +15,7 @@ describe("public pricing display", () => {
       lifetimeListings: "Anzeigen insgesamt",
     };
     expect(getPricingDisplay("current", labels).limits).toMatchObject({
-      freePrimaryValue: "5",
+      freePrimaryValue: "1",
       freePrimaryLabel: " Anzeigen insgesamt",
     });
     expect(getPricingDisplay().limits.freePrimaryLabel).toBe(
@@ -25,9 +25,9 @@ describe("public pricing display", () => {
   it("defaults to current display mode", () => {
     expect(getPublicPricingDisplayMode()).toBe("current");
     expect(getPricingDisplay().limits).toMatchObject({
-      freePrimaryValue: "5",
+      freePrimaryValue: "1",
       freeSecondaryText: null,
-      starterDaily: "10",
+      starterDaily: "No Daily Limit",
       proMonthly: "250",
       businessDaily: "60",
     });
@@ -36,14 +36,14 @@ describe("public pricing display", () => {
   it("returns current display copy unless legacy is explicitly enabled", () => {
     expect(getPublicPricingDisplayMode("current")).toBe("current");
     expect(getPricingDisplay("current").limits).toMatchObject({
-      freePrimaryValue: "5",
+      freePrimaryValue: "1",
       freeSecondaryText: null,
-      starterMonthly: "75",
+      starterMonthly: "25",
       businessDaily: "60",
     });
     expect(getPricingDisplay("current").creditPack).toMatchObject({
-      credits: 20,
-      priceLabel: "€5.99",
+      credits: 10,
+      priceLabel: "€2.99",
     });
   });
 
@@ -63,8 +63,9 @@ describe("public pricing display", () => {
       business: "No daily limit, 1,500 per month",
     });
     expect(getPricingGuideCopy("current")).toMatchObject({
-      freePricingCopy: "5 lifetime AI-generated listings",
-      paidPricingCopy: "10/day (Starter), 25/day (Pro), and 60/day (Business)",
+      freePricingCopy: "1 free listing",
+      paidPricingCopy:
+        "25 credits per month on Starter or 250 on Pro, with extra credits on annual plans",
     });
   });
 });

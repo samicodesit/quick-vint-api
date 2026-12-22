@@ -7,7 +7,8 @@ import {
 } from "../utils/freeTrialIpQuota";
 import { ApiLogger } from "../utils/apiLogger";
 import { buildAccountPausedResponse } from "../src/utils/accountPause";
-import { supabase } from "../utils/supabaseClient";
+import { getDirectUser } from "../utils/directUser";
+import { needsLegacyPhotoPair } from "../utils/listingPhotoCompatibility";
 import {
   isAllowedAppOrigin,
   isAllowedVintedOrigin,
@@ -37,7 +38,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Authorization, Content-Type, X-Autolister-Client",
+    "Authorization, Content-Type, X-Autolister-Client, X-Autolister-Photo-Mode, X-Autolister-Extension-Version",
   );
   if (req.method === "OPTIONS") return res.status(204).end();
   if (!listingPhotosEnabled())
@@ -48,7 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!token) return res.status(401).json({ code: "sign_in_required" });
   let auth;
   try {
-    auth = await supabase.auth.getUser(token);
+    auth = await getDirectUser(token);
   } catch {
     return res.status(503).json({ code: "photo_job_unavailable" });
   }
@@ -97,6 +98,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         req.body.sources,
         req.body.sourceKey,
         getFreeTrialIpKey(getTrustedTrialIp(req.headers), data.user.email),
+        needsLegacyPhotoPair(
+          req,
+          data.user.is_anonymous === true,
+          "photo-only",
+        ),
       );
       return res.status(result.denied ? 409 : 200).json(result);
     } catch {

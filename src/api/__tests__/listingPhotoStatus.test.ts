@@ -50,6 +50,31 @@ it.each(["running", "queued", "failed", "ready"])(
     });
   },
 );
+it.each([
+  ["running", true, false, 2, []],
+  ["ready", true, false, 2, ["primary", "secondary"]],
+  ["ready", false, true, 1, ["primary"]],
+  ["ready", false, false, 1, ["primary"]],
+] as const)(
+  "publishes the settled batch slots for %s with Back %s and unavailable %s",
+  async (state, includeBack, backUnavailable, expectedPhotos, slots) => {
+    const row = job(state);
+    Object.assign(row.payload, {
+      includeBack,
+      backUnavailable,
+      secondary: { state: "ready", key: "accepted-back" },
+    });
+    m.rpc.mockResolvedValue({ data: row });
+    const result = await getListingPhotoJob("owner", "job");
+    expect(result).toMatchObject({
+      status: state === "running" ? "generating" : "ready",
+      expectedPhotos,
+      backUnavailable,
+      photos: slots.map((slot) => ({ slot })),
+    });
+    expect(m.sign).toHaveBeenCalledTimes(slots.length);
+  },
+);
 it.each(["cancelled", "skipped"])(
   "does not expose photos for %s jobs",
   async (state) => {

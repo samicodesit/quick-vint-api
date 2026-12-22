@@ -14,9 +14,7 @@ async function until(predicate) {
   }
 }
 try {
-  await page.locator("[data-style-finish]:visible").click();
-  await flow.click("back");
-  await flow.click("bulk");
+  await flow.openBatch();
   await flow.upload(2, true);
   for (const checkbox of await page.locator("[data-draft-pool] input").all())
     await checkbox.check();
@@ -71,7 +69,7 @@ try {
     await page
       .locator('[data-draft-action="copy-title"]')
       .getAttribute("aria-label"),
-    "Copy previous title",
+    "Copy previous: Title",
   );
   assert.equal(
     await page.locator('[data-draft-action="copy-title"]').innerText(),
@@ -81,7 +79,7 @@ try {
     await page
       .locator('[data-draft-action="copy-description"]')
       .getAttribute("aria-label"),
-    "Copy previous description",
+    "Copy previous: Description",
   );
   assert.match(
     await page.locator('[data-draft-action="done"]:visible').innerText(),
@@ -113,6 +111,8 @@ try {
     .locator('[data-draft-field="title"]')
     .inputValue();
   await flow.click("copy-title");
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator("dialog.mobile-extension-suggestion[open]").count(), 0);
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
     previousTitle,
@@ -139,7 +139,7 @@ try {
     const copy = page.locator('[data-draft-action="copy-title"]:visible');
     return (
       !(await copy.isDisabled()) &&
-      (await copy.getAttribute("aria-label")) === "Copy title"
+      (await copy.getAttribute("aria-label")) === "Copy: Title"
     );
   });
   assert.equal(
@@ -201,7 +201,7 @@ try {
     await page
       .locator('[data-draft-action="copy-title"]')
       .getAttribute("aria-label"),
-    "Copy previous title",
+    "Copy previous: Title",
   );
   assert.deepEqual(flow.stats().errors, []);
   const result = {

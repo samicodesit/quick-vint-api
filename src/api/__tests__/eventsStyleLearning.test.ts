@@ -84,6 +84,7 @@ describe("event endpoint style learning cost boundary", () => {
       email: "seller@example.com",
       subscription_status: "free",
       subscription_tier: "free",
+      free_trial_limit: 5,
       free_lifetime_generations_used: 1,
       ai_instructions: "Keep it concise",
       ai_style_learning_state: {},

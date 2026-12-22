@@ -2,6 +2,8 @@ import { createHmac } from "node:crypto";
 import { createServer } from "node:http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { structuredClone, setImmediate, Response } = globalThis;
+type RequestInit = Parameters<typeof fetch>[1];
 const createCompletion = vi.fn();
 const createResponseApi = vi.fn();
 const photoAdmission = vi.hoisted(() => vi.fn());
@@ -462,8 +464,8 @@ describe("mobile web generation idempotency", () => {
   it.each([
     [0, "short", "legacy", "manual", undefined, undefined],
     [100, "long", "legacy", "manual", undefined, "default"],
-    [0, "short", undefined, "manual", undefined, "fast"],
-    [0, "long", undefined, "batch", "first", "fast"],
+    [0, "short", undefined, "manual", undefined, "default"],
+    [0, "long", undefined, "batch", "first", "default"],
     [0, "long", undefined, "batch", "later", "default"],
   ] as const)(
     "returns both web description variants for %i %s %s %s %s %s",
@@ -673,6 +675,68 @@ describe("mobile web generation idempotency", () => {
     "x-autolister-extension-version": "1.3.17",
     "x-autolister-request-id": requestId,
   };
+
+  it("allows the extension's photo capability on Vinted preflight", async () => {
+    const module = await import("../../../api/generate.js");
+    const response = createResponse();
+    await (module as any).default(
+      {
+        method: "OPTIONS",
+        headers: {
+          origin: "https://www.vinted.fr",
+          "access-control-request-headers": "x-autolister-photo-mode",
+        },
+      },
+      response,
+    );
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["access-control-allow-headers"]).toContain(
+      "X-Autolister-Photo-Mode",
+    );
+  });
+
+  it.each([
+    ["1.4.30", undefined, undefined, "legacy-pair"],
+    ["1.4.57", undefined, undefined, "legacy-pair"],
+    ["1.4.58", undefined, undefined, "legacy-pair"],
+    ["1.4.59", undefined, undefined, "legacy-pair"],
+    ["1.4.60", undefined, undefined, "legacy-pair"],
+    ["1.4.29", undefined, undefined, undefined],
+    ["1.4.61", undefined, undefined, undefined],
+    ["1.4.59", undefined, "single-v1", undefined],
+    ["1.4.60", false, undefined, undefined],
+    ["1.4.60", true, "single-v1", "back"],
+  ] as const)(
+    "gates model admission for extension %s, Back %s, capability %s",
+    async (version, back, mode, expected) => {
+      const response = await invoke(
+        {
+          ...extensionHeaders,
+          origin: "https://www.vinted.fr",
+          "x-autolister-extension-version": version,
+          ...(mode ? { "x-autolister-photo-mode": mode } : {}),
+        },
+        {
+          ...body,
+          modelPhotosEligible: true,
+          modelPhotoSourceKey: "[]",
+          ...(back === undefined ? {} : { includeBackPhoto: back }),
+          legacyPair: true,
+        },
+      );
+      await Promise.all(backgroundWork.splice(0));
+      expect(response.statusCode).toBe(200);
+      expect(photoAdmission).toHaveBeenCalledOnce();
+      expect(photoAdmission.mock.calls[0][4]).toEqual(
+        expected === "back"
+          ? expect.objectContaining({
+              limits: expect.objectContaining({ effectiveTier: "pro" }),
+            })
+          : expected,
+      );
+      expect(reserveAndBindMobileGenerationReservation).toHaveBeenCalledOnce();
+    },
+  );
 
   it.each([mobileHeaders, extensionHeaders])(
     "passes the same trusted IP key for $x-autolister-client and stops before AI at the limit",
@@ -886,6 +950,62 @@ describe("mobile web generation idempotency", () => {
       } finally {
         globalThis.fetch = originalFetch;
       }
+    },
+  );
+
+  it.each([
+    ["first", true, true, "back"],
+    ["later", true, true, "back"],
+    ["later", false, true, "single"],
+    ["later", true, false, "none"],
+  ] as const)(
+    "replays batch %s with Back %s and eligibility %s without readmitting a photo job",
+    async (position, back, eligible, expected) => {
+      const headers = {
+        ...extensionHeaders,
+        origin: "https://www.vinted.fr",
+        "x-autolister-extension-version": "1.4.60",
+        "x-autolister-photo-mode": "single-v1",
+      };
+      const input = {
+        ...body,
+        generationMode: "batch",
+        batchPosition: position,
+        includeBackPhoto: back,
+        modelPhotosEligible: eligible,
+        modelPhotoSourceKey: "[]",
+      };
+      photoAdmission.mockResolvedValue({ jobId: requestId, status: "queued" });
+      const first = await invoke(headers, input);
+      await Promise.all(backgroundWork.splice(0));
+      expect(first.statusCode).toBe(200);
+      const saved =
+        completeMobileGenerationIdempotency.mock.calls[0][0].response;
+      if (expected === "none") {
+        expect(saved.modelPhotos).toBeUndefined();
+      } else {
+        expect(saved.modelPhotos).toEqual({
+          jobId: requestId,
+          status: "queued",
+        });
+        expect(photoAdmission.mock.calls[0][4]).toEqual(
+          expected === "back"
+            ? expect.objectContaining({
+                limits: expect.objectContaining({ effectiveTier: "pro" }),
+              })
+            : undefined,
+        );
+      }
+      claimMobileGenerationIdempotency.mockResolvedValueOnce({
+        kind: "succeeded",
+        statusCode: 200,
+        response: saved,
+      });
+      const retry = await invoke(headers, input);
+      expect(retry.body.modelPhotos).toEqual(first.body.modelPhotos);
+      expect(photoAdmission).toHaveBeenCalledTimes(expected === "none" ? 0 : 1);
+      expect(reserveAndBindMobileGenerationReservation).toHaveBeenCalledOnce();
+      expect(createCompletion).toHaveBeenCalledOnce();
     },
   );
 

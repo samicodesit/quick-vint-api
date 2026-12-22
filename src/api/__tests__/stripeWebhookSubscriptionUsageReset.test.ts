@@ -270,6 +270,115 @@ describe("Stripe webhook subscription usage reset", () => {
     });
   });
 
+  it.each([
+    "invoice.paid",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+  ])(
+    "retries %s if recovery moves the guest subscription during lookup or update",
+    async (type) => {
+      vi.stubEnv("LOCAL_GUEST_CHECKOUT_ENABLED", "true");
+      vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fixture");
+      vi.stubEnv("VERCEL_APP_SUPABASE_URL", "http://localhost:54321");
+      vi.stubEnv("VERCEL", undefined);
+      try {
+        const end = Math.floor(Date.now() / 1000) + 86400;
+        const snapshot = {
+          id: "device",
+          stripe_customer_id: "cus_guest",
+          stripe_subscription_id: "sub_guest",
+          subscription_status: "active",
+          subscription_tier: "starter",
+        };
+        const subscription = {
+          id: snapshot.stripe_subscription_id,
+          customer: snapshot.stripe_customer_id,
+          status: "active",
+          metadata: { guest_checkout_request: "guest_request" },
+          items: {
+            data: [
+              {
+                price: { id: "price_1S96n6P5rNq9hGDSjEHrJV5g" },
+                current_period_end: end,
+              },
+            ],
+          },
+        };
+        const invoice = {
+          id: "in_paid",
+          subscription: subscription.id,
+          customer: subscription.customer,
+          status: "paid",
+          billing_reason: "subscription_cycle",
+          lines: {
+            data: [
+              { type: "subscription", period: { start: end - 86400, end } },
+            ],
+          },
+        };
+        constructEventMock.mockReturnValue({
+          type,
+          data: { object: type === "invoice.paid" ? invoice : subscription },
+        });
+        retrieveSubscriptionMock.mockResolvedValue(subscription);
+        rpcMock.mockResolvedValue({ data: { pending: false } });
+        const { default: handler } =
+          await import("../../../api/stripe/webhook.js");
+        queueSelect("profiles", { data: null });
+        const missing = createResponse();
+        await (handler as any)(createRequest(), missing);
+        expect(missing.statusCode).toBe(409);
+        expect(retrieveCustomerMock).not.toHaveBeenCalled();
+        const deletion = type === "customer.subscription.deleted";
+        for (const lost of deletion
+          ? []
+          : [
+              { stripe_subscription_id: null, stripe_customer_id: null },
+              { stripe_customer_id: "cus_other" },
+              { stripe_subscription_id: null },
+            ]) {
+          queueSelect("profiles", { data: { id: snapshot.id } });
+          queueSelect("profiles", { data: { ...snapshot, ...lost } });
+          const res = createResponse();
+          await (handler as any)(createRequest(), res);
+          expect(res.statusCode).toBe(409);
+          expect(updateCalls).toHaveLength(0);
+        }
+        queueSelect("profiles", { data: { id: snapshot.id } });
+        if (!deletion) queueSelect("profiles", { data: snapshot });
+        interleavedProfile = { ...snapshot, stripe_customer_id: null };
+        const res = createResponse();
+        await (handler as any)(createRequest(), res);
+        expect(res.statusCode).toBe(409);
+        expect(interleavedProfile).toEqual({
+          ...snapshot,
+          stripe_customer_id: null,
+        });
+        expect(rpcMock).not.toHaveBeenCalledWith(
+          "reset_monthly_usage_for_paid_invoice",
+          expect.anything(),
+        );
+        expect(reportCriticalEndpointFailureMock).not.toHaveBeenCalled();
+
+        interleavedProfile = { ...snapshot, id: "verified" };
+        queueSelect("profiles", { data: { id: "verified" } });
+        if (!deletion)
+          queueSelect("profiles", { data: { ...interleavedProfile } });
+        const retry = createResponse();
+        await (handler as any)(createRequest(), retry);
+        expect(retry.statusCode).toBe(200);
+        expect(updateFilterCalls).toContainEqual({
+          table: "profiles",
+          operator: "eq",
+          column: "id",
+          value: "verified",
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it("does not overwrite a same-tier renewal that settles while the upgrade invoice is being read", async () => {
     const end = Math.floor(Date.now() / 1000) + 86400;
     const nextEnd = new Date((end + 30 * 86400) * 1000).toISOString();
@@ -1116,71 +1225,90 @@ describe("Stripe webhook subscription usage reset", () => {
     expect(updateCalls).toHaveLength(0);
   });
 
-  it("does not reset monthly usage for routine same-subscription updates", async () => {
-    constructEventMock.mockReturnValue({
-      type: "customer.subscription.updated",
-      data: {
-        object: {
+  it.each([
+    ["price_1S96o0P5rNq9hGDStClke9za", null],
+    ["price_sell_annual", "annual"],
+  ])(
+    "retains monthly usage for same-subscription updates to %s",
+    async (priceId, interval) => {
+      vi.stubEnv("STRIPE_SELLER_PRO_ANNUAL_PRICE_ID", "price_sell_annual");
+      try {
+        constructEventMock.mockReturnValue({
+          type: "customer.subscription.updated",
+          data: {
+            object: {
+              id: "sub_current",
+              customer: "cus_123",
+              status: "active",
+              items: {
+                data: [
+                  {
+                    price: { id: priceId },
+                    current_period_end: 1784592000,
+                  },
+                ],
+              },
+            },
+          },
+        });
+        retrieveSubscriptionMock.mockResolvedValue({
           id: "sub_current",
           customer: "cus_123",
           status: "active",
           items: {
             data: [
               {
-                price: { id: "price_1S96o0P5rNq9hGDStClke9za" },
+                price: { id: priceId },
                 current_period_end: 1784592000,
               },
             ],
           },
-        },
-      },
-    });
-    retrieveSubscriptionMock.mockResolvedValue({
-      id: "sub_current",
-      customer: "cus_123",
-      status: "active",
-      items: {
-        data: [
-          {
-            price: { id: "price_1S96o0P5rNq9hGDStClke9za" },
-            current_period_end: 1784592000,
+        });
+        queueSelect("profiles", { data: { id: "profile_123" } });
+        queueSelect("profiles", {
+          data: {
+            stripe_subscription_id: "sub_current",
+            subscription_status: "active",
+            subscription_tier: "starter",
+            is_legacy_plan: false,
           },
-        ],
-      },
-    });
-    queueSelect("profiles", { data: { id: "profile_123" } });
-    queueSelect("profiles", {
-      data: {
-        stripe_subscription_id: "sub_current",
-        subscription_status: "active",
-        subscription_tier: "starter",
-        is_legacy_plan: false,
-      },
-    });
+        });
 
-    const webhookModule = await import("../../../api/stripe/webhook.js");
-    const handler = webhookModule.default as unknown as WebhookHandler;
-    const res = createResponse();
+        const webhookModule = await import("../../../api/stripe/webhook.js");
+        const handler = webhookModule.default as unknown as WebhookHandler;
+        const res = createResponse();
 
-    await handler(createRequest() as any, res as any);
+        await handler(createRequest() as any, res as any);
 
-    expect(res.statusCode).toBe(200);
-    expect(updateCalls).toHaveLength(1);
-    expect(updateCalls[0].values).toEqual({
-      stripe_subscription_id: "sub_current",
-      stripe_customer_id: "cus_123",
-      subscription_tier: "pro",
-      subscription_status: "active",
-      current_period_end: "2026-07-21T00:00:00.000Z",
-      is_legacy_plan: false,
-      account_status: "active",
-      abuse_reason: null,
-      abuse_notes: null,
-      paused_at: null,
-      paused_by: null,
-    });
-    expect(sendSubscriptionWelcomeEmailOnceMock).not.toHaveBeenCalled();
-  });
+        expect(res.statusCode).toBe(200);
+        expect(updateCalls).toHaveLength(1);
+        expect(updateCalls[0].values).toEqual({
+          stripe_subscription_id: "sub_current",
+          stripe_customer_id: "cus_123",
+          subscription_tier: "pro",
+          subscription_status: "active",
+          current_period_end: "2026-07-21T00:00:00.000Z",
+          seller_interval: interval,
+          ...(interval
+            ? {
+                custom_daily_limit: null,
+                custom_monthly_limit: null,
+                custom_limit_expires_at: null,
+              }
+            : {}),
+          is_legacy_plan: false,
+          account_status: "active",
+          abuse_reason: null,
+          abuse_notes: null,
+          paused_at: null,
+          paused_by: null,
+        });
+        expect(sendSubscriptionWelcomeEmailOnceMock).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it("ignores an update for a replaced subscription", async () => {
     retrieveSubscriptionMock.mockResolvedValueOnce({
@@ -1757,8 +1885,17 @@ describe("Stripe webhook subscription usage reset", () => {
         stripe_subscription_id: "sub_current",
         subscription_status: "active",
         subscription_tier: "starter",
+        seller_interval: null,
+        is_legacy_plan: false,
         current_period_end: "2026-09-01T00:00:00.000Z",
       });
+      expect(updateCalls[0].values).not.toHaveProperty("pack_credits");
+      const { getTierConfigForProfile } =
+        await import("../../../utils/tierConfig.js");
+      expect(
+        getTierConfigForProfile(updateCalls[0].values, "current").limits
+          .monthly,
+      ).toBe(75);
     },
   );
 

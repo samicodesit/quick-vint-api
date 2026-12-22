@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../utils/supabaseClient", () => ({ supabase: {} }));
-import { buildHomepageExperimentStats } from "../../../utils/homepageExperimentStats";
+import { LANDING_REDESIGN } from "../../scripts/homepageExperiment";
+import {
+  buildHomepageExperimentStats,
+  reportedHomepageExperiment,
+} from "../../../utils/homepageExperimentStats";
 const id = "mobile-entry-v1";
 const now = Date.parse("2026-10-21T12:00:00Z");
 const exposure = (
@@ -401,4 +405,14 @@ describe("redesign seller outcomes", () => {
       vi.unstubAllEnvs();
     }
   });
+});
+
+it("keeps historical cohorts separate and allows a final week of outcomes", () => {
+  const { start, enrollmentEnd, end } = LANDING_REDESIGN;
+  expect(reportedHomepageExperiment(start - 1).id).toBe("mobile-entry-v1");
+  expect(reportedHomepageExperiment(start).id).toBe("landing-redesign-v1");
+  expect(new Date(enrollmentEnd).toISOString()).toBe(
+    "2026-12-22T00:32:35.562Z",
+  );
+  expect(end - enrollmentEnd).toBe(7 * 86400000);
 });

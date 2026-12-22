@@ -7,6 +7,7 @@ export type MobileGenerationRequestBody = {
   imageUrls: string[];
   marketplace?: "shopify";
   modelPhotoSourceKey?: string;
+  includeBackPhoto?: boolean;
   modelPhotosEligible?: boolean;
   languageCode?: string;
   titleLanguageCode?: string;

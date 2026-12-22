@@ -93,6 +93,7 @@ globalThis.AutoListerEventRegistry = {
   web_style_setup: {
     kind: "business",
   },
+  first_draft_step: { kind: "business" },
   photo_first_auth_gate: {
     kind: "business",
   },

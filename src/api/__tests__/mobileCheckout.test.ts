@@ -12,6 +12,8 @@ const {
   subscriptionListMock,
   portalCreateMock,
   checkoutCreateMock,
+  priceRetrieveMock,
+  rawRequestMock,
   promotionCodeListMock,
   reportCriticalEndpointFailureMock,
   profileResponse,
@@ -27,6 +29,8 @@ const {
   subscriptionListMock: vi.fn(),
   portalCreateMock: vi.fn(),
   checkoutCreateMock: vi.fn(),
+  priceRetrieveMock: vi.fn(),
+  rawRequestMock: vi.fn(),
   promotionCodeListMock: vi.fn(),
   reportCriticalEndpointFailureMock: vi.fn(),
   profileResponse: { data: null as unknown, error: null as unknown },
@@ -36,6 +40,8 @@ const {
 
 vi.mock("stripe", () => {
   function StripeMock(this: any) {
+    this.prices = { retrieve: priceRetrieveMock };
+    this.rawRequest = rawRequestMock;
     this.customers = {
       retrieve: customerRetrieveMock,
       create: customerCreateMock,
@@ -339,6 +345,82 @@ describe("bearer-owned mobile Stripe billing", () => {
     vi.clearAllMocks();
   });
 
+  it("uses the verified annual Pro price across both clients and express, and grants the selected pack", async () => {
+    vi.stubEnv("STRIPE_SELLER_PRO_ANNUAL_PRICE_ID", "price_sell_annual");
+    vi.stubEnv("STRIPE_SELLER_PACK_30_PRICE_ID", "price_sell_pack");
+    vi.stubEnv("STRIPE_SELLER_EXPRESS", "true");
+    try {
+      priceRetrieveMock.mockImplementation(async (id: string) => ({
+        active: true,
+        currency: "eur",
+        ...(id === "price_sell_annual"
+          ? {
+              unit_amount: 9999,
+              type: "recurring",
+              recurring: { interval: "year", interval_count: 1 },
+            }
+          : { unit_amount: 699, type: "one_time" }),
+      }));
+      const { default: handler } =
+        await import("../../../api/stripe/create-checkout.js");
+      const plan = { tier: "pro", interval: "annual", catalog: "seller_v2" };
+      const expected = {
+        line_items: [{ price: "price_sell_annual", quantity: 1 }],
+        metadata: { billing_interval: "annual", seller_credits: "275" },
+      };
+      for (const request of [
+        mobileRequest(plan),
+        extensionRequest({
+          ...plan,
+          email: "owner@example.com",
+          source: "extension_paywall",
+        }),
+      ]) {
+        const res = createResponse();
+        await (handler as any)(request, res);
+        expect(res.statusCode).toBe(200);
+        expect(checkoutCreateMock.mock.lastCall?.[0]).toMatchObject(expected);
+      }
+      expect(checkoutCreateMock).toHaveBeenCalledTimes(2);
+      rawRequestMock.mockResolvedValueOnce({ client_secret: "fixture" });
+      const express = createResponse();
+      await (handler as any)(
+        mobileRequest({ ...plan, express: true }),
+        express,
+      );
+      expect(express.body).toEqual({ clientSecret: "fixture" });
+      expect(rawRequestMock.mock.lastCall?.[2]).toMatchObject({
+        ...expected,
+        ui_mode: "elements",
+      });
+      const { default: credits } =
+        await import("../../../api/stripe/create-credit-checkout.js");
+      const missing = createResponse();
+      await (credits as any)(mobileRequest({ catalog: "seller_v2" }), missing);
+      expect(missing.statusCode).toBe(400);
+      expect(checkoutCreateMock).toHaveBeenCalledTimes(2);
+      const pack = createResponse();
+      await (credits as any)(
+        mobileRequest({
+          packId: "credits_30",
+          catalog: "seller_v2",
+          credits: 900,
+        }),
+        pack,
+      );
+      expect(pack.statusCode).toBe(200);
+      expect(checkoutCreateMock.mock.lastCall?.[0]).toMatchObject({
+        line_items: [{ price: "price_sell_pack", quantity: 1 }],
+        metadata: {
+          credits: "30",
+          pack_id: "credits_30",
+          profile_id: "bearer-user",
+        },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it.each([
     [799, 200, true],
     [999, 0, false],
@@ -348,7 +430,8 @@ describe("bearer-owned mobile Stripe billing", () => {
     async (total, discount, valid) => {
       const { createPricingOfferToken } =
         await import("../../../utils/pricingOfferToken.js");
-      const { TIER_CONFIGS } = await import("../../../utils/tierConfig.js");
+      const { PRE_SELLER_TIERS: TIER_CONFIGS } =
+        await import("../../../utils/tierConfig.js");
       const token = createPricingOfferToken({
         email: "owner@example.com",
         targetTier: "pro",
@@ -741,7 +824,7 @@ describe("bearer-owned mobile Stripe billing", () => {
         branding_settings: { display_name: "AutoLister AI" },
         metadata: expect.objectContaining({
           source: "mobile_web",
-          billing_policy_version: "2026-10-28",
+          billing_policy_version: "2026-12-22",
         }),
         success_url:
           "https://autolister.app/app?checkout=success&session_id={CHECKOUT_SESSION_ID}",

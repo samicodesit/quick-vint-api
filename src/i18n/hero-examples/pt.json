@@ -17,18 +17,18 @@
     "model": "Modelo de IA",
     "pricing": "Preços",
     "login": "Iniciar sessão",
-    "start": "Experimentar 5 grátis",
-    "free": "5 grátis",
+    "start": "Experimentar grátis",
+    "free": "1 grátis",
     "heading": "O assistente de IA para os teus anúncios na Vinted.",
     "chrome": "Adicionar ao Chrome grátis",
     "or": "ou",
     "browser": "experimentar no navegador",
     "upload": "Carregar fotografias grátis",
-    "listings": "5 anúncios grátis",
+    "listings": "1 anúncio grátis",
     "noLogin": "Sem iniciar sessão na Vinted",
     "noCard": "Sem cartão de crédito",
     "mobileCard": "Sem cartão",
-    "mobileListings": "5 anúncios grátis"
+    "mobileListings": "1 anúncio grátis"
   },
   "stats": [
     "Mais de {count} rascunhos gerados",

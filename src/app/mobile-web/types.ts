@@ -17,7 +17,9 @@ export interface MobileApiFetchOptions {
 export interface MobileWebRuntimeConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
+  firstDraftEnabled?: boolean;
   draftsEnabled?: boolean;
+  stripePublishableKey?: string;
   userModelsEnabled?: boolean;
 }
 

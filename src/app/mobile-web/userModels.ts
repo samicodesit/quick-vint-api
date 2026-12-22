@@ -1,4 +1,5 @@
-import { uiText } from "./ui";
+import { getBillingCopy } from "../../utils/billingDisplay";
+import { getUiLocale, uiText } from "./ui";
 import { fetchMobileJson } from "./api";
 import { getBrowserSession } from "./auth";
 import { trackMobileEvent, trackModelButtonViewed } from "./analytics";
@@ -47,6 +48,103 @@ export function mountUserModels(
       return trackMobileEvent(event, { entryPoint, ...context }, owner || null);
     };
   }
+  const inline = root.querySelector<HTMLElement>("[data-draft-model]");
+  const modelSwitch = inline?.querySelector<HTMLButtonElement>(
+    "[data-model-switch]",
+  );
+  const detailsButton = inline?.querySelector<HTMLButtonElement>(
+    "[data-model-details]",
+  );
+  const error = inline?.querySelector<HTMLElement>("[role=alert]");
+  let modelPoll: ReturnType<typeof setTimeout> | undefined;
+  let requestVersion = 0;
+  let pollFailures = 0;
+  function scheduleModelCheck(owner: string) {
+    clearTimeout(modelPoll);
+    if (
+      !inline?.hasAttribute("data-creating") ||
+      stopped ||
+      owner !== getOwner()
+    )
+      return;
+    modelPoll = setTimeout(async () => {
+      if (
+        activeCleanup ||
+        stopped ||
+        owner !== getOwner() ||
+        inline.getAttribute("aria-busy") === "true"
+      )
+        return;
+      try {
+        await request(owner)();
+      } catch {
+        if (
+          !stopped &&
+          owner === getOwner() &&
+          inline.hasAttribute("data-creating")
+        ) {
+          // A temporary outage must not silently switch a requested photo to text only.
+          showError(uiText("Could not connect. Try again."));
+          if (++pollFailures < 3) scheduleModelCheck(owner);
+        }
+      }
+    }, 3500);
+  }
+  function updateModelControls(
+    owner: string,
+    state: {
+      model?: { state: string; imageUrl?: string };
+      enabled: boolean;
+      listingPhotosAvailable?: boolean;
+    },
+  ) {
+    if (!inline || !modelSwitch || !detailsButton || !enabled()) return;
+    const c = getBillingCopy(getUiLocale());
+    const ui = window.AutoListerModelUI!;
+    const ready = state.model?.state === "ready";
+    const creating =
+      state.model?.state === "queued" || state.model?.state === "running";
+    const on = ready && state.enabled && state.listingPhotosAvailable !== false;
+    inline.hidden = state.listingPhotosAvailable === false;
+    pollFailures = 0;
+    inline.toggleAttribute("data-creating", creating && !inline.hidden);
+    scheduleModelCheck(owner);
+    const image = detailsButton.querySelector("img")!;
+    const src = state.model?.imageUrl || "/images/user-model-female.webp";
+    if (image.getAttribute("src") !== src) image.src = src;
+    detailsButton.querySelector("strong")!.textContent = ui.t("Your model");
+    const hint = detailsButton.querySelector("small")!;
+    hint.textContent = !state.model
+      ? c.modelSetup
+      : creating
+        ? ui.t("Creating your model…")
+        : state.model.state === "failed"
+          ? ui.t("Your model couldn’t be created.")
+          : on
+            ? c.modelIncluded
+            : ui.t("View and manage");
+    inline.toggleAttribute("data-unconfigured", !state.model);
+    modelSwitch.setAttribute("aria-label", ui.t("Enable your model"));
+    modelSwitch.setAttribute("aria-checked", String(on));
+    modelSwitch.toggleAttribute("data-ready", ready);
+    const back = inline.querySelector<HTMLElement>("[data-back-option]")!;
+    back.hidden = !on;
+    if (!on) back.querySelector("input")!.checked = false;
+    if (error) error.hidden = true;
+    inline.dispatchEvent(new Event("modelstate"));
+  }
+  function pending(value: boolean) {
+    if (!inline || !modelSwitch || !detailsButton) return;
+    inline.setAttribute("aria-busy", String(value));
+    for (const button of [modelSwitch, detailsButton])
+      button.setAttribute("aria-disabled", String(value));
+    inline.dispatchEvent(new Event("modelstate"));
+  }
+  function showError(message = uiText("Could not save settings. Try again.")) {
+    if (!error) return;
+    error.hidden = false;
+    error.textContent = message;
+  }
   function updateEntries(owner: string, state: any) {
     if (getOwner() !== owner || !window.AutoListerModelUI) return;
     root
@@ -59,10 +157,13 @@ export function mountUserModels(
             "<span>" +
             ui.t("Your model") +
             "</span>" +
-            (!interacted.has(owner) &&
+            (!state.model &&
+            !interacted.has(owner) &&
             !localStorage.getItem("autolister.model-toolbar.seen." + owner)
               ? '<span class="um-entry-new">' + ui.t("New") + "</span>"
               : "");
+          if (state.model?.imageUrl)
+            button.querySelector("img")!.src = state.model.imageUrl;
           button.setAttribute("aria-label", ui.t("Your model"));
           button.title = ui.t("Your model");
           button.hidden = false;
@@ -110,31 +211,60 @@ export function mountUserModels(
   const request =
     (owner: string) =>
     async (method = "GET", body?: object) => {
-      const result = await fetchMobileJson<any>(
-        "/api/user/model",
-        {
-          method,
-          ...(body
-            ? {
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(body),
-              }
-            : {}),
-        },
-        { expectedUserId: owner },
-      );
-      if ((await getBrowserSession())?.user.id !== owner) {
-        close();
-        throw new Error(uiText("Your account changed. Reopen your model."));
+      const version = ++requestVersion;
+      const creating =
+        method === "POST" &&
+        body &&
+        "action" in body &&
+        (body.action === "create" || body.action === "retry");
+      if (creating) {
+        pending(true);
+        if (inline && enabled())
+          updateModelControls(owner, {
+            enabled: false,
+            model: { state: "queued" },
+          });
       }
-      if (result && "invitationState" in result) updateEntries(owner, result);
-      if (result?.model?.state === "ready") setupDrafts.delete(owner);
-      if (method === "PATCH" && typeof result?.enabled === "boolean")
-        void tracker(
-          owner,
-          "settings",
-        )(result.enabled ? "model_enabled" : "model_disabled");
-      return result;
+      try {
+        const result = await fetchMobileJson<any>(
+          "/api/user/model",
+          {
+            method,
+            ...(method === "GET" ? { signal: AbortSignal.timeout(10000) } : {}),
+            ...(body
+              ? {
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(body),
+                }
+              : {}),
+          },
+          { expectedUserId: owner },
+        );
+        if (
+          stopped ||
+          getOwner() !== owner ||
+          (await getBrowserSession())?.user.id !== owner
+        ) {
+          if (getOwner() === owner) close();
+          throw new Error(uiText("Your account changed. Reopen your model."));
+        }
+        if (version !== requestVersion) return result;
+        if (result && "invitationState" in result) updateEntries(owner, result);
+        if (result?.model?.state === "ready") setupDrafts.delete(owner);
+        if (!stopped && typeof result?.enabled === "boolean")
+          updateModelControls(owner, result);
+        if (method === "PATCH" && typeof result?.enabled === "boolean")
+          void tracker(
+            owner,
+            "settings",
+          )(result.enabled ? "model_enabled" : "model_disabled");
+        return result;
+      } finally {
+        if (creating && !stopped && getOwner() === owner) {
+          pending(false);
+          scheduleModelCheck(owner);
+        }
+      }
     };
   function close() {
     activeCleanup?.();
@@ -158,6 +288,7 @@ export function mountUserModels(
       dialog.close();
       dialog.remove();
       if (activeCleanup === end) activeCleanup = undefined;
+      scheduleModelCheck(owner);
     };
     activeCleanup = end;
     const leave = () => {
@@ -181,30 +312,66 @@ export function mountUserModels(
       leave();
     });
     dialog.showModal();
-    dialog.querySelector<HTMLElement>("button,input")?.focus();
+    dialog.focus({ preventScroll: true });
+  }
+  async function openSetup(owner: string, button?: HTMLElement) {
+    if (
+      stopped ||
+      !enabled() ||
+      getOwner() !== owner ||
+      inline?.getAttribute("aria-busy") === "true"
+    )
+      return;
+    pending(true);
+    try {
+      const state = await request(owner)();
+      if (!state.model && !(await canSetup(true))) return;
+      if (!stopped && getOwner() === owner) open(owner);
+    } catch {
+      if (
+        !stopped &&
+        getOwner() === owner &&
+        (!button || inline?.contains(button))
+      )
+        showError(uiText("Could not connect. Try again."));
+    } finally {
+      if (!stopped && getOwner() === owner) pending(false);
+    }
   }
   async function settings(event: Event) {
     const button = (event.target as HTMLElement).closest<HTMLElement>(
-      "[data-user-model-open]",
+      "[data-user-model-open], [data-model-details], [data-model-switch]",
     );
     if (!button || !enabled()) return;
     event.preventDefault();
     event.stopPropagation();
     const owner = getOwner();
-    if (!owner) return;
+    if (!owner || inline?.getAttribute("aria-busy") === "true") return;
+    if (button === modelSwitch && modelSwitch.hasAttribute("data-ready")) {
+      pending(true);
+      try {
+        await request(owner)("PATCH", {
+          enabled: modelSwitch.getAttribute("aria-checked") !== "true",
+        });
+      } catch {
+        if (!stopped && getOwner() === owner) showError();
+      } finally {
+        if (!stopped && getOwner() === owner) pending(false);
+      }
+      return;
+    }
+    const panel = button.closest<HTMLElement>(".draft-popover-panel");
+    if (!panel) return openSetup(owner, button);
     try {
       const state = await request(owner)();
       if (!state.model && !(await canSetup(true))) return;
       if (stopped || getOwner() !== owner) return;
     } catch {
+      if (!stopped && getOwner() === owner && inline?.contains(button))
+        showError();
       return;
     }
     acknowledge(owner);
-    const panel = button.closest<HTMLElement>(".draft-popover-panel");
-    if (!panel) {
-      open(owner);
-      return;
-    }
     close();
     const view = document.createElement("section");
     view.className = "um-settings-view";
@@ -218,6 +385,7 @@ export function mountUserModels(
       view.remove();
       details?.removeEventListener("toggle", toggle);
       if (activeCleanup === back) activeCleanup = undefined;
+      scheduleModelCheck(owner);
       button.focus();
     };
     const toggle = () => {
@@ -245,6 +413,14 @@ export function mountUserModels(
       })
       .catch(() => close());
   };
+  function reconnect() {
+    const owner = getOwner();
+    if (owner && inline?.hasAttribute("data-creating")) {
+      pollFailures = 0;
+      scheduleModelCheck(owner);
+    }
+  }
+  window.addEventListener("online", reconnect);
   window.addEventListener("storage", accountChanged);
   async function refresh(owner: string) {
     if (
@@ -257,6 +433,8 @@ export function mountUserModels(
       return;
     // Entry is read-only. Model setup is opened only by an explicit button click.
     checking = true;
+    inline?.setAttribute("data-checking", "");
+    inline?.dispatchEvent(new Event("modelstate"));
     try {
       await request(owner)();
       if (stopped || getOwner() !== owner) return;
@@ -265,11 +443,28 @@ export function mountUserModels(
       /* Optional model settings must never block listing work. The button retries. */
     } finally {
       checking = false;
+      inline?.removeAttribute("data-checking");
+      if (!stopped) inline?.dispatchEvent(new Event("modelstate"));
     }
   }
   return {
     refresh,
+    openSetup,
     reset() {
+      ++requestVersion;
+      clearTimeout(modelPoll);
+      if (inline) {
+        inline.removeAttribute("data-creating");
+        inline.hidden = true;
+        const img = inline.querySelector("img");
+        if (img) img.src = "/images/user-model-female.webp";
+        pending(false);
+      }
+      const back = root.querySelector<HTMLElement>("[data-back-option]");
+      if (back) {
+        back.hidden = true;
+        back.querySelector("input")!.checked = false;
+      }
       close();
       setupDrafts.clear();
       loadedOwner = undefined;
@@ -281,9 +476,11 @@ export function mountUserModels(
     },
     dispose() {
       stopped = true;
+      clearTimeout(modelPoll);
       close();
       setupDrafts.clear();
       root.removeEventListener("click", settings);
+      window.removeEventListener("online", reconnect);
       window.removeEventListener("storage", accountChanged);
     },
   };

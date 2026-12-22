@@ -7,6 +7,7 @@ import {
 import { supabase } from "../../utils/supabaseClient";
 import { getCreditPackConfig } from "../../utils/tierConfig";
 import { handleCheckoutCors } from "../../utils/checkoutCors";
+import { prepareMemberCheckout } from "../../utils/guestCheckout";
 import { reportCriticalEndpointFailure } from "../../utils/criticalEndpointAlert";
 import {
   getMobileCheckoutUrls,
@@ -21,6 +22,7 @@ import {
   MOBILE_WEB_DISABLED_RESPONSE,
 } from "../../utils/mobileWeb";
 
+import { checkedSellerPrice, sellerSession } from "../../utils/sellerCheckout";
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {});
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -36,7 +38,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const body = req.body || {};
     const pack = getCreditPackConfig(body.packId);
-    if (!pack)
+    // Only older clients without a catalog may fall back to their original pack.
+    if (
+      !pack ||
+      (body.catalog !== undefined &&
+        (body.catalog !== "seller_v2" || "stripePriceId" in pack))
+    )
       return res.status(400).json({ error: "Invalid credit pack specified." });
     const source = isMobile
       ? "mobile_web"
@@ -66,6 +73,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       profile = { ...data, email };
     }
     alertContext.profileId = profile.id;
+    const guard = await prepareMemberCheckout(stripe, profile.email, true);
+    if (!guard) return res.status(409).json({ code: "purchase_exists" });
     let customerId = profile.stripe_customer_id;
     let replacementForCustomerId: string | null = null;
     if (customerId) {
@@ -115,48 +124,63 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       credits: String(pack.credits),
       profile_id: profile.id,
     };
-    const session = await stripe.checkout.sessions.create({
-      ...AUTOLISTER_CHECKOUT_BRANDING,
-      payment_intent_data: {
-        ...AUTOLISTER_CREDIT_PAYMENT_DATA,
-        description: `AutoLister AI - ${pack.displayName} (one-time purchase)`,
-        metadata: purchaseMetadata,
-      },
-      mode: "payment",
-      line_items: [
-        {
-          price:
-            pack.id === "credits_20"
-              ? process.env.STRIPE_CREDIT_PACK_PRICE_ID || pack.stripePriceId
-              : pack.stripePriceId,
-          quantity: 1,
+    const express =
+      isMobile && body.express === true && !("stripePriceId" in pack);
+    const session = await sellerSession(
+      stripe,
+      {
+        ...AUTOLISTER_CHECKOUT_BRANDING,
+        payment_intent_data: {
+          ...AUTOLISTER_CREDIT_PAYMENT_DATA,
+          description: `AutoLister AI - ${pack.displayName} (one-time purchase)`,
+          metadata: purchaseMetadata,
         },
-      ],
-      customer: customerId,
-      success_url: isMobile
-        ? getMobileCheckoutUrls({ origin, status: "success" })
-        : `${process.env.STRIPE_SUCCESS_URL}?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: isMobile
-        ? getMobileCheckoutUrls({ origin, status: "cancel" })
-        : `${process.env.STRIPE_CANCEL_URL}?session_id={CHECKOUT_SESSION_ID}`,
-      allow_promotion_codes: true,
-      metadata: {
-        ...purchaseMetadata,
-        source,
-        ...Object.fromEntries(
-          [
-            "utm_source",
-            "utm_medium",
-            "utm_campaign",
-            "utm_content",
-            "utm_term",
-          ].map((key) => [
-            key,
-            typeof utm[key] === "string" ? utm[key].slice(0, 500) : "",
-          ]),
-        ),
+        mode: "payment",
+        line_items: [
+          {
+            price: !("stripePriceId" in pack)
+              ? await checkedSellerPrice(stripe, pack.id, "once")
+              : pack.id === "credits_20"
+                ? process.env.STRIPE_CREDIT_PACK_PRICE_ID || pack.stripePriceId
+                : pack.stripePriceId,
+            quantity: 1,
+          },
+        ],
+        customer: customerId,
+        success_url: isMobile
+          ? getMobileCheckoutUrls({ origin, status: "success" })
+          : `${process.env.STRIPE_SUCCESS_URL}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: isMobile
+          ? getMobileCheckoutUrls({ origin, status: "cancel" })
+          : `${process.env.STRIPE_CANCEL_URL}?session_id={CHECKOUT_SESSION_ID}`,
+        allow_promotion_codes: true,
+        metadata: {
+          ...purchaseMetadata,
+          source,
+          ...Object.fromEntries(
+            [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_content",
+              "utm_term",
+            ].map((key) => [
+              key,
+              typeof utm[key] === "string" ? utm[key].slice(0, 500) : "",
+            ]),
+          ),
+        },
       },
-    });
+      express,
+    );
+    if (!(await guard.reserve(session)))
+      return res.status(409).json({ code: "purchase_exists" });
+    if (!(await guard.bind(session)))
+      return res.status(503).json({ code: "service_unavailable" });
+    if (express) {
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.status(200).json({ clientSecret: session.client_secret });
+    }
     return res.status(200).json({ url: session.url });
   } catch (error: any) {
     if (error instanceof MobileBillingRequestError)

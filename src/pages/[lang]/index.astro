@@ -1,6 +1,5 @@
 ---
 import { localizedPath } from "../../i18n/routing.js";
-import { includeHomepageRedesign } from "../../scripts/homepageRedesignBuild";
 import HomeLanding from "../../components/HomeLanding.astro";
 import ListingGuideLinks from "../../components/ListingGuideLinks.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
@@ -40,6 +39,6 @@ const canonical = `${baseUrl}${canonicalPath}`;
     <link rel="alternate" hreflang="x-default" href={`${baseUrl}/`} />
   </Fragment>
 
-  <HomeLanding redesign={includeHomepageRedesign} copy={copy.home} extra={extra.home} locale={locale} />
+  <HomeLanding redesign copy={copy.home} extra={extra.home} locale={locale} />
   <ListingGuideLinks locale={locale} />
 </SiteLayout>

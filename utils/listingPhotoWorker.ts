@@ -1,3 +1,4 @@
+import { listingImageInput } from "./listingImageInput";
 import {
   photoPrompt,
   photoCorrection,
@@ -10,6 +11,7 @@ import {
   photoCost,
   photoPlanValidationReason,
   LISTING_PHOTO_CHECK_MODEL,
+  LISTING_IMAGE_MODEL,
   LISTING_PHOTO_CLASSIFY_MODEL,
   REAR_PHOTO_CHECK_MODEL,
   type PhotoPlan,
@@ -24,7 +26,11 @@ const retryableCheckFailure = (code: string) =>
 // A lost provider response cannot safely authorize another image generation.
 export function recoverablePhotoFailure(job: PhotoJob) {
   const slots = ["primary", "secondary"] as const;
-  const failed = slots.filter((slot) => job.payload[slot]?.state !== "ready");
+  const failed = slots.filter(
+    (slot) =>
+      (slot === "primary" || job.payload.includeBack !== false) &&
+      job.payload[slot]?.state !== "ready",
+  );
   return (
     job.state === "failed" &&
     job.retry_count === 0 &&
@@ -136,7 +142,9 @@ export async function runPhotoJob(
     }
     const model =
       kind === "image"
-        ? IMAGE_MODEL
+        ? jobKind === "rear"
+          ? IMAGE_MODEL
+          : LISTING_IMAGE_MODEL
         : name === "classify"
           ? LISTING_PHOTO_CLASSIFY_MODEL
           : jobKind === "rear"
@@ -206,24 +214,36 @@ export async function runPhotoJob(
       return;
     }
     await save({ phase: "preparing" });
-    const needsRear = (["primary", "secondary"] as PhotoSlot[]).some(
-      (slot) => photoView(plan, slot) === "rear",
-    );
-    const inferred = inferredRear(plan, "secondary");
-    const rear = inferred
-      ? await deps.rear(user, true)
-      : needsRear
-        ? await deps.rear(user)
-        : null;
+    const legacy = job.payload.includeBack === undefined;
+    const slots: PhotoSlot[] = ["primary"];
+    if (
+      legacy ||
+      (job.payload.includeBack &&
+        photoView(plan, "secondary") === "rear" &&
+        !inferredRear(plan, "secondary") &&
+        photoView(plan, "primary") !== "rear")
+    )
+      slots.push("secondary");
+    const needsRear = slots.some((slot) => photoView(plan, slot) === "rear");
+    const inferred = legacy && inferredRear(plan, "secondary");
+    let rear: string | null = null;
+    try {
+      if (needsRear) rear = await deps.rear(user, !!inferred);
+    } catch (error) {
+      if (legacy || photoView(plan, "primary") === "rear") throw error;
+    }
     if (needsRear && !rear && !inferred) {
-      await save({ phase: "preparing" }, "queued");
-      return;
+      if (!legacy && photoView(plan, "primary") !== "rear") slots.pop();
+      else {
+        await save({ phase: "preparing" }, "queued");
+        return;
+      }
     }
     const front = await deps.front(job);
     sources ||= await deps.sources(job);
     await save({ phase: "generating" });
     await Promise.all(
-      (["primary", "secondary"] as PhotoSlot[]).map(async (slot) => {
+      slots.map(async (slot) => {
         if (job.payload[slot]?.state === "ready") return;
         const pose = photoView(plan, slot) === "rear" ? rear || front : front;
         const indices = photoReferenceIndices(plan, slot);
@@ -254,7 +274,12 @@ export async function runPhotoJob(
         try {
           // Correct only the existing single retry. The checker still sees the
           // original pose and product, never the rejected image as evidence.
-          const references = editIndices.map((i) => sources![i]);
+          const references = await Promise.all(
+            editIndices.map((i, n) =>
+              listingImageInput(sources![i], n ? 768 : 1024),
+            ),
+          );
+          const editPose = await listingImageInput(pose, 864);
           const editImages = defects
             ? [
                 "data:image/jpeg;base64," +
@@ -262,9 +287,9 @@ export async function runPhotoJob(
                     await deps.download(previous.correction.candidateKey)
                   ).toString("base64"),
                 ...references,
-                pose,
+                editPose,
               ]
-            : [pose, ...references];
+            : [editPose, ...references];
           const generated = reuse
             ? { bytes: await deps.download(key) }
             : await stage(
@@ -320,7 +345,7 @@ export async function runPhotoJob(
     );
     const latest = await deps.mutate(user, "get", { id });
     if (!latest) return;
-    const ready = ["primary", "secondary"].every(
+    const ready = (legacy ? slots : ["primary"]).every(
       (slot) => latest.payload[slot]?.state === "ready",
     );
     await save(

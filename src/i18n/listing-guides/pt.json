@@ -21,7 +21,7 @@
     "workflowReview": "Revê e publica",
     "workflowReviewBody": "Na aplicação web, copia o texto para a Vinted. A extensão preenche diretamente os campos do anúncio. Revê o anúncio e publica quando estiver pronto.",
     "ctaBody": "O AutoLister prepara títulos e descrições editáveis a partir das fotografias dos teus artigos. Revê o rascunho, acrescenta os detalhes que não se veem e publica tu mesmo.",
-    "freeNote": "5 gerações gratuitas após o registo. Sem cartão bancário.",
+    "freeNote": "1 anúncio grátis. Sem cartão bancário.",
     "setup": "Ajuda na instalação",
     "setupNote": "A extensão do navegador é opcional. Para gerar texto diretamente na página de um anúncio, segue o guia de instalação da extensão.",
     "photoCaption": "O organizador de fotografias da extensão AutoLister no computador após um envio pelo telemóvel. Verifica se cada grupo contém fotografias do mesmo artigo.",
@@ -83,7 +83,7 @@
         },
         {
           "question": "Os modelos são gratuitos e preciso de uma conta?",
-          "answer": "Podes copiar os modelos desta página gratuitamente e sem conta. A geração com IA a partir de fotografias é uma função disponível na aplicação web e na extensão AutoLister, com 5 gerações gratuitas após o registo e planos pagos para continuar a utilizar."
+          "answer": "Podes copiar os modelos desta página gratuitamente e sem conta. A geração com IA a partir de fotografias é uma função disponível na aplicação web e na extensão AutoLister, com 1 anúncio grátis e planos pagos para continuar a utilizar."
         }
       ]
     },

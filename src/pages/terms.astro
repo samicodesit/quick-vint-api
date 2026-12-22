@@ -1,11 +1,9 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { getPricingTermsCopy } from "../utils/pricingDisplay.js";
-import subscriptionPolicy from "../data/subscription-policy-2026-10-28.json";
+import subscriptionPolicy from "../data/subscription-policy-2026-12-22.json";
 
-const termsPricing = getPricingTermsCopy(
-  import.meta.env.PUBLIC_PRICING_DISPLAY_MODE,
-);
+const termsPricing = getPricingTermsCopy("current");
 ---
 
 <SiteLayout
@@ -101,7 +99,7 @@ const termsPricing = getPricingTermsCopy(
 
   <main class="terms-container">
     <h1>Terms of Service</h1>
-    <p class="last-updated">Last updated: November 1, 2026</p>
+    <p class="last-updated">Last updated: December 22, 2026</p>
     <p>{subscriptionPolicy.seller}. {subscriptionPolicy.address}. <a href="mailto:support@autolister.app">Email support</a>.</p>
 
     <p><a href="#ai-output">AI text and photos</a> · <a href="#refunds">Cancellation and refunds</a> · <a href="#liability">Responsibility</a></p>
@@ -188,36 +186,26 @@ const termsPricing = getPricingTermsCopy(
           }
         </li>
         <li>
-          <strong>Starter:</strong> €3.99/month - {
+          <strong>Starter:</strong> €3.99/month or €29.99/year, {
             termsPricing.starter
           }
         </li>
         <li>
-          <strong>Pro:</strong> €9.99/month - {
+          <strong>Pro:</strong> €11.99/month or €99.99/year, {
             termsPricing.pro
           }
         </li>
-        <li>
-          <strong>Business:</strong> €19.99/month - {
-            termsPricing.business
-          }
-        </li>
-        {
-          termsPricing.isCurrent && (
-            <li>
-              <strong>Credit packs:</strong> Optional one-time top-ups that can
-              be used by any tier when additional listings are needed.
-            </li>
-          )
-        }
+        <li>Buy 10 credits for €2.99 or 30 credits for €6.99. These one-time credits never expire.</li>
+        <li>Plan credits refresh each month. Unused plan credits do not roll over.</li>
+        <li>A listing uses one credit and includes an optional front model photo for eligible clothing. A listing with front and back photos uses two credits.</li>
       </ul>
     </div>
     <p>
       <strong
         >We reserve the right to modify pricing and limits with 30 days notice.</strong
-      > Existing active paid subscribers keep their current legacy limits while
-      they remain on the same active subscription and tier. New subscriptions,
-      tier changes, and resubscriptions use the current limits above.
+      > Existing subscribers keep their original limits while they stay on
+      their original plan. New subscriptions and plan changes use the limits
+      shown at checkout.
     </p>
 
     <h2>4. Fair Use Policy</h2>
@@ -260,7 +248,7 @@ const termsPricing = getPricingTermsCopy(
         for serious violations, subject to applicable law and your statutory rights.
       </li>
       <li>
-        <strong>Regular Cancellation:</strong> Cancel before your next renewal to stop future charges. Access continues until the paid period ends. Unused time and partial months are not refunded except where statutory rights apply. See the <a href="/billing-terms/2026-10-28">subscription terms and consumer withdrawal information</a>.
+        <strong>Regular Cancellation:</strong> Cancel before your next renewal to stop future charges. Access continues until the paid period ends. Unused time is not refunded except where statutory rights apply. See the <a href={`/billing-terms/${subscriptionPolicy.version}`}>subscription terms and consumer withdrawal information</a>.
       </li>
       <li>
         <strong>AI quality complaints:</strong> If text or photos are inaccurate,

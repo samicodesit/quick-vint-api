@@ -13,6 +13,7 @@ export interface MobileGenerationInput {
   modelPhotoSourceKey?: string;
   marketplace?: "shopify";
   workspaceItemId?: string;
+  includeBackPhoto?: boolean;
   modelPhotosEligible?: boolean;
   titleLanguageCode: string;
   descriptionLanguageCode: string;
@@ -126,6 +127,7 @@ export async function generateListing(
     ...(input.workspaceItemId
       ? { workspaceItemId: input.workspaceItemId }
       : {}),
+    ...(input.includeBackPhoto ? { includeBackPhoto: true } : {}),
     ...(input.modelPhotosEligible === false
       ? { modelPhotosEligible: false }
       : {}),

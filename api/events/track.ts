@@ -77,7 +77,7 @@ async function maybeLearnAiStyle(userId: string, item: any) {
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select(
-      "email, subscription_status, subscription_tier, free_lifetime_generations_used, ai_instructions, ai_style_learning_state",
+      "email, subscription_status, subscription_tier, free_trial_limit, free_lifetime_generations_used, ai_instructions, ai_style_learning_state",
     )
     .eq("id", userId)
     .maybeSingle();
@@ -96,7 +96,8 @@ async function maybeLearnAiStyle(userId: string, item: any) {
     : [];
   const remainingFreeGenerations = Math.max(
     0,
-    FREE_LIFETIME_LIMIT - Number(profile.free_lifetime_generations_used || 0),
+    (profile.free_trial_limit ?? FREE_LIFETIME_LIMIT) -
+      Number(profile.free_lifetime_generations_used || 0),
   );
   if (
     !shouldRunAiStyleLearning({
@@ -567,13 +568,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           },
         };
       }
-      if (raw.event === "photo_first_auth_gate") {
+      if (
+        raw.event === "photo_first_auth_gate" ||
+        raw.event === "first_draft_step"
+      ) {
         const { entryPoint, analyticsClientId, webSessionId } = context;
-        if (raw.source !== "mobile_web" || entryPoint !== "generate_draft")
+        const allowed =
+          raw.event === "first_draft_step"
+            ? ["requested", "ready", "copied", "fallback"]
+            : ["generate_draft", "save_draft", "next_item"];
+        if (
+          raw.source !== "mobile_web" ||
+          typeof entryPoint !== "string" ||
+          !allowed.includes(entryPoint)
+        )
           return null;
         // Count guest handoffs without retaining photos, credentials, or request metadata.
         return {
-          endpoint: "/event/photo_first_auth_gate",
+          endpoint: "/event/" + raw.event,
           request_method: "SYSTEM",
           response_status: 204,
           full_request_body: {

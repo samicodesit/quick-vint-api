@@ -1,7 +1,9 @@
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { afterAll, beforeAll, it } from "vitest";
-import { SITE_EXTRA_COPY, type SiteLocale } from "../../i18n/site";
+import { SITE_EXTRA_COPY, SUPPORTED_SITE_LOCALES } from "../../i18n/site";
+import { getBillingCopy } from "../../utils/billingDisplay";
 
 // Run against a local build with mobile web, drafts and user models enabled,
 // PUBLIC_SUPABASE_URL=https://drafts-test.supabase.co and a fixture anon key.
@@ -9,14 +11,19 @@ import { SITE_EXTRA_COPY, type SiteLocale } from "../../i18n/site";
 const enabled = process.env.RUN_FIRST_USE_BROWSER_TESTS === "1";
 const base = process.env.FIRST_USE_BASE_URL || "http://127.0.0.1:4332";
 const output = process.env.FIRST_USE_BROWSER_OUTPUT;
-let browser: any, expect: any;
+let browser: any, expect: any, mobileDevice: any;
 beforeAll(async () => {
   if (!enabled) return;
   if (new URL(base).hostname !== "127.0.0.1") throw new Error("Local QA only");
-  const pw = createRequire("/home/mests/projects/quick-vint/package.json")(
-    "@playwright/test",
-  );
+  const pw = createRequire(
+    join(
+      process.env.AUTOLISTER_EXTENSION_PATH ||
+        "/home/mests/projects/quick-vint",
+      "package.json",
+    ),
+  )("@playwright/test");
   expect = pw.expect;
+  mobileDevice = pw.devices["Pixel 7"];
   browser = await pw.chromium.launch({ headless: true });
   if (output) await mkdir(output, { recursive: true });
 });
@@ -27,8 +34,10 @@ async function fixture(
   invitationState = "dismissed",
   authenticated = true,
   modelReady = false,
+  mobile = width < 768,
 ) {
   const context = await browser.newContext({
+    ...(mobile ? mobileDevice : {}),
     viewport: { width, height: width < 768 ? 844 : 900 },
     locale: "en-GB",
     reducedMotion: "reduce",
@@ -57,6 +66,9 @@ async function fixture(
       localStorage.setItem("sb-drafts-test-auth-token", JSON.stringify(s));
     }, session);
   const creates: unknown[] = [];
+  let modelEnabled = modelReady;
+  let creating = false;
+  let credits = 1;
   await context.route("**/*", async (route: any) => {
     const req = route.request(),
       url = new URL(req.url());
@@ -74,16 +86,22 @@ async function fixture(
       return route.fulfill({ json: { success: true } });
     if (url.pathname === "/api/user/model") {
       const body = req.method() === "GET" ? null : req.postDataJSON();
-      if (body?.action === "create") creates.push(body);
+      if (body?.action === "create") {
+        creates.push(body);
+        creating = true;
+      }
+      if (req.method() === "PATCH") modelEnabled = body.enabled;
       const claimed = body?.action === "invite" && invitationState === "unseen";
       if (claimed) invitationState = "seen";
       if (body?.action === "dismiss") invitationState = "dismissed";
       return route.fulfill({
         json: {
-          model: modelReady
-            ? { state: "ready", imageUrl: "/images/user-model-male.webp" }
-            : null,
-          enabled: modelReady,
+          model: creating
+            ? { state: "running" }
+            : modelReady
+              ? { state: "ready", imageUrl: "/images/user-model-male.webp" }
+              : null,
+          enabled: modelEnabled,
           invitationState,
           claimed,
         },
@@ -94,7 +112,7 @@ async function fixture(
         json: {
           plan: { tier: "free", status: "active", isPaid: false },
           canGenerate: true,
-          remaining: { freeGenerations: 5, generations: 5, minute: 10 },
+          remaining: { freeGenerations: 1, generations: credits, minute: 10 },
         },
       });
     if (url.pathname === "/api/drafts")
@@ -109,7 +127,19 @@ async function fixture(
   page.setDefaultTimeout(10000);
   const errors: string[] = [];
   page.on("pageerror", (e: Error) => errors.push(e.message));
-  return { context, page, creates, errors };
+  return {
+    context,
+    page,
+    creates,
+    errors,
+    finishModel: () => {
+      modelEnabled = modelReady = true;
+      creating = false;
+    },
+    setCredits: (value: number) => {
+      credits = value;
+    },
+  };
 }
 
 it.skipIf(!enabled).each([390, 1365])(
@@ -199,17 +229,34 @@ it.skipIf(!enabled)(
   async () => {
     const { context, page } = await fixture();
     try {
-      for (const locale of ["en", "de", "fr", "nl", "es", "it", "pl", "pt"]) {
+      for (const locale of SUPPORTED_SITE_LOCALES) {
         await page.goto(
           base + (locale === "en" ? "" : "/" + locale) + "/pricing",
         );
-        await expect(page.locator("body")).toContainText(
-          "5 " + SITE_EXTRA_COPY[locale as SiteLocale].pricing.lifetimeListings,
+        const pricing = SITE_EXTRA_COPY[locale].pricing;
+        const billing = getBillingCopy(locale);
+        const section = page.locator(".seller-pricing");
+        await expect(section).not.toContainText(
+          "5 " + pricing.lifetimeListings,
         );
+        await expect(
+          section.getByRole("link", { name: pricing.freePlanCta, exact: true }),
+        ).toHaveAttribute("href", "/app?lang=" + locale);
+        for (const [tier, credits] of [
+          ["starter", "25"],
+          ["pro", "250"],
+        ]) {
+          await expect(
+            section.locator(`[value="${tier}"] .al-label .al-detail`),
+          ).toHaveText(
+            billing.creditCount.replace("{credits}", credits) +
+              billing.perMonth,
+          );
+        }
         await page.addStyleTag({
           content: "astro-dev-toolbar{display:none!important}",
         });
-        await page.locator(".site-mobile-menu-toggle button").click();
+        await page.locator("#mobile-menu-toggle").tap();
         const primary = page.locator('[data-track-context="nav_mobile"]');
         await expect(primary).toHaveAttribute(
           "href",
@@ -225,7 +272,10 @@ it.skipIf(!enabled)(
         ).toHaveCount(0);
         if (locale === "de" && output)
           await page.screenshot({ path: `${output}/pricing-after-mobile.png` });
-        await primary.click();
+        await expect(
+          page.locator("#mobile-menu .home-route-extension:visible"),
+        ).toHaveCount(0);
+        await primary.tap();
         await page.waitForURL(/\/app\/?\?ref=nav_mobile_/);
       }
     } finally {
@@ -394,4 +444,154 @@ it.skipIf(!enabled).each([390, 1365])(
     }
   },
   60000,
+);
+
+it.skipIf(!enabled)(
+  "offers free setup before guest generation and carries the photos through sign-in",
+  async () => {
+    const { context, page, creates, errors, finishModel } = await fixture(
+      390,
+      "unseen",
+      false,
+    );
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/user/model", async (route: any) => {
+      if (
+        route.request().method() === "POST" &&
+        route.request().postDataJSON().action === "create"
+      )
+        await pending;
+      await route.fallback();
+    });
+    const charges: string[] = [];
+    page.on("request", (req: any) => {
+      if (/\/api\/(generate|first-draft)(\?|$)/.test(req.url()))
+        charges.push(req.url());
+    });
+    try {
+      await page.goto(base + "/app");
+      await page
+        .locator(".photo-first-library input")
+        .setInputFiles("public/images/user-model-female.webp");
+      await page
+        .getByRole("button", { name: /Create your AI model for free/ })
+        .click();
+      await page.fill("#mobile-email", "fixture@example.test");
+      await page.locator('[data-mobile-web="email-form"] button').click();
+      await page.fill("#mobile-otp", "123456");
+      await page.locator('[data-mobile-web="verify-code"]').click();
+      const dialog = page.locator("dialog.um-modal");
+      await expect(dialog.locator(".um-form")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("[data-model-details]")).toContainText(
+        "Create for free",
+      );
+      await expect(page.locator("[data-back-option]")).toBeHidden();
+      await expect(
+        page.locator('[data-draft-action="generate"]'),
+      ).toBeEnabled();
+      expect(creates).toEqual([]);
+      const toggle = page.locator("[data-model-switch]");
+      await toggle.tap();
+      for (const [group, value] of Object.entries({
+        gender: "female",
+        hair: "brown",
+        build: "average",
+        skinTone: "tone_3",
+      })) {
+        await dialog
+          .locator(`input[name="model-${group}"][value="${value}"]`)
+          .check();
+      }
+      await dialog.getByRole("button", { name: "Create and enable" }).tap();
+      await page.keyboard.press("Escape");
+      const generate = page.locator('[data-draft-action="generate"]');
+      await expect(generate).toBeDisabled();
+      await expect(page.locator("[data-model-details]")).toContainText(
+        "Creating your model",
+      );
+      release();
+      await expect.poll(() => creates.length).toBe(1);
+      await expect(page.locator("[data-draft-model]")).toHaveAttribute(
+        "aria-busy",
+        "false",
+      );
+      await expect(generate).toBeDisabled();
+      finishModel();
+      await expect(generate).toBeEnabled({ timeout: 10000 });
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      await expect(page.locator("[data-back-photo]")).toBeDisabled();
+      expect(creates).toHaveLength(1);
+      expect(charges).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  },
+  30000,
+);
+
+it.skipIf(!enabled).each([1, 2])(
+  "groups model and back controls and clears paid consent on disable with %i credit(s)",
+  async (credits) => {
+    const { context, page, errors, setCredits } = await fixture(
+      credits === 1 ? 390 : 1280,
+      "created",
+      true,
+      true,
+    );
+    setCredits(credits);
+    try {
+      await page.goto(base + "/app");
+      await page
+        .getByRole("heading", { name: "Add item", exact: true })
+        .waitFor();
+      await page
+        .locator('[data-draft-input="item"]')
+        .first()
+        .setInputFiles("public/images/user-model-female.webp");
+      const button = page.locator('[data-draft-action="generate"]');
+      const back = page.locator("[data-back-photo]");
+      const toggle = page.locator("[data-model-switch]");
+      await expect(button).toContainText("1 credit");
+      await expect(back).toBeVisible();
+      await expect(back).not.toBeChecked();
+      const switchBox = await toggle.boundingBox();
+      const checkBox = await back.boundingBox();
+      const generateBox = await button.boundingBox();
+      expect(switchBox.y).toBeGreaterThanOrEqual(
+        generateBox.y + generateBox.height,
+      );
+      expect(checkBox.x).toBeGreaterThan(switchBox.x + switchBox.width);
+      expect(
+        Math.abs(
+          checkBox.y + checkBox.height / 2 - switchBox.y - switchBox.height / 2,
+        ),
+      ).toBeLessThan(3);
+      if (credits === 1) {
+        await expect(back).toBeDisabled();
+        await expect(page.locator("#draft-back-hint")).toContainText(
+          "2 credits",
+        );
+      } else {
+        await back.check();
+        await expect(button).toContainText("2 credits");
+      }
+      await toggle.press("Space");
+      await expect(back).toBeHidden();
+      await expect(toggle).toHaveAttribute("aria-checked", "false");
+      await expect(button).toContainText("1 credit");
+      await toggle.click();
+      await expect(back).toBeVisible();
+      await expect(back).not.toBeChecked();
+      await expect(button).toContainText("1 credit");
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  },
+  30000,
 );

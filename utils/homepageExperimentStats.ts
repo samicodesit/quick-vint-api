@@ -9,10 +9,7 @@ import {
 } from "./homepageRedesignOutcomes";
 
 export function reportedHomepageExperiment(now: number) {
-  return process.env.PUBLIC_HOME_REDESIGN_TEST === "1" &&
-    now >= LANDING_REDESIGN.start
-    ? LANDING_REDESIGN
-    : HOMEPAGE_EXPERIMENT;
+  return now >= LANDING_REDESIGN.start ? LANDING_REDESIGN : HOMEPAGE_EXPERIMENT;
 }
 
 const WEEK = 7 * 86400000;

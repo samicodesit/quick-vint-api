@@ -1558,6 +1558,35 @@ describe("events tracking endpoint", () => {
       expect(
         (await postEvent({ schemaVersion: 2, events: [gate] }, false)).body,
       ).toMatchObject({ duplicateIds: [gate.id] });
+      const draftEvent = {
+        ...gate,
+        id: "c423926a-35a6-4bf5-8027-8ab335c72227",
+        event: "first_draft_step",
+        context: {
+          ...gate.context,
+          entryPoint: "ready",
+          title: "private draft",
+          receipt: "private receipt",
+        },
+      };
+      expect(
+        (await postEvent({ schemaVersion: 2, events: [draftEvent] }, false))
+          .body,
+      ).toMatchObject({ acknowledgedIds: [draftEvent.id] });
+      const guestRows = (
+        await db.query(
+          "SELECT user_id, ip_address, user_agent, full_request_body FROM api_logs WHERE endpoint='/event/first_draft_step'",
+        )
+      ).rows;
+      expect(guestRows).toMatchObject([
+        {
+          user_id: null,
+          ip_address: null,
+          user_agent: null,
+          full_request_body: { context: { entryPoint: "ready" } },
+        },
+      ]);
+      expect(JSON.stringify(guestRows)).not.toContain("private");
       const handoffs = (
         await db.query<any>(
           "SELECT user_id, ip_address, user_agent, full_request_body FROM api_logs WHERE endpoint='/event/photo_first_auth_gate'",

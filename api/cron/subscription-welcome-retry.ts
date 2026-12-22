@@ -63,8 +63,9 @@ async function getRetryBillingContext(row: WelcomeEmailRow) {
   const checkoutSession = row.stripe_checkout_session_id
     ? await stripe.checkout.sessions.retrieve(row.stripe_checkout_session_id)
     : undefined;
-  const contractConfirmation =
-    checkoutSession?.metadata?.billing_policy_version === "2026-10-28";
+  const contractConfirmation = ["2026-10-28", "2026-12-22"].includes(
+    checkoutSession?.metadata?.billing_policy_version || "",
+  );
   if (!isSendableWelcomeSubscription(subscription, contractConfirmation)) {
     return {
       subscription,

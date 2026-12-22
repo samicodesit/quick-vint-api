@@ -1,9 +1,3 @@
-import {
-  HOMEPAGE_EXPERIMENT,
-  LANDING_REDESIGN,
-  readHomepageAssignment,
-} from "./homepageExperiment";
-
 const CLIENT_KEY = "autolister.web-client.v1";
 const SESSION_KEY = "autolister.web-session.v1";
 const SESSION_IDLE_MS = 30 * 60 * 1000;
@@ -34,20 +28,7 @@ export function getWebAnalyticsContext(): Record<string, string> {
     )
       visit = { id: crypto.randomUUID() };
     storage.setItem(SESSION_KEY, JSON.stringify({ id: visit.id, last: now }));
-    const redesign = readHomepageAssignment(storage, now, LANDING_REDESIGN);
-    const assignment = redesign || readHomepageAssignment(storage, now);
-    return {
-      analyticsClientId: client!,
-      webSessionId: visit.id!,
-      ...(assignment
-        ? {
-            heroExperiment: redesign
-              ? LANDING_REDESIGN.id
-              : HOMEPAGE_EXPERIMENT.id,
-            heroVariant: assignment.variant,
-          }
-        : {}),
-    };
+    return { analyticsClientId: client!, webSessionId: visit.id! };
   } catch {
     return {};
   }

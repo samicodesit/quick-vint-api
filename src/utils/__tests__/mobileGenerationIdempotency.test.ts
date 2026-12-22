@@ -20,6 +20,26 @@ vi.mock("../../../utils/supabaseClient", () => ({
 }));
 
 describe("mobile generation idempotency", () => {
+  it("binds a batch request to the explicit Back choice without changing saved front-only replays", async () => {
+    const { normalizeMobileGenerationRequest } =
+      await import("../../../utils/mobileGenerationIdempotency.js");
+    const input = {
+      generationMode: "batch" as const,
+      modelPhotosEligible: true,
+      modelPhotoSourceKey: "[]",
+      imageUrls: ["data:image/jpeg;base64,abc"],
+      titleLanguageCode: "en",
+      descriptionLanguageCode: "en",
+    };
+    const hash = (includeBackPhoto?: boolean) =>
+      normalizeMobileGenerationRequest({
+        ...input,
+        ...(includeBackPhoto === undefined ? {} : { includeBackPhoto }),
+      }).hash;
+    expect(hash(false)).toBe(hash());
+    expect(hash(true)).not.toBe(hash(false));
+    expect(hash(true)).toBe(hash(true));
+  });
   it("does not treat browser analytics metadata as a different generation", async () => {
     const { normalizeMobileGenerationRequest } =
       await import("../../../utils/mobileGenerationIdempotency.js");

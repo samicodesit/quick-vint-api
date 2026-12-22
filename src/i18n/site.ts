@@ -64,7 +64,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Support",
       contact: "Contact",
-      cta: "Get Started Free",
+      cta: "Try free",
       switcherLabel: "Language",
       privacy: "Privacy Policy",
       terms: "Terms of Service",
@@ -83,7 +83,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Your AI listing agent for Vinted. Turn photos into titles, descriptions and hashtags, with your seller notes. One item or several.",
       heroIndependence: "Independent tool. Not affiliated with Vinted.",
-      heroAction: "Create a free listing draft",
+      heroAction: "Try free",
     },
     pricing: {
       seoTitle: "Pricing - AutoLister AI",
@@ -103,7 +103,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Support",
       contact: "Contact",
-      cta: "Commencer Gratuitement",
+      cta: "Essayer gratuitement",
       switcherLabel: "Langue",
       privacy: "Politique de confidentialité",
       terms: "Conditions d'utilisation",
@@ -123,12 +123,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Votre générateur d’annonces IA pour Vinted. Créez titres, descriptions et hashtags depuis vos photos, avec vos notes vendeur. Un article ou plusieurs.",
       heroIndependence: "Outil indépendant, sans affiliation à Vinted.",
-      heroAction: "Créer une annonce gratuitement",
+      heroAction: "Essayer gratuitement",
     },
     pricing: {
       seoTitle: "Tarifs AutoLister pour les annonces Vinted",
       seoDescription:
-        "Commencez avec 5 brouillons d’annonces Vinted gratuits. Comparez les abonnements mensuels et les packs de crédits à l’unité.",
+        "Commencez avec 1 brouillon d’annonce Vinted gratuit. Comparez les abonnements mensuels et les packs de crédits à l’unité.",
       heading: "Les offres",
       headingAccent: "AutoLister",
       subtitle: "Choisissez l’offre qui vous convient.",
@@ -143,7 +143,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Support",
       contact: "Kontakt",
-      cta: "Kostenlos Starten",
+      cta: "Gratis testen",
       switcherLabel: "Sprache",
       privacy: "Datenschutzrichtlinie",
       terms: "Nutzungsbedingungen",
@@ -162,12 +162,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Dein KI-Anzeigengenerator für Vinted. Erstelle Titel, Beschreibungen und Hashtags aus Fotos, mit deinen Verkäufernotizen. Für einen oder mehrere Artikel.",
       heroIndependence: "Unabhängiges Tool. Nicht mit Vinted verbunden.",
-      heroAction: "Kostenlosen Entwurf erstellen",
+      heroAction: "Gratis testen",
     },
     pricing: {
       seoTitle: "Preise für Vinted-Anzeigenentwürfe | AutoLister",
       seoDescription:
-        "Erstelle 5 kostenlose Anzeigenentwürfe für Vinted. Vergleiche Monatsabos und Guthabenpakete für deine nächsten Anzeigen.",
+        "Erstelle einen kostenlosen Anzeigenentwurf für Vinted. Vergleiche Monatsabos und Guthabenpakete für deine nächsten Anzeigen.",
       heading: "Tarife und",
       headingAccent: "Pakete",
       subtitle: "Wähle den Tarif, der dazu passt, wie oft du verkaufst.",
@@ -182,7 +182,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Support",
       contact: "Contact",
-      cta: "Gratis Starten",
+      cta: "Probeer gratis",
       switcherLabel: "Taal",
       privacy: "Privacybeleid",
       terms: "Gebruiksvoorwaarden",
@@ -201,12 +201,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Je AI-advertentiegenerator voor Vinted. Maak titels, beschrijvingen en hashtags van je foto’s, met je verkopersnotities. Voor één of meerdere artikelen.",
       heroIndependence: "Onafhankelijke tool. Niet verbonden aan Vinted.",
-      heroAction: "Maak gratis een concept",
+      heroAction: "Probeer gratis",
     },
     pricing: {
       seoTitle: "Prijzen voor Vinted-advertentieconcepten | AutoLister",
       seoDescription:
-        "Maak 5 gratis concepten voor je Vinted-advertenties. Vergelijk maandabonnementen en eenmalige kredietpakketten.",
+        "Maak 1 gratis concept voor je Vinted-advertenties. Vergelijk maandabonnementen en eenmalige kredietpakketten.",
       heading: "Prijzen en",
       headingAccent: "pakketten",
       subtitle: "Kies het pakket dat past bij hoe vaak je verkoopt.",
@@ -221,7 +221,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Wsparcie",
       contact: "Kontakt",
-      cta: "Zacznij za darmo",
+      cta: "Wypróbuj za darmo",
       switcherLabel: "Język",
       privacy: "Polityka prywatności",
       terms: "Warunki korzystania",
@@ -240,12 +240,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Twój generator ogłoszeń AI na Vinted. Twórz tytuły, opisy i hashtagi ze zdjęć, uwzględniając własne notatki. Dla jednego lub kilku przedmiotów.",
       heroIndependence: "Niezależne narzędzie. Bez powiązania z Vinted.",
-      heroAction: "Utwórz bezpłatny szkic",
+      heroAction: "Wypróbuj za darmo",
     },
     pricing: {
       seoTitle: "Cennik AutoLister dla sprzedających na Vinted",
       seoDescription:
-        "Utwórz 5 darmowych szkiców ogłoszeń na Vinted. Porównaj abonamenty miesięczne i jednorazowe pakiety, by wybrać opcję dla siebie.",
+        "Utwórz 1 darmowy szkic ogłoszenia na Vinted. Porównaj abonamenty miesięczne i jednorazowe pakiety, by wybrać opcję dla siebie.",
       heading: "Cennik",
       headingAccent: "AutoLister",
       subtitle: "Wybierz plan dopasowany do tego, jak często sprzedajesz.",
@@ -260,7 +260,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Soporte",
       contact: "Contacto",
-      cta: "Empieza Gratis",
+      cta: "Prueba gratis",
       switcherLabel: "Idioma",
       privacy: "Política de privacidad",
       terms: "Términos de servicio",
@@ -280,12 +280,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Tu generador de anuncios con IA para Vinted. Crea títulos, descripciones y hashtags a partir de tus fotos y notas de vendedor. Para uno o varios artículos.",
       heroIndependence: "Herramienta independiente, sin afiliación a Vinted.",
-      heroAction: "Crea un borrador gratis",
+      heroAction: "Prueba gratis",
     },
     pricing: {
       seoTitle: "Precios para crear anuncios en Vinted | AutoLister",
       seoDescription:
-        "Crea 5 borradores gratis para Vinted. Compara las suscripciones mensuales y los paquetes de créditos de pago único.",
+        "Crea 1 borrador gratis para Vinted. Compara las suscripciones mensuales y los paquetes de créditos de pago único.",
       heading: "Planes y",
       headingAccent: "precios",
       subtitle: "Elige la opción que mejor encaje con lo que vendes.",
@@ -300,7 +300,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Supporto",
       contact: "Contatto",
-      cta: "Inizia Gratis",
+      cta: "Prova gratis",
       switcherLabel: "Lingua",
       privacy: "Informativa sulla privacy",
       terms: "Termini di servizio",
@@ -319,12 +319,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Il tuo generatore di annunci IA per Vinted. Crea titoli, descrizioni e hashtag dalle tue foto, con le tue note di vendita. Per uno o più articoli.",
       heroIndependence: "Strumento indipendente, non affiliato a Vinted.",
-      heroAction: "Crea una bozza gratis",
+      heroAction: "Prova gratis",
     },
     pricing: {
       seoTitle: "Prezzi per creare annunci su Vinted | AutoLister",
       seoDescription:
-        "Crea 5 bozze gratis per Vinted. Confronta gli abbonamenti mensili e i pacchetti di crediti da acquistare una tantum.",
+        "Crea 1 bozza gratis per Vinted. Confronta gli abbonamenti mensili e i pacchetti di crediti da acquistare una tantum.",
       heading: "Piani e",
       headingAccent: "prezzi",
       subtitle: "Scegli il piano in base a quanto spesso vendi.",
@@ -339,7 +339,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Blog",
       support: "Suporte",
       contact: "Contacto",
-      cta: "Começa grátis",
+      cta: "Experimenta grátis",
       switcherLabel: "Idioma",
       privacy: "Política de privacidade",
       terms: "Termos de serviço",
@@ -359,12 +359,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "O teu gerador de anúncios com IA para Vinted. Cria títulos, descrições e hashtags a partir das tuas fotos e notas de vendedor. Para um ou vários artigos.",
       heroIndependence: "Ferramenta independente, sem afiliação à Vinted.",
-      heroAction: "Cria um rascunho grátis",
+      heroAction: "Experimenta grátis",
     },
     pricing: {
       seoTitle: "Planos e preços para anúncios na Vinted | AutoLister",
       seoDescription:
-        "Cria 5 rascunhos grátis para a Vinted. Compara as subscrições mensais e os packs de créditos de compra única.",
+        "Cria 1 rascunho grátis para a Vinted. Compara as subscrições mensais e os packs de créditos de compra única.",
       heading: "Planos e",
       headingAccent: "preços",
       subtitle: "Escolhe o plano que faz sentido para ti.",
@@ -379,7 +379,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       blog: "Ιστολόγιο",
       support: "Υποστήριξη",
       contact: "Επικοινωνία",
-      cta: "Ξεκινήστε δωρεάν",
+      cta: "Δοκιμάστε δωρεάν",
       switcherLabel: "Γλώσσα",
       privacy: "Πολιτική απορρήτου",
       terms: "Όροι χρήσης",
@@ -391,7 +391,7 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
     home: {
       seoTitle: "Αγγελίες Vinted από φωτογραφίες με AI | AutoLister",
       seoDescription:
-        "Φτιάξε τίτλους, περιγραφές και hashtags για αγγελίες στο Vinted από τις φωτογραφίες σου. Δοκίμασε 5 δωρεάν προσχέδια από κινητό ή υπολογιστή.",
+        "Φτιάξε τίτλους, περιγραφές και hashtags για αγγελίες στο Vinted από τις φωτογραφίες σου. Δοκίμασε 1 δωρεάν προσχέδια από κινητό ή υπολογιστή.",
       heroTitle:
         "Μετατρέψτε τις φωτογραφίες σας σε προσχέδια αγγελιών για το Vinted.",
       heroSubtitle:
@@ -399,12 +399,12 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroMobileSubtitle:
         "Ο βοηθός AI για τις αγγελίες σας στο Vinted. Δημιουργήστε τίτλους, περιγραφές και hashtags από τις φωτογραφίες σας, μαζί με τη σημείωσή σας. Για ένα ή περισσότερα είδη.",
       heroIndependence: "Ανεξάρτητο εργαλείο. Δεν συνδέεται με το Vinted.",
-      heroAction: "Δημιουργήστε δωρεάν προσχέδιο",
+      heroAction: "Δοκιμάστε δωρεάν",
     },
     pricing: {
       seoTitle: "Τιμές και πακέτα για αγγελίες Vinted | AutoLister",
       seoDescription:
-        "Ξεκίνα με 5 δωρεάν προσχέδια αγγελιών για το Vinted. Σύγκρινε μηνιαίες συνδρομές και εφάπαξ πακέτα για να διαλέξεις αυτό που σου ταιριάζει.",
+        "Ξεκίνα με 1 δωρεάν προσχέδιο αγγελίας για το Vinted. Σύγκρινε μηνιαίες συνδρομές και εφάπαξ πακέτα για να διαλέξεις αυτό που σου ταιριάζει.",
       heading: "Απλές και ξεκάθαρες",
       headingAccent: "τιμές",
       subtitle: "Διαλέξτε το πακέτο που ταιριάζει στον τρόπο που πουλάτε.",
@@ -576,7 +576,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "AutoLister plan value",
         tierLabel: "Plan",
-        chooseTier: "Try first for free",
+        chooseTier: "Try free",
         noCardRequired: "No credit card required",
         priceLabel: "per month",
         comparisonLabel: "vs ChatGPT Plus",
@@ -632,7 +632,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Ready to Prepare Your Next Listing?",
       finalCtaBody:
         "Use AutoLister to prepare editable titles and descriptions from your photos.",
-      getStartedFree: "Get Started Free",
+      getStartedFree: "Try free",
     },
     pricing: {
       safetyTitle: "No Vinted account needed",
@@ -642,7 +642,7 @@ export const SITE_EXTRA_COPY: Record<
       perForever: "/forever",
       freePlanName: "Free Trial",
       freePlanSubtitle: "Get a taste of AutoLister AI",
-      freePlanCta: "Try Free",
+      freePlanCta: "Try free",
       starterPlanName: "Starter",
       starterPlanSubtitle: "Perfect for casual sellers",
       starterPlanCta: "Get Starter Plan",
@@ -707,7 +707,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "Valeur des offres AutoLister",
         tierLabel: "Offre",
-        chooseTier: "Essayez gratuitement",
+        chooseTier: "Essayer gratuitement",
         noCardRequired: "Aucune carte bancaire requise",
         priceLabel: "par mois",
         comparisonLabel: "vs ChatGPT Plus",
@@ -762,7 +762,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Prêt à préparer votre prochaine annonce ?",
       finalCtaBody:
         "Utilisez AutoLister pour préparer des titres et descriptions modifiables depuis vos photos.",
-      getStartedFree: "Commencer gratuitement",
+      getStartedFree: "Essayer gratuitement",
     },
     pricing: {
       safetyTitle: "Aucun compte Vinted nécessaire",
@@ -838,7 +838,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "AutoLister Tarifvorteile",
         tierLabel: "Tarif",
-        chooseTier: "Kostenlos testen",
+        chooseTier: "Gratis testen",
         noCardRequired: "Keine Kreditkarte nötig",
         priceLabel: "pro Monat",
         comparisonLabel: "vs. ChatGPT Plus",
@@ -894,7 +894,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Bereit für deinen nächsten Anzeigenentwurf?",
       finalCtaBody:
         "Nutze AutoLister für bearbeitbare Titel und Beschreibungen aus deinen Fotos.",
-      getStartedFree: "Kostenlos starten",
+      getStartedFree: "Gratis testen",
     },
     pricing: {
       safetyTitle: "Kein Vinted-Konto nötig",
@@ -904,7 +904,7 @@ export const SITE_EXTRA_COPY: Record<
       perForever: "/dauerhaft",
       freePlanName: "Gratis testen",
       freePlanSubtitle: "Probiere AutoLister AI aus",
-      freePlanCta: "Kostenlos testen",
+      freePlanCta: "Gratis testen",
       starterPlanName: "Starter",
       starterPlanSubtitle: "Ideal fur gelegentliche Verkaufer",
       starterPlanCta: "Starter wahlen",
@@ -968,7 +968,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "Waarde van AutoLister-abonnementen",
         tierLabel: "Abonnement",
-        chooseTier: "Eerst gratis proberen",
+        chooseTier: "Probeer gratis",
         noCardRequired: "Geen creditcard nodig",
         priceLabel: "per maand",
         comparisonLabel: "vs. ChatGPT Plus",
@@ -1024,7 +1024,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Klaar voor je volgende advertentie?",
       finalCtaBody:
         "Gebruik AutoLister voor bewerkbare titels en beschrijvingen vanuit je foto's.",
-      getStartedFree: "Gratis beginnen",
+      getStartedFree: "Probeer gratis",
     },
     pricing: {
       safetyTitle: "Geen Vinted-account nodig",
@@ -1034,7 +1034,7 @@ export const SITE_EXTRA_COPY: Record<
       perForever: "/altijd",
       freePlanName: "Gratis proberen",
       freePlanSubtitle: "Ontdek AutoLister AI",
-      freePlanCta: "Gratis proberen",
+      freePlanCta: "Probeer gratis",
       starterPlanName: "Starter",
       starterPlanSubtitle: "Perfect voor af-en-toe verkopers",
       starterPlanCta: "Starter kiezen",
@@ -1099,7 +1099,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "Wartość planów AutoLister",
         tierLabel: "Plan",
-        chooseTier: "Wypróbuj najpierw za darmo",
+        chooseTier: "Wypróbuj za darmo",
         noCardRequired: "Karta płatnicza nie jest wymagana",
         priceLabel: "miesięcznie",
         comparisonLabel: "vs ChatGPT Plus",
@@ -1153,7 +1153,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Przygotuj kolejne ogłoszenie",
       finalCtaBody:
         "Użyj AutoLister, aby przygotować edytowalne tytuły i opisy ze zdjęć.",
-      getStartedFree: "Zacznij za darmo",
+      getStartedFree: "Wypróbuj za darmo",
     },
     pricing: {
       safetyTitle: "Nie potrzebujesz konta na Vinted",
@@ -1227,7 +1227,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "Valor de los planes de AutoLister",
         tierLabel: "Plan",
-        chooseTier: "Pruébalo gratis primero",
+        chooseTier: "Prueba gratis",
         noCardRequired: "No se requiere tarjeta",
         priceLabel: "al mes",
         comparisonLabel: "vs ChatGPT Plus",
@@ -1282,7 +1282,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "¿Listo para preparar tu próximo anuncio?",
       finalCtaBody:
         "Usa AutoLister para preparar títulos y descripciones editables desde tus fotos.",
-      getStartedFree: "Empieza gratis",
+      getStartedFree: "Prueba gratis",
     },
     pricing: {
       safetyTitle: "No necesitas una cuenta de Vinted",
@@ -1292,7 +1292,7 @@ export const SITE_EXTRA_COPY: Record<
       perForever: "/siempre",
       freePlanName: "Prueba gratuita",
       freePlanSubtitle: "Descubre AutoLister AI",
-      freePlanCta: "Probar gratis",
+      freePlanCta: "Prueba gratis",
       starterPlanName: "Starter",
       starterPlanSubtitle: "Perfecto para vendedores ocasionales",
       starterPlanCta: "Elegir Starter",
@@ -1356,7 +1356,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "Valore dei piani AutoLister",
         tierLabel: "Piano",
-        chooseTier: "Prova prima gratuitamente",
+        chooseTier: "Prova gratis",
         noCardRequired: "Nessuna carta di credito richiesta",
         priceLabel: "al mese",
         comparisonLabel: "vs ChatGPT Plus",
@@ -1412,7 +1412,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Pronto a preparare il prossimo annuncio?",
       finalCtaBody:
         "Usa AutoLister per preparare titoli e descrizioni modificabili dalle tue foto.",
-      getStartedFree: "Inizia gratis",
+      getStartedFree: "Prova gratis",
     },
     pricing: {
       safetyTitle: "Non serve un account Vinted",
@@ -1542,7 +1542,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Prepara o teu próximo anúncio",
       finalCtaBody:
         "Usa o AutoLister para criar títulos e descrições editáveis a partir das tuas fotos.",
-      getStartedFree: "Começa grátis",
+      getStartedFree: "Experimenta grátis",
     },
     pricing: {
       safetyTitle: "Não precisas de uma conta Vinted",
@@ -1618,7 +1618,7 @@ export const SITE_EXTRA_COPY: Record<
       tierProof: {
         ariaLabel: "Σύγκριση πακέτων AutoLister",
         tierLabel: "Πακέτο",
-        chooseTier: "Δοκιμάστε πρώτα δωρεάν",
+        chooseTier: "Δοκιμάστε δωρεάν",
         noCardRequired: "Δεν χρειάζεται πιστωτική κάρτα",
         priceLabel: "τον μήνα",
         comparisonLabel: "σε σύγκριση με το ChatGPT Plus",
@@ -1674,7 +1674,7 @@ export const SITE_EXTRA_COPY: Record<
       finalCtaTitle: "Ετοιμάζετε την επόμενη αγγελία σας;",
       finalCtaBody:
         "Χρησιμοποιήστε το AutoLister για να φτιάξετε τίτλους και περιγραφές που μπορείτε να επεξεργαστείτε, απευθείας από τις φωτογραφίες σας.",
-      getStartedFree: "Ξεκινήστε δωρεάν",
+      getStartedFree: "Δοκιμάστε δωρεάν",
     },
     pricing: {
       safetyTitle: "Δεν χρειάζεται λογαριασμός Vinted",

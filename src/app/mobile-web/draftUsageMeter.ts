@@ -1,19 +1,10 @@
-import { fetchMobileJson } from "./api";
 import type { MobileUsage } from "./generationClient";
-import { getUiLocale, uiFormat, uiLanguageTag, uiText } from "./ui";
-import { formatPrice } from "../../utils/billingDisplay";
-import { TIER_CONFIGS } from "../../../utils/tierConfig";
+import { uiFormat, uiLanguageTag, uiText } from "./ui";
 
-export type DraftFiveOffer = {
-  eligible: true;
-  expiresAt: string;
-  offerToken: string;
-};
-export function mountDraftFiveOffer(
+export function mountDraftUsageMeter(
   root: HTMLElement,
   userId: string,
   getMore?: () => void,
-  openOffer?: () => void,
 ) {
   const meter = root.querySelector<HTMLElement>("[data-draft-free-meter]");
   const free = meter?.querySelector<HTMLElement>("[data-draft-free-status]");
@@ -89,8 +80,9 @@ export function mountDraftFiveOffer(
       const cell = meter.querySelector<HTMLElement>(
         `[data-draft-quota="${period}"]`,
       )!;
-      cell.hidden = !subscribed;
-      if (!subscribed) continue;
+      cell.hidden =
+        !subscribed || (period === "daily" && usage.limits?.daily === null);
+      if (cell.hidden) continue;
       const limit = count(usage.limits?.[period]);
       const remaining = count(
         usage.remaining?.[period] ?? usage.remaining?.[alias],
@@ -126,96 +118,16 @@ export function mountDraftFiveOffer(
     meter.hidden = !subscribed && !showFree && credits.hidden;
   }
   const more = meter?.querySelector<HTMLButtonElement>("[data-draft-get-more]");
-  const region = root.querySelector<HTMLElement>("[data-draft-five-offer]");
-  const button = region?.querySelector<HTMLButtonElement>("button");
-  const terms = region?.querySelector<HTMLElement>("[data-draft-five-terms]");
-  let offer: DraftFiveOffer | null = null;
-  let isResult = false;
-  let eligible = false;
-  let request = 0;
-  let lookup: Promise<DraftFiveOffer | null> | undefined;
-  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const render = () => {
-    if (!region || !terms) return;
-    const showOffer =
-      eligible && isResult && offer && Date.parse(offer.expiresAt) > Date.now();
-    region.hidden = !showOffer;
-    if (!showOffer || !offer) return;
-    const locale = getUiLocale();
-    const expiry = new Intl.DateTimeFormat(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(offer.expiresAt));
-    terms.textContent = uiFormat("Then {0}/month. Offer ends {1}.", [
-      formatPrice(TIER_CONFIGS.pro.monthlyPrice, locale),
-      expiry,
-    ]);
-  };
-  if (openOffer) button?.addEventListener("click", openOffer);
   if (getMore) more?.addEventListener("click", getMore);
-
-  function getOffer(): Promise<DraftFiveOffer | null> {
-    if (!lookup) {
-      const attempt = request;
-      lookup = fetchMobileJson<DraftFiveOffer | { eligible: false }>(
-        "/api/user/limit-followup-offer?surface=web",
-        {},
-        { expectedUserId: userId, retryOn401: true },
-      )
-        .then((result) => {
-          if (attempt !== request || !result.eligible) return null;
-          const delay = Date.parse(result.expiresAt) - Date.now();
-          if (!Number.isFinite(delay) || !result.offerToken)
-            throw new Error("Invalid offer");
-          if (delay <= 0) return null;
-          offer = result;
-          expiryTimer = setTimeout(render, delay);
-          render();
-          return result;
-        })
-        .catch((error) => {
-          if (attempt === request) lookup = undefined;
-          throw error;
-        });
-    }
-    return lookup.then((result) =>
-      result && Date.parse(result.expiresAt) > Date.now() ? result : null,
-    );
-  }
-
   return {
-    getOffer,
     rememberCompletedDraft,
-    setResult(visible: boolean) {
-      isResult = visible;
-      render();
-    },
     updateUsage(usage: MobileUsage) {
       if (usage.hasCompletedDraft) rememberCompletedDraft();
       renderMeter(usage);
-      if (!region) return;
-      const canSeeOffer =
-        usage.plan?.tier === "free" &&
-        usage.remaining?.freeLifetime === 0 &&
-        usage.blockedReason === "free_lifetime_limit";
-      if (canSeeOffer !== eligible) {
-        request++;
-        lookup = undefined;
-        offer = null;
-        eligible = canSeeOffer;
-        clearTimeout(expiryTimer);
-      }
-      render();
-      if (eligible) void getOffer().catch(() => {});
     },
     dispose() {
-      request++;
-      clearTimeout(expiryTimer);
-      if (openOffer) button?.removeEventListener("click", openOffer);
       if (getMore) more?.removeEventListener("click", getMore);
       if (meter) meter.hidden = true;
-      if (region) region.hidden = true;
     },
   };
 }

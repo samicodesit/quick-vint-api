@@ -99,6 +99,28 @@ async function run() {
   );
   return res.json.mock.calls[0][0];
 }
+it("signals paid guest checkout before claim without returning the checkout email", async () => {
+  m.profile = null;
+  const guestSession = {
+    ...session,
+    livemode: false,
+    customer_details: { email: "buyer@fixture.invalid" },
+    metadata: { guest_checkout_request: "fixture" },
+  };
+  m.retrieve.mockResolvedValueOnce({
+    ...guestSession,
+    payment_status: "unpaid",
+  });
+  expect((await run()).guest_checkout).toBeUndefined();
+  m.retrieve.mockResolvedValueOnce(guestSession);
+  const pending = await run();
+  expect(pending).toMatchObject({
+    guest_checkout: true,
+    valid: true,
+    fulfilled: false,
+  });
+  expect(pending.session).not.toHaveProperty("customer_email");
+});
 it("returns a server-verified first subscription purchase with invoice deduplication", async () => {
   expect((await run()).purchase_conversion).toEqual({
     transaction_id: "in_fixture",

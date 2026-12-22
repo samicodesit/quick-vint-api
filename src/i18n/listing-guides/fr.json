@@ -21,7 +21,7 @@
     "workflowReview": "Vérifiez et publiez",
     "workflowReviewBody": "Dans l'application web, copiez le texte dans Vinted. L'extension remplit directement les champs de l'annonce. Vérifiez votre annonce, puis publiez quand elle est prête.",
     "ctaBody": "AutoLister prépare des titres et descriptions modifiables à partir des photos de vos articles. Vérifiez le brouillon, ajoutez les détails invisibles sur les photos et publiez vous-même.",
-    "freeNote": "5 générations gratuites après inscription. Sans carte bancaire.",
+    "freeNote": "1 annonce offerte. Sans carte bancaire.",
     "setup": "Aide à l'installation",
     "setupNote": "L'extension de navigateur est facultative. Pour générer directement sur la page d'une annonce, suivez le guide d'installation de l'extension.",
     "photoCaption": "L'organisateur de photos de l'extension AutoLister sur ordinateur après un envoi depuis le téléphone. Vérifiez que chaque groupe contient les photos d'un seul article.",
@@ -83,7 +83,7 @@
         },
         {
           "question": "Ces modèles sont-ils gratuits et faut-il un compte ?",
-          "answer": "Les modèles de cette page sont gratuits et copiables sans compte. La génération IA depuis les photos est disponible dans l'application web et l'extension AutoLister, avec 5 générations gratuites après inscription puis des offres payantes."
+          "answer": "Les modèles de cette page sont gratuits et copiables sans compte. La génération IA depuis les photos est disponible dans l'application web et l'extension AutoLister, avec 1 annonce offerte puis des offres payantes."
         }
       ]
     },

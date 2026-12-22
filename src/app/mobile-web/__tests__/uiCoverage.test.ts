@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { uiCatalogs } from "../ui";
 import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
 import ts from "typescript";
+import { uiCatalogs } from "../ui";
 
 const root = process.cwd();
 const read = (file: string) => readFileSync(join(root, file), "utf8");
@@ -21,6 +21,72 @@ const check = (value: string) =>
   !/[{}<>]|^https?:|^javascript:/.test(value);
 
 describe("web app localization coverage", () => {
+  it("ships translated checkout returns and credit rules for every app language", async () => {
+    const { GET } =
+      await import("../../../pages/ui-components/checkout-copy.js.js");
+    const context: {
+      window: {
+        AutoListerCheckoutCopy?: Record<string, Record<string, string>>;
+      };
+    } = { window: {} };
+    runInNewContext(await GET().text(), context);
+    const copy = context.window.AutoListerCheckoutCopy!;
+    expect(Object.keys(copy).sort()).toEqual(Object.keys(uiCatalogs).sort());
+    for (const [locale, text] of Object.entries(copy)) {
+      expect(Object.keys(text)).toEqual(Object.keys(copy.en));
+      expect(text.creditCount).toContain("{credits}");
+      expect(text.limits).toContain("{daily}");
+      expect(text.limits).toContain("{monthly}");
+      for (const key of [
+        "returning",
+        "returnButton",
+        "recovery",
+        "frontRule",
+        "backRule",
+        "unconfirmed",
+        "support",
+      ]) {
+        expect(text[key]?.trim()).toBeTruthy();
+        if (locale !== "en") expect(text[key]).not.toBe(copy.en[key]);
+      }
+    }
+  });
+  it("translates the desktop and phone extension popups in every language", () => {
+    for (const [locale, copy] of Object.entries(uiCatalogs)) {
+      for (const key of [
+        "Skip the copy and paste",
+        "AutoLister fills in titles and descriptions directly on Vinted.",
+        "On your computer, our Chrome extension fills in titles and descriptions directly on Vinted.",
+        "Install Chrome extension",
+        "Email me the link",
+        "Open this email on your computer to install AutoLister in Chrome.",
+        "Could not send the link. Try again.",
+        "View extension",
+        "Not now",
+        "Close",
+      ]) {
+        expect(copy[key]?.trim(), locale + " " + key).toBeTruthy();
+        if (locale !== "en")
+          expect(copy[key], locale + " " + key).not.toBe(key);
+      }
+    }
+  });
+  it("preserves one terms link and distinct renewal periods in every wallet confirmation", () => {
+    for (const [locale, copy] of Object.entries(uiCatalogs)) {
+      const terms = copy["subscription terms"];
+      const confirmations = ["monthly", "yearly"].map(
+        (interval) =>
+          copy[
+            `I agree to the {0}, immediate access and automatic ${interval} renewal until I cancel.`
+          ],
+      );
+      expect(terms).toBeTruthy();
+      if (locale !== "en") expect(terms).not.toBe("subscription terms");
+      expect(confirmations[0]).not.toBe(confirmations[1]);
+      for (const confirmation of confirmations)
+        expect(confirmation.split("{0}")).toHaveLength(2);
+    }
+  });
   it("localizes standalone uploader errors while retaining translated progress messages", () => {
     const context: any = {
       AutoListerWebUiCatalogs: uiCatalogs,

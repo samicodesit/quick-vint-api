@@ -52,7 +52,10 @@ async function reserve(
   const profile = (
     await db.query<UserProfile>("SELECT * FROM profiles WHERE id=$1", [owner])
   ).rows[0];
-  const p = getGenerationReservationParams(profile, mode);
+  const p = getGenerationReservationParams(
+    { ...profile, free_trial_limit: 5 },
+    mode,
+  );
   const result = (
     await db.query<{
       result: { allowed: boolean; reservationId?: string; code?: string };
@@ -95,7 +98,7 @@ async function counters() {
 }
 
 for (const client of ["mobile_web", "extension"] as const) {
-  it(`${client}: completes all five trial items in one minute and still rejects a sixth without charging`, async () => {
+  it(`${client}: completes all five grandfathered trial items in one minute and still rejects a sixth without charging`, async () => {
     for (let i = 0; i < 5; i++)
       expect((await reserve(client)).allowed, `Trial item ${i + 1}`).toBe(true);
     expect(await counters()).toMatchObject({

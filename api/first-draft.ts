@@ -3,12 +3,16 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import OpenAI from "openai";
 import { z } from "zod";
 import { CHROME_EXTENSION_ORIGIN } from "../utils/allowedOrigins";
+import { guestListingPhoto } from "../utils/guestListingPhoto";
 import { getDirectUser } from "../utils/directUser";
 import {
   getFreeTrialIpKey,
   getTrustedTrialIp,
 } from "../utils/freeTrialIpQuota";
-import { isMobileWebEnabled } from "../utils/mobileWeb";
+import {
+  isAllowedMobileRedirectOrigin,
+  isMobileWebEnabled,
+} from "../utils/mobileWeb";
 import { supabase } from "../utils/supabaseClient";
 import { SUPPORTED_OUTPUT_LANGUAGES } from "../src/utils/mobileOutputLanguages";
 
@@ -36,30 +40,37 @@ const resultSchema = z
   })
   .strict();
 
-// Only the installed extension can request a text-only pilot draft.
-// The single trial slot is controlled in Postgres, independent of seller usage.
 async function step(
-  action: "reserve" | "complete" | "fail",
+  action: string,
   receipt: string,
-  ip: string,
+  args: Record<string, unknown> = {},
 ) {
-  const { data, error } = await supabase.rpc("guest_pilot_step", {
+  const { data, error } = await supabase.rpc("first_draft_step", {
     p_action: action,
     p_receipt: receipt,
-    p_ip: ip,
+    ...args,
   });
-  if (error || typeof data !== "string")
-    throw new Error("guest_pilot_unavailable");
+  // A false claim is terminal. A missing result must leave the receipt retryable.
+  if (error || typeof data !== "boolean")
+    throw new Error("first_draft_unavailable");
   return data;
 }
 
+// One bounded draft with an optional checked front image from a fixed adult preset.
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   const extension = req.headers.origin === CHROME_EXTENSION_ORIGIN;
+  let streaming = false;
   const fallback = (status: number) =>
-    res.status(status).json({ signIn: true });
+    streaming
+      ? res.end(JSON.stringify({ signIn: true, status }))
+      : res.status(status).json({ signIn: true });
   if (req.method !== "POST") return fallback(405);
-  if (!extension || !isMobileWebEnabled()) return fallback(403);
+  if (
+    !isMobileWebEnabled() ||
+    (!extension && !isAllowedMobileRedirectOrigin(req.headers.origin))
+  )
+    return fallback(403);
   if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json")
     return fallback(415);
   const claim = z.object({ receipt: z.uuid() }).strict().safeParse(req.body);
@@ -73,23 +84,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         error,
       } = await getDirectUser(token);
       if (error || !user) return fallback(401);
-      // Pilot receipts cannot change an account's allowance or grant access.
-      return res.status(200).json({ claimed: false });
+      const claimed = await step("claim", claim.data.receipt, {
+        p_owner: user.id,
+      });
+      return res.status(200).json({ claimed });
     } catch {
       return fallback(503);
     }
   }
-  if (req.headers.authorization || req.headers["x-autolister-client"])
-    return fallback(403);
+  const cap = Number(process.env.FIRST_DRAFT_DAILY_CAP);
   const apiKey = process.env.VERCEL_APP_OPENAI_API_KEY;
-  if (!apiKey) return fallback(503);
+  if (!apiKey || !Number.isInteger(cap) || cap < 1 || cap > 500)
+    return fallback(404);
   if (!req.headers["x-vercel-forwarded-for"]) return fallback(403);
   const ip = getFreeTrialIpKey(getTrustedTrialIp(req.headers));
   if (!ip || ip === "unavailable") return fallback(403);
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return fallback(400);
   const { photos, language, preferences } = parsed.data;
-  if (preferences?.includeFront) return fallback(403);
+  if (preferences && !extension) return fallback(400);
   const titleLanguage = SUPPORTED_OUTPUT_LANGUAGES.find(
     (l) => l.code === (preferences?.titleLanguage || language),
   );
@@ -135,12 +148,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const receipt = randomUUID();
   let reserved = false;
   try {
-    const status = await step("reserve", receipt, ip);
-    if (status === "used")
-      return res.status(429).json({ signIn: true, used: true });
-    if (status !== "reserved")
-      return fallback(status === "limited" ? 429 : 503);
-    reserved = true;
+    reserved = await step("reserve", receipt, { p_ip: ip, p_cap: cap });
+    if (!reserved) {
+      // The same reservation guard also covers in-flight work, brief retry
+      // delays and the daily budget. Only confirmed usage ends the guest flow.
+      if (extension) {
+        const { data, error } = await supabase
+          .from("free_trial_ip_usage")
+          .select("used")
+          .eq("ip_key", ip)
+          .gt("expires_at", new Date().toISOString())
+          .maybeSingle();
+        if (!error && data?.used > 0)
+          return res.status(429).json({ signIn: true, used: true });
+      }
+      return fallback(429);
+    }
+    // Give the extension worker a response before image processing. Leading
+    // whitespace is valid JSON and leaves the existing response body intact.
+    if (extension && typeof res.write === "function") {
+      res.setHeader("Content-Type", "application/json");
+      res.status(200);
+      res.write(" ");
+      streaming = true;
+    }
     const ai = new OpenAI({ apiKey, timeout: 18000, maxRetries: 0 });
     const response = await ai.chat.completions.create({
       model: "gpt-5.4-mini",
@@ -187,13 +218,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (choice?.finish_reason !== "stop" || choice.message.refusal)
       throw new Error("incomplete");
     const result = resultSchema.parse(JSON.parse(choice.message.content || ""));
-    if ((await step("complete", receipt, ip)) !== "recorded")
-      throw new Error("expired");
+    const front =
+      !extension || preferences?.includeFront
+        ? await guestListingPhoto(receipt, photos).catch(() => undefined)
+        : undefined;
+    if (!(await step("complete", receipt))) throw new Error("expired");
     reserved = false;
-    const output = { ...result, receipt };
+    const output = { ...result, receipt, ...(front ? { front } : {}) };
+    if (streaming) return res.end(JSON.stringify(output));
     return res.status(200).json(output);
   } catch {
-    if (reserved) await step("fail", receipt, ip).catch(() => false);
+    if (reserved) await step("fail", receipt).catch(() => false);
     return fallback(503);
   }
 }

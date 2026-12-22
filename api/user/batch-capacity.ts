@@ -8,7 +8,10 @@ import {
 } from "../../utils/freeTrialIpQuota";
 import { RateLimiter, type UserProfile } from "../../utils/rateLimiter";
 import { supabase } from "../../utils/supabaseClient";
-import { getPricingLimitsModeForExtension } from "../../utils/tierConfig";
+import {
+  getPricingLimitsModeForExtension,
+  requiresPaidBatch,
+} from "../../utils/tierConfig";
 import {
   buildAccountPausedResponse,
   isAccountPaused,
@@ -76,7 +79,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select(
-      "api_calls_this_month, subscription_status, subscription_tier, is_legacy_plan, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, paid_access_expires_at",
+      "api_calls_this_month, subscription_status, subscription_tier, is_legacy_plan, current_period_end, seller_interval, seller_reset_at, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, paid_access_expires_at",
     )
     .eq("id", user.id)
     .single();
@@ -90,6 +93,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     subscription_status: profile?.subscription_status || "free",
     paid_access_expires_at: profile?.paid_access_expires_at || null,
     subscription_tier: profile?.subscription_tier || "free",
+    current_period_end: profile?.current_period_end,
+    seller_interval: profile?.seller_interval,
+    seller_reset_at: profile?.seller_reset_at,
+    free_trial_limit: profile?.free_trial_limit,
     is_legacy_plan: Boolean(profile?.is_legacy_plan),
     free_lifetime_generations_used: Number(
       profile?.free_lifetime_generations_used || 0,
@@ -114,6 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (isAccountPaused(profile)) {
     return res.status(200).json({
       ...buildAccountPausedResponse(profile),
+      requiresPaidBatch: false,
       tier: "free",
       nextTier: null,
       limits: {
@@ -139,6 +147,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   return res.status(200).json({
     ...capacity,
+    // Five-listing accounts keep the normal partial-batch confirmation,
+    // including when only one of their original listings remains.
+    requiresPaidBatch:
+      capacity.reason !== "payment_required" &&
+      capacity.reason !== "service_unavailable" &&
+      (userProfile.free_trial_limit ?? 1) === 1 &&
+      requiresPaidBatch(userProfile),
     pricingLimitsMode,
   });
 }

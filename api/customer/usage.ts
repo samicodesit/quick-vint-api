@@ -1,6 +1,10 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { verifyCustomerUsageToken } from "../../utils/customerUsageToken";
-import { RateLimiter, type UserProfile } from "../../utils/rateLimiter";
+import {
+  currentUsage,
+  RateLimiter,
+  type UserProfile,
+} from "../../utils/rateLimiter";
 import { supabase } from "../../utils/supabaseClient";
 import {
   getCustomBusinessEntitlementDefaults,
@@ -50,7 +54,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select(
-        "id, email, api_calls_this_month, subscription_status, subscription_tier, current_period_end, is_legacy_plan, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, custom_limit_reason, paid_access_expires_at",
+        "id, email, api_calls_this_month, subscription_status, subscription_tier, current_period_end, is_legacy_plan, seller_interval, seller_reset_at, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, custom_limit_reason, paid_access_expires_at",
       )
       .ilike("email", usageLink.email)
       .single();
@@ -64,6 +68,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       subscription_status: profile.subscription_status || "free",
       paid_access_expires_at: profile.paid_access_expires_at || null,
       subscription_tier: profile.subscription_tier || "free",
+      current_period_end: profile.current_period_end,
+      seller_interval: profile.seller_interval,
+      seller_reset_at: profile.seller_reset_at,
+      free_trial_limit: profile.free_trial_limit,
       is_legacy_plan: Boolean(profile.is_legacy_plan),
       free_lifetime_generations_used: positiveNumber(
         profile.free_lifetime_generations_used,
@@ -96,7 +104,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .maybeSingle();
 
     const dailyUsed = positiveNumber(dayLimit?.count);
-    const monthlyUsed = positiveNumber(profile.api_calls_this_month);
+    const monthlyUsed = positiveNumber(currentUsage(userProfile));
     const dailyLimit = capacity.limits.daily;
     const monthlyLimit = capacity.limits.monthly;
     const paymentRequired = isGenerationSuspendedForPayment(

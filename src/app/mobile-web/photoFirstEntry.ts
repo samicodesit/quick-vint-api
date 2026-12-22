@@ -1,10 +1,15 @@
 import "../../styles/photo-first-entry.css";
 import { prepareMobileImage } from "./imagePreparation";
-import { uiText } from "./ui";
+import { getBillingCopy } from "../../utils/billingDisplay";
+import { getUiLocale, uiText } from "./ui";
+import { trackMobileEvent } from "./analytics";
+import { mountFirstDraft, tryFirstDraft } from "./firstDraft";
 import {
   addPendingPhotos,
   beginPhotoFirstSignIn,
   pendingPhotoFirst,
+  saveFirstDraft,
+  discardFirstDraft,
   removePendingPhoto,
   type PendingPhoto,
 } from "./photoFirstStorage";
@@ -12,7 +17,7 @@ import {
 export async function mountPhotoFirstEntry(
   before: HTMLElement,
   signInButton: HTMLButtonElement,
-  signIn: (source: "header" | "generate") => void,
+  signIn: (source: "header" | "generate" | "save" | "next" | "model") => void,
 ) {
   const saved = await pendingPhotoFirst();
   const section = document.createElement("section");
@@ -42,12 +47,26 @@ export async function mountPhotoFirstEntry(
       </label>
     </div>
     <p role="status" class="mobile-form-status" data-photo-first-status></p>
+    <button type="button" class="photo-first-model" hidden><img src="/images/user-model-female.webp" alt="" width="34" height="44"/><span><strong></strong><small></small></span></button>
     <button type="button" class="mobile-primary-button" data-photo-first-generate hidden></button>
   `;
   before.before(section);
   const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
     section.querySelector<T>(selector)!;
   const generate = find<HTMLButtonElement>("[data-photo-first-generate]");
+  const setup = find<HTMLButtonElement>(".photo-first-model");
+  setup.querySelector("strong")!.textContent =
+    getBillingCopy(getUiLocale()).modelFree;
+  setup.querySelector("small")!.textContent = uiText("Sign in to continue");
+  setup.addEventListener(
+    "click",
+    () =>
+      void run(async () => {
+        if (!item || item.result) return;
+        await beginPhotoFirstSignIn(item.id, false, true);
+        if (!disposed) signIn("model");
+      }),
+  );
   const photos = find<HTMLUListElement>(".photo-first-photos");
   const status = find("[data-photo-first-status]");
   const inputs = section.querySelectorAll<HTMLInputElement>("input");
@@ -59,6 +78,28 @@ export async function mountPhotoFirstEntry(
   let busy = false;
   let disposed = false;
   const previews = new Set<string>();
+  const request = new AbortController();
+  let article: HTMLElement | undefined;
+  const proceed = (next: boolean) =>
+    void run(async () => {
+      if (!item?.result) return;
+      await beginPhotoFirstSignIn(item.id, next);
+      if (!disposed) signIn(next ? "next" : "save");
+    });
+  const discard = () =>
+    void run(async () => {
+      if (!item?.result) return;
+      const saved = await discardFirstDraft(item.id);
+      if (saved) throw new Error(uiText("This item changed."));
+      item = null;
+      article?.remove();
+      article = undefined;
+      delete section.dataset.showFirstDraft;
+      section.setAttribute("aria-labelledby", "photo-first-title");
+      const title = find("#photo-first-title");
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    });
 
   const clearPreviews = () => {
     previews.forEach((url) => URL.revokeObjectURL(url));
@@ -67,6 +108,13 @@ export async function mountPhotoFirstEntry(
 
   function render() {
     if (disposed) return;
+    if (article) {
+      article
+        .querySelectorAll("button")
+        .forEach((button) => (button.disabled = busy));
+      signInButton.disabled = busy;
+      return;
+    }
     clearPreviews();
     photos.replaceChildren();
     for (const photo of item?.photos || []) {
@@ -92,6 +140,15 @@ export async function mountPhotoFirstEntry(
       photos.append(row);
     }
     photos.hidden = !photos.childElementCount;
+    if (item?.result) {
+      article = mountFirstDraft(section, item.result, proceed, discard);
+      section.setAttribute("aria-labelledby", "first-result-title");
+      article.querySelector("h1")!.id = "first-result-title";
+    }
+    setup.hidden =
+      photos.hidden ||
+      !window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.userModelsEnabled;
+    setup.disabled = busy || setup.hidden;
     generate.hidden = photos.hidden;
     generate.disabled = busy || photos.hidden;
     signInButton.disabled = busy;
@@ -135,11 +192,34 @@ export async function mountPhotoFirstEntry(
       });
     });
   }
-  const openFromHeader = () => signIn("header");
+  const openFromHeader = () =>
+    item?.result ? proceed(false) : signIn("header");
   signInButton.addEventListener("click", openFromHeader);
   generate.addEventListener("click", () => {
     void run(async () => {
       if (!item) return;
+      if (
+        window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.firstDraftEnabled &&
+        !item.result &&
+        !item.armed
+      ) {
+        generate.textContent = uiText("Writing item description…");
+        generate.setAttribute("aria-busy", "true");
+        const timer = setTimeout(() => request.abort(), 165000);
+        const result = await tryFirstDraft(item.photos, request.signal).catch(
+          () => null,
+        );
+        clearTimeout(timer);
+        generate.removeAttribute("aria-busy");
+        generate.textContent = uiText("Generate draft");
+        if (disposed) return;
+        if (result) {
+          item = await saveFirstDraft(item.id, item.photos, result);
+          void trackMobileEvent("first_draft_step", { entryPoint: "ready" });
+          return;
+        }
+        void trackMobileEvent("first_draft_step", { entryPoint: "fallback" });
+      }
       await beginPhotoFirstSignIn(item.id);
       if (!disposed) signIn("generate");
     });
@@ -148,6 +228,7 @@ export async function mountPhotoFirstEntry(
   signInButton.hidden = false;
   return () => {
     disposed = true;
+    request.abort();
     signInButton.hidden = true;
     signInButton.disabled = false;
     signInButton.removeEventListener("click", openFromHeader);

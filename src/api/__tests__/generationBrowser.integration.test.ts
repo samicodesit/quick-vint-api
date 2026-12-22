@@ -1,4 +1,3 @@
-import type { PGlite } from "@electric-sql/pglite";
 import { createServer, type Server } from "node:http";
 import {
   readFileSync,
@@ -12,6 +11,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, afterAll, expect, it, vi } from "vitest";
 import handler from "../../../api/generate";
 import {
@@ -283,7 +283,7 @@ async function openListing(mutateIds = false) {
       userProfile: { subscription_tier: "pro", subscription_status: "active" },
       useEmojis: false,
     };
-    (window as any).chrome = {
+    (globalThis as any).chrome = {
       runtime: {
         id: "local-integration",
         getManifest: () => ({ version: "1.3.17" }),
@@ -339,7 +339,15 @@ async function openListing(mutateIds = false) {
       },
     };
   }, owner);
-  await page.addScriptTag({ path: join(extension, "language-defaults.js") });
+  // Load the same dependencies in the same order as the installed extension.
+  const manifest = JSON.parse(
+    readFileSync(join(extension, "manifest.json"), "utf8"),
+  );
+  const scripts = manifest.content_scripts.find(({ js }: { js: string[] }) =>
+    js?.includes("content.js"),
+  ).js as string[];
+  for (const script of scripts.slice(0, scripts.indexOf("content.js")))
+    await page.addScriptTag({ path: join(extension, script) });
   const content = mutateIds
     ? actualContent.replace(
         '"X-Autolister-Request-Id": generationRequest.requestId',

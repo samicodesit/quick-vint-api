@@ -8,6 +8,7 @@
   <meta name="robots" content="noindex, nofollow" />
 
   <script src="/purchase-measurement.js"></script>
+  <script src="/ui-components/checkout-copy.js"></script>
   <title>AutoLister AI Payment Complete</title>
   <style>
     :root {
@@ -575,6 +576,33 @@
     const VERIFY_RETRIES = 8;
     const VERIFY_DELAY_MS = 2000;
 
+    // A missing catalog must never block session verification or tab return.
+    const returnCopy = (() => {
+      const catalogs = window.AutoListerCheckoutCopy;
+      if (!catalogs) return;
+      let saved;
+      try { saved = sessionStorage.getItem('autolister.app.ui-locale'); } catch {}
+      const locale = [saved, ...(navigator.languages || []), navigator.language]
+        .map(code => String(code || '').toLowerCase().split(/[-_]/)[0].replace(/^cs$/, 'cz'))
+        .find(code => Object.hasOwn(catalogs, code)) || 'en';
+      document.documentElement.lang = locale === 'cz' ? 'cs' : locale;
+      return catalogs[locale];
+    })();
+    if (returnCopy) {
+      document.title = 'AutoLister AI';
+      setLoadingCopy(returnCopy.received, returnCopy.updating);
+      document.querySelector('#error .error-title').textContent = returnCopy.unconfirmed;
+      document.querySelector('#error .error-message').textContent = returnCopy.support;
+      document.querySelector('#error .btn-secondary').textContent = returnCopy.home;
+      for (const link of document.querySelectorAll('a[href="/pricing"]')) link.textContent = returnCopy.plans;
+      for (const footer of document.querySelectorAll('footer')) {
+        footer.firstChild.textContent = '© 2026 AutoLister AI · ' + returnCopy.rights;
+        footer.querySelector('a[href="/privacy"]').textContent = returnCopy.privacy;
+        footer.querySelector('a[href="/terms"]').textContent = returnCopy.terms;
+        footer.querySelector('a[href^="mailto:"]').textContent = returnCopy.contact;
+      }
+    }
+
     function wait(ms) {
       return new Promise((resolve) => setTimeout(resolve, ms));
     }
@@ -645,9 +673,10 @@
         name: apiPlan?.name || fallback.name,
         price:
           typeof apiPlan?.monthly_price_eur === 'number'
-            ? `€${apiPlan.monthly_price_eur.toFixed(2)}/month`
+            ? apiPlan.interval === 'annual' ? `€${(apiPlan.monthly_price_eur*12).toFixed(2)}/year` : `€${apiPlan.monthly_price_eur.toFixed(2)}/month`
             : fallback.price,
-        daily: apiPlan?.daily_limit || fallback.daily,
+        ...(apiPlan?.interval ? {interval:apiPlan.interval,features:["Titles and descriptions from photos","Front model photo included for eligible clothing","Optional back photo for one extra credit"]}:{}),
+        daily: apiPlan?.interval ? null : apiPlan?.daily_limit || fallback.daily,
         monthly: apiPlan?.monthly_limit || fallback.monthly,
       };
     }
@@ -658,16 +687,17 @@
           <div>
             <p class="plan-label">Subscription active</p>
             <h2 class="plan-name">${plan.name}</h2>
+            ${plan.interval ? `<p>${plan.price}</p>` : ""}
           </div>
         </div>
         <div class="limit-grid">
-          <div class="limit-pill">
+          ${plan.daily==null?'':`<div class="limit-pill">
             <span class="limit-value">${plan.daily}</span>
             <span class="limit-label">listings per day</span>
-          </div>
+          </div>`}
           <div class="limit-pill">
             <span class="limit-value">${plan.monthly}</span>
-            <span class="limit-label">listings per month</span>
+            <span class="limit-label">credits per month</span>
           </div>
         </div>
       `;
@@ -681,7 +711,46 @@
       const benefitsEl = document.getElementById('successBenefits');
       const planSummaryEl = document.getElementById('planSummary');
 
-      if (type === 'credit_pack') {
+      const purchasedPlan = data?.session?.plan;
+      if (returnCopy && (type === 'credit_pack' || purchasedPlan)) {
+        const c = returnCopy;
+        const pack = type === 'credit_pack';
+        const legacy = !pack && !purchasedPlan.interval;
+        const number = Number(pack ? data?.session?.credit_pack?.credits : purchasedPlan.monthly_limit);
+        const locale = document.documentElement.lang === 'pt' ? 'pt-PT' : document.documentElement.lang;
+        const count = Number.isSafeInteger(number) && number > 0
+          ? c.creditCount.replace('{credits}', number.toLocaleString(locale)) : '';
+        titleEl.textContent = pack ? c.added : c.active;
+        if (pack) {
+          subtitleEl.textContent = count;
+          descriptionEl.textContent = c.creditValidity;
+        } else {
+          const annual = purchasedPlan.interval === 'annual';
+          const month = purchasedPlan.monthly_price_eur;
+          const price = typeof month === 'number'
+            ? new Intl.NumberFormat(locale, { style:'currency', currency:'EUR' }).format(month * (annual ? 12 : 1)) + (annual ? c.perYear : c.perMonth)
+            : '';
+          subtitleEl.textContent = [purchasedPlan.name || PLAN_DETAILS[purchasedPlan.tier]?.name, price].filter(Boolean).join(' · ');
+          if (legacy) {
+            const daily = Number(purchasedPlan.daily_limit);
+            descriptionEl.textContent = Number.isSafeInteger(daily) && daily > 0 && count
+              ? c.limits.replace('{daily}', daily.toLocaleString(locale)).replace('{monthly}', number.toLocaleString(locale))
+              : '';
+          } else descriptionEl.textContent = count ? count + c.perMonth : '';
+        }
+        benefitsEl.classList.toggle('hidden', legacy);
+        benefitsEl.replaceChildren();
+        const heading = document.createElement('h3');
+        heading.textContent = c.costs;
+        benefitsEl.append(heading);
+        for (const label of [c.frontRule, c.backRule]) {
+          const row = document.createElement('div');
+          row.className = 'benefit-item';
+          row.textContent = label;
+          benefitsEl.append(row);
+        }
+        document.querySelector('#success .next-steps').classList.add('hidden');
+      } else if (type === 'credit_pack') {
         const credits = Number(data?.session?.credit_pack?.credits || 20);
         titleEl.textContent = 'Credits added.';
         subtitleEl.textContent = `${credits} extra listings are ready.`;
@@ -744,6 +813,34 @@
       } catch (error) {
         console.debug('AutoLister extension refresh skipped:', error);
       }
+    }
+
+    function returnToGuestListing(sessionId) {
+      document.querySelector('#loading .spinner').classList.add('hidden');
+      const fallback = () => setLoadingCopy(returnCopy?.received || 'Payment received', returnCopy?.recovery || 'Open Vinted in the browser you used to pay. On another device, sign in with your checkout email.');
+      if (!window.chrome?.runtime?.sendMessage) return fallback();
+      setLoadingCopy(returnCopy?.received || 'Payment received', returnCopy?.returning || 'Returning to your Vinted listing…');
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'btn btn-primary';
+      back.textContent = returnCopy?.returnButton || 'Return to Vinted';
+      back.style.cssText = 'margin-top:24px;cursor:pointer;border:none';
+      const showReturnButton = () => document.getElementById('loading').append(back);
+      const focusListing = () => {
+        try {
+          chrome.runtime.sendMessage(EXTENSION_ID, {type:'GUEST_CHECKOUT_RETURN', sessionId}, (response) => {
+            if (chrome.runtime.lastError || !response?.ok) { back.remove(); fallback(); return; }
+            if (response.closeCheckout) {
+              window.close();
+              // A payment provider may have severed the opener relationship.
+              // Leave a manual return only if the browser kept this page open.
+              setTimeout(showReturnButton, 500);
+            } else showReturnButton();
+          });
+        } catch { back.remove(); fallback(); }
+      };
+      back.onclick = focusListing;
+      focusListing();
     }
 
     async function verifySession(sessionId) {
@@ -845,6 +942,10 @@
         for (let attempt = 0; attempt <= VERIFY_RETRIES; attempt += 1) {
           const data = await verifySession(sessionId);
 
+          if (data.guest_checkout) {
+            returnToGuestListing(sessionId);
+            return;
+          }
           if (data.fulfilled) {
             showSuccess(data);
             console.log('Session fulfilled successfully:', data.session);
@@ -853,8 +954,8 @@
 
           if (attempt === Math.floor(VERIFY_RETRIES / 2)) {
             setLoadingCopy(
-              'Payment received. Updating your account...',
-              'This can take a few seconds. Your account will update shortly.',
+              returnCopy?.received || 'Payment received. Updating your account...',
+              returnCopy?.updating || 'This can take a few seconds. Your account will update shortly.',
             );
           }
 
@@ -864,8 +965,8 @@
         }
 
         setLoadingCopy(
-          'Payment received. Updating your account...',
-          'This can take a few seconds. Your account will update shortly.',
+          returnCopy?.received || 'Payment received. Updating your account...',
+          returnCopy?.updating || 'This can take a few seconds. Your account will update shortly.',
         );
       } catch (error) {
         // Network or other error, show error page
@@ -983,7 +1084,7 @@
       const vintedUrl = detectCountryAndGetVintedUrl();
       btn.href = vintedUrl;
 
-      btn.textContent = 'Continue to Vinted';
+      btn.textContent = returnCopy?.returnButton || 'Continue to Vinted';
     }
   </script>
 </body>

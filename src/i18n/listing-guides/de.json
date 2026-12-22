@@ -21,7 +21,7 @@
     "workflowReview": "Prüfen und veröffentlichen",
     "workflowReviewBody": "In der Web-App kopierst du den Text in Vinted. Die Erweiterung füllt die Angebotsfelder direkt aus. Prüfe dein Angebot und veröffentliche es, wenn es fertig ist.",
     "ctaBody": "AutoLister erstellt bearbeitbare Titel und Beschreibungen aus deinen Artikelfotos. Prüfe den Entwurf, ergänze nicht sichtbare Details und veröffentliche selbst.",
-    "freeNote": "5 kostenlose Generierungen nach der Anmeldung. Keine Kreditkarte nötig.",
+    "freeNote": "1 kostenlose Anzeige. Keine Kreditkarte nötig.",
     "setup": "Hilfe bei der Installation",
     "setupNote": "Die Browser-Erweiterung ist optional. Wenn du direkt auf einer Angebotsseite Text erstellen möchtest, folge der Installationsanleitung für die Erweiterung.",
     "photoCaption": "Der Foto-Organizer der AutoLister-Desktop-Erweiterung nach einem Handy-Upload. Prüfe, ob jede Gruppe nur Fotos desselben Artikels enthält.",
@@ -83,7 +83,7 @@
         },
         {
           "question": "Sind diese Vorlagen kostenlos und brauche ich ein Konto?",
-          "answer": "Die Vorlagen auf dieser Seite kannst du kostenlos und ohne Konto kopieren. Die KI-Erstellung aus Fotos ist in der AutoLister-Web-App und der Browser-Erweiterung verfügbar, mit 5 kostenlosen Generierungen nach Anmeldung und kostenpflichtigen Tarifen für weitere Nutzung."
+          "answer": "Die Vorlagen auf dieser Seite kannst du kostenlos und ohne Konto kopieren. Die KI-Erstellung aus Fotos ist in der AutoLister-Web-App und der Browser-Erweiterung verfügbar, mit einer kostenlosen Anzeige und kostenpflichtigen Tarifen für weitere Nutzung."
         }
       ]
     },

@@ -513,7 +513,7 @@
           const explanation = document.createElement("p");
           explanation.className = "um-note";
           explanation.textContent = root.AutoListerPhotoUI.text(
-            "Adds two model photos to eligible listings.",
+            "Includes a front model photo for eligible listings.",
           );
           container.append(explanation);
         }

@@ -17,18 +17,18 @@
     "model": "Model AI",
     "pricing": "Cennik",
     "login": "Zaloguj się",
-    "start": "Wypróbuj 5 za darmo",
-    "free": "5 za darmo",
+    "start": "Wypróbuj za darmo",
+    "free": "1 za darmo",
     "heading": "Asystent AI do ogłoszeń na Vinted.",
     "chrome": "Dodaj bezpłatnie do Chrome",
     "or": "lub",
     "browser": "wypróbuj w przeglądarce",
     "upload": "Dodaj zdjęcia za darmo",
-    "listings": "5 bezpłatnych ogłoszeń",
+    "listings": "1 bezpłatne ogłoszenie",
     "noLogin": "Bez logowania do Vinted",
     "noCard": "Bez karty kredytowej",
     "mobileCard": "Bez karty",
-    "mobileListings": "5 bezpłatnych ogłoszeń"
+    "mobileListings": "1 bezpłatne ogłoszenie"
   },
   "stats": [
     "Ponad {count} wygenerowanych szkiców",

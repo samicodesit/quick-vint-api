@@ -120,7 +120,25 @@ export class DraftAutosave {
   }
 }
 
+// A batch runs in the chosen order. A cheaper item later in the queue
+// cannot jump ahead of a requested pair that still needs two credits.
+export function draftBatchPlan(
+  ids: string[],
+  backIds: ReadonlySet<string>,
+  credits: number,
+) {
+  let count = 0;
+  let total = 0;
+  for (const id of ids) {
+    total += backIds.has(id) ? 2 : 1;
+    if (total <= credits) count++;
+  }
+  return { count, total };
+}
+
 export class DraftQueue {
+  backIds = new Set<string>();
+  waitingForCredits = false;
   // Unset for a single item, null for a restored batch with unknown ordering.
   firstBatchItemId?: string | null;
   batchPosition(id: string): BatchPosition | undefined {
@@ -136,12 +154,14 @@ export class DraftQueue {
   constructor(
     private generate: (id: string, nextAllowedId?: string) => Promise<void>,
     private changed: () => void,
+    private canStart?: (id: string) => Promise<boolean>,
   ) {}
-  async start(ids: string[]) {
+  async start(ids: string[], batchBackIds?: Set<string>) {
     if (this.running) throw new Error(uiText("A batch is already running."));
     if (!ids.length || ids.length > 20 || new Set(ids).size !== ids.length)
       throw new Error(uiText("Choose between 1 and 20 items."));
-    this.firstBatchItemId = ids.length > 1 ? ids[0] : undefined;
+    this.firstBatchItemId = ids.length > 1 || batchBackIds ? ids[0] : undefined;
+    this.backIds = new Set(batchBackIds);
     this.remaining = [...ids];
     this.completed = [];
     this.failed.clear();
@@ -153,12 +173,18 @@ export class DraftQueue {
   }
   async resume(limit = 20) {
     if (this.running) return;
+    this.waitingForCredits = false;
     this.paused = false;
     this.running = true;
     this.changed();
     try {
       let attempted = 0;
       while (this.remaining.length && !this.paused && attempted < limit) {
+        if (this.firstBatchItemId !== undefined && this.canStart) {
+          const next = this.remaining[0];
+          if (!(await this.canStart(next)) || this.paused) break;
+          if (this.remaining[0] !== next) continue;
+        }
         this.active = this.remaining.shift()!;
         this.changed();
         try {
@@ -167,6 +193,11 @@ export class DraftQueue {
           await this.generate(this.active, nextAllowedId);
           this.completed.push(this.active);
         } catch (error) {
+          if (this.waitingForCredits) {
+            this.remaining.unshift(this.active);
+            this.paused = true;
+            break;
+          }
           this.failed.set(
             this.active,
             error instanceof Error
@@ -189,8 +220,8 @@ export class DraftQueue {
         attempted++;
         this.changed();
       }
-      if (this.remaining.length) this.paused = true;
     } finally {
+      if (this.remaining.length) this.paused = true;
       this.active = null;
       this.running = false;
       this.changed();

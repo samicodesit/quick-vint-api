@@ -67,7 +67,7 @@ export interface UsageResponse {
     currency: "EUR";
     tiers: Record<
       string,
-      { monthly: number; dailyLimit: number; monthlyLimit: number }
+      { monthly: number; dailyLimit: number | null; monthlyLimit: number }
     >;
     creditPack: { credits: number; price: number };
     creditPacks: Array<{ id: string; credits: number; price: number }>;
@@ -87,7 +87,7 @@ export class UsageRequestError extends Error {
 }
 
 const PROFILE_SELECT =
-  "id, api_calls_this_month, subscription_status, subscription_tier, current_period_end, is_legacy_plan, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, paid_access_expires_at";
+  "id, api_calls_this_month, subscription_status, subscription_tier, current_period_end, is_legacy_plan, seller_interval, seller_reset_at, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, paid_access_expires_at";
 
 function nonNegativeNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -120,6 +120,9 @@ function normalizeProfile(data: Record<string, unknown>): UsageProfile {
         : "free",
     current_period_end: nullableString(data.current_period_end),
     paid_access_expires_at: nullableString(data.paid_access_expires_at),
+    seller_interval: nullableString(data.seller_interval),
+    seller_reset_at: nullableString(data.seller_reset_at),
+    free_trial_limit: nonNegativeNumber(data.free_trial_limit),
     is_legacy_plan:
       typeof data.is_legacy_plan === "boolean" ? data.is_legacy_plan : false,
     free_lifetime_generations_used: nonNegativeNumber(
@@ -142,7 +145,7 @@ function pricingSummary() {
         tier.id,
         {
           monthly: tier.monthlyPrice,
-          dailyLimit: tier.limits.daily,
+          dailyLimit: null,
           monthlyLimit: tier.limits.monthly,
         },
       ]),
@@ -267,7 +270,7 @@ export function buildUsageResponse(
         burstPerMinute === null ? null : getUtcResetBoundary(now, "minute"),
       daily: dailyResetApplicable ? getUtcResetBoundary(now, "day") : null,
       monthly: monthlyResetApplicable
-        ? getUtcResetBoundary(now, "month")
+        ? profile.seller_reset_at || getUtcResetBoundary(now, "month")
         : null,
       subscriptionPeriodEnd: nullableString(profile.current_period_end),
     },

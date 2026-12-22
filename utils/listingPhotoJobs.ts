@@ -1,4 +1,5 @@
 import { waitUntil } from "@vercel/functions";
+import type { BatchPhotoReader } from "./openaiImageUrls";
 import { supabase } from "./supabaseClient";
 import { withFreeTrialIpKey } from "./freeTrialIpQuota";
 import { isAccountPaused } from "../src/utils/accountPause";
@@ -156,7 +157,7 @@ async function sourceWrite(
     }
   }
 }
-async function sources(job: PhotoJob) {
+async function sources(job: PhotoJob, readBatchPhotos?: BatchPhotoReader) {
   if (job.payload.sourceKeys)
     return Promise.all(
       job.payload.sourceKeys.map(async (key: string) =>
@@ -166,16 +167,22 @@ async function sources(job: PhotoJob) {
   const urls: string[] = job.payload.sources || [];
   if (!urls.length || urls.length > 20)
     throw new Error("invalid_photo_sources");
+  const shared = readBatchPhotos?.(urls);
   const images: string[] = [];
   const keys: string[] = [];
-  for (let offset = 0; offset < urls.length; offset += 4) {
-    const batch = await Promise.all(
-      urls.slice(offset, offset + 4).map(imageData),
-    );
-    images.push(...batch);
+  if (shared) {
+    images.push(...(await shared));
+  } else {
+    for (let offset = 0; offset < urls.length; offset += 4) {
+      const batch = await Promise.all(
+        urls.slice(offset, offset + 4).map(imageData),
+      );
+      images.push(...batch);
+    }
   }
   async function snapshot(image: string, i: number) {
-    const match = image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/)!;
+    const match = image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+    if (!match) throw new Error("invalid_photo_source");
     const key = `${job.user_id}/${job.id}/source-${i}.${match[1].split("/")[1]}`;
     const attempt = await sourceWrite(job, "stage", {
       stage: "source",
@@ -241,17 +248,21 @@ export async function prepareRearModel(
   }
   if (job?.state === "failed") throw new Error("rear_model_failed");
   return job?.state === "ready"
-    ? signed(PHOTO_BUCKET, job.payload.primary.key)
+    ? imageData(await signed(PHOTO_BUCKET, job.payload.primary.key))
     : null;
 }
 export function warmRearModel(user: string) {
   if (listingPhotosEnabled()) background(prepareRearModel(user));
 }
-export async function processListingPhotoJob(user: string, id: string) {
+export async function processListingPhotoJob(
+  user: string,
+  id: string,
+  readBatchPhotos?: BatchPhotoReader,
+) {
   if (!listingPhotosEnabled() || !(await photoAccess(user))) return;
   await runPhotoJob(user, id, {
     mutate: photoMutate,
-    sources,
+    sources: (job) => sources(job, readBatchPhotos),
     front: async (job) => {
       const { data, error } = await supabase
         .from("user_models")
@@ -261,7 +272,7 @@ export async function processListingPhotoJob(user: string, id: string) {
         .eq("state", "ready")
         .single();
       if (error || !data?.object_key) throw new Error("model_not_ready");
-      return signed("user-models", data.object_key);
+      return imageData(await signed("user-models", data.object_key));
     },
     rear: async (_, cachedOnly) => {
       const job = await photoMutate(user, "get", { id });
@@ -278,7 +289,11 @@ export async function processListingPhotoJob(user: string, id: string) {
           .eq("state", "ready")
           .maybeSingle();
         const key = data?.payload?.primary?.key;
-        return key ? signed(PHOTO_BUCKET, key).catch(() => null) : null;
+        return key
+          ? signed(PHOTO_BUCKET, key)
+              .then(imageData)
+              .catch(() => null)
+          : null;
       }
       return prepareRearModel(user, job?.retry_count === 1);
     },
@@ -323,6 +338,13 @@ export async function startListingPhotos(
   generationId: string,
   sources: string[],
   sourceKey?: string,
+  mode?:
+    | "legacy-pair"
+    | {
+        freeTrialIpKey?: string;
+        limits: ReturnType<typeof getGenerationReservationParams>;
+      },
+  readBatchPhotos?: BatchPhotoReader,
 ) {
   if (!listingPhotosEnabled() || !generationId) return undefined;
   try {
@@ -334,14 +356,24 @@ export async function startListingPhotos(
       return undefined;
     if (!(await photoAccess(user))) return undefined;
     const fingerprint = listingPhotoFingerprint(sources, sourceKey);
-    const job = await photoMutate(user, "create", {
-      generationId,
-      fingerprint,
-      sources,
-    });
+    const back = mode === "legacy-pair" ? undefined : mode;
+    const job = await photoMutate(
+      user,
+      "create",
+      {
+        generationId,
+        fingerprint: back ? fingerprint + ":back" : fingerprint,
+        sources,
+        ...(mode === "legacy-pair"
+          ? { legacyPair: true }
+          : { includeBack: !!back }),
+        limits: back?.limits,
+      },
+      back?.freeTrialIpKey,
+    );
     if (!job) return undefined;
     if (job.state === "queued")
-      background(processListingPhotoJob(user, job.id));
+      background(processListingPhotoJob(user, job.id, readBatchPhotos));
     return { jobId: job.id, status: job.state };
   } catch {
     console.warn("Could not admit listing model photos");
@@ -353,6 +385,7 @@ export async function admitPhotoOnly(
   sources: string[],
   sourceKey?: string,
   freeTrialIpKey?: string,
+  legacyPair = false,
 ) {
   if (
     !listingPhotosEnabled() ||
@@ -372,7 +405,12 @@ export async function admitPhotoOnly(
   const job = await photoMutate(
     user,
     "admit",
-    { fingerprint, sources, limits: getGenerationReservationParams(profile) },
+    {
+      fingerprint,
+      sources,
+      limits: getGenerationReservationParams(profile),
+      legacyPair,
+    },
     freeTrialIpKey,
   );
   if (!job?.id) return { denied: true, code: job?.code || "model_not_ready" };
@@ -411,6 +449,8 @@ export async function getListingPhotoJob(user: string, id: string) {
     eligible: payload.plan?.eligible === true,
     canRetry,
     sourcesReady,
+    expectedPhotos: payload.includeBack === false ? 1 : 2,
+    backUnavailable: !!payload.backUnavailable,
     needsResume: job.state === "queued",
     autoRecoverable: canRetry && sourcesReady && recoverablePhotoFailure(job),
     ...(["queued", "running", "ready", "failed"].includes(job.state)
@@ -419,6 +459,9 @@ export async function getListingPhotoJob(user: string, id: string) {
             ["primary", "secondary"]
               .filter(
                 (slot) =>
+                  (payload.includeBack === undefined ||
+                    (job.state === "ready" &&
+                      (slot === "primary" || payload.includeBack))) &&
                   payload[slot]?.state === "ready" &&
                   typeof payload[slot]?.key === "string" &&
                   payload[slot].key.length > 0,

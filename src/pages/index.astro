@@ -1,7 +1,6 @@
 ---
 import { localizedPath } from "../i18n/routing.js";
 import { SUPPORTED_SITE_LOCALES } from "../i18n/site.js";
-import { includeHomepageRedesign } from "../scripts/homepageRedesignBuild";
 import HomeLanding from "../components/HomeLanding.astro";
 import ListingGuideLinks from "../components/ListingGuideLinks.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
@@ -44,6 +43,6 @@ const extra = SITE_EXTRA_COPY.en;
     <link rel="alternate" hreflang="x-default" href={`${baseUrl}/`} />
   </Fragment>
 
-  <HomeLanding redesign={includeHomepageRedesign} copy={copy.home} extra={extra.home} locale="en" />
+  <HomeLanding redesign copy={copy.home} extra={extra.home} locale="en" />
   <ListingGuideLinks locale="en" />
 </SiteLayout>

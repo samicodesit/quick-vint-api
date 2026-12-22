@@ -24,18 +24,18 @@
     "model": "AI-model",
     "pricing": "Prijzen",
     "login": "Inloggen",
-    "start": "Probeer er 5 gratis",
-    "free": "5 gratis",
+    "start": "Probeer gratis",
+    "free": "1 gratis",
     "heading": "De AI-assistent voor je Vinted-advertenties.",
     "chrome": "Gratis toevoegen aan Chrome",
     "or": "of",
     "browser": "proberen in je browser",
     "upload": "Gratis foto’s uploaden",
-    "listings": "5 gratis advertenties",
+    "listings": "1 gratis advertentie",
     "noLogin": "Geen Vinted-login nodig",
     "noCard": "Geen creditcard nodig",
     "mobileCard": "Geen betaalkaart nodig",
-    "mobileListings": "5 gratis advertenties"
+    "mobileListings": "1 gratis advertentie"
   },
   "stats": [
     "{count}+ concepten gemaakt",

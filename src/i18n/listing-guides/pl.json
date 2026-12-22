@@ -21,7 +21,7 @@
     "workflowReview": "Sprawdź i opublikuj",
     "workflowReviewBody": "W aplikacji internetowej skopiuj tekst do Vinted. Rozszerzenie wypełnia pola ogłoszenia bezpośrednio. Sprawdź ogłoszenie i opublikuj je, gdy będzie gotowe.",
     "ctaBody": "AutoLister przygotowuje edytowalne tytuły i opisy na podstawie zdjęć przedmiotów. Sprawdź szkic, dodaj szczegóły niewidoczne na zdjęciach i opublikuj samodzielnie.",
-    "freeNote": "5 bezpłatnych generacji po rejestracji. Bez karty płatniczej.",
+    "freeNote": "1 bezpłatne ogłoszenie. Bez karty płatniczej.",
     "setup": "Pomoc w instalacji",
     "setupNote": "Rozszerzenie przeglądarki jest opcjonalne. Aby generować tekst bezpośrednio na stronie ogłoszenia, skorzystaj z instrukcji instalacji rozszerzenia.",
     "photoCaption": "Organizator zdjęć w rozszerzeniu AutoLister na komputerze po przesłaniu zdjęć z telefonu. Sprawdź, czy każda grupa zawiera zdjęcia tego samego przedmiotu.",
@@ -83,7 +83,7 @@
         },
         {
           "question": "Czy szablony są bezpłatne i czy potrzebuję konta?",
-          "answer": "Szablony na tej stronie można kopiować bezpłatnie i bez konta. Generowanie tekstu ze zdjęć przez AI to funkcja dostępna w aplikacji internetowej i rozszerzeniu AutoLister: 5 bezpłatnych generacji po rejestracji, a następnie płatne plany."
+          "answer": "Szablony na tej stronie można kopiować bezpłatnie i bez konta. Generowanie tekstu ze zdjęć przez AI to funkcja dostępna w aplikacji internetowej i rozszerzeniu AutoLister: 1 bezpłatne ogłoszenie, a następnie płatne plany."
         }
       ]
     },

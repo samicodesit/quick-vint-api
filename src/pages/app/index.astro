@@ -21,7 +21,7 @@ const buildConfig = getMobileWebBuildConfig({
 const connectSources = [
   "'self'",
   ...(buildConfig.supabaseUrl ? [buildConfig.supabaseUrl] : []),
-  "https://api.stripe.com",
+  "https://api.stripe.com","https://r.stripe.com","https://m.stripe.network","https://*.stripe.com",
   "https://www.google-analytics.com",
   "https://www.googletagmanager.com",
   "https://www.googleadservices.com",
@@ -35,7 +35,8 @@ const contentSecurityPolicy = [
   `img-src 'self' https://flagcdn.com ${buildConfig.supabaseUrl || ""} data: blob: https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net`,
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com",
+  "frame-src https://js.stripe.com https://hooks.stripe.com https://*.stripe.network https://checkout.stripe.com",
+  "script-src https://js.stripe.com 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com",
 ].join("; ");
 ---
 
@@ -91,7 +92,9 @@ const contentSecurityPolicy = [
             mobileWebConfig: {
               supabaseUrl: buildConfig.supabaseUrl,
               supabaseAnonKey: buildConfig.supabaseAnonKey,
+              firstDraftEnabled: import.meta.env.PUBLIC_FIRST_DRAFT_ENABLED === "true",
               draftsEnabled: import.meta.env.PUBLIC_LISTING_DRAFTS_ENABLED === "true",
+              stripePublishableKey: import.meta.env.PUBLIC_STRIPE_SELLER_KEY || undefined,
               userModelsEnabled: import.meta.env.PUBLIC_USER_MODELS_ENABLED === "true",
             },
           }}

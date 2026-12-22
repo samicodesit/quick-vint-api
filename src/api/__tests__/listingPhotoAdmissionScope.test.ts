@@ -133,3 +133,47 @@ for (const [name, admit] of [
     ).not.toBe(first?.jobId);
   });
 }
+
+it("passes the original pair fingerprint and no Back admission for old clients", async () => {
+  const before = await startListingPhotos(
+    "owner",
+    "old-generation",
+    one,
+    "[]",
+    "legacy-pair",
+  );
+  const input = m.rpc.mock.calls[0][1].p_input;
+  expect(input).toMatchObject({
+    legacyPair: true,
+    generationId: "old-generation",
+    sources: one,
+  });
+  expect(input).not.toHaveProperty("includeBack");
+  expect(input.limits).toBeUndefined();
+  expect((await linked(one, "[]"))?.jobId).toBe(before?.jobId);
+  expect(m.rpc.mock.calls[1][1].p_input.legacyPair).toBeUndefined();
+});
+
+it("bundles a single front, and requests one additional reservation only for explicit backs", async () => {
+  const limits = {
+    pricingLimitsMode: "current" as const,
+    effectiveTier: "starter" as const,
+    monthlyLimit: 25,
+    dailyLimit: null,
+    burstLimit: 20,
+    freeLifetimeLimit: 1,
+    hasUnlimitedDaily: true,
+  };
+  const front = await linked(four, "[]");
+  expect(m.rpc.mock.calls[0][1].p_input.includeBack).toBe(false);
+  const attempt = () =>
+    startListingPhotos("owner", "text-reservation", four, "[]", { limits });
+  const first = await attempt();
+  expect(first?.jobId).not.toBe(front?.jobId);
+  expect(m.rpc.mock.calls[1][1]).toMatchObject({
+    p_action: "create",
+    p_input: { generationId: "text-reservation", includeBack: true, limits },
+  });
+  expect((await attempt())?.jobId).toBe(first?.jobId);
+  expect(m.jobs.size).toBe(2);
+});

@@ -24,7 +24,8 @@ vi.mock("../../../utils/customerUsageToken", () => ({
   })),
 }));
 
-vi.mock("../../../utils/rateLimiter", () => ({
+vi.mock("../../../utils/rateLimiter", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../utils/rateLimiter.js")>()),
   RateLimiter: { getGenerationCapacity: capacityMock },
 }));
 

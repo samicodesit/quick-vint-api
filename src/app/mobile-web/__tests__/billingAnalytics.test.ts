@@ -337,6 +337,8 @@ describe("mobile result, billing, and analytics", () => {
     );
     const body = JSON.parse(fetchMobileJsonMock.mock.calls[0][1].body);
     expect(body).toEqual({
+      catalog: "seller_v2",
+      interval: "monthly",
       tier: "starter",
       source: "mobile_web",
       utm: {

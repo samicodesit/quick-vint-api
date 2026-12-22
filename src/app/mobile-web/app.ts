@@ -9,7 +9,7 @@ import { trackResultEdits, sendResultEdit } from "./resultEditTracking";
 import { mountDraftWorkspace } from "./draftWorkspace";
 import { mountUserModels } from "./userModels";
 import { applyPreAuthStyle } from "./styleOnboardingState";
-import type { DraftSettings } from "./draftContracts";
+import { validDraftId, type DraftSettings } from "./draftContracts";
 import { mountMobilePaywall, type MobilePaywallEntryPoint } from "./paywall";
 import { getBillingCopy } from "../../utils/billingDisplay";
 import { mountExtensionSuggestion } from "./extensionSuggestion";
@@ -24,7 +24,7 @@ import {
   signOutBrowser,
   verifyEmailOtp,
 } from "./auth.js";
-import { MobileApiError } from "./api.js";
+import { fetchMobileJson, MobileApiError } from "./api.js";
 import {
   createMobileGenerationRequestId,
   generateListing,
@@ -154,7 +154,13 @@ export function renderMobileAuthStep(
     root,
     "#mobile-auth-title",
     email === null
-      ? uiText(draftSignIn ? "Sign in to create your draft" : "Sign in")
+      ? uiText(
+          draftSignIn
+            ? asElement(root, "[data-guest-ready]")
+              ? "Sign in to continue"
+              : "Sign in to create your draft"
+            : "Sign in",
+        )
       : uiText("Check your email"),
   );
   text(
@@ -524,6 +530,12 @@ export function renderMobileUsage(root: ParentNode, usage: MobileUsage): void {
   );
   setHidden(root, '[data-mobile-web="usage-free"]', summary.tier !== "free");
   setHidden(root, '[data-mobile-web="usage-paid"]', summary.tier !== "paid");
+  const dailyCell = asElement<HTMLElement>(
+    root,
+    '[data-mobile-web="usage-daily-value"]',
+  )?.parentElement;
+  if (dailyCell)
+    dailyCell.hidden = summary.tier !== "paid" || !!summary.daily?.unlimited;
   setHidden(root, '[data-mobile-web="usage-credits"]', summary.credits <= 0);
   text(root, '[data-mobile-web="usage-credits-value"]', `${summary.credits}`);
   const usageCard = asElement<HTMLElement>(root, '[data-mobile-web="usage"]');
@@ -533,9 +545,9 @@ export function renderMobileUsage(root: ParentNode, usage: MobileUsage): void {
         ? summary.credits > 0
           ? "2"
           : "1"
-        : summary.credits > 0
-          ? "3"
-          : "2";
+        : String(
+            1 + Number(!summary.daily?.unlimited) + Number(summary.credits > 0),
+          );
     usageCard.dataset.tier = summary.tier;
   }
   if (summary.daily) setUsageProgress(root, "daily", summary.daily);
@@ -1020,18 +1032,24 @@ export function mountMobileWebApp(
   let authScreen = 0;
   const clearAuthPreview = () => {
     authScreen++;
+    asElement(root, "[data-guest-ready]")?.removeAttribute("data-guest-ready");
     disposeAuthPreview?.();
     disposeAuthPreview = undefined;
     asElement(root, '[data-mobile-web="auth-card"]')?.removeAttribute(
       "data-photo-first-auth",
     );
   };
-  const openAuth = (preview = false) => {
+  const openAuth = (preview = false, ready = false) => {
     clearAuthPreview();
     const draftSignIn = preview && photoFirstIntentInTab();
     if (draftSignIn)
       asElement(root, '[data-mobile-web="auth-card"]')?.setAttribute(
         "data-photo-first-auth",
+        "",
+      );
+    if (ready)
+      asElement(root, '[data-mobile-web="auth-card"]')?.setAttribute(
+        "data-guest-ready",
         "",
       );
     showAuth(root);
@@ -1048,13 +1066,22 @@ export function mountMobileWebApp(
     clearAuthPreview();
     showApp(root);
   };
-  const showPhotoFirstSignIn = (source: "header" | "generate") => {
+  const showPhotoFirstSignIn = (
+    source: "header" | "generate" | "save" | "next" | "model",
+  ) => {
     disposePhotoFirst?.();
     disposePhotoFirst = undefined;
-    openAuth(source === "generate");
-    if (source === "generate")
+    openAuth(source !== "header", source === "save" || source === "next");
+    if (source !== "header")
       void trackMobileEvent("photo_first_auth_gate", {
-        entryPoint: "generate_draft",
+        entryPoint:
+          source === "model"
+            ? "model_setup"
+            : source === "generate"
+              ? "generate_draft"
+              : source === "save"
+                ? "save_draft"
+                : "next_item",
       });
     const title = asElement<HTMLElement>(root, "#mobile-auth-title");
     title?.setAttribute("tabindex", "-1");
@@ -1072,10 +1099,10 @@ export function mountMobileWebApp(
   let draftWorkspace: ReturnType<typeof mountDraftWorkspace> | undefined;
   let latestUsage: MobileUsage | null = null;
   let paywall: ReturnType<typeof mountMobilePaywall> | undefined;
-  const extensionSuggestion = mountExtensionSuggestion(root, () =>
-    latestUsage?.blockedReason === "free_lifetime_limit"
-      ? undefined
-      : session?.user.id,
+  const extensionSuggestion = mountExtensionSuggestion(
+    root,
+    () => session?.user.id,
+    () => session?.user.email,
   );
   const suggestExtension = () => {
     void extensionSuggestion.suggest();
@@ -1094,9 +1121,6 @@ export function mountMobileWebApp(
     if (!getMobilePaywall(usage, requested)) return false;
     extensionSuggestion.close();
     paywall ??= mountMobilePaywall(root, {
-      getProOffer: () => draftWorkspace?.getProOffer() ?? Promise.resolve(null),
-      coffeeExperimentEligible: () =>
-        latestUsage?.paywallCoffeeExperimentEligible === true,
       userId: () => session?.user.id,
       flush: async () => {
         await draftWorkspace?.flush();
@@ -1106,6 +1130,43 @@ export function mountMobileWebApp(
     draftWorkspace?.closeOverlays();
     return paywall.show(usage, requested, entryPoint);
   };
+  async function claimFirstDraft(owner: string, receipt: string) {
+    const result = await fetchMobileJson<{ claimed: boolean }>(
+      "/api/first-draft",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ receipt }),
+        signal: AbortSignal.timeout(8000),
+      },
+      { expectedUserId: owner },
+    );
+    // False means the receipt already settled or expired.
+    if (typeof result?.claimed !== "boolean")
+      throw new Error("first_draft_unavailable");
+  }
+
+  async function retryFirstDraft(owner: string) {
+    const key = "autolister:pending-first-draft:" + owner;
+    const storage = getStorage();
+    let raw: string | null;
+    try {
+      raw = storage?.getItem(key) ?? null;
+    } catch {
+      return true;
+    }
+    if (!raw) return true;
+    try {
+      const { receipt, expires } = JSON.parse(raw);
+      if (validDraftId(receipt) && expires > Date.now())
+        await claimFirstDraft(owner, receipt);
+      if (storage?.getItem(key) === raw) storage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   const openDraftWorkspace = () => {
     if (
       draftWorkspace ||
@@ -1156,21 +1217,27 @@ export function mountMobileWebApp(
               const { importPhotoFirstDraft } =
                 await import("./photoFirstStorage.js");
               if (disposed || session?.user.id !== owner) return null;
-              return importPhotoFirstDraft(owner, settings);
+              return importPhotoFirstDraft(owner, settings, async (receipt) => {
+                try {
+                  await claimFirstDraft(owner, receipt);
+                } catch (error) {
+                  if (disposed || session?.user.id !== owner) throw error;
+                  await claimFirstDraft(owner, receipt);
+                }
+                if (!disposed && session?.user.id === owner)
+                  void refreshUsage();
+              });
             },
           }
         : {}),
       userId: session.user.id,
+      onModelSetup: () => userModels.openSetup(owner),
       onUsageChange: () => refreshUsage(),
       onGenerationBlocked: (usage, code) =>
         usage ? showPaywall(usage, code, "generation_limit") : false,
       onGetMoreDrafts: () => {
         if (latestUsage && !showPaywall(latestUsage, undefined, "plans_link"))
           showPaywall(latestUsage, "plans", "plans_link");
-      },
-      onProOffer: () => {
-        if (latestUsage)
-          showPaywall(latestUsage, "free_lifetime_limit", "draft_five_offer");
       },
       onViewPlans: () => {
         if (latestUsage) showPaywall(latestUsage, "feature", "feature_lock");
@@ -1207,14 +1274,25 @@ export function mountMobileWebApp(
   ): Promise<MobileUsage | null> => {
     if (disposed) return null;
     try {
+      const owner = session?.user.id;
+      const settled = !owner || (await retryFirstDraft(owner));
+      if (disposed || session?.user.id !== owner) return null;
       const usage = afterCheckout
         ? await refreshAfterCheckout()
         : await loadUsage();
-      if (disposed) return null;
+      if (disposed || session?.user.id !== owner) return null;
+      if (
+        !settled &&
+        usage.plan?.tier === "free" &&
+        usage.limits?.freeLifetime === 1 &&
+        usage.remaining?.freeLifetime === 1 &&
+        !usage.remaining.packCredits
+      ) {
+        usage.canGenerate = false;
+        usage.blockedReason = "service_unavailable";
+      }
       canGenerate = usage.canGenerate !== false;
       latestUsage = usage;
-      if (usage.blockedReason === "free_lifetime_limit")
-        extensionSuggestion.close();
       draftWorkspace?.updateUsage(usage);
       renderMobileUsage(root, usage);
       setBillingControls(root, usage);
@@ -1231,6 +1309,8 @@ export function mountMobileWebApp(
       const billing = getAppEntryBilling(url.searchParams);
       if (billing && showPaywall(usage, billing, "plans_link")) {
         url.searchParams.delete("plans");
+        url.searchParams.delete("interval");
+        url.searchParams.delete("selection");
         window.history.replaceState(
           {},
           "",
@@ -2197,14 +2277,20 @@ export function mountMobileWebApp(
       void claimFirstTouchAfterAuth(session);
       void trackMobileSessionRestored(session.user.id);
       openApp();
-      if (checkoutReturnStatus) restoreMobileBillingReturn(session.user.id);
+      const restoredCheckout =
+        checkoutReturnStatus && restoreMobileBillingReturn(session.user.id);
       openDraftWorkspace();
       if (checkoutReturnStatus && !checkoutReturnHandled) {
         checkoutReturnHandled = true;
         void trackMobileEvent("checkout_return", {
           status: checkoutReturnStatus,
         });
-        await refreshUsage(checkoutReturnStatus === "success");
+        const ownerWorkspace = draftWorkspace;
+        const usage = await refreshUsage(checkoutReturnStatus === "success");
+        if (restoredCheckout && ownerWorkspace === draftWorkspace)
+          ownerWorkspace?.checkoutReturned(
+            checkoutReturnStatus === "success" ? usage : null,
+          );
       } else {
         await refreshUsage();
       }

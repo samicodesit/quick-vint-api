@@ -45,6 +45,67 @@ it("notifies the installed extension bridge after first-touch capture without a 
   );
 });
 
+it("hands source fields to a newly installed extension on return from the store", async () => {
+  const { outputFiles } = await build({
+    entryPoints: ["src/scripts/analytics.js"],
+    bundle: true,
+    format: "iife",
+    write: false,
+  });
+  const location = new URL(
+    "https://autolister.app/?utm_source=google&utm_campaign=seller&gclid=private",
+  );
+  const handlers: Record<string, () => Promise<void>> = {};
+  const link = {
+    dataset: { trackEvent: "chrome_store_click" },
+    addEventListener(name: string, fn: () => Promise<void>) {
+      handlers[name] = fn;
+    },
+  };
+  const browser: Record<string, any> = {
+    location,
+    addEventListener: link.addEventListener,
+    removeEventListener(name: string) {
+      delete handlers[name];
+    },
+  };
+  vm.runInNewContext(outputFiles[0].text, {
+    location,
+    URL,
+    URLSearchParams,
+    Event,
+    window: browser,
+    localStorage: {
+      getItem() {
+        return null;
+      },
+      setItem() {},
+    },
+    document: {
+      querySelectorAll: (selector: string) =>
+        selector === "[data-track-event]" ? [link] : [],
+      addEventListener() {},
+    },
+  });
+  await handlers.click();
+  await handlers.focus();
+  const sendMessage = vi.fn(async () => ({ ok: true }));
+  browser.chrome = { runtime: { sendMessage } };
+  await handlers.focus();
+  expect(sendMessage).toHaveBeenCalledWith("mommklhpammnlojjobejddmidmdcalcl", {
+    type: "CAPTURE_ATTRIBUTION",
+    attribution: {
+      source: "google",
+      medium: "search",
+      campaign: "seller",
+      content: null,
+      referrerHost: null,
+      capturedAt: expect.any(String),
+    },
+  });
+  expect(handlers.focus).toBeUndefined();
+});
+
 it("preserves paid acquisition tags when opening the store from a campaign landing page", async () => {
   const result = await storeDestination(
     "https://autolister.app/?utm_source=google&utm_medium=cpc&utm_campaign=seller_search_uk_sep2026&utm_term=listing&gclid=private-click-id",

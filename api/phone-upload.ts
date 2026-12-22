@@ -4,6 +4,8 @@ import { waitUntil } from "@vercel/functions";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import Busboy from "busboy";
 import Cors from "cors";
+import { isAccountPaused } from "../src/utils/accountPause";
+import { isGenerationSuspendedForPayment } from "../src/utils/subscriptionStatus";
 import { CHROME_EXTENSION_ORIGIN } from "../utils/allowedOrigins";
 import {
   getFreeTrialIpKey,
@@ -24,7 +26,7 @@ import {
   isMobileWebEnabled,
   MOBILE_WEB_CLIENT,
 } from "../utils/mobileWeb";
-
+import { requiresPaidBatch } from "../utils/tierConfig";
 import {
   classifyPhoneStorageError,
   invalidPhoneMarker,
@@ -661,17 +663,24 @@ async function handleGuestOpen(req: VercelRequest, res: VercelResponse) {
     Object.keys(body).length
   )
     return fail(400);
-  if (!isMobileWebEnabled() || !process.env.VERCEL_APP_OPENAI_API_KEY)
+  const cap = Number(process.env.FIRST_DRAFT_DAILY_CAP);
+  if (
+    !isMobileWebEnabled() ||
+    !process.env.VERCEL_APP_OPENAI_API_KEY ||
+    !Number.isInteger(cap) ||
+    cap < 1 ||
+    cap > 500
+  )
     return fail(503);
   const ip = getFreeTrialIpKey(getTrustedTrialIp(req.headers));
   if (!ip || ip === "unavailable") return fail(403);
   try {
-    const { data, error } = await supabase.rpc("guest_pilot_step", {
-      p_action: "phone",
+    const { data, error } = await supabase.rpc("reserve_guest_phone_upload", {
       p_session_key: createHash("sha256")
         .update(sessionId.toLowerCase())
         .digest("hex"),
       p_ip: ip,
+      p_cap: cap,
     });
     if (error) return fail(503);
     if (data === "used") return res.status(429).json({ used: true });
@@ -738,6 +747,36 @@ async function handleOpenV2(req: VercelRequest, res: VercelResponse) {
   }
 
   const client = getMobileWebClient(req.headers["x-autolister-client"]);
+  const batchAccess = req.headers["x-autolister-batch-access"];
+  if (
+    !client &&
+    mode === "batch" &&
+    (batchAccess === "paid-v1" || batchAccess === "preview-v1")
+  ) {
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select(
+        "account_status,subscription_status,subscription_tier,pack_credits,paid_access_expires_at",
+      )
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error || !profile) return res.status(503).json({ success: false });
+    if (isAccountPaused(profile))
+      return res.status(403).json({ code: "account_paused" });
+    if (
+      isGenerationSuspendedForPayment(
+        profile.subscription_status,
+        profile.paid_access_expires_at,
+      )
+    )
+      return res.status(403).json({ code: "payment_required" });
+    // Preview only opens the photo transfer. Grouping and upload do not
+    // grant a generation entitlement or change the seller's allowance.
+    if (batchAccess === "paid-v1" && requiresPaidBatch(profile))
+      return res
+        .status(403)
+        .json({ code: "paid_batch_required", requiresPaidBatch: true });
+  }
   const prepareNow =
     mode === "single" &&
     client === MOBILE_WEB_CLIENT &&

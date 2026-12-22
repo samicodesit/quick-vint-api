@@ -83,3 +83,94 @@ export async function prepareOpenAIImageUrls(
     }),
   );
 }
+
+export type BatchPhotoReader = (
+  urls: readonly string[],
+) => Promise<readonly string[]> | undefined;
+
+// Keep a single batch item's signed originals in memory for the lifetime of
+// this request. A claimed model job must match every source in picker order.
+export function batchPhotoReader(
+  urls: readonly string[],
+  fetchImpl: typeof fetch = fetch,
+): BatchPhotoReader | undefined {
+  const host = getAllowedSupabaseHost();
+  if (!host || !urls.length || urls.length > 20) return;
+  for (const value of urls) {
+    try {
+      const url = new URL(value);
+      if (
+        url.protocol !== "https:" ||
+        url.hostname !== host ||
+        url.port ||
+        url.username ||
+        url.password ||
+        !url.pathname.startsWith("/storage/v1/object/sign/temp-uploads/")
+      )
+        return;
+    } catch {
+      return;
+    }
+  }
+  const originals = [...urls];
+  async function download(url: string) {
+    // Only the unbilled GET can be repeated, once, on a transient failure.
+    for (let attempt = 0; ; attempt++) {
+      const signal = AbortSignal.timeout(10_000);
+      try {
+        return await remoteImageUrlToDataUrl(url, (input, init) =>
+          fetchImpl(input, {
+            ...init,
+            // Return 3xx as invalid HTTP responses without following them.
+            redirect: "manual",
+            signal,
+          }),
+        );
+      } catch (error) {
+        const unavailable = error instanceof ImageSourceUnavailableError;
+        // A timeout after headers may reject the body with AbortError.
+        if (
+          !unavailable &&
+          !(error instanceof TypeError) &&
+          !(
+            signal.aborted &&
+            error instanceof Error &&
+            error.name === "AbortError"
+          ) &&
+          !(error instanceof Error && error.name === "TimeoutError")
+        )
+          throw error;
+        if (attempt)
+          throw unavailable ? error : new ImageSourceUnavailableError(0);
+      }
+    }
+  }
+  async function load() {
+    const images = new Array<string>(originals.length);
+    let cursor = 0;
+    async function worker() {
+      while (cursor < originals.length) {
+        const index = cursor++;
+        try {
+          images[index] = await download(originals[index]);
+        } catch (error) {
+          cursor = originals.length;
+          throw error;
+        }
+      }
+    }
+    await Promise.all(
+      Array.from({ length: Math.min(4, originals.length) }, worker),
+    );
+    return images;
+  }
+  let pending: Promise<readonly string[]> | undefined;
+  return (sources) => {
+    if (
+      sources.length !== originals.length ||
+      !originals.every((url, i) => sources[i] === url)
+    )
+      return;
+    return (pending ??= load());
+  };
+}

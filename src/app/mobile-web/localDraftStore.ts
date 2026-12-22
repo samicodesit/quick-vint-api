@@ -882,6 +882,49 @@ export class LocalDraftStore {
       { draftIds: [attempt.draftId], noPhotos: true },
     );
   }
+  // Save text only after all photos have been detached from temporary storage.
+  // Concurrent auth tabs must never overwrite edits or start a second request.
+  async importGuestText(
+    id: string,
+    result: {
+      title: string;
+      description: string;
+      receipt: string;
+      front?: string;
+    },
+  ) {
+    await this.transact(
+      "readwrite",
+      (data) => {
+        const row = this.row(data, id);
+        if (row.operation_state !== "idle" || row.title || row.description)
+          return;
+        if (
+          !validDraftId(result.receipt) ||
+          !result.title.trim() ||
+          result.title.length > 200 ||
+          !result.description.trim() ||
+          result.description.length > 2400
+        )
+          throw conflict();
+        row.title = result.title;
+        row.description = result.description;
+        if (result.front)
+          row.modelPhotos = {
+            jobId: result.receipt,
+            status: "adding",
+            eligible: true,
+            sourceSignature: sourcePhotoSignature(
+              [...data.photos.values()].filter((p) => p.draft_id === id),
+            ),
+          };
+        row.operation_id = id;
+        row.operation_state = "succeeded";
+        this.saveRow(data, row);
+      },
+      { draftIds: [id], noPhotos: !result.front },
+    );
+  }
   async finishAttempt(
     draftId: string,
     operationId: string,
@@ -1124,6 +1167,7 @@ export class LocalDraftStore {
     draftId: string,
     jobId: string,
     images: Blob[] | { slot: "primary" | "secondary"; blob: Blob }[],
+    frontOnly = false,
   ) {
     const slots = ["primary", "secondary"] as const;
     const legacy = images.every((image) => image instanceof Blob);
@@ -1220,7 +1264,9 @@ export class LocalDraftStore {
           p.position = position;
           this.putPhoto(data, p);
         });
-        const attached = slots.every((slot) => received.has(slot));
+        const attached = frontOnly
+          ? received.has("primary")
+          : slots.every((slot) => received.has(slot));
         row.modelPhotos = {
           ...row.modelPhotos,
           status: attached ? "attached" : row.modelPhotos.status,

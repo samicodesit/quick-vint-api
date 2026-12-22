@@ -25,6 +25,8 @@
     "test": "vitest run",
     "test:generation:browser": "RUN_GENERATION_BROWSER_TESTS=1 vitest run src/api/__tests__/generationBrowser.integration.test.ts",
     "test:mobile-idempotency:postgres": "bash scripts/test-mobile-generation-idempotency-postgres.sh",
+    "test:paywall": "vitest run sellerCatalog mobileCheckout paywallPolicy billingAnalytics pricingDisplay",
+    "test:site": "vitest run homepageCountryRouting homepageExperiment pricingDisplay sharedTranslations",
     "test:watch": "vitest",
     "ops:conversion-report": "node scripts/conversion-report.mjs"
   },
@@ -41,6 +43,7 @@
     "@fontsource-variable/inter-tight": "^5.3.0",
     "@fontsource-variable/newsreader": "^5.3.0",
     "@sentry/node": "^10.63.0",
+    "@stripe/stripe-js": "10.5.1",
     "@supabase/supabase-js": "2.105.0",
     "@vercel/functions": "^3.11.3",
     "atropos": "^2.0.2",
@@ -51,6 +54,7 @@
     "micro": "^10.0.1",
     "openai": "6.49.0",
     "resend": "6.41.0",
+    "sharp": "0.34.5",
     "stripe": "^18.2.0",
     "zod": "4.6.6"
   },

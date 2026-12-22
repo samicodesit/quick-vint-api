@@ -117,7 +117,9 @@ const modelCopy = readFileSync(
   "utf8",
 );
 const modelCopyHash = createHash("sha256").update(modelCopy).digest("hex");
+const renderer = readFileSync(resolve(root,"src/data/sellerPlans.js"),"utf8");
 const data = {
+  catalog: JSON.parse(readFileSync(resolve(root,"src/data/sellerPlans.json"),"utf8")),
   schemaVersion: 1,
   messages: common.messages,
   billing,
@@ -145,7 +147,8 @@ const code = await format(
   function project(bindings, language) {
     return Object.fromEntries(Object.entries(bindings).map(([key, id]) => [key, get(id, language)]));
   }
-  const api = { data, sourceHash, billing: data.billing, normalizeLocale, get, project };
+  ${renderer}
+  const api = { mountSellerPlans, data, sourceHash, billing: data.billing, normalizeLocale, get, project };
   root.AutoListerSharedUiCopy = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

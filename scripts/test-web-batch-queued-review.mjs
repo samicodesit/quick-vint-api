@@ -14,9 +14,7 @@ async function until(predicate) {
   }
 }
 try {
-  await page.locator("[data-style-finish]:visible").click();
-  await flow.click("back");
-  await flow.click("bulk");
+  await flow.openBatch();
   await flow.upload(3, true);
   for (const checkbox of await page.locator("[data-draft-pool] input").all()) await checkbox.check();
   await flow.click("individual");

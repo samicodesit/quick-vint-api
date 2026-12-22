@@ -22,7 +22,7 @@ export interface TierConfig {
   features: string[];
 }
 
-export const FREE_LIFETIME_LIMIT = 5;
+export const FREE_LIFETIME_LIMIT = 1;
 export const PRO_INTRO_PERCENT_OFF = 20;
 
 export function proIntroPriceCents(monthlyEur: number) {
@@ -30,7 +30,7 @@ export function proIntroPriceCents(monthlyEur: number) {
   return cents - Math.round((cents * PRO_INTRO_PERCENT_OFF) / 100);
 }
 
-export const CREDIT_PACK_CONFIG = {
+export const OLD_CREDIT_PACK_CONFIG = {
   id: "credits_20",
   credits: 20,
   priceEur: 5.99,
@@ -38,8 +38,11 @@ export const CREDIT_PACK_CONFIG = {
 } as const;
 
 export type TierKey = "free" | "starter" | "pro" | "business";
-export const CREDIT_PACK_CONFIGS = [
-  { ...CREDIT_PACK_CONFIG, stripePriceId: "price_1ThzPhP5rNq9hGDSVZZSnLqQ" },
+export const OLD_CREDIT_PACK_CONFIGS = [
+  {
+    ...OLD_CREDIT_PACK_CONFIG,
+    stripePriceId: "price_1ThzPhP5rNq9hGDSVZZSnLqQ",
+  },
   {
     id: "credits_50",
     credits: 50,
@@ -55,9 +58,23 @@ export const CREDIT_PACK_CONFIGS = [
     stripePriceId: "price_1USy40P5rNq9hGDS3O786Ald",
   },
 ] as const;
-export type CreditPackId = (typeof CREDIT_PACK_CONFIGS)[number]["id"];
-export function getCreditPackConfig(id: unknown = CREDIT_PACK_CONFIG.id) {
-  return CREDIT_PACK_CONFIGS.find((pack) => pack.id === id);
+export const CREDIT_PACK_CONFIG = {
+  id: "credits_10",
+  credits: 10,
+  priceEur: 2.99,
+  displayName: "10 credits",
+} as const;
+export const CREDIT_PACK_CONFIGS = [
+  CREDIT_PACK_CONFIG,
+  { id: "credits_30", credits: 30, priceEur: 6.99, displayName: "30 credits" },
+] as const;
+export type CreditPackId =
+  | (typeof CREDIT_PACK_CONFIGS)[number]["id"]
+  | (typeof OLD_CREDIT_PACK_CONFIGS)[number]["id"];
+export function getCreditPackConfig(id: unknown = OLD_CREDIT_PACK_CONFIG.id) {
+  return [...CREDIT_PACK_CONFIGS, ...OLD_CREDIT_PACK_CONFIGS].find(
+    (pack) => pack.id === id,
+  );
 }
 export type PricingLimitsMode = "legacy" | "current";
 export const CURRENT_LIMITS_MIN_EXTENSION_VERSION = "1.3.13";
@@ -65,6 +82,8 @@ export const CURRENT_LIMITS_MIN_EXTENSION_VERSION = "1.3.13";
 export type EntitlementProfile = {
   subscription_status?: string | null;
   subscription_tier?: string | null;
+  seller_interval?: string | null;
+  free_trial_limit?: number | null;
   is_legacy_plan?: boolean | null;
 };
 
@@ -95,11 +114,22 @@ export function getEffectiveTier(profile: EntitlementProfile): TierKey {
     : "free";
 }
 
+// Check account and payment suspensions separately, before offering an upgrade.
+export function requiresPaidBatch(
+  profile: EntitlementProfile & { pack_credits?: number | null },
+): boolean {
+  const packs = Number(profile.pack_credits);
+  return (
+    getEffectiveTier(profile) === "free" &&
+    !(Number.isSafeInteger(packs) && packs > 0)
+  );
+}
+
 export function getNextTier(tier: TierKey): TierKey | null {
   const nextTierByTier: Record<TierKey, TierKey | null> = {
     free: "starter",
     starter: "pro",
-    pro: "business",
+    pro: null,
     business: null,
   };
 
@@ -142,12 +172,12 @@ export function getPricingLimitsModeForExtension(
 }
 
 // Current limits apply to new subscriptions and users who switch plans.
-export const TIER_CONFIGS: Record<TierKey, TierConfig> = {
+export const PRE_SELLER_TIERS: Record<TierKey, TierConfig> = {
   free: {
     id: "free",
     name: "free",
     displayName: "Free Trial",
-    description: "Try AutoLister AI with 5 lifetime listings",
+    description: "Try AutoLister AI with 1 free listing",
     monthlyPrice: 0,
     stripe: {
       productId: "prod_T5HLolJrCnS2x6", // Replace with actual Stripe product ID
@@ -160,7 +190,7 @@ export const TIER_CONFIGS: Record<TierKey, TierConfig> = {
         perMinute: 20, // Allow one full batch; lifetime credits still cap Free.
       },
     },
-    features: ["5 lifetime listings", "AI-generated titles and descriptions"],
+    features: ["1 free listing", "AI-generated titles and descriptions"],
   },
 
   starter: {
@@ -237,12 +267,79 @@ export const TIER_CONFIGS: Record<TierKey, TierConfig> = {
   },
 };
 
+export type SellerInterval = "monthly" | "annual";
+export function sellerPriceId(tier: string, interval: SellerInterval) {
+  return process.env[
+    `STRIPE_SELLER_${tier.toUpperCase()}_${interval.toUpperCase()}_PRICE_ID`
+  ]?.trim();
+}
+export function identifySellerPrice(id?: string | null) {
+  if (!id || typeof process === "undefined" || isReservedPrice(id)) return null;
+  let match: { tier: "starter" | "pro"; interval: SellerInterval } | null =
+    null;
+  for (const tier of ["starter", "pro"] as const) {
+    for (const interval of ["monthly", "annual"] as const) {
+      if (sellerPriceId(tier, interval) !== id) continue;
+      if (match) throw new Error("Ambiguous seller subscription price");
+      match = { tier, interval };
+    }
+  }
+  return match;
+}
+
+// A misconfigured deployment must never reclassify an existing subscription.
+export function isReservedPrice(id: string) {
+  return (
+    Object.values(PRE_SELLER_TIERS).some((t) => t.stripe.priceId === id) ||
+    OLD_CREDIT_PACK_CONFIGS.some((p) => p.stripePriceId === id) ||
+    process.env.STRIPE_CREDIT_PACK_PRICE_ID?.trim() === id ||
+    isCustomBusinessStripePriceId(id)
+  );
+}
+export function sellerTier(
+  tier: "starter" | "pro",
+  interval: SellerInterval,
+): TierConfig {
+  const base = PRE_SELLER_TIERS[tier];
+  const annual = interval === "annual";
+  const monthly = tier === "starter" ? (annual ? 30 : 25) : annual ? 275 : 250;
+  return {
+    ...base,
+    monthlyPrice:
+      tier === "starter"
+        ? annual
+          ? 29.99 / 12
+          : 3.99
+        : annual
+          ? 99.99 / 12
+          : 11.99,
+    stripe: {
+      ...base.stripe,
+      priceId:
+        typeof process !== "undefined"
+          ? sellerPriceId(tier, interval) || ""
+          : "",
+    },
+    limits: { ...base.limits, daily: monthly, monthly },
+    features: [
+      "Titles and descriptions from photos",
+      "AI model photos for clothing",
+      "Batch drafts",
+    ],
+  };
+}
+export const TIER_CONFIGS: Record<TierKey, TierConfig> = {
+  ...PRE_SELLER_TIERS,
+  starter: sellerTier("starter", "monthly"),
+  pro: sellerTier("pro", "monthly"),
+};
+
 // Existing active paid subscribers at migration time keep these limits until
 // they change tier or resubscribe after canceling.
 export const LEGACY_TIER_CONFIGS: Record<TierKey, TierConfig> = {
-  ...TIER_CONFIGS,
+  ...PRE_SELLER_TIERS,
   starter: {
-    ...TIER_CONFIGS.starter,
+    ...PRE_SELLER_TIERS.starter,
     limits: { daily: 15, monthly: 300, burst: { perMinute: 20 } },
     features: [
       "AI-generated titles and descriptions",
@@ -251,7 +348,7 @@ export const LEGACY_TIER_CONFIGS: Record<TierKey, TierConfig> = {
     ],
   },
   pro: {
-    ...TIER_CONFIGS.pro,
+    ...PRE_SELLER_TIERS.pro,
     limits: { daily: 40, monthly: 800, burst: { perMinute: 20 } },
     features: [
       "Everything in Starter",
@@ -260,7 +357,7 @@ export const LEGACY_TIER_CONFIGS: Record<TierKey, TierConfig> = {
     ],
   },
   business: {
-    ...TIER_CONFIGS.business,
+    ...PRE_SELLER_TIERS.business,
     limits: { daily: 75, monthly: 1500, burst: { perMinute: 30 } },
     features: [
       "Everything in Pro",
@@ -276,7 +373,7 @@ export const LEGACY_TIER_CONFIGS: Record<TierKey, TierConfig> = {
 export const COMPATIBILITY_TIER_CONFIGS: Record<TierKey, TierConfig> = {
   ...LEGACY_TIER_CONFIGS,
   free: {
-    ...TIER_CONFIGS.free,
+    ...PRE_SELLER_TIERS.free,
     description: "Get a taste of AutoLister AI",
     limits: {
       daily: 2,
@@ -294,6 +391,19 @@ export function getTierConfigForProfile(
   pricingLimitsMode: PricingLimitsMode = getPricingLimitsMode(),
 ): TierConfig {
   const tier = getEffectiveTier(profile);
+  if (tier === "free" && pricingLimitsMode === "current") {
+    const limit = profile.free_trial_limit ?? FREE_LIFETIME_LIMIT;
+    return {
+      ...TIER_CONFIGS.free,
+      limits: { ...TIER_CONFIGS.free.limits, daily: limit, monthly: limit },
+    };
+  }
+  if (
+    (tier === "starter" || tier === "pro") &&
+    (profile.seller_interval === "annual" ||
+      profile.seller_interval === "monthly")
+  )
+    return sellerTier(tier, profile.seller_interval);
   if (pricingLimitsMode === "legacy") {
     return COMPATIBILITY_TIER_CONFIGS[tier] || COMPATIBILITY_TIER_CONFIGS.free;
   }
@@ -302,7 +412,7 @@ export function getTierConfigForProfile(
     hasPaidEntitlementStatus(profile.subscription_status) &&
     profile.is_legacy_plan
       ? LEGACY_TIER_CONFIGS
-      : TIER_CONFIGS;
+      : PRE_SELLER_TIERS;
 
   return source[tier] || TIER_CONFIGS.free;
 }
@@ -312,7 +422,7 @@ export function hasUnlimitedDailyLimit(
   pricingLimitsMode: PricingLimitsMode = getPricingLimitsMode(),
 ): boolean {
   const tier = getEffectiveTier(profile);
-  if (tier !== "business") return false;
+  if (tier !== "business") return tier !== "free" && !!profile.seller_interval;
 
   return (
     pricingLimitsMode === "legacy" ||
@@ -373,7 +483,7 @@ export function getCustomBusinessEntitlementDefaults(): CustomBusinessEntitlemen
 
 // Helper functions for working with tiers
 export function getTierByStripeProductId(productId: string): TierConfig | null {
-  for (const tierConfig of Object.values(TIER_CONFIGS)) {
+  for (const tierConfig of Object.values(PRE_SELLER_TIERS)) {
     if (tierConfig.stripe.productId === productId) {
       return tierConfig;
     }
@@ -382,11 +492,13 @@ export function getTierByStripeProductId(productId: string): TierConfig | null {
 }
 
 export function getTierByStripePriceId(priceId: string): TierConfig | null {
+  const seller = identifySellerPrice(priceId);
+  if (seller) return sellerTier(seller.tier, seller.interval);
   if (isCustomBusinessStripePriceId(priceId)) {
     return TIER_CONFIGS.business;
   }
 
-  for (const tierConfig of Object.values(TIER_CONFIGS)) {
+  for (const tierConfig of Object.values(PRE_SELLER_TIERS)) {
     if (tierConfig.stripe.priceId === priceId) {
       return tierConfig;
     }
@@ -395,5 +507,7 @@ export function getTierByStripePriceId(priceId: string): TierConfig | null {
 }
 
 export function getAllPaidTiers(): TierConfig[] {
-  return Object.values(TIER_CONFIGS).filter((tier) => tier.monthlyPrice > 0);
+  return Object.values(TIER_CONFIGS).filter(
+    (tier) => tier.id === "starter" || tier.id === "pro",
+  );
 }

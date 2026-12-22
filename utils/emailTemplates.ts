@@ -1,4 +1,8 @@
-import { LEGACY_TIER_CONFIGS, TIER_CONFIGS } from "./tierConfig";
+import {
+  LEGACY_TIER_CONFIGS,
+  PRE_SELLER_TIERS as TIER_CONFIGS,
+} from "./tierConfig";
+import currentTerms from "../src/data/subscription-terms-2026-12-22.json";
 import subscriptionTerms from "../src/data/subscription-terms-2026-10-28.json";
 import subscriptionPolicy from "../src/data/subscription-policy-2026-10-28.json";
 
@@ -34,6 +38,8 @@ export interface EmailTemplate {
 export type PaidWelcomeTier = "starter" | "pro" | "business";
 
 export type PaidWelcomeBilling = {
+  annual?: boolean;
+  sellerCredits?: number;
   policyVersion?: string;
   renewalStopped?: boolean;
   accessEndsAt?: string | null;
@@ -425,8 +431,12 @@ function renderSubscriptionSummary(billing: PaidWelcomeBilling): string {
   const rows: Array<[string, string | null]> = [
     ["Amount paid", initial],
     [
-      discount ? "Monthly price before discounts" : "Monthly price",
-      monthly ? `${monthly}/month` : null,
+      billing.annual
+        ? "Annual price"
+        : discount
+          ? "Monthly price before discounts"
+          : "Monthly price",
+      monthly ? `${monthly}/${billing.annual ? "year" : "month"}` : null,
     ],
     billing.renewalStopped
       ? ["Access ends", formatRenewalDate(billing.accessEndsAt)]
@@ -443,7 +453,9 @@ function renderSubscriptionSummary(billing: PaidWelcomeBilling): string {
       : null,
     billing.renewalStopped
       ? "Renewal stopped."
-      : "Renews monthly until canceled.",
+      : billing.annual
+        ? "Renews yearly until canceled."
+        : "Renews monthly until canceled.",
   ]
     .filter(Boolean)
     .map((line) => escapeHtml(line!))
@@ -474,12 +486,14 @@ export function getPaidWelcomeTemplate(
   ];
   const displayName = config.displayName;
   const limits = options.limits || config.limits;
-  const limitsCopy =
-    options.isCustomPlan && !options.limits
+  const limitsCopy = options.billing?.sellerCredits
+    ? `${options.billing.sellerCredits} credits per month. A listing includes a front model photo for eligible clothing. Adding a back photo costs one more credit.`
+    : options.isCustomPlan && !options.limits
       ? "Your custom Business limits are active."
       : `${formatLimit(limits.daily)} listings per day and ${formatLimit(limits.monthly)} per month.`;
   const confirmation =
-    options.billing?.policyVersion === subscriptionPolicy.version;
+    options.billing?.policyVersion === subscriptionPolicy.version ||
+    options.billing?.policyVersion === currentTerms.policyVersion;
   if (confirmation) {
     const stopped = options.billing!.renewalStopped;
     const purchasedPlan =
@@ -494,7 +508,14 @@ export function getPaidWelcomeTemplate(
         ? "Your purchase and cancellation details."
         : `Your ${displayName} plan, ready for your next listing.`,
       layout: "direct",
-      attachments: [{ ...subscriptionTerms.attachment }],
+      attachments: [
+        {
+          ...(options.billing?.policyVersion === currentTerms.policyVersion
+            ? currentTerms
+            : subscriptionTerms
+          ).attachment,
+        },
+      ],
       body: [
         `<h2 class="autolister-direct-heading" style="margin:0 0 18px;font-size:24px;line-height:1.25;color:#111827;font-weight:700;letter-spacing:-0.2px;">${stopped ? `Your ${displayName} subscription` : `Welcome to ${displayName}`}</h2>`,
         `<p class="autolister-direct-muted" style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">${stopped ? `Plan purchased: ${purchasedPlan}` : limitsCopy}</p>`,

@@ -24,18 +24,18 @@
     "model": "Modello IA",
     "pricing": "Prezzi",
     "login": "Accedi",
-    "start": "Prova 5 annunci gratis",
-    "free": "5 gratis",
+    "start": "Prova gratis",
+    "free": "1 gratis",
     "heading": "L’assistente IA per i tuoi annunci su Vinted.",
     "chrome": "Aggiungi a Chrome gratis",
     "or": "oppure",
     "browser": "prova nel browser",
     "upload": "Carica le foto gratis",
-    "listings": "5 annunci gratis",
+    "listings": "1 annuncio gratis",
     "noLogin": "Senza accedere a Vinted",
     "noCard": "Senza carta di credito",
     "mobileCard": "Senza carta",
-    "mobileListings": "5 annunci gratis"
+    "mobileListings": "1 annuncio gratis"
   },
   "stats": [
     "Oltre {count} bozze generate",

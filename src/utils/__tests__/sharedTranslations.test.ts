@@ -105,6 +105,11 @@ describe("shared translation build boundary", () => {
       const web = join(fixture, "web"),
         extension = join(fixture, "extension");
       mkdirSync(join(web, "src/data"), { recursive: true });
+      for (const name of ["sellerPlans.js", "sellerPlans.json"])
+        writeFileSync(
+          join(web, "src/data", name),
+          readFileSync(resolve(root, "src/data", name)),
+        );
       mkdirSync(join(web, "public"));
       mkdirSync(extension);
       writeFileSync(

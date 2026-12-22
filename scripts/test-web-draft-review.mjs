@@ -94,7 +94,8 @@ try {
     await page.evaluate(() => navigator.clipboard.readText()),
     title,
   );
-  await page.locator("aside.mobile-extension-suggestion").waitFor();
+  await page.locator("dialog.mobile-extension-suggestion").waitFor();
+  await page.locator("dialog.mobile-extension-suggestion .suggest-later").click();
   await click("variant-description");
   await click("copy-description");
   assert.equal(
@@ -155,7 +156,7 @@ try {
         .length,
   );
   await page
-    .locator("aside.mobile-extension-suggestion")
+    .locator("dialog.mobile-extension-suggestion")
     .waitFor({ state: "detached" });
   const beforeUpload = (await snapshot()).drafts;
   assert.equal(beforeUpload.length, 1);

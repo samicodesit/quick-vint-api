@@ -3,9 +3,14 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { buffer } from "micro";
 import Stripe from "stripe";
 import { supabase } from "../../utils/supabaseClient";
+import {
+  pendingGuestSubscription,
+  recordGuestPayment,
+} from "../../utils/guestCheckout";
 import { ApiLogger } from "../../utils/apiLogger";
 import {
-  CREDIT_PACK_CONFIG,
+  identifySellerPrice,
+  OLD_CREDIT_PACK_CONFIG as CREDIT_PACK_CONFIG,
   getCreditPackConfig,
   getCustomBusinessEntitlementForStripePriceId,
   getTierByStripePriceId,
@@ -55,6 +60,14 @@ const AUDITED_STRIPE_EVENT_TYPES = new Set([
   "invoice.marked_uncollectible",
 ]);
 
+// Retry an unmapped paid price instead of silently removing paid access.
+function subscriptionTier(priceId: string) {
+  const tier = getTierByStripePriceId(priceId)?.name;
+  if (!tier || tier === "free")
+    throw new Error("Unmapped Stripe subscription price");
+  return tier;
+}
+
 function buildCustomBusinessLimitUpdate(
   priceId: string | undefined,
   currentPeriodEnd: string | null,
@@ -62,9 +75,20 @@ function buildCustomBusinessLimitUpdate(
   const customEntitlement =
     getCustomBusinessEntitlementForStripePriceId(priceId);
 
-  if (!customEntitlement) return {};
+  const seller = identifySellerPrice(priceId);
+  if (!customEntitlement)
+    return seller
+      ? {
+          seller_interval: seller.interval,
+          is_legacy_plan: false,
+          custom_daily_limit: null,
+          custom_monthly_limit: null,
+          custom_limit_expires_at: null,
+        }
+      : { seller_interval: null };
 
   return {
+    seller_interval: null,
     custom_daily_limit: customEntitlement.dailyLimit,
     custom_monthly_limit: customEntitlement.monthlyLimit,
     custom_limit_expires_at: currentPeriodEnd,
@@ -91,6 +115,24 @@ function getStripeObjectId(value: unknown): string | null {
     return typeof id === "string" && id ? id : null;
   }
   return null;
+}
+
+// Recovery may have moved both Stripe IDs between the customer and ID
+// lookups. Only the claim transaction may assign a guest subscription.
+function requireGuestOwner(
+  profile: {
+    stripe_subscription_id?: string | null;
+    stripe_customer_id?: string | null;
+  } | null,
+  customerId: string,
+  subscriptionId: string,
+) {
+  if (
+    !profile ||
+    profile.stripe_customer_id !== customerId ||
+    profile.stripe_subscription_id !== subscriptionId
+  )
+    throw concurrentSubscriptionUpdate();
 }
 
 async function canAdoptSubscription(
@@ -155,6 +197,8 @@ async function handlePaidSubscriptionInvoice(invoice: any) {
   const subscription = (await stripe.subscriptions.retrieve(
     subscriptionId,
   )) as any;
+  if (await pendingGuestSubscription(subscription)) return;
+  const guest = Boolean(subscription.metadata?.guest_checkout_request);
   const customerId =
     getStripeObjectId(invoice.customer) ||
     getStripeObjectId(subscription.customer);
@@ -163,8 +207,7 @@ async function handlePaidSubscriptionInvoice(invoice: any) {
   }
 
   const priceId = subscription.items.data[0]?.price.id;
-  const tier = getTierByStripePriceId(priceId)?.name || "free";
-  if (tier === "free") return;
+  const tier = subscriptionTier(priceId);
 
   const status = mapStripeSubscriptionStatusForProfile(subscription, tier);
   const stripeCurrentPeriodEnd = getSubscriptionCurrentPeriodEnd(subscription);
@@ -191,6 +234,7 @@ async function handlePaidSubscriptionInvoice(invoice: any) {
     .maybeSingle();
   if (profileLookupError) throw profileLookupError;
 
+  if (guest && !profileRow) throw concurrentSubscriptionUpdate();
   if (!profileRow) {
     let email = invoice.customer_email as string | undefined;
     if (!email) {
@@ -215,11 +259,12 @@ async function handlePaidSubscriptionInvoice(invoice: any) {
   const { data: existingProfile, error: existingProfileError } = await supabase
     .from("profiles")
     .select(
-      "stripe_subscription_id, stripe_customer_id, subscription_status, subscription_tier, is_legacy_plan, current_period_end, last_usage_period_end, paid_access_expires_at",
+      "stripe_subscription_id, stripe_customer_id, subscription_status, subscription_tier, seller_interval, is_legacy_plan, current_period_end, last_usage_period_end, paid_access_expires_at",
     )
     .eq("id", profileRow.id)
     .single();
   if (existingProfileError) throw existingProfileError;
+  if (guest) requireGuestOwner(existingProfile, customerId, subscriptionId);
   const existingSubscriptionId = existingProfile?.stripe_subscription_id;
   if (
     !(await canAdoptSubscription(
@@ -258,6 +303,7 @@ async function handlePaidSubscriptionInvoice(invoice: any) {
     .from("profiles")
     .update(updateData)
     .eq("id", profileRow.id);
+  if (guest) updateQuery = updateQuery.eq("stripe_customer_id", customerId);
   updateQuery = existingSubscriptionId
     ? updateQuery.eq("stripe_subscription_id", existingSubscriptionId)
     : updateQuery.is("stripe_subscription_id", null);
@@ -363,6 +409,7 @@ async function protectUnpaidPlanChange(
 function matchPaidProfileSnapshot(query: any, profile: PaidProfileSnapshot) {
   for (const field of [
     "subscription_tier",
+    "seller_interval",
     "subscription_status",
     "current_period_end",
     "last_usage_period_end",
@@ -402,8 +449,9 @@ async function sendWelcomeForPaidSubscription(input: {
   customLimits?: { daily: number; monthly: number } | null;
   isCustomPlan?: boolean;
 }) {
-  const contractConfirmation =
-    input.checkoutSession?.metadata?.billing_policy_version === "2026-10-28";
+  const contractConfirmation = ["2026-10-28", "2026-12-22"].includes(
+    input.checkoutSession?.metadata?.billing_policy_version || "",
+  );
   if (
     input.tier === "free" ||
     (!contractConfirmation && input.status !== "active") ||
@@ -477,12 +525,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // 2) Handle event types
   try {
+    // Intercept before legacy email matching, welcome or cancellation notices.
+    // Checkout may follow subscription and invoice events in any order.
+    if (await recordGuestPayment(stripe, event))
+      return res.json({ received: true });
+    const subscriptionEvent =
+      event.type === "customer.subscription.created" ||
+      event.type === "customer.subscription.updated" ||
+      event.type === "customer.subscription.deleted"
+        ? event.data.object
+        : null;
+    if (
+      subscriptionEvent &&
+      (await pendingGuestSubscription(subscriptionEvent))
+    )
+      return res.json({ received: true });
     await logWebhookBillingEvent(event);
 
     const cancellation = event.data.object as any;
     const previous = event.data.previous_attributes as any;
     if (
       event.type === "customer.subscription.updated" &&
+      !subscriptionEvent?.metadata?.guest_checkout_request &&
       cancellation.cancel_at_period_end &&
       previous?.cancel_at_period_end === false
     ) {
@@ -592,8 +656,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
           // Pull interval from the first item’s plan
           const priceId = subscription.items.data[0]?.price.id;
-          const tierConfig = getTierByStripePriceId(priceId);
-          const tier = tierConfig?.name || "free";
+          const tier = subscriptionTier(priceId);
           const status = mapStripeSubscriptionStatusForProfile(
             subscription,
             tier,
@@ -606,7 +669,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const { data: profileRow, error: profileError } = await supabase
             .from("profiles")
             .select(
-              "id, stripe_subscription_id, stripe_customer_id, subscription_status, subscription_tier, is_legacy_plan, current_period_end, last_usage_period_end, paid_access_expires_at",
+              "id, stripe_subscription_id, stripe_customer_id, subscription_status, subscription_tier, seller_interval, is_legacy_plan, current_period_end, last_usage_period_end, paid_access_expires_at",
             )
             .eq("email", email?.trim().toLowerCase() || "")
             .maybeSingle();
@@ -624,7 +687,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               // A paid contract still needs its confirmation even when a
               // canceled or superseded subscription must not gain entitlements.
               if (
-                session.metadata?.billing_policy_version === "2026-10-28" &&
+                ["2026-10-28", "2026-12-22"].includes(
+                  session.metadata?.billing_policy_version || "",
+                ) &&
                 session.payment_status === "paid" &&
                 getStripeObjectId(subscription.customer) === customerId &&
                 profileRow.stripe_customer_id === customerId
@@ -751,11 +816,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         )) as Stripe.Subscription;
         const subAny = subscription as any;
 
+        const guest = Boolean(
+          eventSubscription.metadata?.guest_checkout_request ||
+          subscription.metadata?.guest_checkout_request,
+        );
         const customerId = subAny.customer as string;
         // Same logic: price ID from items.data[0].price.id
         const priceId = subscription.items.data[0]?.price.id;
-        const tierConfig = getTierByStripePriceId(priceId);
-        const tier = tierConfig?.name || "free";
+        const tier = subscriptionTier(priceId);
         const status = mapStripeSubscriptionStatusForProfile(subAny, tier);
 
         const currentPeriodEnd = getSubscriptionCurrentPeriodEnd(subAny);
@@ -769,6 +837,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (profileLookupError) throw profileLookupError;
 
         // 2) Fallback: match by email if no customer_id found
+        if (guest && !profileRow) throw concurrentSubscriptionUpdate();
         if (!profileRow) {
           const customer = await stripe.customers.retrieve(customerId);
           const custAny = customer as any;
@@ -789,11 +858,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             await supabase
               .from("profiles")
               .select(
-                "stripe_subscription_id, stripe_customer_id, subscription_status, subscription_tier, is_legacy_plan, current_period_end, last_usage_period_end, paid_access_expires_at",
+                "stripe_subscription_id, stripe_customer_id, subscription_status, subscription_tier, seller_interval, is_legacy_plan, current_period_end, last_usage_period_end, paid_access_expires_at",
               )
               .eq("id", profileRow.id)
               .single();
           if (existingProfileError) throw existingProfileError;
+          if (guest)
+            requireGuestOwner(existingProfile, customerId, subscription.id);
           const existingTier = existingProfile?.subscription_tier;
           const existingSubscriptionId =
             existingProfile?.stripe_subscription_id;
@@ -839,6 +910,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             .from("profiles")
             .update(updateData)
             .eq("id", profileRow.id);
+          if (guest)
+            updateQuery = updateQuery.eq("stripe_customer_id", customerId);
           updateQuery = existingSubscriptionId
             ? updateQuery.eq("stripe_subscription_id", existingSubscriptionId)
             : updateQuery.is("stripe_subscription_id", null);
@@ -861,6 +934,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const subscription = event.data.object as Stripe.Subscription;
         const subAny = subscription as any;
         const customerId = subAny.customer as string;
+        const guest = Boolean(subscription.metadata?.guest_checkout_request);
 
         const { data: profileRow, error: profileLookupError } = await supabase
           .from("profiles")
@@ -869,19 +943,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           .maybeSingle();
         if (profileLookupError) throw profileLookupError;
 
+        if (guest && !profileRow) throw concurrentSubscriptionUpdate();
         if (profileRow) {
-          const { error: deleteError } = await supabase
+          const deletion = supabase
             .from("profiles")
             .update({
               subscription_status: "canceled",
               subscription_tier: "free",
               current_period_end: null,
+              seller_interval: null,
               is_legacy_plan: false,
               paid_access_expires_at: null,
             })
             .eq("id", profileRow.id)
             .eq("stripe_subscription_id", subAny.id);
-          if (deleteError) throw deleteError;
+          if (guest) {
+            await commitSubscriptionUpdate(
+              deletion.eq("stripe_customer_id", customerId),
+            );
+          } else {
+            const { error: deleteError } = await deletion;
+            if (deleteError) throw deleteError;
+          }
         }
         break;
       }

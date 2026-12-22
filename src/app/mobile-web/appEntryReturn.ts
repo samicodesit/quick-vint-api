@@ -22,8 +22,27 @@ export function rememberAppEntryReturn(email?: string): void {
     const billing = getAppEntryBilling(
       new URLSearchParams(window.location.search),
     );
-    if (billing) storage.setItem(key, billing + ":" + String(expires));
-    else if (window.location.hash === "#batch")
+    if (billing) {
+      const current = new URLSearchParams(window.location.search);
+      const selected = current.get("selection");
+      const valid =
+        selected &&
+        (billing === "credits"
+          ? ["credits_10", "credits_30"]
+          : ["starter", "pro"]
+        ).includes(selected);
+      const extra = valid
+        ? ":" +
+          selected +
+          ":" +
+          (billing === "credits"
+            ? "once"
+            : current.get("interval") === "annual"
+              ? "annual"
+              : "monthly")
+        : "";
+      storage.setItem(key, billing + ":" + String(expires) + extra);
+    } else if (window.location.hash === "#batch")
       storage.setItem(key, String(expires));
     else storage.removeItem(key);
   } catch {
@@ -34,9 +53,22 @@ export function rememberAppEntryReturn(email?: string): void {
 export function consumeAppEntryReturn(email?: string): string {
   try {
     const [storage, key] = pendingReturn(email);
-    const [entry, billingExpiry] = (storage.getItem(key) || "").split(":");
+    const [entry, billingExpiry, selected, interval] = (
+      storage.getItem(key) || ""
+    ).split(":");
     storage.removeItem(key);
     if (billingExpiry && Date.now() < Number(billingExpiry)) {
+      if (
+        entry === "plans" &&
+        ["starter", "pro"].includes(selected) &&
+        ["monthly", "annual"].includes(interval)
+      )
+        return "/app?plans=1&selection=" + selected + "&interval=" + interval;
+      if (
+        entry === "credits" &&
+        ["credits_10", "credits_30"].includes(selected)
+      )
+        return "/app?plans=credits&selection=" + selected + "&interval=once";
       if (entry === "plans") return "/app?plans=1";
       if (entry === "credits") return "/app?plans=credits";
     } else if (Date.now() < Number(entry)) return BATCH_DESTINATION;

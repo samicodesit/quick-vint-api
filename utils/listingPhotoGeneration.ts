@@ -6,7 +6,9 @@ import {
   parsePhotoQuality,
 } from "./listingPhotoQuality";
 export const LISTING_PHOTO_CHECK_MODEL = "gpt-6.1-sol";
-export const LISTING_PHOTO_CLASSIFY_MODEL = LISTING_PHOTO_CHECK_MODEL;
+import { listingImageInput } from "./listingImageInput";
+export const LISTING_IMAGE_MODEL = "gpt-image-2.5-sunburst-2026-09-08";
+export const LISTING_PHOTO_CLASSIFY_MODEL = "gpt-6.1-terra";
 export const REAR_PHOTO_CHECK_MODEL = "gpt-5.4-2026-03-05";
 export const PHOTO_BUCKET = "listing-model-photos";
 export const PHOTO_CATEGORIES = [
@@ -380,7 +382,7 @@ export function photoCost(
 ) {
   if (!usage) return null;
   if (kind === "image") {
-    if (model !== IMAGE_MODEL) return null;
+    if (model !== IMAGE_MODEL && model !== LISTING_IMAGE_MODEL) return null;
     const d = usage.input_tokens_details || {};
     return (
       ((d.image_tokens || 0) * 8 +
@@ -390,24 +392,29 @@ export function photoCost(
     );
   }
   if (
-    model === LISTING_PHOTO_CHECK_MODEL &&
+    (model === LISTING_PHOTO_CHECK_MODEL ||
+      model === LISTING_PHOTO_CLASSIFY_MODEL) &&
     !["default", "fast", "priority"].includes(serviceTier || "")
   )
     return null;
   const cached = usage.input_tokens_details?.cached_tokens || 0;
   // Historical Sol checks used implicit caching with the default 30m lifetime.
   const written =
-    model === LISTING_PHOTO_CHECK_MODEL
+    model === LISTING_PHOTO_CHECK_MODEL ||
+    model === LISTING_PHOTO_CLASSIFY_MODEL
       ? usage.input_tokens_details?.cache_write_tokens || 0
       : 0;
   const rates =
-    model === LISTING_PHOTO_CHECK_MODEL
-      ? [2, 0.1, 10]
-      : model === REAR_PHOTO_CHECK_MODEL
-        ? [2.5, 0.25, 15]
-        : model === CHECK_MODEL
-          ? [0.75, 0.075, 4.5]
-          : null;
+    model === LISTING_PHOTO_CLASSIFY_MODEL
+      ? [1, 0.05, 5]
+      : model === LISTING_PHOTO_CHECK_MODEL ||
+          model === LISTING_PHOTO_CLASSIFY_MODEL
+        ? [2, 0.1, 10]
+        : model === REAR_PHOTO_CHECK_MODEL
+          ? [2.5, 0.25, 15]
+          : model === CHECK_MODEL
+            ? [0.75, 0.075, 4.5]
+            : null;
   if (!rates) return null;
   const cost =
     (((usage.input_tokens || 0) - cached - written) * rates[0] +
@@ -449,7 +456,8 @@ async function structured(
       store: false,
       // These one-shot candidates rarely share a reusable prefix. Avoid writing
       // their image inputs to cache without changing the model's evidence.
-      ...(model === LISTING_PHOTO_CHECK_MODEL
+      ...(model === LISTING_PHOTO_CHECK_MODEL ||
+      model === LISTING_PHOTO_CLASSIFY_MODEL
         ? {
             prompt_cache_options: { mode: "explicit" },
             service_tier: "default",
@@ -509,6 +517,9 @@ async function structured(
   };
 }
 export async function classifyListingPhotos(images: string[]) {
+  images = await Promise.all(
+    images.map((url, i) => listingImageInput(url, i === 0 ? 1024 : 768)),
+  );
   const sourceIndices = [-1, ...images.map((_, index) => index)];
   const result = await structured(
     `Identify the single sale item before choosing its framing. Read its label when useful. A knitted hat is headwear, never a handbag. A tubular scarf/neck warmer is neckwear, never a top or dress. Skip headwear, neckwear, other unsupported accessories, children's items, underwear/nightwear/lingerie and unclear lots. Do not force them into another category.
@@ -597,7 +608,7 @@ export async function editListingPhoto(
   const response = await provider(
     "images/edits",
     {
-      model: IMAGE_MODEL,
+      model: rear ? IMAGE_MODEL : LISTING_IMAGE_MODEL,
       images: images.map((image_url) => ({ image_url })),
       prompt,
       n: 1,

@@ -148,7 +148,7 @@ const code = await format(
   function project(bindings, language) {
     return Object.fromEntries(Object.entries(bindings).map(([key, id]) => [key, get(id, language)]));
   }
-  ${renderer.trim()}
+  ${renderer.trimStart()}
   const api = { mountSellerPlans, data, sourceHash, billing: data.billing, normalizeLocale, get, project };
   root.AutoListerSharedUiCopy = api;
   if (typeof module === "object" && module.exports) module.exports = api;

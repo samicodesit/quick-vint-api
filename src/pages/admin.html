@@ -1334,7 +1334,8 @@
             background: #111827;
             color: white;
             box-shadow: var(--shadow-card);
-            transform: translateY(150%);
+            transform: translateY(calc(100% + 3rem + env(safe-area-inset-bottom, 0px)));
+            pointer-events: none;
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 100;
             font-weight: 500;
@@ -1344,6 +1345,7 @@
             gap: 0.75rem;
         }
 
+        .toast:empty { display: none; }
         .toast.show {
             transform: translateY(0);
         }
@@ -1843,7 +1845,7 @@
         .ov-rank > :first-child { text-align:left; }
         .ov-rank > span:first-child { padding:6px 7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:5px; background:linear-gradient(to right,#eeeeff var(--share), transparent var(--share)); }
         .ov-list summary { cursor:pointer; padding:10px 0; color:var(--fir); font-size:13px; }
-        .ov-status { color:#146247; background:#e9f6f0; border-radius:8px; padding:7px 10px; text-decoration:none; font-size:12px; font-weight:570; }
+        .ov-status { display:inline-flex; align-items:center; color:#146247; background:#e9f6f0; border-radius:8px; padding:7px 10px; text-decoration:none; font-size:12px; font-weight:570; }
         .ov-status:hover { text-decoration:underline; }
         .ov-alert { background:#fff0eb; color:#a4351c; }
         .ov-notice { display:none; }
@@ -1969,7 +1971,7 @@
             .ov-lists { grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px; }
             .ov-panel { border-radius:14px; padding:15px; }
             .ov h3 { font-size:16px; }
-            .ov-range button { min-height:42px; min-width:42px; padding:7px 10px; }
+            .ov-range button { min-height:44px; min-width:42px; padding:7px 10px; }
             .ov-stats { margin-top:15px; }
             .ov dd { font-size:30px; }
             .ov dt,.ov-keys,.ov-outcomes,.ov-legend { font-size:12px; }
@@ -2000,6 +2002,11 @@
             .top-bar .btn-primary svg { margin: 0 !important; }
             .sidebar-nav { padding-top: 0; }
             .mobile-bottom-btn { font-size: 13px; padding: 6px 2px; }
+            [data-view="overview"] .mobile-bottom-btn { font-family:inherit; border-color:transparent; background:transparent; font-weight:550; }
+            [data-view="overview"] .mobile-bottom-btn.active { background:#eaeaff; }
+            .toast { bottom:calc(4.5rem + env(safe-area-inset-bottom,0px)); right:1rem; max-width:calc(100% - 2rem); }
+            .toast:not(.show) { transform:translateY(calc(100% + 6rem + env(safe-area-inset-bottom,0px))); }
+            .ov-rank > span:first-child { white-space:normal; overflow-wrap:anywhere; }
             .ov-notes { margin-top: 4px; padding-bottom: env(safe-area-inset-bottom, 0px); }
             .ov-notes summary { padding: 12px 0; }
         }
@@ -2609,13 +2616,14 @@
             };
         }
 
+        const trafficStart = Date.parse("2026-12-22T19:16:00Z");
         let overviewPeriod = 60;
         const overviewCount = n => Number.isInteger(n) ? n.toLocaleString('en-GB') : 'Unavailable';
 
         function trafficLabel(label, isSource) {
-            if (!isSource) return label === '/' ? 'Home' : label === '/app' ? 'Web app' : label;
+            if (!isSource) return label === '/' ? 'Home' : label === '/app' ? 'Web app' : label === '/autolister-vs-preloved-ai' ? 'PreLoved comparison' : label;
             const source = label.replace(/_paid$/, '');
-            const names = {direct:'Direct / unknown', referral:'Other referral', campaign:'Other campaign', internal:'Internal', unknown:'Unknown', chatgpt:'ChatGPT', youtube:'YouTube', tiktok:'TikTok', linkedin:'LinkedIn', duckduckgo:'DuckDuckGo', twitter:'X'};
+            const names = {direct:'Direct / no referrer', referral:'Other referral', campaign:'Other campaign', internal:'Internal', unknown:'Unattributed', chatgpt:'ChatGPT', youtube:'YouTube', tiktok:'TikTok', linkedin:'LinkedIn', duckduckgo:'DuckDuckGo', twitter:'X'};
             const name = Object.hasOwn(names,source) ? names[source] : source.charAt(0).toUpperCase()+source.slice(1);
             return name + (source !== label ? ' (paid)' : '');
         }
@@ -2623,8 +2631,9 @@
         function trafficRanks(title, rows, isSource) {
             const row = item => {
                 const name = escapeHtml(trafficLabel(item.label, isSource));
+                const caption = isSource ? name : escapeAttribute(item.label);
                 const share = 100 * item.views / (rows[0].views || 1);
-                return `<div class="ov-rank"><span title="${name}" style="--share:${share}%">${name}</span><b>${overviewCount(item.views)}</b><span>${overviewCount(item.clicks)}</span></div>`;
+                return `<div class="ov-rank"><span title="${caption}" style="--share:${share}%">${name}</span><b>${overviewCount(item.views)}</b><span>${overviewCount(item.clicks)}</span></div>`;
             };
             return `<section class="ov-list">
                 <div class="ov-rank"><h4>${title}</h4><span>Views</span><span>Clicks</span></div>
@@ -2650,7 +2659,7 @@
             const t = traffic?.[overviewPeriod];
             const started = guest?.recentStarted?.[overviewPeriod];
             const completed = members?.recentCompleted?.[overviewPeriod];
-            const recent = `<div class="ov-compact"><span><b>${started ?? '?'}</b> guest trial${started===1?'':'s'}</span><span><b>${completed ?? '?'}</b> account draft${completed===1?'':'s'}</span></div>`;
+            const recent = `<div class="ov-compact"><span><b>${started ?? '&ndash;'}</b> guest trial${started===1?'':'s'}</span><span><b>${completed ?? '&ndash;'}</b> account draft${completed===1?'':'s'}</span></div>`;
             if (!t) return '<p class="ov-empty">Traffic unavailable. Refresh to try again.</p>' + recent;
             return `<dl class="ov-stats">
                 <div><dt>Visitors</dt><dd>${overviewCount(t.visitors)}</dd></div>
@@ -2663,6 +2672,7 @@
             </div>
             ${trafficGraph(t,Date.parse(asOf),overviewPeriod)}
             ${recent}
+            ${Date.parse(asOf) - overviewPeriod*60000 < trafficStart ? '<p class="ov-empty">Public page tracking started at ' + overviewTime(trafficStart) + '. Earlier clicks still count.</p>' : ''}
             <div class="ov-lists">${trafficRanks('Top pages',t.pages,false)}${trafficRanks('Traffic sources',t.sources,true)}</div>
             ${t.unidentified ? `<p class="ov-empty">${t.unidentified} ${t.unidentified===1?'view':'views'} without a browser ID.</p>` : ''}`;
         }
@@ -2705,7 +2715,7 @@
             </div>
             <details class="ov-notes"><summary>How these numbers work</summary>
             <p>Visitors are distinct browsers with an ID. Views include public pages and the web app. Clicks count links to the Chrome Store or web app, not installs. The source comes from the current visit. Missing referrers can look like direct traffic.</p>
-            <p>Only received events count. Blockers can hide visits. Traffic uses local time and the selected period. Public page tracking began on 22 December 2026.</p>
+            <p>Unattributed events have no recorded source. Blockers can hide visits. Charts use your local time.</p>
             <p>Trials count first draft requests without sign-in. Account drafts include paid guest wallets. Active accounts generated a draft. New accounts can include wallets. Guest sales count confirmed packs only. Issues include open and acknowledged blockers seen in the last 24 hours.</p></details>`;
         }
 

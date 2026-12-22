@@ -120,7 +120,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } else if (action === "view-logs" || !action) {
       return handleViewLogs(req, res);
     } else if (action === "usage-stats") {
-      return handleUsageStats(req, res);
+      return handleUsageStats(res);
     } else if (action === "growth-stats") {
       return handleGrowthStats(req, res);
     } else if (action === "attribution-report") {
@@ -773,26 +773,6 @@ async function handleAttributionReport(
         nonNewClaims: Math.max(cohort.captured - newSignups, 0),
       };
     });
-    const tiktokCohorts = cohorts.filter(
-      (cohort) => cohort.source === "tiktok",
-    );
-    const tiktok = tiktokCohorts.reduce(
-      (totals, cohort) => ({
-        captured: totals.captured + cohort.captured,
-        newSignups: totals.newSignups + cohort.newSignups,
-        activated: totals.activated + cohort.activated,
-        nonNewClaims: totals.nonNewClaims + cohort.nonNewClaims,
-        activePaidProfiles:
-          totals.activePaidProfiles + cohort.activePaidProfiles,
-      }),
-      {
-        captured: 0,
-        newSignups: 0,
-        activated: 0,
-        nonNewClaims: 0,
-        activePaidProfiles: 0,
-      },
-    );
     const { paid: _paidTotal, ...reportTotalsWithoutPaid } = report.totals;
 
     return res.status(200).json({
@@ -800,7 +780,6 @@ async function handleAttributionReport(
       status: "ok",
       generatedAt: new Date().toISOString(),
       window: report.window,
-      tiktok,
       cohorts,
       totals: {
         ...reportTotalsWithoutPaid,
@@ -2302,45 +2281,6 @@ function attachOpenAICostsToLogs<T extends OpenAICostLog>(logs: T[]) {
   });
 }
 
-async function fetchOpenAICostLogsForWindow(windowStartIso: string) {
-  const pageSize = 1000;
-  const logs: OpenAICostLog[] = [];
-  let page = 0;
-  let pagesFetched = 0;
-
-  while (true) {
-    const from = page * pageSize;
-    const to = from + pageSize - 1;
-    const { data, error } = await supabase
-      .from("api_logs")
-      .select(
-        "created_at, user_id, user_email, response_status, openai_model, openai_tokens_used, openai_prompt_tokens, openai_completion_tokens, openai_cached_tokens, openai_billing:full_request_body->openaiBilling, processing_duration_ms",
-      )
-      .eq("endpoint", "/api/generate")
-      .gte("created_at", windowStartIso)
-      .order("created_at", { ascending: false })
-      .range(from, to);
-
-    if (error) throw error;
-
-    const pageLogs = (data || []) as OpenAICostLog[];
-    logs.push(...pageLogs);
-    if (pageLogs.length > 0) {
-      pagesFetched += 1;
-    }
-
-    if (pageLogs.length < pageSize) {
-      return {
-        logs,
-        pageSize,
-        pagesFetched,
-      };
-    }
-
-    page += 1;
-  }
-}
-
 async function fetchMonthlyAiCostRows(
   table: string,
   fields: string,
@@ -2364,251 +2304,36 @@ async function fetchMonthlyAiCostRows(
   }
 }
 
-function buildOpenAICostSummary(
-  logs: OpenAICostLog[],
-  days: number,
-  options: {
-    pageSize?: number;
-    pagesFetched?: number;
-    now?: Date;
-    projectedDays?: number;
-    periodType?: string;
-    periodLabel?: string;
-    periodTotalDays?: number;
-  } = {},
-) {
-  const dailyMap = new Map();
-  const referenceDate = options.now || new Date();
-  for (let i = 0; i < days; i++) {
-    const date = new Date(referenceDate);
-    date.setUTCDate(date.getUTCDate() - i);
-    const dateStr = date.toISOString().split("T")[0];
-    dailyMap.set(dateStr, {
-      date: dateStr,
-      generation_count: 0,
-      openai_call_count: 0,
-      no_openai_call_count: 0,
-      cost_usd: 0,
-      tokens: 0,
-    });
-  }
-
-  const modelMap = new Map();
-  const userMap = new Map();
-  const unknownModelMap = new Map();
-  const noOpenAIStatusMap = new Map();
-  const noOpenAIReasonMap = new Map();
+function buildOpenAICostSummary(logs: OpenAICostLog[], now: Date) {
+  const month = now.toISOString().slice(0, 7);
+  const daily = Array.from({ length: now.getUTCDate() }, (_, i) => ({
+    date: `${month}-${String(i + 1).padStart(2, "0")}`,
+    cost_usd: 0,
+  }));
+  const costs = new Map<string, number>();
   let totalCostUsd = 0;
-  let totalTokens = 0;
-  let openaiCallCount = 0;
-  let noOpenAICallCount = 0;
-  let costedGenerations = 0;
-  let unknownCostGenerations = 0;
-  let latestUnknownCostLog: any = null;
-  let latestNoOpenAICallLog: any = null;
-
-  logs.forEach((log) => {
-    const dateStr = String(log.created_at || "").split("T")[0];
-    const tokens = Number(log.openai_tokens_used || 0);
-    const hasOpenAIUsage =
-      tokens > 0 ||
-      Number(log.openai_prompt_tokens || 0) > 0 ||
-      Number(log.openai_completion_tokens || 0) > 0;
+  for (const log of logs) {
     const cost = getLogEstimatedOpenAICost(log);
+    if (typeof cost !== "number") continue;
+    const day = daily[Number(log.created_at.slice(8, 10)) - 1];
+    if (!day || day.date !== log.created_at.slice(0, 10)) continue;
+    day.cost_usd += cost;
+    totalCostUsd += cost;
     const model = getBillableOpenAIModel(log.openai_model) || "unknown";
-
-    totalTokens += tokens;
-    if (dailyMap.has(dateStr)) {
-      const daily = dailyMap.get(dateStr);
-      daily.generation_count += 1;
-      daily.tokens += tokens;
-      if (hasOpenAIUsage) {
-        daily.openai_call_count += 1;
-      } else {
-        daily.no_openai_call_count += 1;
-      }
-      if (typeof cost === "number") daily.cost_usd += cost;
-    }
-
-    if (!hasOpenAIUsage) {
-      noOpenAICallCount += 1;
-      const status = String(log.response_status || "unknown");
-      noOpenAIStatusMap.set(status, (noOpenAIStatusMap.get(status) || 0) + 1);
-
-      const reason =
-        Number(log.response_status) === 429
-          ? "Rate limit exceeded"
-          : Number(log.response_status) === 403
-            ? "Forbidden or paused"
-            : Number(log.response_status) === 401
-              ? "Unauthorized"
-              : Number(log.response_status) === 405
-                ? "Method not allowed"
-                : "No OpenAI call";
-      noOpenAIReasonMap.set(reason, (noOpenAIReasonMap.get(reason) || 0) + 1);
-
-      if (
-        !latestNoOpenAICallLog?.created_at ||
-        String(log.created_at || "") > String(latestNoOpenAICallLog.created_at)
-      ) {
-        latestNoOpenAICallLog = {
-          created_at: log.created_at || null,
-          user_email: log.user_email || null,
-          user_id: log.user_id || null,
-          response_status: log.response_status || null,
-          reason,
-        };
-      }
-
-      return;
-    }
-
-    openaiCallCount += 1;
-
-    if (!modelMap.has(model)) {
-      modelMap.set(model, {
-        model,
-        generation_count: 0,
-        cost_usd: 0,
-        tokens: 0,
-        unknown_cost_count: 0,
-      });
-    }
-    const modelEntry = modelMap.get(model);
-    modelEntry.generation_count += 1;
-    modelEntry.tokens += tokens;
-
-    const userKey = log.user_email || log.user_id || "unknown";
-    if (!userMap.has(userKey)) {
-      userMap.set(userKey, {
-        user_email: log.user_email || null,
-        user_id: log.user_id || null,
-        generation_count: 0,
-        cost_usd: 0,
-        tokens: 0,
-        unknown_cost_count: 0,
-      });
-    }
-    const userEntry = userMap.get(userKey);
-    userEntry.generation_count += 1;
-    userEntry.tokens += tokens;
-
-    if (typeof cost === "number") {
-      totalCostUsd += cost;
-      costedGenerations += 1;
-      modelEntry.cost_usd += cost;
-      userEntry.cost_usd += cost;
-    } else {
-      unknownCostGenerations += 1;
-      modelEntry.unknown_cost_count += 1;
-      userEntry.unknown_cost_count += 1;
-
-      if (!unknownModelMap.has(model)) {
-        unknownModelMap.set(model, {
-          model,
-          generation_count: 0,
-          tokens: 0,
-          latest_created_at: null,
-          latest_user_email: null,
-          latest_user_id: null,
-          latest_response_status: null,
-        });
-      }
-
-      const unknownEntry = unknownModelMap.get(model);
-      unknownEntry.generation_count += 1;
-      unknownEntry.tokens += tokens;
-      if (
-        !unknownEntry.latest_created_at ||
-        String(log.created_at || "") > unknownEntry.latest_created_at
-      ) {
-        unknownEntry.latest_created_at = log.created_at || null;
-        unknownEntry.latest_user_email = log.user_email || null;
-        unknownEntry.latest_user_id = log.user_id || null;
-        unknownEntry.latest_response_status = log.response_status || null;
-      }
-
-      if (
-        !latestUnknownCostLog?.created_at ||
-        String(log.created_at || "") > String(latestUnknownCostLog.created_at)
-      ) {
-        latestUnknownCostLog = {
-          created_at: log.created_at || null,
-          model,
-          user_email: log.user_email || null,
-          user_id: log.user_id || null,
-          response_status: log.response_status || null,
-          tokens,
-        };
-      }
-    }
-  });
-
-  const daily = Array.from(dailyMap.values()).sort((a: any, b: any) =>
-    a.date.localeCompare(b.date),
-  );
-  const modelBreakdown = Array.from(modelMap.values())
-    .map((entry: any) => ({
-      ...entry,
-      avg_cost_usd: entry.generation_count
-        ? entry.cost_usd / entry.generation_count
-        : 0,
-    }))
-    .sort((a: any, b: any) => b.cost_usd - a.cost_usd);
-  const topUsers = Array.from(userMap.values())
-    .map((entry: any) => ({
-      ...entry,
-      avg_cost_usd: entry.generation_count
-        ? entry.cost_usd / entry.generation_count
-        : 0,
-    }))
-    .sort((a: any, b: any) => b.cost_usd - a.cost_usd)
-    .slice(0, 6);
-  const unknownModelBreakdown = Array.from(unknownModelMap.values()).sort(
-    (a: any, b: any) => b.generation_count - a.generation_count,
-  );
-  const noOpenAIStatusBreakdown = Array.from(noOpenAIStatusMap.entries())
-    .map(([status, count]) => ({ status, count }))
-    .sort((a: any, b: any) => b.count - a.count);
-  const noOpenAIReasonBreakdown = Array.from(noOpenAIReasonMap.entries())
-    .map(([reason, count]) => ({ reason, count }))
-    .sort((a: any, b: any) => b.count - a.count);
-  const projectionDays = options.projectedDays || days;
-  const projectedCostUsd = days ? (totalCostUsd / days) * projectionDays : 0;
+    costs.set(model, (costs.get(model) || 0) + cost);
+  }
   return {
-    windowDays: days,
-    windowStartDate: daily[0]?.date || null,
-    windowEndDate: daily[daily.length - 1]?.date || null,
-    periodType: options.periodType || "rolling",
-    periodLabel: options.periodLabel || null,
-    periodElapsedDays: days,
-    periodTotalDays: options.periodTotalDays || days,
-    pageSize: options.pageSize || null,
-    pagesFetched: options.pagesFetched || null,
-    exactGenerationLogCount: logs.length,
-    analyzedGenerationLogCount: logs.length,
-    isTruncated: false,
-    generatedAt: new Date().toISOString(),
-    generationCount: logs.length,
-    openaiCallCount,
-    noOpenAICallCount,
-    noOpenAIStatusBreakdown,
-    noOpenAIReasonBreakdown,
-    latestNoOpenAICallLog,
-    costedGenerations,
-    unknownCostGenerations,
+    periodLabel: now.toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
     totalCostUsd,
-    totalTokens,
-    avgCostPerGenerationUsd: costedGenerations
-      ? totalCostUsd / costedGenerations
-      : 0,
-    projectedMonthlyCostUsd: projectedCostUsd,
-    projectedMonthEndCostUsd: projectedCostUsd,
     daily,
-    modelBreakdown,
-    topUsers,
-    unknownModelBreakdown,
-    latestUnknownCostLog,
+    modelBreakdown: Array.from(costs, ([model, cost_usd]) => ({
+      model,
+      cost_usd,
+    })),
   };
 }
 
@@ -2815,189 +2540,44 @@ async function fetchStripeSubscriptionsForMrr() {
 }
 
 async function buildAdminRevenueSummary() {
-  const profileEstimate = buildRevenueSummary(await fetchRevenueProfiles());
-
   try {
     const subscriptions = await fetchStripeSubscriptionsForMrr();
-    if (!subscriptions) {
-      return {
-        ...profileEstimate,
-        profileEstimateMrrEur: profileEstimate.estimatedMrrEur,
-        profileActivePaidUsers: profileEstimate.activePaidUsers,
-        stripeUnavailable: true,
-      };
-    }
-
-    return buildStripeRevenueSummaryFromSubscriptions(
-      subscriptions,
-      profileEstimate,
-    );
-  } catch (error: any) {
+    if (subscriptions)
+      return buildStripeRevenueSummaryFromSubscriptions(subscriptions, null);
+  } catch (error) {
     console.error("Failed to build Stripe MRR summary:", error);
-    return {
-      ...profileEstimate,
-      source: "profile_plan_list_price_fallback",
-      profileEstimateMrrEur: profileEstimate.estimatedMrrEur,
-      profileActivePaidUsers: profileEstimate.activePaidUsers,
-      stripeError: error?.message || "Stripe MRR unavailable",
-    };
   }
+  return buildRevenueSummary(await fetchRevenueProfiles());
 }
 
-async function handleUsageStats(req: VercelRequest, res: VercelResponse) {
+async function handleUsageStats(res: VercelResponse) {
   try {
     const now = new Date();
-    const todayStr = now.toISOString().split("T")[0];
-    const todayStart = getQueryString(req.query.today_start);
-    const todayEnd = getQueryString(req.query.today_end);
-
-    const { data: todayStats } = await supabase
-      .from("daily_stats")
-      .select("*")
-      .eq("date", todayStr)
-      .single();
-
-    let todayUsage = {
-      totalRequests: todayStats?.total_api_calls || 0,
-      generationRequests: todayStats?.total_api_calls || 0,
-      pricedGenerations: 0,
-      eventLogs: 0,
-      totalTokens: 0,
-      rateLimitErrors: 0,
-      avgTokensPerRequest: 0,
-      estimatedCost: todayStats?.estimated_cost || 0,
-    };
-
-    if (todayStart && todayEnd) {
-      const { data: todayLogs, error: todayLogsError } = await supabase
-        .from("api_logs")
-        .select(
-          "endpoint, openai_model, openai_tokens_used, openai_prompt_tokens, openai_completion_tokens, openai_cached_tokens, openai_billing:full_request_body->openaiBilling, response_status, created_at",
-        )
-        .gte("created_at", todayStart)
-        .lt("created_at", todayEnd);
-
-      if (todayLogsError) throw todayLogsError;
-
-      const logs = todayLogs || [];
-      const generationLogs = logs.filter(
-        (log: any) => log.endpoint === "/api/generate",
-      );
-      const eventLogs = logs.filter(
-        (log: any) =>
-          typeof log.endpoint === "string" &&
-          log.endpoint.startsWith("/event/"),
-      );
-      const totalTokens = logs.reduce(
-        (sum: number, log: any) => sum + (log.openai_tokens_used || 0),
-        0,
-      );
-      const pricedGenerationLogs = generationLogs.filter(
-        (log: any) => typeof getLogEstimatedOpenAICost(log) === "number",
-      );
-
-      todayUsage = {
-        totalRequests: logs.length,
-        generationRequests: generationLogs.length,
-        pricedGenerations: pricedGenerationLogs.length,
-        eventLogs: eventLogs.length,
-        totalTokens,
-        rateLimitErrors: logs.filter((log: any) => log.response_status === 429)
-          .length,
-        avgTokensPerRequest: generationLogs.length
-          ? Math.round(totalTokens / generationLogs.length)
-          : 0,
-        estimatedCost: generationLogs.reduce(
-          (sum: number, log: any) =>
-            sum + (getLogEstimatedOpenAICost(log) || 0),
-          0,
-        ),
-      };
-    }
-
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const weekAgoStr = weekAgo.toISOString().split("T")[0];
-
-    const { data: logsLastWeek } = await supabase
-      .from("api_logs")
-      .select(
-        "created_at, openai_model, openai_tokens_used, openai_prompt_tokens, openai_completion_tokens, openai_cached_tokens, openai_billing:full_request_body->openaiBilling",
-      )
-      .gte("created_at", `${weekAgoStr}T00:00:00Z`);
-
-    const dailyMap = new Map();
-    for (let i = 0; i < 7; i++) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split("T")[0];
-      dailyMap.set(dateStr, {
-        date: dateStr,
-        total_api_calls: 0,
-        estimated_cost: 0,
-      });
-    }
-
-    if (logsLastWeek) {
-      logsLastWeek.forEach((log) => {
-        const dateStr = log.created_at.split("T")[0];
-        if (dailyMap.has(dateStr)) {
-          const entry = dailyMap.get(dateStr);
-          entry.total_api_calls++;
-          entry.estimated_cost += getLogEstimatedOpenAICost(log) || 0;
-        }
-      });
-    }
-
-    const weekStats = Array.from(dailyMap.values()).sort((a: any, b: any) =>
-      b.date.localeCompare(a.date),
-    );
-
-    const costWindowStart = new Date(
+    const start = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
-    );
-    costWindowStart.setUTCHours(0, 0, 0, 0);
-    const costWindowDays = now.getUTCDate();
-    const monthTotalDays = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
-    ).getUTCDate();
-    const monthLabel = now.toLocaleDateString("en-US", {
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    });
-    const costLogWindow = await fetchOpenAICostLogsForWindow(
-      costWindowStart.toISOString(),
-    );
-
-    const openaiCostSummary = buildOpenAICostSummary(
-      costLogWindow.logs,
-      costWindowDays,
-      {
-        pageSize: costLogWindow.pageSize,
-        pagesFetched: costLogWindow.pagesFetched,
-        now,
-        projectedDays: monthTotalDays,
-        periodType: "calendar_month_to_date",
-        periodLabel: monthLabel,
-        periodTotalDays: monthTotalDays,
-      },
+    ).toISOString();
+    const drafts = await fetchMonthlyAiCostRows(
+      "api_logs",
+      "created_at, openai_model, openai_tokens_used, openai_prompt_tokens, openai_completion_tokens, openai_cached_tokens, openai_billing:full_request_body->openaiBilling",
+      start,
+      "/api/generate",
     );
     const [listingPhotoAttempts, userModelAttempts, styleLearningLogs] =
       await Promise.all([
         fetchMonthlyAiCostRows(
           "listing_photo_attempts",
           "created_at, stage, cost_usd, metrics",
-          costWindowStart.toISOString(),
+          start,
         ),
         fetchMonthlyAiCostRows(
           "user_model_attempts",
           "created_at, metrics",
-          costWindowStart.toISOString(),
+          start,
         ),
         fetchMonthlyAiCostRows(
           "api_logs",
           "created_at, openai_model, openai_prompt_tokens, openai_completion_tokens, openai_cached_tokens",
-          costWindowStart.toISOString(),
+          start,
           "/event/ai_style_learning",
         ),
       ]);
@@ -3006,132 +2586,13 @@ async function handleUsageStats(req: VercelRequest, res: VercelResponse) {
       userModelAttempts,
       styleLearningLogs,
     );
-    const draftCostUncertainty = summarizeDraftCostUncertainty(
-      costLogWindow.logs,
-    );
-    const revenueSummary = await buildAdminRevenueSummary();
-
-    // 1. Get recent activity timestamps to sort users
-    const { data: recentLogs } = await supabase
-      .from("api_logs")
-      .select("user_id, created_at")
-      .order("created_at", { ascending: false })
-      .limit(500);
-
-    const lastActiveMap = new Map();
-    if (recentLogs) {
-      recentLogs.forEach((log) => {
-        if (!lastActiveMap.has(log.user_id)) {
-          lastActiveMap.set(log.user_id, log.created_at);
-        }
-      });
-    }
-
-    const { data: allUsers } = await supabase
-      .from("profiles")
-      .select(PROFILE_SELECT)
-      .order("created_at", { ascending: false })
-      .limit(100);
-
-    const { data: topUsersByUsage } = await supabase
-      .from("profiles")
-      .select(PROFILE_SELECT)
-      .order("api_calls_this_month", { ascending: false })
-      .limit(50);
-
-    // Fetch profiles for recently active users
-    const recentUserIds = Array.from(lastActiveMap.keys());
-    let recentUsers: any[] = [];
-    if (recentUserIds.length > 0) {
-      const { data } = await supabase
-        .from("profiles")
-        .select(PROFILE_SELECT)
-        .in("id", recentUserIds);
-      recentUsers = data || [];
-    }
-
-    const allUserMap = new Map();
-    [...(allUsers || []), ...(topUsersByUsage || []), ...recentUsers].forEach(
-      (user) => {
-        if (user.email) allUserMap.set(user.email, user);
-      },
-    );
-
-    const combinedUsers = Array.from(allUserMap.values());
-
-    const nowIso = new Date().toISOString();
-    const { data: allRateLimits } = await supabase
-      .from("rate_limits")
-      .select("user_id, window_type, count, expires_at")
-      .or(`expires_at.gt.${nowIso},expires_at.is.null`);
-
-    const rateLimitMap = new Map();
-    if (allRateLimits) {
-      allRateLimits.forEach((rl) => {
-        if (!rateLimitMap.has(rl.user_id)) rateLimitMap.set(rl.user_id, []);
-        rateLimitMap.get(rl.user_id).push(rl);
-      });
-    }
-
-    const enrichedUsers = combinedUsers.map((user: any) => {
-      const limits = rateLimitMap.get(user.id) || [];
-      const tierConfig = getTierConfigForProfile(user);
-      const maxDay = getAdminEffectiveLimit(
-        user,
-        "daily",
-        tierConfig.limits.daily,
-      );
-      const maxMonth = getAdminEffectiveLimit(
-        user,
-        "monthly",
-        tierConfig.limits.monthly,
-      );
-      return {
-        ...user,
-        last_active: lastActiveMap.get(user.id) || user.created_at,
-        limits,
-        max_limits: {
-          day: maxDay,
-          month: maxMonth,
-        },
-      };
-    });
-
-    // Get total user count
-    const { count: totalUserCount } = await supabase
-      .from("profiles")
-      .select("id", { count: "exact", head: true });
-
-    // Sort by last_active descending for recent activity view
-    const recentActivityUsers = [...enrichedUsers].sort((a: any, b: any) =>
-      b.last_active.localeCompare(a.last_active),
-    );
-
-    // Sort by created_at descending for recent signups view
-    const recentSignups = [...enrichedUsers].sort((a: any, b: any) =>
-      b.created_at.localeCompare(a.created_at),
-    );
-
-    // Sort by api_calls_this_month descending for top users by usage
-    const topUsersByUsageList = [...enrichedUsers].sort(
-      (a: any, b: any) =>
-        (b.api_calls_this_month || 0) - (a.api_calls_this_month || 0),
-    );
-
+    const { estimatedMrrEur, activePaidUsers, source } =
+      await buildAdminRevenueSummary();
     return res.status(200).json({
-      today: todayUsage,
-      lastWeek: weekStats,
-      openaiCostSummary,
+      openaiCostSummary: buildOpenAICostSummary(drafts, now),
       nonDraftAiCostSummary,
-      draftCostUncertainty,
-      revenueSummary,
-      totalUsers: totalUserCount || 0,
-      recentActivity: recentActivityUsers,
-      recentSignups: recentSignups,
-      topUsersByUsage: topUsersByUsageList,
-      // Deprecated fields for backwards compatibility
-      topUsers: recentActivityUsers,
-      todaysUsage: recentActivityUsers,
+      draftCostUncertainty: summarizeDraftCostUncertainty(drafts),
+      revenueSummary: { estimatedMrrEur, activePaidUsers, source },
     });
   } catch (error: any) {
     return res.status(500).json({ error: error.message });

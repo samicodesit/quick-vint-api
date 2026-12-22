@@ -70,7 +70,7 @@ try {
     // Astro dev does not apply Vercel rewrites, so use the existing hash router.
     await page.goto(`${base}/admin#web-app`);
     try {
-      await page.getByText("Web app beta", { exact: true }).waitFor();
+      await page.getByRole("table", { name: "Daily web activity" }).waitFor();
     } catch (error) {
       console.error(await page.locator("body").innerText());
       throw error;
@@ -78,17 +78,16 @@ try {
     for (const label of [
       "Browser visits",
       "New web signups",
-      "Drafts generated",
-      "Returning generators",
-      "Currently paid users",
+      "Account drafts",
+      "Checkout starts",
     ])
       assert(await page.getByText(label, { exact: true }).isVisible());
     assert.equal(await page.locator("#pageTitle").textContent(), "Web app");
     assert(
-      await page.getByText("Retries count once", { exact: true }).isVisible(),
+      await page.getByText("Account activity", { exact: true }).isVisible(),
     );
     await page.getByLabel("Web app reporting window").selectOption("30");
-    await page.getByText("Web app beta", { exact: true }).waitFor();
+    await page.getByRole("table", { name: "Daily web activity" }).waitFor();
     assert(windows.includes("30"));
     assert(
       await page.evaluate(
@@ -99,7 +98,7 @@ try {
     await page.getByLabel("Web app reporting window").selectOption("7");
     await page.getByText(/Error loading view/).waitFor();
     assert.equal(
-      await page.getByText("Drafts generated", { exact: true }).count(),
+      await page.getByText("Account drafts", { exact: true }).count(),
       0,
       "Database outage must not render fake zero cards",
     );

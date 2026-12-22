@@ -144,12 +144,13 @@ describe("GET /api/admin?action=attribution-report", () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.body.available).toBe(true);
-      expect(response.body.tiktok).toMatchObject({
-        captured: source === "tiktok" ? 2 : 0,
-        newSignups: source === "tiktok" ? 1 : 0,
-        activated: source === "tiktok" ? 1 : 0,
-        nonNewClaims: source === "tiktok" ? 1 : 0,
-        activePaidProfiles: source === "tiktok" ? 1 : 0,
+      expect(response.body.tiktok).toBeUndefined();
+      expect(response.body.totals).toMatchObject({
+        captured: 2,
+        newSignups: 1,
+        activated: 1,
+        nonNewClaims: 1,
+        activePaidProfiles: 1,
       });
       expect(response.body.cohorts).toEqual([
         expect.objectContaining({
@@ -162,8 +163,8 @@ describe("GET /api/admin?action=attribution-report", () => {
           activePaidProfiles: 1,
         }),
       ]);
-      expect(response.body.tiktok.paid).toBeUndefined();
-      expect(response.body.tiktok.repeat).toBeUndefined();
+      expect(response.body.totals.paid).toBeUndefined();
+      expect(response.body.totals.repeat).toBeUndefined();
       expect(response.body.unknown).toEqual({
         profiles: 1,
         crossDeviceUnobservable: true,

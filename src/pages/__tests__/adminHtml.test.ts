@@ -41,14 +41,6 @@ class StubElement {
     return this.text;
   }
 
-  getContext() {
-    return {
-      createLinearGradient() {
-        return { addColorStop() {} };
-      },
-    };
-  }
-
   removeAttribute(name: string) {
     if (name === "src") this.src = "";
   }
@@ -80,46 +72,8 @@ function buildAdminHarness() {
 
   const now = new Date("2026-06-22T12:00:00.000Z").toISOString();
   const usage = {
-    today: {
-      totalRequests: 0,
-      generationRequests: 0,
-      pricedGenerations: 0,
-      estimatedCost: 0,
-      rateLimitErrors: 0,
-      avgTokensPerRequest: 0,
-    },
-    totalUsers: 100,
-    topUsers: [],
-    lastWeek: [
-      { date: "2026-06-22", total_api_calls: 12, estimated_cost: 0.02 },
-    ],
     openaiCostSummary: {
-      windowDays: 22,
-      windowStartDate: "2026-06-01",
-      windowEndDate: "2026-06-22",
-      periodType: "calendar_month_to_date",
       periodLabel: "June 2026",
-      periodElapsedDays: 22,
-      periodTotalDays: 30,
-      pageSize: 1000,
-      pagesFetched: 2,
-      exactGenerationLogCount: 2000,
-      analyzedGenerationLogCount: 2000,
-      generationCount: 2000,
-      openaiCallCount: 1891,
-      noOpenAICallCount: 109,
-      costedGenerations: 1891,
-      unknownCostGenerations: 145,
-      noOpenAIReasonBreakdown: [
-        { reason: "Rate limit exceeded", count: 100 },
-        { reason: "Forbidden or paused", count: 9 },
-      ],
-      latestNoOpenAICallLog: {
-        created_at: "2026-06-22T12:00:00.000Z",
-        reason: "Rate limit exceeded",
-        user_email: "limited@example.com",
-        response_status: 429,
-      },
       totalCostUsd: 12.67,
       totalTokens: 1080000,
       avgCostPerGenerationUsd: 0.0067,
@@ -143,16 +97,6 @@ function buildAdminHarness() {
           unknown_cost_count: 0,
         },
       ],
-      topUsers: [
-        {
-          user_email: "test@example.com",
-          generation_count: 100,
-          cost_usd: 0.67,
-          tokens: 60000,
-        },
-      ],
-      unknownModelBreakdown: [],
-      latestUnknownCostLog: null,
     },
     draftCostUncertainty: {
       solMissingTierCount: 145,
@@ -428,9 +372,6 @@ function buildAdminHarness() {
       },
       addEventListener() {},
     },
-    Chart: class {
-      constructor() {}
-    },
     fetchCalls,
     fetchRequests,
     fetch: async (endpoint: string, options: Record<string, unknown> = {}) => {
@@ -485,6 +426,19 @@ function buildAdminHarness() {
           nextCursor: "next-page",
         };
       if (url.includes("list-users")) body = users;
+      if (url.includes("web-app-stats"))
+        body = {
+          available: true,
+          totals: {
+            visits: 32,
+            generations: 12,
+            checkoutStarts: 2,
+            newSignups: 5,
+          },
+          daily: [{ date: "2026-12-22", visits: 32 }],
+          entrySources: [],
+          completeness: { truncated: true },
+        };
       if (url.includes("attribution-report")) {
         body = {
           available: true,
@@ -493,11 +447,11 @@ function buildAdminHarness() {
             start: "2026-06-01T12:00:00.000Z",
             end: now,
           },
-          tiktok: {
-            captured: 2,
-            newSignups: 1,
-            activated: 1,
-            nonNewClaims: 1,
+          totals: {
+            captured: 5,
+            newSignups: 3,
+            activated: 2,
+            nonNewClaims: 2,
             activePaidProfiles: 1,
           },
           cohorts: [
@@ -998,6 +952,7 @@ describe("admin HTML", () => {
       "costs",
       "reports",
       "acquisition",
+      "web-app",
       "logs",
       "users",
       "emails",
@@ -1012,12 +967,25 @@ describe("admin HTML", () => {
         expect(content.innerHTML).toContain("No issues match this view.");
       else expect(content.innerHTML.length, view).toBeGreaterThan(1000);
       if (view === "acquisition") {
-        expect(content.innerHTML).toContain("TikTok acquisition evidence");
+        expect(content.innerHTML).toContain(
+          "Attributed signups<strong>3</strong>",
+        );
         expect(content.innerHTML).toContain("<strong>x</strong>");
-        expect(content.innerHTML).toContain("<td>posts</td>");
-        expect(content.innerHTML).toContain("Non-new claims");
-        expect(content.innerHTML).toContain("Currently active paid profiles");
-        expect(content.innerHTML).toContain("Unknowns");
+        expect(content.innerHTML).toContain("<small>posts</small>");
+        expect(content.innerHTML).toContain("<strong>tiktok</strong>");
+        expect(content.innerHTML).toContain("Currently paid");
+        expect(content.innerHTML).toContain("Unattributed profiles");
+        expect(content.innerHTML).not.toContain("TikTok claims");
+      }
+      if (view === "web-app") {
+        expect(content.innerHTML).toContain(
+          "Account drafts<strong>12</strong>",
+        );
+        expect(content.innerHTML).toContain("Partial results");
+        expect(content.innerHTML).not.toContain("Homepage A/B");
+        expect(
+          context.fetchCalls.some((url) => url.includes("scope=activity")),
+        ).toBe(true);
       }
     }
 
@@ -1082,7 +1050,7 @@ describe("admin HTML", () => {
     context.state.currentView = "logs";
     context.state.logsType = "events";
     await context.loadView("logs");
-    expect(content.innerHTML).toContain("Logs are the forensic stream");
+    expect(content.innerHTML).toContain('aria-label="Log type"');
     expect(content.innerHTML).toContain("Cancelled");
     expect(content.innerHTML).toContain("Journey");
     expect(content.innerHTML).toContain("198.51.100.12");
@@ -1112,7 +1080,7 @@ describe("admin HTML", () => {
 
     context.state.currentView = "users";
     await context.loadView("users");
-    expect(content.innerHTML).toContain("Users are the account workbench");
+    expect(content.innerHTML).toContain("<details><summary>More");
     expect(content.innerHTML).toContain("Journey");
     expect(content.innerHTML).toContain("Logs");
     expect(content.innerHTML).toContain("203.0.113.24");
@@ -1158,7 +1126,7 @@ describe("admin HTML", () => {
     expect(html).toContain('href="/admin/logs"');
     expect(html).toContain('href="/admin/users"');
     expect(html).toContain('href="/admin/acquisition"');
-    expect(html).toContain('href="/ui-components"');
+    expect(html).not.toContain("Preview Hub");
     expect(html).not.toContain("localhost:");
 
     context.switchView("users");
@@ -1408,6 +1376,8 @@ describe("admin HTML", () => {
     expect(content.innerHTML).not.toContain("Projected month-end AI cost");
     expect(content.innerHTML).toContain("18 paid subscriptions");
     expect(content.innerHTML).toContain("Daily spend");
+    expect(content.innerHTML).toContain("22 Jun · $0.98");
+    expect(content.innerHTML).not.toContain("<canvas");
     expect(content.innerHTML).toContain("AI model costs");
     expect(content.innerHTML).toContain("gpt-image-2.5-flare");
     expect(content.innerHTML).not.toContain("Highest draft-cost users");
@@ -1424,7 +1394,6 @@ describe("admin HTML", () => {
   it("drops the historical cost notice when a new month has complete usage", async () => {
     const { context, content, usage } = buildAdminHarness();
     usage.openaiCostSummary.periodLabel = "December 2026";
-    usage.openaiCostSummary.unknownCostGenerations = 0;
     usage.draftCostUncertainty.solMissingTierCount = 0;
     usage.draftCostUncertainty.otherUnknownCount = 0;
     usage.nonDraftAiCostSummary.modelPhoto.unknownAttempts = 0;

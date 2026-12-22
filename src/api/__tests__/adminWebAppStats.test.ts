@@ -57,13 +57,13 @@ const res = () => {
   };
   return r;
 };
-async function request(auth = "Bearer secret", days = "7") {
+async function request(auth = "Bearer secret", days = "7", scope = "") {
   const r = res();
   await handler(
     {
       method: "GET",
       headers: { authorization: auth },
-      query: { action: "web-app-stats", days },
+      query: { action: "web-app-stats", days, scope },
     } as any,
     r,
   );
@@ -79,6 +79,30 @@ describe("web app admin endpoint", () => {
   it("requires admin auth before querying", async () => {
     expect((await request("Bearer wrong")).statusCode).toBe(401);
     expect(from).not.toHaveBeenCalled();
+  });
+  it("keeps activity independent of historical homepage experiments and Stripe", async () => {
+    vi.setSystemTime(new Date("2026-12-22T13:00:00Z"));
+    const logs = query([
+      {
+        id: "a",
+        source: "mobile_web",
+        event: "web_app_view",
+        context: { webSessionId: "s" },
+        created_at: "2026-12-21T12:00:00Z",
+      },
+    ]);
+    from.mockReturnValueOnce(logs);
+    const result = await request("Bearer secret", "7", "activity");
+    expect(result.body.totals.visits).toBe(1);
+    expect(result.body.homepageExperiment).toBeUndefined();
+    expect(logs.gte).toHaveBeenCalledWith(
+      "created_at",
+      "2026-12-16T00:00:00.000Z",
+    );
+    expect(logs.or.mock.calls[0][0]).not.toMatch(
+      /extension|hero_exposure|stripe_webhook/,
+    );
+    expect(from).toHaveBeenCalledTimes(1);
   });
   it("reports the observed homepage cohort through the authenticated endpoint", async () => {
     const exposure = {

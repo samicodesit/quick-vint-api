@@ -391,40 +391,6 @@
             line-height: 1.2;
         }
 
-        .card-header {
-            align-items: flex-start;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            justify-content: space-between;
-        }
-
-        .homepage-outcomes,
-        .blog-draft-outcomes {
-            width: 100%;
-            table-layout: fixed;
-        }
-
-        .homepage-outcomes th:first-child {
-            width: 48%;
-        }
-
-        :is(.homepage-outcomes, .blog-draft-outcomes) :is(th, td) {
-            white-space: normal;
-            padding: 9px 14px;
-            vertical-align: middle;
-        }
-
-        :is(.homepage-outcomes, .blog-draft-outcomes) tbody th {
-            text-transform: none;
-            letter-spacing: normal;
-            font-size: inherit;
-        }
-
-        .blog-draft-outcomes tbody th {
-            overflow-wrap: anywhere;
-        }
-
         .table-container {
             max-width: 100%;
             overflow-x: auto;
@@ -870,25 +836,9 @@
             color: #475569;
         }
 
-        .mobile-cards {
-            display: none;
-        }
-
-        .mobile-card-header {
-            align-items: flex-start;
-            display: flex;
-            gap: 0.75rem;
-            justify-content: space-between;
-            margin-bottom: 0.75rem;
-        }
-
         @media (max-width: 768px) {
             .card {
                 border-radius: var(--radius-md);
-            }
-
-            .card-header {
-                display: grid;
             }
 
             table {
@@ -925,11 +875,6 @@
             .quick-filter-btn,
             .segment-btn {
                 white-space: normal;
-            }
-
-            .mobile-cards {
-                display: grid;
-                gap: 0.75rem;
             }
 
             .activity-feed {
@@ -989,82 +934,6 @@
             }
         }
 
-        /* Cards & Stats */
-        .grid-stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-
-        @media (max-width: 768px) {
-            .grid-stats {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 0.75rem;
-            }
-        }
-
-        @media (max-width: 520px) {
-            .grid-stats {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .stat-card {
-            background: var(--bg-card);
-            padding: 1.25rem;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border-color);
-            box-shadow: var(--shadow-sm);
-        }
-
-        @media (max-width: 768px) {
-            .stat-card {
-                padding: 1rem;
-            }
-        }
-
-        .stat-label {
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            margin-bottom: 0.5rem;
-        }
-
-        .stat-value {
-            font-size: 1.75rem;
-            font-weight: 600;
-            color: var(--text-main);
-            letter-spacing: -0.02em;
-            line-height: 1.2;
-            margin-bottom: 0.25rem;
-        }
-
-        @media (max-width: 768px) {
-            .stat-value {
-                font-size: 1.5rem;
-            }
-        }
-
-        .stat-trend {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.8rem;
-            font-weight: 500;
-            color: var(--text-muted);
-        }
-
-        .trend-up {
-            color: var(--success-text);
-        }
-
-        .trend-down {
-            color: var(--danger-text);
-        }
-
         .view-brief {
             background: #fff;
             border: 1px solid var(--border-color);
@@ -1109,15 +978,6 @@
             gap: 0.55rem;
         }
 
-        .section-kicker {
-            color: var(--text-light);
-            font-size: 0.72rem;
-            font-weight: 800;
-            letter-spacing: 0.06em;
-            margin-bottom: 0.35rem;
-            text-transform: uppercase;
-        }
-
         .loading-state {
             align-items: center;
             color: var(--text-muted);
@@ -1130,92 +990,6 @@
         .loading-state .spinner {
             height: 22px;
             width: 22px;
-        }
-
-        .journey-event-card {
-            background: #fff;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 0.75rem;
-        }
-
-        .journey-event-head {
-            align-items: flex-start;
-            display: flex;
-            gap: 0.75rem;
-            justify-content: space-between;
-        }
-
-        .journey-event-title {
-            font-size: 0.88rem;
-            font-weight: 800;
-            line-height: 1.25;
-        }
-
-        .journey-event-meta {
-            color: var(--text-muted);
-            font-size: 0.76rem;
-            line-height: 1.35;
-            margin-top: 0.15rem;
-            overflow-wrap: anywhere;
-        }
-
-        .journey-quality-signal {
-            border-top: 1px solid var(--border-color);
-            display: grid;
-            gap: 0.55rem;
-            margin-top: 0.7rem;
-            padding-top: 0.65rem;
-        }
-
-        .journey-quality-head {
-            align-items: center;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.45rem;
-            justify-content: space-between;
-        }
-
-        .journey-quality-chip {
-            background: var(--warning-bg);
-            border: 1px solid rgba(217, 119, 6, 0.18);
-            border-radius: 999px;
-            color: var(--warning-text);
-            font-size: 0.72rem;
-            font-weight: 800;
-            padding: 0.18rem 0.5rem;
-        }
-
-        .journey-quality-grid {
-            display: grid;
-            gap: 0.5rem;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .journey-quality-block {
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            min-width: 0;
-            padding: 0.55rem;
-        }
-
-        .journey-quality-label {
-            color: var(--text-muted);
-            font-size: 0.68rem;
-            font-weight: 800;
-            letter-spacing: 0.02em;
-            margin-bottom: 0.25rem;
-            text-transform: uppercase;
-        }
-
-        .journey-quality-text {
-            color: var(--text-color);
-            font-size: 0.76rem;
-            line-height: 1.4;
-            max-height: 7rem;
-            overflow: auto;
-            white-space: pre-wrap;
         }
 
         .edit-diff-panel {
@@ -1427,23 +1201,6 @@
                 font-size: 0.76rem;
             }
 
-            .journey-summary-top {
-                display: grid;
-            }
-
-            .journey-event {
-                grid-template-columns: 1fr;
-                gap: 0.35rem;
-            }
-
-            .journey-dot {
-                display: none;
-            }
-
-            .journey-quality-grid {
-                grid-template-columns: 1fr;
-            }
-
             .edit-before-after {
                 grid-template-columns: 1fr;
             }
@@ -1536,10 +1293,6 @@
             align-items: center;
         }
 
-        .justify-between {
-            justify-content: space-between;
-        }
-
         .gap-2 {
             gap: 0.5rem;
         }
@@ -1557,17 +1310,6 @@
         }
 
         /* Loading & Error */
-        .loading-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10;
-        }
-
         .spinner {
             width: 2rem;
             height: 2rem;
@@ -1825,7 +1567,7 @@
         }
 
         @media (max-width: 768px) {
-            .table-container table {
+            .table-container:has(> .mobile-card-list) > table {
                 display: none;
             }
 
@@ -1978,7 +1720,6 @@
             .modal-header button, .segment-btn { min-height: 44px; }
             .modal-header button { min-width: 44px; }
             .filter-input { min-height: 44px; font-size: 16px; min-width: 0; }
-            .users-brief { display: none; }
             .users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .users-toolbar input, .users-toolbar select:last-child { grid-column: 1 / -1; }
             .segmented-control[aria-label="User segments"] {
@@ -2111,6 +1852,52 @@
         .ov-metrics a > span:last-child { color: #727975; font-size: 22px; line-height: 1; }
         .ov-metrics a:hover { color: var(--fir); background: #f7faf8; }
         .ov-metrics .ov-alert { color: #a6331d; font-weight: 600; }
+        .report-head, .account-actions, .issue-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .report-head, .issue-line { justify-content: space-between; }
+        .report-head, .report-note { margin-bottom: 16px; }
+        .report-head .filter-input { width: auto; max-width: 100%; }
+        .report-head h3, .report h3 { font: 600 18px/1.35 var(--heading); letter-spacing: -.03em; }
+        .report-note, .issue-line small, .report small { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+        .account-actions { gap: 6px; }
+        .account-actions summary, .report summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 9px 0; }
+        .account-actions details[open] { flex-basis: 100%; }
+        .account-actions details .btn-secondary { padding: 6px 9px; }
+        .report { font-size: 14px; font-variant-numeric: tabular-nums; min-width: 0; }
+        .report-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px 12px; margin-bottom: 26px; }
+        .report-grid > div { border-left: 2px solid #dfe9e3; padding-left: 14px; color: var(--text-muted); }
+        .report-grid > div:first-child { border-color: var(--fir); }
+        .report-grid strong { display: block; color: var(--text-main); font: 600 clamp(21px,2.4vw,36px)/1.4 var(--heading); letter-spacing: -.04em; overflow-wrap: anywhere; }
+        .report-grid > div:first-child strong { color: var(--fir); }
+        .report table { min-width: 0; }
+        .report :is(th,td) { text-align: right; padding: 13px 10px; white-space: normal; vertical-align: middle; }
+        .report :is(th,td):first-child { text-align: left; padding-left: 0; }
+        .report th { font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 13px; }
+        .report td small { display: block; overflow-wrap: anywhere; }
+        .report details { border-bottom: 1px solid var(--border-color); padding: 6px 0; }
+        .report details[open] { padding-bottom: 16px; }
+        .report .ov-graph { margin-bottom: 0; }
+        .report .ov-graph:focus-visible { outline: 2px solid var(--fir); outline-offset: 3px; }
+        .cost-columns { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 36px; }
+        .report-row { display: flex; justify-content: space-between; gap: 15px; padding: 13px 0; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
+        .report-row strong { white-space: nowrap; }
+        .issue-line { border-bottom: 1px solid var(--border-color); padding: 15px 0; font-size: 14px; overflow-wrap: anywhere; }
+        .issue-line strong { display: block; margin-bottom: 4px; }
+        .issue-line .badge { margin-right: 6px; }
+        @media (max-width: 960px) {
+            .cost-columns { grid-template-columns: minmax(0,1fr); gap: 26px; }
+            .report-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .report-grid > div { padding-left: 9px; }
+            .report-grid strong { font-size: 25px; }
+            .report :is(th,td) { padding: 12px 4px; font-size: 12px; }
+            .report td small { font-size: 11px; }
+            .report .secondary-col { display: none; }
+            .account-actions summary { padding: 13px 4px; }
+        }
         .ov-notes, .ov-empty { font-size: 13px; color: var(--text-muted); max-width: 76ch; margin-top: 18px; }
         .ov-notes summary { cursor: pointer; padding: 8px 0; width: fit-content; }
         .ov-notes p { margin: 4px 0 10px; }
@@ -2250,16 +2037,6 @@
                     </svg>
                     <span class="nav-label">Emails</span>
                 </a>
-                <a class="nav-item" href="/ui-components" style="text-decoration: none;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="14" width="7" height="7"></rect>
-                        <rect x="3" y="14" width="7" height="7"></rect>
-                    </svg>
-                    <span class="nav-label">Preview Hub</span>
-                </a>
             </nav>
 
             <div class="sidebar-footer">
@@ -2354,7 +2131,6 @@
         const state = {
             secret: '',
             currentView: getInitialAdminView(),
-            data: null,
             logsPage: 1,
             logsType: 'generation',
             logsSearch: '',
@@ -2372,8 +2148,7 @@
             userSearchTimer: null,
             currentUsers: [],
             limitFollowupExcludedCount: null,
-            inflightRequests: {},
-            isTransitioning: false
+            inflightRequests: {}
         };
 
         function getAdminViewPath(viewName) {
@@ -2437,7 +2212,6 @@
                 history[replace ? 'replaceState' : 'pushState'](null, '', nextPath);
             }
             state.currentView = 'logs';
-            state.isTransitioning = true;
             if (window.innerWidth <= 768) {
                 toggleMobileMenu(false);
             }
@@ -2555,10 +2329,9 @@
         function switchView(viewName, options = {}) {
             if (!ADMIN_VIEWS.includes(viewName)) viewName = 'overview';
             if (window.innerWidth <= 768) toggleMobileMenu(false);
-            if (state.isTransitioning || state.currentView === viewName) return;
+            if (state.currentView === viewName) return;
 
             state.currentView = viewName;
-            state.isTransitioning = true;
             const nextPath = getAdminViewPath(viewName);
             if (!options.replace && window.location.pathname !== nextPath) {
                 history.pushState(null, '', nextPath);
@@ -2590,48 +2363,16 @@
         function getRouteMeta(viewName) {
             const routes = {
                 overview: { title: 'Overview', subtitle: 'Last 24 hours', loading: 'Loading activity…' },
-                costs: {
-                    title: 'Costs',
-                    subtitle: '',
-                    loading: 'Loading token-based AI cost reporting...'
-                },
-                reports: {
-                    title: 'Issues',
-                    subtitle: 'Feedback and complaints submitted from the Vinted listing tools.',
-                    loading: 'Loading submitted reports...'
-                },
-                'web-app': {
-                    title: 'Web app',
-                    subtitle: 'Public beta usage, successful drafts, and repeat use.',
-                    loading: 'Loading web app metrics...'
-                },
-                acquisition: {
-                    title: 'Acquisition',
-                    subtitle: 'Authenticated first-touch source evidence and downstream outcomes.',
-                    loading: 'Loading acquisition evidence...'
-                },
-                logs: {
-                    title: 'Logs',
-                    subtitle: 'Raw generation, system, and event logs for debugging user problems.',
-                    loading: 'Loading request logs and event traces...'
-                },
-                users: {
-                    title: 'Users',
-                    subtitle: 'Accounts, usage limits, review email eligibility, and support actions.',
-                    loading: 'Loading users, usage counters, and account actions...'
-                },
-                emails: {
-                    title: 'Emails',
-                    subtitle: 'Triggered follow-ups, dry runs, and safe sends.',
-                    loading: 'Loading email campaign controls...'
-                },
-                'ui-pages': {
-                    title: 'UI Pages',
-                    subtitle: 'Inspect the real rendered pages users see, without duplicating page code.',
-                    loading: 'Loading rendered page preview...'
-                }
+                costs: { title: 'Costs' },
+                reports: { title: 'Issues' },
+                'web-app': { title: 'Web app' },
+                acquisition: { title: 'Acquisition' },
+                logs: { title: 'Logs' },
+                users: { title: 'Users' },
+                emails: { title: 'Emails' },
+                'ui-pages': { title: 'Page preview' }
             };
-            return routes[viewName] || routes.overview;
+            return { subtitle: '', loading: 'Loading…', ...(routes[viewName] || routes.overview) };
         }
 
         window.addEventListener('popstate', () => {
@@ -2678,6 +2419,8 @@
             const content = document.getElementById('contentArea');
             overviewVersion++;
             if (content.dataset.view !== view) {
+                clearTimeout(state.userSearchTimer);
+                clearTimeout(state.logsSearchTimer);
                 content.dataset.view = view;
                 content.scrollTop = 0;
                 if (window.innerWidth <= 768) window.scrollTo?.(0, 0);
@@ -2685,9 +2428,6 @@
 
             const routeMeta = getRouteMeta(view);
             content.innerHTML = `<div class="loading-state"><div class="spinner"></div><span>${escapeHtml(routeMeta.loading)}</span></div>`;
-            content.style.opacity = '1';
-            content.style.transition = 'opacity 0.15s ease';
-
             try {
                 if (view === 'overview') await renderOverview(content);
                 else if (view === 'costs') await renderCosts(content);
@@ -2699,15 +2439,9 @@
                 else if (view === 'emails') await renderEmails(content);
                 else if (view === 'ui-pages') await renderUiPages(content);
 
-                // Fade in
-                setTimeout(() => {
-                    content.style.opacity = '1';
-                    state.isTransitioning = false;
-                }, 50);
             } catch (e) {
-                content.innerHTML = `<div style="padding: 2rem; text-align: center; color: var(--danger-text);">Error loading view: ${e.message}</div>`;
-                content.style.opacity = '1';
-                state.isTransitioning = false;
+                if (state.currentView !== view) return;
+                content.innerHTML = `<div style="padding: 2rem; text-align: center; color: var(--danger-text);">Error loading view: ${escapeHtml(e.message)}</div>`;
             }
         }
 
@@ -2716,10 +2450,11 @@
                 renderOverview(document.getElementById('contentArea'), true);
                 return;
             }
-            // Drop shared in-flight requests and force the active view to fetch fresh data.
-            state.inflightRequests = {};
+            if (state.currentView === 'reports') {
+                const status = document.querySelector('[data-issue-status]');
+                if (status) return status.dispatchEvent(new Event('change'));
+            }
             loadView(state.currentView);
-            showToast('Data refreshed', 'success');
         }
 
         let overviewVersion = 0;
@@ -2771,10 +2506,11 @@
             </div>`;
         }
 
-        function bindOverviewGraph(container) {
+        function bindBarChart(container) {
             const graph = container.querySelector?.('.ov-graph');
             if (!graph) return;
             const bars = [...graph.querySelectorAll('.ov-slot')];
+            if (!bars.length) return;
             const label = graph.querySelector('.ov-readout');
             let current = bars.length - 1;
             const select = i => {
@@ -2868,7 +2604,7 @@
                 const open = container.querySelector?.('.ov-notes')?.open;
                 container.innerHTML = overviewMarkup(data);
                 if (open) container.querySelector('.ov-notes').open = true;
-                bindOverviewGraph(container);
+                bindBarChart(container);
                 stamp.textContent = 'Updated ' + overviewTime(data.asOf);
                 stamp.style.display = 'inline';
             } catch {
@@ -2921,7 +2657,7 @@
                     <div class="view-brief-top">
                         <div>
                             <div class="view-brief-title">Free-limit follow-up</div>
-                            <div class="view-brief-copy">Send the LISTFASTER20 email to free users who hit the free limit, stayed installed, and have not already received this follow-up. Dry run first to inspect the exact recipient list.</div>
+                            <div class="view-brief-copy">LISTFASTER20 for eligible free accounts that reached their limit.</div>
                         </div>
                         <div class="view-brief-actions">
                             <a class="btn-secondary" href="/email-templates" target="_blank" rel="noopener">Preview templates</a>
@@ -2942,7 +2678,7 @@
                             </select>
                         </label>
                         <label style="display:grid; gap:0.35rem;">
-                            <span class="text-sm text-muted">Minimum delay after limit hit</span>
+                            <span class="text-sm text-muted">Delay after limit</span>
                             <select id="limitFollowupDelayMinutes" class="filter-input">
                                 <option value="15">15 minutes</option>
                                 <option value="30" selected>30 minutes</option>
@@ -2957,21 +2693,17 @@
                         </label>
                     </div>
 
-                    <div class="view-brief-copy" style="max-width:none;">
-                        Eligible means: free lifetime limit hit or reached 5/5, still free, subscribed, has unsubscribe link, not uninstalled after that point, no previous follow-up after that point, and not permanently excluded. Sends run one by one with a 1-second pause.
-                    </div>
-
                     <div id="limitFollowupExcludedList" class="view-brief-copy" style="max-width:none;"></div>
 
-                    <div class="view-brief-actions">
+                    <div class="account-actions">
                         <button class="btn-secondary" onclick="runLimitFollowupDryRun()">Dry run</button>
                         <button class="btn-secondary" onclick="sendLimitFollowupTest()">Send test</button>
-                        <button class="btn-primary" style="width:auto; padding:0.6rem 1rem;" onclick="sendLimitFollowupEligible()">Send eligible users</button>
+                        <button class="btn-primary" style="width:auto; padding:0.6rem 1rem;" onclick="sendLimitFollowupEligible()">Send to eligible users</button>
                     </div>
                 </div>
 
                 <div id="limitFollowupResult" class="card" style="margin-top:1rem; padding:1.15rem;">
-                    <div class="empty-state">Run a dry run to see who would receive the email.</div>
+                    <div class="empty-state">Check recipients with a dry run before sending.</div>
                 </div>
             `;
             renderLimitFollowupExclusions();
@@ -3162,192 +2894,90 @@
             return `€${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         }
 
-        function formatPercent(value) {
-            const amount = Number(value);
-            if (!Number.isFinite(amount)) return 'n/a';
-            return `${amount.toFixed(1)}%`;
+        function reportGrid(metrics) {
+            return '<div class="report-grid">' + metrics.map(([label, value, note]) =>
+                `<div>${label}<strong>${escapeHtml(value)}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</div>`
+            ).join('') + '</div>';
+        }
+
+        function reportCount(n) {
+            return Number.isInteger(n) ? n.toLocaleString('en-GB') : 'N/A';
+        }
+
+        function reportRows(rows) {
+            return rows.map(([name, value]) => `<div class="report-row"><span>${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
         }
 
         async function renderAcquisition(container) {
             const data = await fetchAPI('/api/admin?action=attribution-report&days=30');
-            if (!data.available || data.status === 'unavailable') {
-                container.innerHTML = `
-                    <div class="view-brief">
-                        <div class="view-brief-top">
-                            <div>
-                                <div class="view-brief-title">Acquisition evidence is unavailable</div>
-                                <div class="view-brief-copy">${escapeHtml(data.message || 'The attribution schema is not available in this environment yet.')}</div>
-                            </div>
-                            <span class="badge badge-warning">Unavailable</span>
-                        </div>
-                    </div>
-                    <div class="card" style="padding:1.25rem;">
-                        <div class="text-sm text-muted">No zero has been substituted. Apply the attribution migration, then refresh this view.</div>
-                    </div>
-                `;
+            if (state.currentView !== 'acquisition') return;
+            if (!data.available) {
+                container.innerHTML = '<p class="empty-state">Source data unavailable</p>';
                 return;
             }
-
-            const tiktok = data.tiktok || {};
-            const unknown = data.unknown || {};
-            const measurement = data.measurement || {};
-            const completeness = data.completeness || {};
-            const cohorts = Array.isArray(data.cohorts) ? data.cohorts : [];
-            const count = value => Number(value || 0).toLocaleString();
-            const window = data.window || {};
-            const rangeCopy = window.start && window.end
-                ? `${formatDateTime(window.start)} to ${formatDateTime(window.end)}`
-                : 'Last 30 days';
-            const cohortRows = cohorts.length ? cohorts.map(cohort => `
-                <tr>
-                    <td><strong>${escapeHtml(cohort.source || 'unknown')}</strong></td>
-                    <td>${escapeHtml(cohort.campaign || 'Unspecified')}</td>
-                    <td>${count(cohort.captured)}</td>
-                    <td>${count(cohort.newSignups)}</td>
-                    <td>${count(cohort.activated)}</td>
-                    <td>${count(cohort.nonNewClaims)}</td>
-                    <td>${count(cohort.activePaidProfiles)}</td>
-                </tr>
-            `).join('') : '<tr><td colspan="7"><div class="empty-state">No authenticated source claims in this window.</div></td></tr>';
-
-            container.innerHTML = `
-                <div class="view-brief">
-                    <div class="view-brief-top">
-                        <div>
-                            <div class="view-brief-title">TikTok acquisition evidence</div>
-                            <div class="view-brief-copy">${escapeHtml(rangeCopy)} · landing claims, new profiles, successful generation, non-new claims, and current paid status are kept separate.</div>
-                        </div>
-                        <span class="badge badge-neutral">${escapeHtml(measurement.userLevel || 'Authenticated claim')}</span>
-                    </div>
-                </div>
-
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:0.85rem; margin-bottom:1rem;">
-                    ${[
-                        ['TikTok claims', tiktok.captured],
-                        ['New signups', tiktok.newSignups],
-                        ['Activated', tiktok.activated],
-                        ['Non-new claims', tiktok.nonNewClaims],
-                        ['Currently active paid profiles', tiktok.activePaidProfiles]
-                    ].map(([label, value]) => `
-                        <div class="card" style="padding:1rem;">
-                            <div class="text-sm text-muted">${label}</div>
-                            <div style="font-size:1.8rem; font-weight:800; margin-top:0.35rem;">${count(value)}</div>
-                        </div>
-                    `).join('')}
-                </div>
-
-                <div class="card" style="margin-bottom:1rem;">
-                    <div style="padding:1rem 1rem 0.75rem;">
-                        <div class="card-title">Source cohorts</div>
-                        <div class="text-sm text-muted">Non-new claims combine existing-profile re-engagement with late claims after signup. Current paid status is not a payment or conversion count for this window.</div>
-                    </div>
-                    <div class="table-container">
-                        <table>
-                            <thead><tr><th>Source</th><th>Campaign</th><th>Claims</th><th>New signups</th><th>Activated</th><th>Non-new claims</th><th>Current paid status</th></tr></thead>
-                            <tbody>${cohortRows}</tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1rem;">
-                    <div class="card" style="padding:1rem;">
-                        <div class="card-title">Unknowns</div>
-                        <div style="font-size:1.6rem; font-weight:800; margin:0.35rem 0;">${count(unknown.profiles)}</div>
-                        <div class="text-sm text-muted">Profiles created in this window without a matching source claim.</div>
-                    </div>
-                    <div class="card" style="padding:1rem;">
-                        <div class="card-title">Evidence limits</div>
-                        <div class="text-sm text-muted">${completeness.truncated ? 'Incomplete bounded sample. Refresh after narrowing the window.' : ''} ${measurement.platformVerified ? 'Platform verified' : 'TikTok platform analytics are not connected.'} Cross-device visits remain unobservable.</div>
-                    </div>
-                </div>
-            `;
+            const t = data.totals;
+            const cohorts = data.cohorts.slice().sort((a,b) => b.newSignups - a.newSignups || b.captured - a.captured);
+            const count = reportCount;
+            container.innerHTML = `<section class="report">
+                <div class="report-head"><h3>Signups by source</h3><small>Last 30 days</small></div>
+                ${data.completeness?.truncated ? '<p class="report-note" role="alert">Partial results. Some sources may be missing.</p>' : ''}
+                ${reportGrid([['Attributed signups',count(t.newSignups)],['Generated a draft',count(t.activated)],
+                    ['Currently paid',count(t.activePaidProfiles)],['Unattributed profiles',count(data.unknown?.profiles)]])}
+                ${cohorts.length ? `<table aria-label="Sources and campaigns">
+                    <thead><tr><th>Source / campaign</th><th>Signups</th><th>Drafted</th><th>Paid now</th><th class="secondary-col">Other accounts</th></tr></thead>
+                    <tbody>${cohorts.map(c => `<tr><td><strong>${escapeHtml(c.source || 'Unknown')}</strong>
+                        <small>${escapeHtml([c.medium,c.campaign].filter(Boolean).join(' · '))}</small></td>
+                        <td>${count(c.newSignups)}</td><td>${count(c.activated)}</td>
+                        <td>${count(c.activePaidProfiles)}</td><td class="secondary-col">${count(c.nonNewClaims)}</td></tr>`).join('')}</tbody>
+                </table>` : '<p class="report-note">No accounts linked to a source yet.</p>'}
+                <details><summary>How sources are counted</summary>
+                    <p>Sources come from signed-in activity. Drafts and current paid status refer to new signups. ${count(t.nonNewClaims)} other accounts were already registered or linked later.</p>
+                </details></section>`;
         }
 
         let webAppDays = 7;
         async function renderWebApp(container) {
-            const reportingDays = webAppDays;
-            const data = await fetchAPI(`/api/admin?action=web-app-stats&days=${reportingDays}`);
-            if (state.currentView !== 'web-app' || reportingDays !== webAppDays) return;
+            const days = webAppDays;
+            const data = await fetchAPI(`/api/admin?action=web-app-stats&days=${days}&scope=activity`);
+            if (state.currentView !== 'web-app' || days !== webAppDays) return;
             if (!data.available) throw new Error(data.error || 'Web app metrics unavailable.');
             const t = data.totals;
-            const count = value => Number(value || 0).toLocaleString();
-            const experiment = data.homepageExperiment;
-            const experimentColumns = experiment?.coverage
-                ? [
-                    ['Browsers', 'exposed'],
-                    ['First web drafts', 'firstWebDrafts'],
-                    ['First Chrome drafts', 'firstChromeDrafts'],
-                    ['First subscription payments', 'firstSubscriptionPayments'],
-                    ['First pack payments', 'firstPackPayments'],
-                    ['Paid sellers who drafted again', 'paidReturningSellers']
-                ]
-                : [
-                    ['Browsers', 'exposed'], ['App clicks', 'appClicks'],
-                    ['Extension clicks', 'extensionClicks'], ['Generated', 'generated'],
-                    ['Copied', 'copied'], ['Paid activations', 'paid']
-                ];
-            const experimentRate = arm => data.completeness.truncated ? "Incomplete" : arm.conversionRate == null
-                ? 'Pending'
-                : Number(arm.conversionRate).toFixed(1) + '%' +
-                    (arm.confidenceInterval ? '<div class="text-sm text-muted">95% interval: ' +
-                        arm.confidenceInterval.map(n => Number(n).toFixed(1)).join(' to ') + '%</div>' : '');
-            const experimentRows = [
-                ...experimentColumns.map(([label, key]) => [label, arm => count(arm[key])]),
-                ['Completed 7-day cohorts', arm => count(arm.matureGenerated) + ' / ' + count(arm.mature)],
-                ['Draft conversion', experimentRate],
-            ];
-            const coverage = experiment?.coverage;
-            const coverageHtml = coverage
-                ? '<div class="text-sm text-muted" style="padding:0.75rem 1rem">' +
-                    count(coverage.ambiguousAccounts) + ' linked to multiple exposed browsers · ' +
-                    count(coverage.newDraftersWithoutCohort) + ' new drafters without a cohort. ' +
-                    'Export before the 30-day log expiry.</div>'
-                : '';
-            const experimentHtml = experiment ? `<div class="card" data-homepage-report style="margin-bottom:1rem">
-                <div style="padding:1rem"><div class="card-title">Homepage A/B</div>
-                <div class="text-sm text-muted">${escapeHtml(experiment.status)}. ${escapeHtml(experiment.definition)}</div></div>
-                <table class="homepage-outcomes">
-                    <thead><tr><th scope="col">Metric</th>${experiment.arms.map(arm => `<th scope="col">${escapeHtml(arm.label)}</th>`).join('')}</tr></thead>
-                    <tbody>${experimentRows.map(([label, value]) => `
-                        <tr><th scope="row">${label}</th>${experiment.arms.map(arm => `<td>${value(arm)}</td>`).join('')}</tr>`).join('')}
-                    </tbody>
-                </table>
-                ${coverageHtml}
-            </div>` : '';
-            const blogRows = Array.isArray(data.blogDrafts) ? data.blogDrafts : [];
-            const blogDraftsHtml = `<div class="card" data-blog-draft-report style="margin-bottom:1rem">
-                <div style="padding:1rem">
-                    <div class="card-title">Blog first drafts</div>
-                    <div class="text-sm text-muted">Credits the last app button clicked before signup when a new seller completes a first web draft within seven days of the click in the same browser.</div>
+            const count = reportCount;
+            const articles = data.blogDrafts || [];
+            container.innerHTML = `<section class="report">
+                <div class="report-head"><h3>Activity</h3>
+                    <select class="filter-input" aria-label="Web app reporting window" onchange="webAppDays=Number(this.value);loadView('web-app')">
+                        ${[7,30].map(n => `<option value="${n}" ${n === days ? 'selected' : ''}>Last ${n} days</option>`).join('')}
+                    </select>
                 </div>
-                ${blogRows.length ? `<table class="blog-draft-outcomes">
-                    <thead><tr><th scope="col">Article</th><th scope="col">Browsers that clicked</th><th scope="col">Completed first drafts</th></tr></thead>
-                    <tbody>${blogRows.map(row => `<tr><th scope="row">${escapeHtml(row.path)}</th><td>${count(row.clickedBrowsers)}</td><td>${count(row.firstDrafts)}</td></tr>`).join('')}</tbody>
-                </table>` : '<p class="text-sm text-muted" style="padding:0 1rem 1rem">No tracked article clicks in this window.</p>'}
-            </div>`;
-            const cards = [
-                ['Browser visits',t.visits,'Client-reported sessions, not unique people'],
-                ['Signed-in users',t.signedInUsers,'Verified accounts seen in the web app'],
-                ['New web signups',t.newSignups,'Same-browser arrival before account creation'],
-                ['Users who generated',t.activatedUsers,'At least one successful web API result'],
-                ['Drafts generated',t.generations,'Retries count once'],
-                ['Returning generators',t.returningGenerators,'Generated on 2 or more UTC days'],
-                ['Copies',t.copies,'Title or description copied'],
-                ['Currently paid users',t.currentPaidUsers,'Current entitlement, not new sales']
-            ];
-            container.innerHTML = `
-                <div class="view-brief"><div class="view-brief-top"><div><div class="view-brief-title">Web app beta</div><div class="view-brief-copy">${escapeHtml(formatDateTime(data.window.start))} to ${escapeHtml(formatDateTime(data.window.end))}. Activity totals cover the web app. The homepage test includes Chrome outcomes.</div></div><select class="filter-input" aria-label="Web app reporting window" onchange="webAppDays=Number(this.value);loadView('web-app')"><option value="7" ${webAppDays===7?'selected':''}>Last 7 days</option><option value="30" ${webAppDays===30?'selected':''}>Last 30 days</option></select></div></div>
-                ${data.completeness.truncated ? '<div class="card" style="padding:1rem;margin-bottom:1rem;color:var(--danger-text)">Incomplete sample. Compare variants after the full sample loads.</div>' : ''}
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.85rem;margin-bottom:1rem">${cards.map(([label,value,note])=>`<div class="card" style="padding:1rem"><div class="text-sm text-muted">${label}</div><div style="font-size:1.8rem;font-weight:800;margin:0.3rem 0">${count(value)}</div><div class="text-sm text-muted">${note}</div></div>`).join('')}</div>
-                ${experimentHtml}
-                ${blogDraftsHtml}
-                <div class="card" style="margin-bottom:1rem"><div style="padding:1rem"><div class="card-title">Daily activity</div><div class="text-sm text-muted">UTC days. ${count(t.homepageClicks)} homepage app clicks, ${count(t.checkoutStarts)} checkout starts, ${count(t.failedGenerations)} failed generation requests.</div></div><div class="table-container"><table><thead><tr><th>Day</th><th>Visits</th><th>New signups</th><th>Drafts</th><th>Copies</th><th>Failed requests</th></tr></thead><tbody>${data.daily.slice().reverse().map(d=>`<tr><td>${escapeHtml(d.date)}</td><td>${count(d.visits)}</td><td>${count(d.newSignups)}</td><td>${count(d.generations)}</td><td>${count(d.copies)}</td><td>${count(d.failedGenerations)}</td></tr>`).join('')}</tbody></table></div></div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem"><div class="card" style="padding:1rem"><div class="card-title">App entry points</div>${data.entrySources.length ? data.entrySources.map(s=>`<div style="display:flex;justify-content:space-between;margin-top:0.5rem"><span>${escapeHtml(s.source)}</span><strong>${count(s.visits)}</strong></div>`).join('') : '<p class="text-sm text-muted">No recorded visits yet.</p>'}</div><div class="card" style="padding:1rem"><div class="card-title">Measurement limits</div><p class="text-sm text-muted">Tracking can be blocked or unavailable. Cross-device signups are not attributed. ${count(data.measurement.unidentifiedViews)} views had no usable session ID. Metrics start with this release and are kept for 30 days. Checkout starts and current paid users do not prove new payments or revenue.</p></div></div>`;
+                ${data.completeness?.truncated ? '<p class="report-note" role="alert">Partial results. Some activity may be missing.</p>' : ''}
+                ${reportGrid([['Browser visits',count(t.visits)],['New web signups',count(t.newSignups)],
+                    ['Account drafts',count(t.generations)],['Checkout starts',count(t.checkoutStarts)]])}
+                <h3>Daily activity <small>UTC</small></h3>
+                <table aria-label="Daily web activity"><thead><tr><th>Day</th><th>Visits</th><th>Signups</th><th>Drafts</th><th>Copies</th><th>Failed</th></tr></thead>
+                    <tbody>${data.daily.slice().reverse().map(d => `<tr><td>${new Date(d.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})}</td>
+                        <td>${count(d.visits)}</td><td>${count(d.newSignups)}</td><td>${count(d.generations)}</td>
+                        <td>${count(d.copies)}</td><td>${count(d.failedGenerations)}</td></tr>`).join('')}</tbody>
+                </table>
+                <details><summary>Account activity</summary>
+                    ${reportRows([['Signed in',count(t.signedInUsers)],['Generated a draft',count(t.activatedUsers)],
+                        ['Generated on multiple days',count(t.returningGenerators)],['Currently paid',count(t.currentPaidUsers)],
+                        ['Copies',count(t.copies)],['Failed requests',count(t.failedGenerations)]])}
+                    <small>Drafts count successful signed-in requests once. Guest trials appear in Overview.</small>
+                </details>
+                ${data.entrySources.length ? `<details><summary>Entry points</summary>
+                    ${reportRows(data.entrySources.map(row => [row.source,count(row.visits)]))}</details>` : ''}
+                ${articles.length ? `<details><summary>Blog first drafts</summary>
+                    <table><thead><tr><th>Article</th><th>Browsers</th><th>First drafts</th></tr></thead>
+                    <tbody>${articles.map(row => `<tr><td>${escapeHtml(row.path)}</td><td>${count(row.clickedBrowsers)}</td><td>${count(row.firstDrafts)}</td></tr>`).join('')}</tbody></table>
+                    <small>First web draft within seven days of a same-browser click before signup.</small>
+                </details>` : ''}
+            </section>`;
         }
 
         async function renderCosts(container) {
-            const todayRange = getLocalTodayRange();
-            const data = await fetchAPI(`/api/admin?action=usage-stats&today_start=${encodeURIComponent(todayRange.start)}&today_end=${encodeURIComponent(todayRange.end)}`);
+            const data = await fetchAPI('/api/admin?action=usage-stats');
+            if (state.currentView !== 'costs') return;
             const draft = data.openaiCostSummary || {};
             const other = data.nonDraftAiCostSummary || {};
             const photos = other.modelPhoto || {};
@@ -3381,80 +3011,28 @@
             const costDaily = Array.isArray(draft.daily) ? draft.daily : [];
             const otherDaily = new Map((Array.isArray(other.daily) ? other.daily : []).map(day => [day.date, Number(day.costUsd || 0)]));
 
-            container.innerHTML = `
-                <div class="card" style="padding:1.5rem; margin-bottom:1rem;">
-                    <h3 class="card-title" style="font-size:1.25rem; margin:0.15rem 0 0.25rem;">AI costs</h3>
-                    <div class="text-sm text-muted">${escapeHtml(draft.periodLabel || 'Current month')}</div>
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.75rem; margin-top:1rem;">
-                        <div style="border:1px solid var(--border-color); border-radius:12px; padding:1rem; background:linear-gradient(135deg, rgba(118,75,162,0.10), rgba(255,255,255,0));">
-                            <div class="text-sm text-muted">Known AI spend</div>
-                            <div style="font-size:1.85rem; font-weight:850; margin-top:0.35rem;">${formatMoney(knownUsd)}</div>
-                        </div>
-                        <div style="border:1px solid var(--border-color); border-radius:12px; padding:1rem;">
-                            <div class="text-sm text-muted">Draft spend</div>
-                            <div style="font-size:1.85rem; font-weight:850; margin-top:0.35rem;">${formatMoney(draftUsd)}</div>
-                        </div>
-                        <div style="border:1px solid var(--border-color); border-radius:12px; padding:1rem;">
-                            <div class="text-sm text-muted">Model photos</div>
-                            <div style="font-size:1.85rem; font-weight:850; margin-top:0.35rem;">${formatMoney(photoUsd)}</div>
-                        </div>
-                        <div style="border:1px solid var(--border-color); border-radius:12px; padding:1rem;">
-                            <div class="text-sm text-muted">${isStripeMrr ? 'Stripe MRR' : 'Estimated MRR'}</div>
-                            <div style="font-size:1.85rem; font-weight:850; margin-top:0.35rem;">${formatEuro(mrrEur)}</div>
-                            <div class="text-sm text-muted">${paidUsers.toLocaleString()} paid subscriptions</div>
-                        </div>
-                    </div>
-                    ${unknownParts.length ? `<div style="margin-top:1rem; padding:0.7rem 0.85rem; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; font-size:0.875rem;">Unpriced: ${unknownParts.join(' · ')}</div>` : ''}
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:1rem; margin-bottom:2rem;">
-                    <div class="card" style="padding:1.25rem;">
-                        <h3 class="card-title" style="margin-bottom:1rem;">Daily spend</h3>
-                        <div style="height:300px;"><canvas id="aiCostChart"></canvas></div>
-                    </div>
-                    <div class="card" style="padding:1.25rem;">
-                        <h3 class="card-title" style="margin-bottom:1rem;">AI model costs</h3>
-                        ${modelRows.length ? modelRows.map(([model, cost]) => `<div style="display:flex; justify-content:space-between; gap:1rem; padding:0.8rem 0; border-top:1px solid var(--border-color);"><span style="font-weight:700; overflow-wrap:anywhere;">${escapeHtml(model)}</span><strong style="white-space:nowrap;">${formatMoney(cost)}</strong></div>`).join('') : '<div class="text-sm text-muted">No priced calls yet.</div>'}
-                    </div>
-                </div>`;
-
-            const canvas = document.getElementById('aiCostChart');
-            if (!canvas) return;
-            if (typeof Chart === 'undefined') {
-                const loaded = await new Promise(resolve => {
-                    const script = document.createElement('script');
-                    script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
-                    script.onload = () => resolve(true);
-                    script.onerror = () => resolve(false);
-                    document.head.appendChild(script);
-                });
-                if (!canvas.isConnected) return;
-                if (!loaded || typeof Chart === 'undefined') {
-                    canvas.replaceWith('Chart unavailable');
-                    return;
-                }
-            }
-            new Chart(canvas.getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: costDaily.map(day => new Date(day.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })),
-                    datasets: [{
-                        label: 'USD',
-                        data: costDaily.map(day => Number(day.cost_usd || 0) + Number(otherDaily.get(day.date) || 0)),
-                        borderColor: '#764BA2',
-                        backgroundColor: 'rgba(118,75,162,0.10)',
-                        borderWidth: 2,
-                        tension: 0.3,
-                        fill: true,
-                        pointRadius: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { y: { beginAtZero: true, ticks: { callback: value => formatMoney(value) } }, x: { grid: { display: false } } }
-                }
-            });
+            const spend = costDaily.map(day => Number(day.cost_usd || 0) + Number(otherDaily.get(day.date) || 0));
+            const peak = Math.max(.0001, ...spend);
+            const date = i => new Date(costDaily[i].date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+            container.innerHTML = `<section class="report">
+                <div class="report-head"><h3>AI costs</h3><small>${escapeHtml(draft.periodLabel || 'Current month')}</small></div>
+                ${reportGrid([['Known AI spend',formatMoney(knownUsd)],['Draft spend',formatMoney(draftUsd)],
+                    ['Model photos',formatMoney(photoUsd)],[isStripeMrr ? 'Stripe MRR' : 'Estimated MRR',formatEuro(mrrEur),paidUsers.toLocaleString() + ' paid subscriptions']])}
+                ${unknownParts.length ? `<p class="report-note">Unpriced: ${unknownParts.join(' · ')}</p>` : ''}
+                <div class="cost-columns">
+                    <section><h3>Daily spend <small>USD</small></h3>
+                        ${spend.length ? `<div class="ov-graph" tabindex="0" role="group" aria-label="Daily AI spend. Use arrow keys for daily costs.">
+                            <div class="ov-bars">${spend.map((n,i) => `<span class="ov-slot" role="img" aria-label="${date(i)} · ${formatMoney(n)}">
+                                <span class="ov-stack" style="height:${n * 100 / peak}%"></span></span>`).join('')}</div>
+                            <div class="ov-axis">${[...new Set([0,Math.floor(spend.length/2),spend.length-1])].map(i => `<span>${date(i)}</span>`).join('')}</div>
+                            <div class="ov-readout" aria-live="polite"></div>
+                        </div>` : '<p class="report-note">No daily spend yet.</p>'}
+                    </section>
+                    <section><h3>AI model costs</h3>
+                        ${reportRows(modelRows.map(([name,cost]) => [name,formatMoney(cost)])) || '<p class="report-note">No priced calls yet.</p>'}
+                    </section>
+                </div></section>`;
+            bindBarChart(container);
         }
 
         function friendlyEventName(event) {
@@ -4378,6 +3956,7 @@
             if (state.logsRelatedEmail) params.set('related_email', state.logsRelatedEmail);
 
             const data = await fetchAPI(`/api/admin?${params}`);
+            if (state.currentView !== 'logs') return;
             const logs = data.logs || [];
             const pagination = data.pagination || { page: 1, limit: 50, total: 0, totalPages: 0 };
             const logViewType = state.logsType || 'generation';
@@ -4443,36 +4022,17 @@
                     </div>
                 `
                 : '';
-            const logPurpose = isEventLogView
-                ? 'Event logs are for verifying a specific tracked behavior, anonymous client, or instrumentation gap.'
-                : isGenerationLogView
-                    ? 'Generation logs are for debugging AI output, image input, cost, latency, and prompt/model behavior.'
-                    : 'Useful activity across generation, events, and system calls. Show background events for the full forensic sequence.';
-
             const logsHtml = `
-                <div class="view-brief">
-                    <div class="view-brief-top">
-                        <div>
-                            <div class="view-brief-title">Logs are the forensic stream</div>
-                            <div class="view-brief-copy">${escapeHtml(logPurpose)} Search by email, user id, endpoint, or analytics client id, then jump to the linked issues or user from the row.${state.logsRelatedUserId || state.logsRelatedEmail ? ` Showing logs related to ${escapeHtml(state.logsRelatedEmail || state.logsRelatedUserId)} across account and correlated client activity.` : ''}</div>
-                        </div>
-                        <div class="view-brief-actions">
-                            <button class="btn-secondary" onclick="setLogsQuickFilter('generation', '')">Generation logs</button>
-                            <button class="btn-secondary" onclick="setLogsQuickFilter('events', '')">Event logs</button>
-                            <button class="btn-secondary" onclick="openUsersSegment('active')">Active users</button>
-                        </div>
-                    </div>
-                </div>
-
+                ${state.logsRelatedUserId || state.logsRelatedEmail ? `<p class="report-note">Related activity for ${escapeHtml(state.logsRelatedEmail || state.logsRelatedUserId)}</p>` : ''}
                 <div class="logs-toolbar">
-                    <input type="search" placeholder="Search email, user id, event, or IP..." class="filter-input" value="${escapeAttribute(state.logsSearch)}" oninput="queueLogsSearch(this.value)">
-                    <select class="filter-input" onchange="state.logsType=this.value; state.logsPage=1; renderLogs(document.getElementById('contentArea'))">
+                    <input type="search" aria-label="Search logs" placeholder="Email, user ID, event or IP" class="filter-input" value="${escapeAttribute(state.logsSearch)}" oninput="queueLogsSearch(this.value)">
+                    <select class="filter-input" aria-label="Log type" onchange="state.logsType=this.value; state.logsPage=1; renderLogs(document.getElementById('contentArea'))">
                         ${renderOption('generation', 'Generation logs', state.logsType || 'generation')}
                         ${renderOption('events', 'Event logs', state.logsType || 'generation')}
                         ${renderOption('system', 'System logs', state.logsType || 'generation')}
                         ${renderOption('all', 'All logs', state.logsType || 'generation')}
                     </select>
-                    <select class="filter-input" onchange="setLogsStatus(this.value)">
+                    <select class="filter-input" aria-label="Log status" onchange="setLogsStatus(this.value)">
                         ${renderOption('all', 'All statuses', state.logsStatus)}
                         ${renderOption('error', 'Errors only', state.logsStatus)}
                         ${renderOption('flagged', 'Flagged only', state.logsStatus)}
@@ -4605,6 +4165,7 @@
             });
 
             const data = await fetchAPI(`/api/admin?${params}`);
+            if (state.currentView !== 'users') return;
             const users = data.users || [];
             state.currentUsers = users;
             const pagination = data.pagination || { page: 1, limit: 50, total: 0, totalPages: 0 };
@@ -4617,20 +4178,6 @@
             ];
 
             const usersHtml = `
-                <div class="view-brief users-brief">
-                    <div class="view-brief-top">
-                        <div>
-                            <div class="view-brief-title">Users are the account workbench</div>
-                            <div class="view-brief-copy">Use this page to inspect real customer/account state: plan, usage pressure, latest activity, contact eligibility, review request, reset, pause, and recent issues. Open Logs only when the account needs forensic detail.</div>
-                        </div>
-                        <div class="view-brief-actions">
-                            <button class="btn-secondary" onclick="openUsersSegment('today')">New today</button>
-                            <button class="btn-secondary" onclick="openUsersSegment('active')">Recently active</button>
-                            <button class="btn-secondary" onclick="openUsersSegment('at-risk')">High usage</button>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="segmented-control" aria-label="User segments">
                     ${segments.map(([value, label]) => `
                         <button class="segment-btn ${state.usersSegment === value ? 'active' : ''}" onclick="setUsersSegment('${value}')">${label}</button>
@@ -4698,13 +4245,6 @@
                 </div>
             `;
             container.innerHTML = usersHtml;
-        }
-
-        function openUsersSegment(segment) {
-            state.usersSegment = segment;
-            state.usersPage = 1;
-            applyUsersSegmentDefaults(segment);
-            switchView('users');
         }
 
         function setUsersSegment(segment) {
@@ -4860,9 +4400,11 @@
                             : 'Send one-time honest review request';
             const disabledStyle = canSendReview ? '' : 'opacity: 0.55;';
             return `
-                <div style="display:flex; gap: 0.35rem; flex-wrap: wrap;">
+                <div class="account-actions">
                     <button class="btn-secondary" onclick="showUserJourney('${userId}', '${encodedEmail}')">Issues</button>
                     <button class="btn-secondary" onclick="openLogsForUser('${userId}', '${encodedEmail}', 'all')">Logs</button>
+                    <details><summary>More${hasAiSuggestion ? ' · Suggestion' : ''}</summary>
+                    <div class="account-actions">
                     <button class="btn-secondary" onclick="openCustomerUsagePage('${encodedEmail}')">Usage page</button>
                     ${reviewAlreadySent ? '' : `<button class="btn-secondary" style="${disabledStyle}" title="${escapeAttribute(reviewTitle)}" onclick="sendReviewRequest('${encodedEmail}', ${canSendReview ? 'true' : 'false'}, '${escapeAttribute(reviewTitle)}')">Review email</button>`}
                     <button class="btn-secondary ${aiStyleClass}" onclick="openAiInstructions('${userId}')">${hasAiSuggestion ? 'AI style suggestion' : hasAiInstructions ? 'AI style active' : 'AI style'}</button>
@@ -4870,6 +4412,7 @@
                     ${isPaused
                         ? `<button class="btn-secondary" onclick="setAccountStatus('${userId}', 'active')">Unpause</button>`
                         : `<button class="btn-secondary" onclick="setAccountStatus('${userId}', 'paused')">Pause</button>`}
+                    </div></details>
                 </div>
             `;
         }
@@ -4947,7 +4490,6 @@
         function renderUserRow(u) {
             const email = escapeHtml(u.email || 'Unknown');
             const id = escapeHtml(u.id || '');
-            const remaining = u.usage?.month_remaining ?? 0;
             const ip = renderLogIp({ ip_address: u.last_ip_address }, { label: false, title: 'Latest known IP' });
 
             return `
@@ -4963,7 +4505,6 @@
                     </td>
                     <td>
                         ${renderUsage(u)}
-                        <div class="text-sm text-muted" style="font-size: 0.75rem; margin-top: 0.35rem;">${remaining} monthly calls left</div>
                     </td>
                     <td>
                         <div>${formatDateTime(u.created_at)}</div>
@@ -5016,13 +4557,6 @@
                     </div>
                 </div>
             `;
-        }
-
-        function getIsoDateDaysAgo(days) {
-            const date = new Date();
-            date.setHours(0, 0, 0, 0);
-            date.setDate(date.getDate() - days);
-            return date.toISOString().slice(0, 10);
         }
 
         // --- Helpers ---

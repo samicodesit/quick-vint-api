@@ -56,11 +56,16 @@
     </section>`;
   }
   function summary(issue, includeButton = true) {
-    return `<article class="card" style="margin-bottom:12px;padding:16px;overflow-wrap:anywhere">
-      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>${escape(issue.event)}</strong><span>${escape(issue.severity)} · ${escape(issue.status)}</span></div>
-      <p>${escape(issue.stage)} · ${escape(issue.release)} · ${escape(issue.market)} · ${Number(issue.occurrences) || 0} occurrences</p>
-      <p>First: ${escape(date(issue.first_seen))}<br>Last: ${escape(date(issue.last_seen))}<br>Notification: ${escape(issue.notification_status)}</p>
-      ${includeButton ? `<button class="btn-secondary" data-issue-id="${escape(issue.id)}">View evidence</button>` : ""}
+    const occurrences = Number(issue.occurrences) || 0;
+    const context = [issue.stage, issue.release, issue.market]
+      .filter((x) => x && x !== "unknown")
+      .map(escape);
+    return `<article class="issue-line">
+      <div><strong>${escape(String(issue.event).replace(/_/g, " "))}</strong>
+      <small>${[...context, escape(date(issue.last_seen)), occurrences + (occurrences === 1 ? " occurrence" : " occurrences")].join(" · ")}</small></div>
+      <div class="account-actions"><span class="badge ${issue.severity === "blocking" ? "badge-danger" : "badge-neutral"}">${escape(issue.severity)}</span>${escape(issue.status)}
+      ${includeButton ? `<button class="btn-secondary" data-issue-id="${escape(issue.id)}">View evidence</button>` : ""}</div>
+      ${includeButton ? "" : `<small>First seen ${escape(date(issue.first_seen))} · Notification ${escape(issue.notification_status)}</small>`}
     </article>`;
   }
   function healthView(health) {
@@ -75,7 +80,7 @@
     return `<details><summary>Monitoring health${sweepLate || cleanupLate || today.cleanup_backlog || health.failedNotifications ? ": attention needed" : ""}</summary>
       <p>${Number(health.groups)} groups · ${Number(health.flows)} flows · ${Number(health.receipts)} receipts<br>
       ${(Number(health.payloadBytes || 0) / 1048576).toFixed(2)} MiB evidence · ${(Number(health.physicalBytes || 0) / 1048576).toFixed(2)} MiB including indexes<br>
-      ${Number(today.suppressed || 0)} suppressed ? ${Number(today.client_dropped || 0)} dropped from local queues · ${Number(health.pending || 0)} pending notifications ? ${Number(health.failedNotifications || 0)} failed deliveries<br>
+      ${Number(today.suppressed || 0)} suppressed · ${Number(today.client_dropped || 0)} dropped from local queues · ${Number(health.pending || 0)} pending notifications · ${Number(health.failedNotifications || 0)} failed deliveries<br>
       Emails reserved: ${Number(today.emails || 0)}/20 · Sentry attempts: ${Number(today.sentry || 0)}/100<br>
       Sweep: ${escape(date(today.sweep_at))}${sweepLate ? " (overdue)" : ""}<br>
       Cleanup: ${escape(date(today.cleanup_at))}${cleanupLate ? " (overdue)" : ""} · Backlog: ${Number(today.cleanup_backlog || 0)}</p></details>`;
@@ -94,12 +99,17 @@
     if (filter.userId) params.set("user_id", filter.userId);
     if (filter.clientId) params.set("client_id", filter.clientId);
     if (filter.cursor) params.set("cursor", filter.cursor);
-    const data = await root.fetchAPI(`/api/admin?${params}`, { force: true });
-    container.innerHTML = `<div class="view-brief"><h2>${filter.userId ? "Recent issues for this user" : filter.clientId ? "Recent issues for this browser" : "Issues"}</h2>
-      <p>${data.processingPaused ? "Incident collection and alerts are paused. " : ""}Last 24 hours. ${filter.clientId ? "Browser correlation is unverified." : "Detected failures and explicit listing-tool reports."}</p>
-      ${!filter.userId && !filter.clientId ? '<p><a class="btn-secondary" href="/admin/reports?source=customers">Customer reports</a></p>' : ""}
-      <label>Status <select class="filter-input" data-issue-status><option value="open">Open and acknowledged</option><option value="resolved">Resolved</option><option value="all">All</option></select></label>
-      <button class="btn-secondary" data-issue-refresh>Refresh</button>${!filter.userId && !filter.clientId ? healthView(data.health) : ""}</div>
+    const data = await root.fetchAPI(`/api/admin?${params}`);
+    if (container.dataset?.view && container.dataset.view !== "reports") return;
+    const scoped = filter.userId || filter.clientId;
+    container.innerHTML = `<div class="report">
+      ${data.processingPaused ? '<p role="alert">Incident collection and alerts are paused.</p>' : ""}
+      ${filter.clientId ? "<p>Browser correlation is unverified.</p>" : ""}
+      <div class="report-head">
+      <select aria-label="Issue status" class="filter-input" data-issue-status><option value="open">Open and acknowledged</option><option value="resolved">Resolved</option><option value="all">All statuses</option></select>
+      <small>Last 24 hours</small>
+      ${scoped ? '<button class="btn-secondary" data-issue-refresh>Refresh</button>' : '<a class="btn-secondary" href="/admin/reports?source=customers">Customer reports</a>'}
+      </div>${scoped ? "" : healthView(data.health)}</div>
       <div data-issue-list>${(data.issues || []).map((issue) => summary(issue)).join("") || '<p class="empty-state">No issues match this view.</p>'}</div>
       ${data.nextCursor ? '<button class="btn-secondary" data-issue-next>Next 50</button>' : ""}`;
     const select = container.querySelector("[data-issue-status]");
@@ -113,7 +123,7 @@
     );
     container
       .querySelector("[data-issue-refresh]")
-      .addEventListener("click", () => reload({ ...filter, cursor: null }));
+      ?.addEventListener("click", () => reload({ ...filter, cursor: null }));
     container
       .querySelector("[data-issue-next]")
       ?.addEventListener("click", () =>
@@ -129,10 +139,10 @@
   async function renderCustomerReports(container, cursor) {
     const params = new URLSearchParams({ action: "customer-reports" });
     if (cursor) params.set("cursor", cursor);
-    const data = await root.fetchAPI(`/api/admin?${params}`, { force: true });
-    container.innerHTML = `<div class="view-brief"><h2>Customer reports</h2>
-      <p>Feedback from the Report an issue button in the listing tools. Saved separately from temporary error evidence.</p>
-      <p><a class="btn-secondary" href="/admin/reports">Issues</a> <button class="btn-secondary" data-report-refresh>Refresh</button></p></div>
+    const data = await root.fetchAPI(`/api/admin?${params}`);
+    if (container.dataset?.view && container.dataset.view !== "reports") return;
+    container.innerHTML = `<div class="report-head"><h3>Customer reports</h3>
+      <a class="btn-secondary" href="/admin/reports">Back to issues</a></div>
       ${
         (data.reports || [])
           .map(
@@ -156,9 +166,6 @@
           `<p>${escape(error.message)}</p>`,
         ),
       );
-    container
-      .querySelector("[data-report-refresh]")
-      .addEventListener("click", () => reload());
     container
       .querySelector("[data-report-next]")
       ?.addEventListener("click", () => reload(data.nextCursor));

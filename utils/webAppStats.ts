@@ -50,6 +50,7 @@ export function buildWebAppStats(
   end: string,
   days: number,
   payments: FirstPaymentEvidence[] = [],
+  includeExperiment = true,
 ) {
   const profileById = new Map(profiles.map((p) => [p.id, p]));
   const excluded = new Set(
@@ -227,12 +228,9 @@ export function buildWebAppStats(
   const observedUsers = new Set([...signedIn, ...activated]);
   return {
     available: true,
-    homepageExperiment: buildHomepageExperimentStats(
-      logs,
-      profiles,
-      Date.parse(end),
-      payments,
-    ),
+    homepageExperiment: includeExperiment
+      ? buildHomepageExperimentStats(logs, profiles, Date.parse(end), payments)
+      : undefined,
     blogDrafts: buildBlogDraftStats(
       safe,
       profileById,
@@ -299,9 +297,10 @@ export async function handleWebAppStats(
   // While the fixed experiment is reportable, load its cohorts even in the
   // seven-day activity view. Always stay within existing thirty-day retention.
   const experiment = reportedHomepageExperiment(now.getTime());
+  const activityOnly = req.query.scope === "activity";
   const redesigned = experiment.id === LANDING_REDESIGN.id;
   const queryStart =
-    now.getTime() <= (experiment.end ?? Infinity) + DAY
+    !activityOnly && now.getTime() <= (experiment.end ?? Infinity) + DAY
       ? new Date(
           Math.min(
             Date.parse(start),
@@ -316,7 +315,7 @@ export async function handleWebAppStats(
       const { data, error } = await supabase
         .from("api_logs")
         .select(
-          redesigned
+          redesigned || activityOnly
             ? reportColumns
             : "id,user_id,user_email,endpoint,response_status,created_at,full_request_body",
         )
@@ -327,9 +326,13 @@ export async function handleWebAppStats(
             "full_request_body->>client.eq.mobile_web",
             "full_request_body->>source.eq.mobile_web",
             "and(endpoint.eq./event/web_app_click,full_request_body->>source.eq.website)",
-            `and(endpoint.in.(/event/home_hero_exposure,/event/chrome_store_click),full_request_body->>source.eq.website,full_request_body->context->>heroExperiment.eq.${experiment.id})`,
-            "and(endpoint.in.(/api/generate,/api/generation-result),full_request_body->>client.eq.extension,full_request_body->>generationCommitted.eq.true)",
-            ...(!redesigned
+            ...(activityOnly
+              ? []
+              : [
+                  `and(endpoint.in.(/event/home_hero_exposure,/event/chrome_store_click),full_request_body->>source.eq.website,full_request_body->context->>heroExperiment.eq.${experiment.id})`,
+                  "and(endpoint.in.(/api/generate,/api/generation-result),full_request_body->>client.eq.extension,full_request_body->>generationCommitted.eq.true)",
+                ]),
+            ...(!activityOnly && !redesigned
               ? [
                   "and(endpoint.eq./event/subscription_started,full_request_body->>source.eq.stripe_webhook)",
                 ]
@@ -345,7 +348,7 @@ export async function handleWebAppStats(
         break;
       }
       const rows = (data || []) as unknown as (Log & Record<string, unknown>)[];
-      if (redesigned) {
+      if (redesigned || activityOnly) {
         for (const {
           id,
           user_id,
@@ -380,7 +383,7 @@ export async function handleWebAppStats(
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          redesigned
+          redesigned && !activityOnly
             ? "id,email,created_at,subscription_status,subscription_tier,stripe_customer_id"
             : "id,email,created_at,subscription_status,subscription_tier",
         )
@@ -389,6 +392,7 @@ export async function handleWebAppStats(
       profiles.push(...((data || []) as unknown as Profile[]));
     }
     const payments =
+      !activityOnly &&
       redesigned &&
       logs.some((log) => log.endpoint === "/event/home_hero_exposure")
         ? await readHomepagePayments(
@@ -400,7 +404,15 @@ export async function handleWebAppStats(
           )
         : [];
     return res.status(200).json({
-      ...buildWebAppStats(logs, profiles, start, end, days, payments),
+      ...buildWebAppStats(
+        logs,
+        profiles,
+        start,
+        end,
+        days,
+        payments,
+        !activityOnly,
+      ),
       completeness: { truncated, rows: logs.length },
     });
   } catch {

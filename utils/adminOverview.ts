@@ -1,4 +1,5 @@
 import { supabase } from "./supabaseClient";
+import { redact } from "./incidents/contract";
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -147,6 +148,7 @@ type TrafficEvent = {
   page: string | null;
   source: string;
   channel: string | null;
+  step: string | null;
   visitor: string | null;
   visit: string | null;
   bot: boolean | null;
@@ -159,6 +161,7 @@ const trafficFields = [
   "page:full_request_body->page",
   "source:full_request_body->source",
   "channel:full_request_body->context->visitSource",
+  "step:full_request_body->context->entryPoint",
   "visitor:full_request_body->context->analyticsClientId",
   "visit:full_request_body->context->webSessionId",
   "bot:full_request_body->automatedTraffic",
@@ -195,6 +198,7 @@ async function websiteTraffic(now: number) {
           "/event/web_app_view",
           "/event/chrome_store_click",
           "/event/web_app_click",
+          "/event/first_draft_step",
         ])
         .gte("created_at", iso(now - 6 * hour))
         .lt("created_at", iso(now))
@@ -218,7 +222,8 @@ async function websiteTraffic(now: number) {
       (row) =>
         !row.bot &&
         row.at >= now - 6 * hour &&
-        (row.endpoint === "/event/web_app_view"
+        (row.endpoint === "/event/web_app_view" ||
+        row.endpoint === "/event/first_draft_step"
           ? row.source === "mobile_web"
           : row.source === "website" ||
             (row.endpoint === "/event/chrome_store_click" &&
@@ -253,6 +258,10 @@ async function websiteTraffic(now: number) {
         at: row.at,
         page: label,
         visitor: row.visitor,
+        trial:
+          row.endpoint === "/event/first_draft_step"
+            ? row.step || "unknown"
+            : null,
         view,
         store: row.endpoint === "/event/chrome_store_click",
         channel: (key && sources.get(key)) || channel,
@@ -262,6 +271,9 @@ async function websiteTraffic(now: number) {
     periods.map((n) => {
       const start = now - n * minute;
       const visitors = new Set<string>();
+      const reddit = new Set<string>();
+      const tried = new Set<string>();
+      const ready = new Set<string>();
       const pages = new Map<string, Rank>(),
         channels = new Map<string, Rank>();
       const buckets = Array<number>(n === 30 ? 15 : 12).fill(0);
@@ -271,6 +283,14 @@ async function websiteTraffic(now: number) {
         unidentified = 0;
       for (const hit of hits) {
         if (hit.at < start) continue;
+        if (hit.channel === "reddit_paid" && hit.visitor) {
+          if (hit.view) reddit.add(hit.visitor);
+          if (reddit.has(hit.visitor)) {
+            if (hit.trial === "requested") tried.add(hit.visitor);
+            if (hit.trial === "ready") ready.add(hit.visitor);
+          }
+        }
+        if (hit.trial) continue;
         if (hit.view) {
           views++;
           if (hit.visitor) visitors.add(hit.visitor);
@@ -292,12 +312,56 @@ async function websiteTraffic(now: number) {
           app,
           store,
           buckets,
+          reddit: {
+            visitors: reddit.size,
+            tried: tried.size,
+            ready: ready.size,
+          },
           pages: sorted(pages),
           sources: sorted(channels),
         },
       ];
     }),
   );
+}
+
+export async function feedbackPage(now: number, pending: boolean, offset = 0) {
+  // Pending replies stay in the review queue even after the history window.
+  const query = supabase
+    .from("web_paywall_feedback")
+    .select(
+      "id,created_at,feedback,locale,source,owner_id,rewarded_at,dismissed_at",
+      { count: "exact" },
+    );
+  if (pending) query.is("rewarded_at", null).is("dismissed_at", null);
+  else
+    query
+      .gte("created_at", iso(now - 7 * day))
+      .or("rewarded_at.not.is.null,dismissed_at.not.is.null");
+  const { count, data, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(offset, offset + 9);
+  if (error || !data || count == null) throw new Error("Feedback unavailable");
+  return {
+    count,
+    offset,
+    recent: data.map((row) => ({
+      ...(pending ? { id: row.id, canGrant: Boolean(row.owner_id) } : {}),
+      at: row.created_at,
+      source: row.source === "guest" ? "guest" : "member",
+      locale: /^[a-z]{2}$/.test(row.locale) ? row.locale : "",
+      status: row.rewarded_at
+        ? "granted"
+        : row.dismissed_at
+          ? "dismissed"
+          : "pending",
+      text: redact(row.feedback, 1000).replace(
+        /\+?\d(?:[ ().-]*\d){8,}/g,
+        "[number]",
+      ),
+    })),
+  };
 }
 
 async function lastDay(table: string, field: string, now: number) {
@@ -328,14 +392,33 @@ async function issuesInInbox(now: number) {
 export async function getAdminOverview() {
   const now = Date.now();
   const unavailable = () => null;
-  const [guest, members, signups, payments, issues, traffic] =
-    await Promise.all([
-      guestDrafts(now).catch(unavailable),
-      memberDrafts(now).catch(unavailable),
-      lastDay("profiles", "created_at", now).catch(unavailable),
-      lastDay("guest_checkouts", "paid_at", now).catch(unavailable),
-      issuesInInbox(now).catch(unavailable),
-      websiteTraffic(now).catch(unavailable),
-    ]);
-  return { asOf: iso(now), guest, members, signups, payments, issues, traffic };
+  const [
+    guest,
+    members,
+    signups,
+    payments,
+    issues,
+    traffic,
+    pending,
+    reviewed,
+  ] = await Promise.all([
+    guestDrafts(now).catch(unavailable),
+    memberDrafts(now).catch(unavailable),
+    lastDay("profiles", "created_at", now).catch(unavailable),
+    lastDay("guest_checkouts", "paid_at", now).catch(unavailable),
+    issuesInInbox(now).catch(unavailable),
+    websiteTraffic(now).catch(unavailable),
+    feedbackPage(now, true).catch(unavailable),
+    feedbackPage(now, false).catch(unavailable),
+  ]);
+  return {
+    asOf: iso(now),
+    guest,
+    members,
+    signups,
+    payments,
+    issues,
+    traffic,
+    feedback: { pending, reviewed },
+  };
 }

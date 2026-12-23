@@ -224,15 +224,18 @@ export async function mountPhotoFirstEntry(
       }
       if (groups.length > 1) {
         const remaining = groups.length - 1;
-        plans = mountGuestBatchPlans(section, (selection) =>
-          run(async () => {
-            if (!item?.result || !item.batch) return;
-            await beginPhotoFirstSignIn(item.id, false, false, {
-              continue: true,
-              selection,
-            });
-            if (!disposed) signIn("save");
-          }),
+        plans = mountGuestBatchPlans(
+          section,
+          (selection) =>
+            run(async () => {
+              if (!item?.result || !item.batch) return;
+              await beginPhotoFirstSignIn(item.id, false, false, {
+                continue: true,
+                selection,
+              });
+              if (!disposed) signIn("save");
+            }),
+          { receipt: item.result.receipt, signIn: () => proceed(false) },
         );
         const next = find<HTMLButtonElement>("[data-first-next]");
         next.textContent = copy.continueBatch;

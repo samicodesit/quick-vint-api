@@ -1,4 +1,5 @@
 import { sellerWallet } from "./sellerWallet";
+import { showFeedbackGift } from "./feedbackGift";
 import { batchEntryCopy, type BatchOffer } from "./batchEntryCopy";
 import { mountSellerPlans } from "../../data/sellerPlans.js";
 
@@ -59,6 +60,8 @@ export function mountMobilePaywall(
   let overflow = "";
   let busy = false;
   let confirming = false;
+  let offerOwner: string | undefined;
+  let disposeGift: (() => void) | undefined;
 
   let disposed = false;
   let revision = 0;
@@ -86,13 +89,19 @@ export function mountMobilePaywall(
     },
   );
   const close = () => {
-    if (confirming && !disposed) return;
+    if (!dialog.open || (confirming && !disposed)) return;
+    const offer =
+      !disposed && !busy && offerOwner && offerOwner === options.userId()
+        ? offerOwner
+        : undefined;
+    offerOwner = undefined;
     busy = false;
     clearWallet();
     revision++;
 
     dialog.close();
     restore();
+    if (offer) disposeGift = showFeedbackGift(root, { owner: offer });
   };
   const checkout = async (
     tier: MobileBillingTier | CreditPackId | "manage",
@@ -186,6 +195,18 @@ export function mountMobilePaywall(
           ? "payment_required"
           : requested || usage.blockedReason || "paid_options";
       const manage = policy.options.includes("manage");
+      offerOwner =
+        !manage &&
+        !policy.support &&
+        !usage.webFeedbackSeen &&
+        !["account_paused", "account_inactive", "payment_required"].includes(
+          usage.blockedReason || "",
+        ) &&
+        !["paused", "inactive", "payment_required"].includes(
+          usage.plan?.status || "",
+        )
+          ? options.userId()
+          : undefined;
       const paid = usage.plan?.isPaid === true;
       const packs = reason === "credits" || (paid && !manage);
       ++revision;
@@ -273,6 +294,7 @@ export function mountMobilePaywall(
       return true;
     },
     dispose() {
+      disposeGift?.();
       clearWallet();
       disposed = true;
       if (dialog.open) close();

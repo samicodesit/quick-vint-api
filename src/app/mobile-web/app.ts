@@ -1145,7 +1145,7 @@ export function mountMobileWebApp(
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ receipt }),
+        body: JSON.stringify({ receipt, webFeedback: true }),
         signal: AbortSignal.timeout(8000),
       },
       { expectedUserId: owner },

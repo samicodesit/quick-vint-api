@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Resend } from "resend";
 import Stripe from "stripe";
+import { z } from "zod";
 import { assertResendAccepted } from "../../utils/resendAcceptance";
-import { getAdminOverview } from "../../utils/adminOverview";
+import { getAdminOverview, feedbackPage } from "../../utils/adminOverview";
 import { handleIssues } from "../../utils/incidents/admin";
 import { supabase } from "../../utils/supabaseClient";
 import { handleWebAppStats } from "../../utils/webAppStats";
@@ -84,7 +85,11 @@ function getPaidWelcomeSampleTemplate(templateKey: string) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // --- AUTH with ADMIN_SECRET ---
   const action = req.query.action as string;
-  if (action === "overview")
+  if (
+    action === "overview" ||
+    action === "review-web-feedback" ||
+    action === "feedback-page"
+  )
     res.setHeader("Cache-Control", "private, no-store");
   const adminSecret = process.env.ADMIN_SECRET;
   const isLocalTemplatePreview =
@@ -115,6 +120,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true });
     } else if (action === "overview") {
       return res.status(200).json(await getAdminOverview());
+    } else if (action === "feedback-page") {
+      const { offset, queue } = req.query;
+      if (
+        typeof offset !== "string" ||
+        !/^\d{1,6}$/.test(offset) ||
+        (queue !== "pending" && queue !== "reviewed")
+      ) {
+        return res.status(400).json({ error: "Invalid feedback page" });
+      }
+      try {
+        return res
+          .status(200)
+          .json(
+            await feedbackPage(Date.now(), queue === "pending", Number(offset)),
+          );
+      } catch {
+        return res.status(503).json({ error: "Feedback unavailable" });
+      }
     } else if (action === "log-detail") {
       return handleLogDetail(req, res);
     } else if (action === "view-logs" || !action) {
@@ -143,7 +166,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Invalid GET action" });
     }
   } else if (req.method === "POST") {
-    if (action === "emergency-brake") {
+    if (action === "review-web-feedback") {
+      const parsed = z
+        .object({ id: z.uuid(), decision: z.enum(["approve", "dismiss"]) })
+        .strict()
+        .safeParse(req.body);
+      if (!parsed.success)
+        return res.status(400).json({ error: "Invalid review" });
+      try {
+        const { data, error } = await supabase.rpc("review_web_feedback", {
+          p_id: parsed.data.id,
+          p_decision: parsed.data.decision,
+        });
+        if (
+          error ||
+          ![
+            "granted",
+            "dismissed",
+            "already_granted",
+            "already_dismissed",
+            "unavailable",
+            "missing",
+          ].includes(data)
+        )
+          throw new Error();
+        return res.status(200).json({ status: data });
+      } catch {
+        return res.status(503).json({ error: "Could not confirm decision" });
+      }
+    } else if (action === "emergency-brake") {
       return handleEmergencyBrake(req, res);
     } else if (action === "flag-activity") {
       return handleFlagActivity(req, res, "admin");

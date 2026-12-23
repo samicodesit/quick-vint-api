@@ -391,6 +391,7 @@ function buildAdminHarness() {
               app: 1,
               store: 0,
               buckets: Array(12).fill(0),
+              reddit: { visitors: 1, tried: 1, ready: 1 },
               sources: [{ label: "reddit_paid", views: 2, clicks: 1 }],
               pages: [{ label: "/pricing", views: 2, clicks: 1 }],
             },
@@ -412,6 +413,50 @@ function buildAdminHarness() {
           signups: { count: 0 },
           payments: null,
           issues: { blocking: 0 },
+          feedback: {
+            pending: {
+              count: 2,
+              offset: 0,
+              recent: [
+                {
+                  id: "guest-id",
+                  source: "guest",
+                  locale: "nl",
+                  at: now,
+                  status: "pending",
+                  canGrant: false,
+                  text: "Fewer clicks <script>unsafe()</script>",
+                },
+                {
+                  id: "member-id",
+                  source: "member",
+                  locale: "fr",
+                  at: now,
+                  status: "pending",
+                  canGrant: true,
+                  text: "I would like to edit the draft.",
+                },
+              ],
+            },
+            reviewed: {
+              count: 2,
+              offset: 0,
+              recent: [
+                {
+                  source: "guest",
+                  at: now,
+                  status: "granted",
+                  text: "A bigger preview",
+                },
+                {
+                  source: "member",
+                  at: now,
+                  status: "dismissed",
+                  text: "No feedback",
+                },
+              ],
+            },
+          },
         };
       }
       if (url.includes("action=issues"))
@@ -943,10 +988,36 @@ describe("admin HTML", () => {
     );
     expect(content.innerHTML).toContain("0 blocking issues");
     expect(content.innerHTML).toContain("Reddit (paid)");
+    expect(content.innerHTML).toContain("1 got a draft");
     expect(content.innerHTML).toContain("/pricing");
     expect(content.innerHTML).toContain("Last 30 minutes");
     expect(content.innerHTML).toContain("Chrome Store");
     expect(content.innerHTML).not.toContain("@example.com");
+  });
+
+  it("only offers a manual grant for linked, unresolved answers and escapes their text", async () => {
+    const { context, content } = buildAdminHarness();
+    context.state.currentView = "overview";
+    await context.loadView("overview");
+    const html = content.innerHTML;
+    expect(html).toContain("Paywall feedback");
+    expect(html).toContain("2 pending");
+    expect(html).toContain(
+      "Fewer clicks &lt;script&gt;unsafe()&lt;/script&gt;",
+    );
+    expect(html).not.toContain("<script>unsafe()");
+    const guest = html
+      .split('data-feedback-id="guest-id"')[1]
+      .split("</article>")[0];
+    expect(guest).toContain("Awaiting sign-in");
+    expect(guest).not.toContain('data-review="approve"');
+    expect(html.match(/data-review="approve"/g)).toHaveLength(1);
+    expect(html.match(/data-review="dismiss"/g)).toHaveLength(2);
+    expect(html).toContain("Granted");
+    expect(html).toContain("Dismissed");
+    expect(
+      context.fetchCalls.some((url) => url.includes("review-web-feedback")),
+    ).toBe(false);
   });
 
   it("labels MRR as Stripe-backed in the costs view", async () => {

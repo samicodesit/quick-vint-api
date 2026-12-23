@@ -1783,89 +1783,89 @@
             outline-offset: 3px;
         }
         #dashboardLayout[data-view="overview"] {
-            --fir: #4746bb;
-            --text-muted: #62677a;
-            --border-color: #e4e6ed;
-            --paper: #f6f7fb;
-            --ink: #17192a;
-            --iris: #514bd4;
-            --text-main: var(--ink);
-            color: var(--ink);
+            --fir:#146457;
+            --text-muted:#596965;
+            --border-color:#dfe6e2;
+            --paper:#f5f7f6;
+            --ink:#112e28;
+            --text-main:var(--ink);
+            color:var(--ink);
         }
-        [data-view="overview"] .nav-item.active, [data-view="overview"] .mobile-bottom-btn.active { color: #3935a6; background: #eaeaff; }
-        [data-view="overview"] .sidebar { background: white; }
-        [data-view="overview"] .main-content { background: var(--paper); }
-        [data-view="overview"] .top-bar { background: var(--paper); border: 0; }
-        [data-view="overview"] .top-bar .btn-primary { color: var(--ink); background: white; border: 1px solid #dfe1ea; box-shadow: 0 1px 2px #20224408; }
-        [data-view="overview"] .top-bar .btn-primary:hover { background: #eceef6; }
-        #contentArea[data-view="overview"] { padding-top: 4px; }
+        [data-view="overview"] .sidebar { background:white; }
+        [data-view="overview"] .main-content, [data-view="overview"] .top-bar { background:var(--paper); border:0; }
+        [data-view="overview"] .top-bar .btn-primary { color:var(--ink); background:white; border:1px solid var(--border-color); }
+        [data-view="overview"] .top-bar .btn-primary:hover { background:#ebf3ee; }
+        #contentArea[data-view="overview"] { padding-top:4px; }
         .ov {
-            --pad: clamp(16px,1.55vw,24px);
-            display: grid;
-            grid-template-columns: minmax(0, 1.75fr) minmax(302px, 1fr);
-            gap: 20px;
-            align-items: start;
-            font-size: 14px;
-            font-variant-numeric: tabular-nums;
+            --pad:clamp(16px,1.55vw,24px);
+            --gap:18px;
+            display:grid;
+            grid-template-columns:minmax(0,1.55fr) minmax(316px,1fr);
+            gap:var(--gap);
+            align-items:start;
+            font-size:14px;
+            font-variant-numeric:tabular-nums;
         }
-        .ov section { min-width: 0; }
-        .ov h3 { margin: 0; font-size: 17px; color: inherit; }
-        .ov h4 { font-size: 14px; letter-spacing: -.025em; font-weight: 630; }
-        .ov-panel { background: white; border-radius: 17px; border: 1px solid var(--border-color); box-shadow: 0 2px 3px #15153303; padding: var(--pad); }
-        .ov-head, .ov-compact, .ov-keys, .ov-scale, .ov-trials, .ov-legend, .ov-outcomes { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-        .ov-range { background: #f0f1f7; border-radius: 10px; padding: 3px; display:flex; }
-        .ov-range button { -webkit-tap-highlight-color: transparent; border: 0; color: #565d71; background: none; border-radius: 7px; padding: 8px 13px; font: 560 13px/1.25 var(--font-sans); cursor:pointer; }
-        .ov-range button:hover { color: var(--ink); }
-        .ov-range button[aria-pressed="true"] { color: #343096; background: white; box-shadow: 0 1px 4px #20245020; }
-        .ov-stats { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 21px 0 0; }
+        .ov-column { display:grid; gap:var(--gap); grid-template-columns:minmax(0,1fr); }
+        .ov section { min-width:0; }
+        .ov h3 { margin:0; font-size:17px; color:inherit; }
+        .ov h4 { font-size:14px; letter-spacing:-.025em; font-weight:630; }
+        .ov-panel { background:white; border-radius:16px; border:1px solid var(--border-color); padding:var(--pad); }
+        .ov-head,.ov-compact,.ov-keys,.ov-scale,.ov-outcomes,.ov-reddit { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+        .ov-head > span { color:var(--text-muted); font-size:13px; }
+        .ov-range { background:#edf1ef; border-radius:10px; padding:3px; display:flex; }
+        .ov-range button { -webkit-tap-highlight-color:transparent; border:0; color:var(--text-muted); background:none; border-radius:7px; padding:9px 13px; font:560 13px/1.25 var(--font-sans); cursor:pointer; }
+        .ov-range button:hover { color:var(--ink); }
+        .ov-range button[aria-pressed="true"] { color:var(--fir); background:white; box-shadow:0 1px 4px #203b3020; }
+        .ov-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:12px 0 0; }
         .ov-stats > div + div { border-left:1px solid var(--border-color); padding-left:clamp(12px,2.4vw,36px); }
-        .ov dt,.ov-scale,.ov-change,.ov-keys,.ov-outcomes,.ov-legend,.ov-feed time,.ov-feed li>span:last-child { color: var(--text-muted); font-size:13px; }
-        .ov dd,.ov-total { font:600 37px/1.18 var(--heading); letter-spacing:-.055em; margin-top:3px; }
-        .ov-stats > div:first-child dd { color: var(--iris); }
-        .ov-keys { justify-content:flex-start; flex-wrap:wrap; gap: 6px 15px; padding: 13px 0 0; }
-        .ov-keys b { color: var(--ink); font-weight:620; }
-        .ov-keys span { display:inline-flex; align-items:center; gap:5px; }
-        .ov-keys svg { color: #7d8098; }
+        .ov dt,.ov-scale,.ov-keys,.ov-outcomes,.ov-feed time,.ov-feed li>span:last-child { color:var(--text-muted); font-size:13px; }
+        .ov dd,.ov-total { font:600 36px/1.15 var(--heading); letter-spacing:-.045em; overflow-wrap:anywhere; }
+        .ov-keys { justify-content:flex-start; gap:6px 12px; margin-top:8px; }
+        .ov-keys b { color:var(--ink); font-weight:620; }
         .ov .ov-graph { padding-top:0; margin:0; }
-        .ov .ov-bars { height:92px; background:repeating-linear-gradient(to top,#eef0f6 0 1px, transparent 1px 23px); border-color:#dfe1ed; }
-        .ov .ov-slot { justify-content:center; padding-inline: 3px; }
-        .ov .ov-stack { max-width:32px; border-radius:4px 4px 0 0; background:#5652d6; }
-        .ov .ov-slot.selected { background:#eeeefe; }
-        .ov .ov-slot.selected .ov-stack { background:#302c99; }
+        .ov .ov-bars { height:76px; background:repeating-linear-gradient(to top,#edf1ef 0 1px,transparent 1px 19px); }
+        .ov .ov-slot { justify-content:center; padding-inline:3px; }
+        .ov .ov-stack { max-width:32px; border-radius:4px 4px 0 0; background:#398470; }
+        .ov .ov-slot.selected .ov-stack { background:#184837; }
         .ov .ov-axis { font-size:11px; }
-        .ov .ov-readout { position:static; color:var(--fir); }
-        .ov-scale { margin:19px 0 5px; font-size:12px; }
-        .ov-compact { margin-top: 17px; background:#f2f2ff; border-radius:10px; color:#363388; padding:12px 14px; justify-content:flex-start; gap:24px; font-size:13px; }
+        .ov-traffic .ov-readout { position:static; color:var(--fir); }
+        .ov-scale { margin:12px 0 4px; font-size:12px; }
+        .ov-compact,.ov-reddit { margin-top:12px; border-top:1px solid var(--border-color); padding-top:10px; justify-content:flex-start; gap:6px 20px; font-size:13px; }
         .ov-compact b { font-size:16px; margin-right:3px; }
-        .ov-lists { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; margin-top:22px; }
+        .ov-reddit b { display:flex; gap:6px; align-items:center; }
+        .ov-reddit b:before { content:""; width:8px; height:8px; background:#df5827; border-radius:50%; }
+        .ov-lists { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; }
         .ov-list { min-width:0; }
         .ov-rank { display:grid; grid-template-columns:minmax(0,1fr) 40px 40px; gap:6px; align-items:center; text-align:right; font-size:13px; min-height:36px; }
         .ov-rank:first-child { margin-bottom:5px; font-size:11px; color:var(--text-muted); }
         .ov-rank h4 { color:var(--ink); }
         .ov-rank > :first-child { text-align:left; }
-        .ov-rank > span:first-child { padding:6px 7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:5px; background:linear-gradient(to right,#eeeeff var(--share), transparent var(--share)); }
+        .ov-rank > span:first-child { padding:6px 7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:5px; background:linear-gradient(to right,#e9f4ee var(--share),transparent var(--share)); }
         .ov-list summary { cursor:pointer; padding:10px 0; color:var(--fir); font-size:13px; }
-        .ov-status { display:inline-flex; align-items:center; color:#146247; background:#e9f6f0; border-radius:8px; padding:7px 10px; text-decoration:none; font-size:12px; font-weight:570; }
+        .ov-day { grid-column:1/-1; background:var(--ink); color:white; border:0; }
+        .ov-status { display:inline-flex; align-items:center; color:#d5eee0; text-decoration:none; font-size:12px; font-weight:570; gap:7px; padding:4px 0; }
         .ov-status:hover { text-decoration:underline; }
-        .ov-alert { background:#fff0eb; color:#a4351c; }
-        .ov-notice { display:none; }
-        .ov-status.unknown { color:var(--text-muted); background: var(--paper); }
-        .ov-total { margin:19px 0 2px; display:flex; align-items:baseline; gap:8px; }
-        .ov-total span { font:550 14px/1.3 var(--font-sans); letter-spacing:-.01em; }
-        .ov-legend, .ov-outcomes { flex-wrap:wrap; justify-content:flex-start; gap:4px 14px; margin-top:10px; }
+        .ov-status:not(.unknown,.ov-alert):before { content:""; width:7px; height:7px; border-radius:50%; background:#88d5a5; }
+        .ov-alert { background:#ffdfcd; color:#882f16; border-radius:7px; padding:6px 10px; }
+        .ov-output { display:grid; grid-template-columns:minmax(175px,1fr) minmax(0,2fr) minmax(135px,auto); align-items:center; gap:28px; margin:8px 0 14px; }
+        .ov-total span { font:550 15px/1.3 var(--font-sans); letter-spacing:0; }
+        .ov-change { color:#bed1cb; font-size:12px; }
+        .ov-legend { display:grid; gap:6px; color:#e7f2ef; font-size:13px; }
+        .ov-outcomes { justify-content:flex-start; gap:4px 14px; margin-top:10px; }
         .ov-legend span,.ov-outcomes span { display:inline-flex; align-items:center; gap:6px; }
-        .ov-legend span:before,.ov-outcomes span:before { content:""; display:block; width:7px; height:7px; border-radius:50%; background:#1b916c; }
-        .ov-legend span+span:before { background:#34364f; }
+        .ov-legend span:before,.ov-outcomes span:before { content:""; display:block; width:8px; height:8px; border-radius:50%; background:#89e1af; }
+        .ov-legend span+span:before { background:#8baba7; }
+        .ov-outcomes span:first-child:before { background:#278064; }
         .ov-outcomes span:nth-child(2):before { background:#d99625; }
         .ov-outcomes span:nth-child(3):before { background:#dc5038; }
-        .ov-day .ov-bars { height:58px; background:none; }
-        .ov-day .ov-slot { padding-inline:1.5px; }
-        .ov-day .ov-stack { background:#34364f; border-radius:2px 2px 0 0; }
-        .ov-day .ov-stack span { background:#1b916c; }
-        .ov-day .ov-graph { margin:12px 0 17px; }
-        .ov-day .ov-readout { font-size:11px; }
-        .ov-trials { margin-top:16px; border-top:1px solid var(--border-color); padding-top:16px; }
-        .ov-trials strong { font-size:20px; }
+        .ov-day .ov-bars { height:48px; background:none; border-color:#ffffff30; }
+        .ov-day .ov-slot { padding-inline:2px; }
+        .ov-day .ov-stack,.ov-day .ov-slot.selected .ov-stack { background:#8baba7; border-radius:2px 2px 0 0; }
+        .ov-day .ov-stack span { background:#89e1af; }
+        .ov-day .ov-slot.selected { background:#ffffff22; }
+        .ov-day .ov-axis,.ov-day .ov-empty { color:#bed1cb; }
+        .ov-day .ov-readout:not(:empty) { font-size:12px; color:white; background:var(--ink); padding:2px; }
         .ov-feed { list-style:none; margin-top:10px; }
         .ov-feed li { display:grid; grid-template-columns:auto minmax(0,1fr) auto 5.2em; gap:8px; align-items:center; min-height:39px; }
         .ov-feed li>span:last-child { text-align:right; }
@@ -1875,7 +1875,6 @@
         .ov-result.ok { color:#15624d; background:#e5f3e9; }
         .ov-result.wait { color:#965411; background:#fff3d4; }
         .ov-result.bad { color:#ac3726; background:#ffeae4; }
-        .ov-metrics { margin-top:16px; }
         .ov-graph { position: relative; margin: 9px 0 23px; padding-top: 23px; }
         .ov-bars {
             display: flex;
@@ -1890,20 +1889,25 @@
         .ov-stack span { display: block; background: #55ab80; }
         .ov-axis { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; color: var(--text-muted); }
         .ov-readout { position: absolute; top: 0; left: 0; font-size: 12px; color: var(--fir); font-weight: 550; }
-        .ov-metrics > * {
-            display: grid;
-            grid-template-columns: 1fr auto 14px;
-            align-items: center;
-            gap: 10px;
-            color: inherit;
-            text-decoration: none;
-            padding: 12px 0;
-            border-top: 1px solid var(--border-color);
-        }
-        .ov-metrics strong { font-size: 18px; font-weight: 600; }
-        .ov-metrics a > span:last-child { color: #727975; font-size: 22px; line-height: 1; }
-        .ov-metrics a:hover { color: var(--fir); background: #f7faf8; }
-        .ov-metrics .ov-alert { color: #a6331d; font-weight: 600; }
+        .ov-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding-top:11px; border-top:1px solid #ffffff30; }
+        .ov-metrics > * { display:flex; gap:5px; align-items:baseline; justify-content:space-between; color:inherit; text-decoration:none; font-size:13px; overflow-wrap:anywhere; }
+        .ov-metrics > * + * { border-left:1px solid #ffffff30; padding-left:clamp(12px,2vw,28px); }
+        .ov-metrics span { color:#cbdbd7; }
+        .ov-metrics strong { font-size:21px; font-weight:600; }
+        .ov-metrics a:hover span { color:white; text-decoration:underline; }
+        .ov-day :focus-visible { outline-color:white; }
+        .ov-feedback article { margin-top:13px; padding:0 0 0 12px; border-left:3px solid #86c3aa; }
+        .ov-feedback article p { font-size:15px; line-height:1.45; overflow-wrap:anywhere; white-space:pre-line; max-height:12em; overflow:auto; }
+        .ov-feedback summary { cursor:pointer; }
+        .ov-feedback article b { display:block; font-size:13px; color:var(--fir); }
+        .ov-decision,.ov-pager { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; align-items:center; font-size:13px; }
+        .ov-feedback button { background:white; border:1px solid var(--border-color); font:550 13px/1.3 var(--font-sans); padding:7px 12px; min-height:44px; border-radius:9px; cursor:pointer; color:var(--ink); }
+        .ov-feedback button[data-review="approve"] { background:var(--fir); color:white; border-color:var(--fir); }
+        .ov-feedback button:hover { filter:brightness(.93); }
+        .ov-feedback button:disabled { opacity:.55; cursor:wait; }
+        .ov-feedback [role=status]:not(:empty) { color:#922e16; margin-top:10px; }
+        .ov-meta { display:flex; gap:10px; color:var(--text-muted); font-size:12px; margin-top:5px; }
+        .ov-older summary { color:var(--fir); margin-top:10px; padding:9px 0; font-size:13px; font-weight:600; }
         .report-head, .account-actions, .issue-line {
             display: flex;
             align-items: center;
@@ -1953,45 +1957,51 @@
         .ov-notes, .ov-empty { font-size: 13px; color: var(--text-muted); max-width: 76ch; margin-top: 18px; }
         .ov-notes summary { cursor: pointer; padding: 8px 0; width: fit-content; }
         .ov-notes p { margin: 4px 0 10px; }
-        @media (max-width: 1200px) {
+        @media (max-width: 1220px) {
             .ov-lists { grid-template-columns:minmax(0,1fr); gap:12px; }
-            .ov { gap:14px; }
+            .ov { --gap:14px; }
         }
-        @media (max-width: 1080px) {
-            :root { --sidebar-width: 178px; }
-        }
+        @media (max-width: 1080px) { :root { --sidebar-width: 178px; } }
         @media (max-width: 960px) {
-            .ov { grid-template-columns:minmax(0,1fr); }
-            .ov-notice { display:block; }
-            .ov-notice a { display:block; padding:12px 14px; }
-            .ov-day .ov-alert { display:none; }
+            .ov { grid-template-columns:minmax(0,1fr); --gap:12px; }
+            .ov-column { display:contents; }
+            .ov-rankings { order:1; }
+            .ov-guests { order:2; }
             .ov-lists { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
         }
         @media (max-width: 660px) {
-            .ov-lists { grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px; }
-            .ov-panel { border-radius:14px; padding:15px; }
+            .ov-lists { grid-template-columns:minmax(0,1fr); gap:14px; }
+            .ov { --pad:15px; }
             .ov h3 { font-size:16px; }
-            .ov-range button { min-height:44px; min-width:42px; padding:7px 10px; }
-            .ov-stats { margin-top:15px; }
-            .ov dd { font-size:30px; }
+            .ov-output { grid-template-columns:auto minmax(0,1fr); gap:10px; margin:9px 0; }
+            .ov .ov-legend { grid-column:1/-1; display:flex; gap:16px; }
+            .ov-total { font-size:32px; }
+            .ov-change { font-size:11px; }
+            .ov-metrics > * { flex-direction:column-reverse; text-align:left; align-items:start; justify-content:flex-end; line-height:1.28; font-size:12px; }
+            .ov-metrics strong { font-size:19px; }
+            .ov-metrics > * + * { padding-left:10px; }
+            .ov-day .ov-axis span:nth-child(even) { display:none; }
+            .ov-day .ov-readout { background:var(--ink); width:100%; font-size:11px; }
+            .ov-range button { min-height:40px; min-width:42px; padding:7px; }
+            .ov dd { font-size:28px; }
             .ov dt,.ov-keys,.ov-outcomes,.ov-legend { font-size:12px; }
-            .ov-compact { gap:14px; font-size:12px; padding:10px; }
+            .ov-compact,.ov-reddit { gap:6px 12px; font-size:12px; }
             .ov-compact b { font-size:15px; }
-            .ov-scale { margin-top:14px; font-size:11px; }
-            .ov .ov-bars { height:69px; }
-            .ov .ov-rank { min-height:37px; }
-            .ov .ov-rank:first-child { min-height:28px; }
+            .ov-scale { margin-top:10px; font-size:11px; }
+            .ov .ov-traffic .ov-bars { height:54px; }
             .ov .ov-slot { padding-inline:2px; }
             .ov .ov-day .ov-slot { padding-inline:1px; }
-            .ov-feed li { min-height:42px; }
+            .ov-feed li { min-height:40px; }
             .ov-keys { gap:6px 12px; }
             .ov .ov-readout { font-size:11px; }
         }
         @media (max-width: 370px) {
-            .ov-range button { min-width:32px; padding:6px; }
-            .ov-panel { padding:12px; }
-            .ov-compact { flex-wrap:wrap; gap:4px 12px; }
+            .ov-range button { min-width:34px; padding:5px; }
+            .ov { --pad:12px; }
             .ov-stats > div+div { padding-left:8px; }
+            .ov-output { grid-template-columns:minmax(0,1fr); }
+            .ov-output > div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; }
+            .ov .ov-legend { flex-wrap:wrap; gap:4px 10px; }
         }
         @media (max-width: 768px) {
             #dashboardLayout[data-view="overview"] .page-heading { display: grid; gap: 1px; }
@@ -2003,7 +2013,7 @@
             .sidebar-nav { padding-top: 0; }
             .mobile-bottom-btn { font-size: 13px; padding: 6px 2px; }
             [data-view="overview"] .mobile-bottom-btn { font-family:inherit; border-color:transparent; background:transparent; font-weight:550; }
-            [data-view="overview"] .mobile-bottom-btn.active { background:#eaeaff; }
+            [data-view="overview"] .mobile-bottom-btn.active { background:#e2eee7; color:var(--fir); }
             .toast { bottom:calc(4.5rem + env(safe-area-inset-bottom,0px)); right:1rem; max-width:calc(100% - 2rem); }
             .toast:not(.show) { transform:translateY(calc(100% + 6rem + env(safe-area-inset-bottom,0px))); }
             .ov-rank > span:first-child { white-space:normal; overflow-wrap:anywhere; }
@@ -2616,7 +2626,6 @@
             };
         }
 
-        const trafficStart = Date.parse("2026-12-22T19:16:00Z");
         let overviewPeriod = 60;
         const overviewCount = n => Number.isInteger(n) ? n.toLocaleString('en-GB') : 'Unavailable';
 
@@ -2661,61 +2670,159 @@
             const completed = members?.recentCompleted?.[overviewPeriod];
             const recent = `<div class="ov-compact"><span><b>${started ?? '&ndash;'}</b> guest trial${started===1?'':'s'}</span><span><b>${completed ?? '&ndash;'}</b> account draft${completed===1?'':'s'}</span></div>`;
             if (!t) return '<p class="ov-empty">Traffic unavailable. Refresh to try again.</p>' + recent;
+            const r = t.reddit;
             return `<dl class="ov-stats">
                 <div><dt>Visitors</dt><dd>${overviewCount(t.visitors)}</dd></div>
                 <div><dt>Page views</dt><dd>${overviewCount(t.views)}</dd></div>
                 <div><dt>Clicks</dt><dd>${overviewCount(t.store+t.app)}</dd></div>
             </dl>
-            <div class="ov-keys">
-                <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M12 8h9M8.5 14 4 6m11.5 8-4.5 8"/></svg>Chrome Store <b>${overviewCount(t.store)}</b></span>
-                <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h2"/></svg>Web app <b>${overviewCount(t.app)}</b></span>
-            </div>
+            <div class="ov-keys">Clicks to <span>Chrome Store <b>${overviewCount(t.store)}</b></span><span>Web app <b>${overviewCount(t.app)}</b></span></div>
             ${trafficGraph(t,Date.parse(asOf),overviewPeriod)}
             ${recent}
-            ${Date.parse(asOf) - overviewPeriod*60000 < trafficStart ? '<p class="ov-empty">Public page tracking started at ' + overviewTime(trafficStart) + '. Earlier clicks still count.</p>' : ''}
-            <div class="ov-lists">${trafficRanks('Top pages',t.pages,false)}${trafficRanks('Traffic sources',t.sources,true)}</div>
+            ${r?.visitors ? `<div class="ov-reddit"><b>Reddit ads</b><span>${overviewCount(r.visitors)} visited</span><span>${overviewCount(r.tried)} tried</span><span>${overviewCount(r.ready)} got a draft</span></div>` : ''}
             ${t.unidentified ? `<p class="ov-empty">${t.unidentified} ${t.unidentified===1?'view':'views'} without a browser ID.</p>` : ''}`;
         }
 
+        function trafficLists({traffic}) {
+            const t = traffic?.[overviewPeriod];
+            return t ? `<div class="ov-panel ov-lists">${trafficRanks('Traffic sources',t.sources,true)}${trafficRanks('Top pages',t.pages,false)}</div>` : '';
+        }
+
+        function feedbackList(page, queue, now) {
+            if (!page) return '<p class="ov-empty">Responses unavailable</p>';
+            const render = item => {
+                const at = Date.parse(item.at);
+                const mins = Math.max(0, Math.floor((now-at)/60000));
+                const time = mins < 1 ? 'Just now' : mins < 60 ? mins+'m ago' : mins < 1440 ? Math.floor(mins/60)+'h ago' : Math.floor(mins/1440)+'d ago';
+                const language = item.locale ? ' · '+escapeHtml(item.locale.toUpperCase()) : '';
+                const actions = item.status === 'pending' ?
+                    `<div class="ov-decision" data-feedback-id="${escapeAttribute(item.id)}">
+                        ${item.canGrant ? '<button type="button" data-review="approve">Approve &amp; grant 5</button>' : '<span>Awaiting sign-in</span>'}
+                        <button type="button" data-review="dismiss">Dismiss</button>
+                    </div>` : `<b>${item.status==='granted'?'Granted':'Dismissed'}</b>`;
+                return `<article><p dir="auto">${escapeHtml(item.text)}</p><div class="ov-meta"><span>${item.source==='guest'?'Guest':'Member'}${language}</span><time datetime="${new Date(at).toISOString()}">${time}</time></div>${actions}</article>`;
+            };
+            const list = page.recent;
+            const more = page.count > page.offset + list.length;
+            const pager = page.offset || more ? `<div class="ov-pager" data-queue="${queue}">
+                ${page.offset ? '<button type="button" data-offset="'+Math.max(0,page.offset-10)+'">Newer</button>' : ''}
+                ${more ? '<button type="button" data-offset="'+(page.offset+list.length)+'">Older</button>' : ''}</div>` : '';
+            const extra = list.length>2 ? `<details class="ov-older"><summary>Show ${list.length-2} more</summary>${list.slice(2).map(render).join('')}</details>` : '';
+            return list.slice(0,2).map(render).join('') + extra + pager;
+        }
+
+        function sellerFeedbackMarkup(feedback, now) {
+            const {pending,reviewed} = feedback || {};
+            return `<div class="ov-head"><h3 tabindex="-1">Paywall feedback</h3><span data-review-count>${pending ? overviewCount(pending.count)+' pending' : ''}</span></div>
+                <div data-feedback-list="pending">${feedbackList(pending,'pending',now)}</div>
+                ${reviewed?.count ? `<details class="ov-older"><summary>Reviewed · Last 7 days (${overviewCount(reviewed.count)})</summary><div data-feedback-list="reviewed">${feedbackList(reviewed,'reviewed',now)}</div></details>` : ''}
+                <div role="status" data-review-message></div>`;
+        }
+
+        function bindFeedback(panel, feedback) {
+            if (!panel) return;
+            let busy = false;
+            const message = panel.querySelector('[data-review-message]');
+            panel.onclick = async event => {
+                const button = event.target.closest('button');
+                if (!button || busy) return;
+                const locked = [...panel.querySelectorAll('button')];
+                busy = true;
+                locked.forEach(b => b.disabled = true);
+                message.textContent = '';
+                try {
+                    const list = button.closest('[data-feedback-list]');
+                    const queue = list.dataset.feedbackList;
+                    if (button.dataset.offset != null) {
+                        const offset = Number(button.dataset.offset);
+                        const next = await fetchAPI('/api/admin?action=feedback-page&queue='+queue+'&offset='+offset);
+                        feedback[queue] = next;
+                        list.innerHTML = feedbackList(next,queue,Date.now());
+                        list.tabIndex = -1;
+                        list.focus({preventScroll:true});
+                        list.scrollIntoView({block:'nearest'});
+                        return;
+                    }
+                    const controls = button.closest('[data-feedback-id]');
+                    const id = controls.dataset.feedbackId;
+                    const decision = button.dataset.review;
+                    const {status} = await fetchAPI('/api/admin?action=review-web-feedback', {
+                        method:'POST', body:JSON.stringify({id,decision})
+                    });
+                    if (status === 'unavailable' || status === 'missing') {
+                        message.textContent = 'Could not apply this decision. Refresh to check eligibility.';
+                        return;
+                    }
+                    const outcome = document.createElement('b');
+                    outcome.textContent = status.endsWith('granted') ? 'Granted' : 'Dismissed';
+                    outcome.tabIndex = -1;
+                    controls.replaceWith(outcome);
+                    outcome.focus({preventScroll:true});
+                    const pending = feedback.pending;
+                    pending.count = Math.max(0,pending.count-1);
+                    panel.querySelector('[data-review-count]').textContent = overviewCount(pending.count)+' pending';
+                    const older = list.querySelector('[data-offset]:last-child');
+                    if (older && Number(older.dataset.offset)>pending.offset) older.dataset.offset = Number(older.dataset.offset)-1;
+                } catch {
+                    message.textContent = 'Could not confirm. Refresh to check and try again.';
+                } finally {
+                    busy = false;
+                    locked.forEach(b => b.disabled = false);
+                    if (button.isConnected) button.focus({preventScroll:true});
+                }
+            };
+        }
+
         function overviewMarkup(data) {
-            const { guest, members, signups, payments, issues, asOf } = data;
+            const { guest, members, signups, payments, issues, feedback, asOf } = data;
             const now = Date.parse(asOf);
             const count = overviewCount;
             const drafts = guest && members ? guest.completed + members.completed : null;
             const previous = guest && members ? guest.previousCompleted + members.previousCompleted : null;
-            const change = drafts == null ? '' : `<div class="ov-change">${drafts===previous?'Same as':count(Math.abs(drafts-previous))+(drafts>previous?' more than':' fewer than')} previous 24h</div>`;
+            const change = drafts == null ? '' : `<span class="ov-change">${drafts===previous?'Same as':count(Math.abs(drafts-previous))+(drafts>previous?' more than':' fewer than')} previous 24h</span>`;
             const metric = (title, value, href) => {
                 const body = `<span>${title}</span><strong>${count(value)}</strong>`;
-                return href ? `<a href="/admin/${href}" onclick="return handleAdminNav(event, '${href}')">${body}<span aria-hidden="true">&rsaquo;</span></a>` : `<div>${body}</div>`;
+                return href ? `<a href="/admin/${href}" onclick="return handleAdminNav(event, '${href}')">${body}</a>` : `<div>${body}</div>`;
             };
             const issuesLink = `<a href="/admin/reports" onclick="return handleAdminNav(event, 'reports')" class="ov-status ${!issues?'unknown':issues.blocking?'ov-alert':''}">${issues ? count(issues.blocking)+' blocking issue'+(issues.blocking===1?'':'s') : 'Issues unavailable'}</a>`;
             return `<div class="ov">
-                ${issues?.blocking ? `<div class="ov-notice">${issuesLink}</div>` : ''}
-                <section class="ov-panel ov-traffic">
-                    <div class="ov-head"><h3>Traffic</h3>
-                    <div class="ov-range" role="group" aria-label="Traffic period">
-                        ${[30,60,180,360].map(n=>`<button type="button" data-period="${n}" aria-pressed="${overviewPeriod===n}" aria-label="Last ${n===30?'30 minutes':n===60?'hour':n/60+' hours'}">${n===30?'30m':n/60+'h'}</button>`).join('')}
-                    </div></div>
-                    <div class="ov-snapshot">${trafficMarkup(data)}</div>
-                </section>
                 <section class="ov-panel ov-day">
                     <div class="ov-head"><h3>Last 24 hours</h3>${issuesLink}</div>
-                    <div class="ov-total">${count(drafts)} <span>drafts generated</span></div>${change}
-                    <div class="ov-legend"><span>${guest ? count(guest.completed) + (guest.completed === 1 ? ' guest draft' : ' guest drafts') : 'Guest drafts unavailable'}</span><span>${members ? count(members.completed) + (members.completed === 1 ? ' account draft' : ' account drafts') : 'Account drafts unavailable'}</span></div>
-                    ${overviewGraph(guest,members,now)}
-                    <div class="ov-trials"><h4>Guest trials</h4><strong>${count(guest?.started)}</strong></div>
-                    ${guest?`<div class="ov-outcomes"><span>${count(guest.completed)} completed</span><span>${count(guest.pending)} pending</span><span>${count(guest.failed)} failed</span></div>`:''}
-                    ${overviewGuestList(guest,now)}
+                    <div class="ov-output">
+                        <div>
+                            <div class="ov-total">${count(drafts)} <span>${drafts===1?'draft':'drafts'}</span></div>${change}
+                        </div>
+                        ${overviewGraph(guest,members,now)}
+                        <div class="ov-legend"><span>${guest ? count(guest.completed) + (guest.completed === 1 ? ' guest draft' : ' guest drafts') : 'Guest drafts unavailable'}</span><span>${members ? count(members.completed) + (members.completed === 1 ? ' account draft' : ' account drafts') : 'Account drafts unavailable'}</span></div>
+                    </div>
                     <div class="ov-metrics">
                         ${metric('Active accounts', members?.active, 'users')}
                         ${metric('New accounts', signups?.count, 'acquisition')}
                         ${metric('Guest credit packs sold', payments?.count)}
                     </div>
                 </section>
+                <div class="ov-column">
+                    <section class="ov-panel ov-traffic">
+                        <div class="ov-head"><h3>Traffic</h3>
+                        <div class="ov-range" role="group" aria-label="Traffic period">
+                            ${[30,60,180,360].map(n=>`<button type="button" data-period="${n}" aria-pressed="${overviewPeriod===n}" aria-label="Last ${n===30?'30 minutes':n===60?'hour':n/60+' hours'}">${n===30?'30m':n/60+'h'}</button>`).join('')}
+                        </div></div>
+                        <div class="ov-snapshot">${trafficMarkup(data)}</div>
+                    </section>
+                    <div class="ov-rankings">${trafficLists(data)}</div>
+                </div>
+                <div class="ov-column">
+                    <section class="ov-panel ov-feedback">${sellerFeedbackMarkup(feedback,now)}</section>
+                    <section class="ov-panel ov-guests">
+                        <div class="ov-head"><h3>Guest trials</h3><span>${count(guest?.started)} in 24h</span></div>
+                        ${guest?`<div class="ov-outcomes"><span>${count(guest.completed)} completed</span><span>${count(guest.pending)} pending</span><span>${count(guest.failed)} failed</span></div>`:''}
+                        ${overviewGuestList(guest,now)}
+                    </section>
+                </div>
             </div>
             <details class="ov-notes"><summary>How these numbers work</summary>
             <p>Visitors are distinct browsers with an ID. Views include public pages and the web app. Clicks count links to the Chrome Store or web app, not installs. The source comes from the current visit. Missing referrers can look like direct traffic.</p>
-            <p>Unattributed events have no recorded source. Blockers can hide visits. Charts use your local time.</p>
+            <p>Reddit ads count tracked browsers from paid Reddit links in this period. Tried and got a draft count their guest web attempts and results, excluding extension activity. Blockers can hide visits. Charts use your local time.</p>
             <p>Trials count first draft requests without sign-in. Account drafts include paid guest wallets. Active accounts generated a draft. New accounts can include wallets. Guest sales count confirmed packs only. Issues include open and acknowledged blockers seen in the last 24 hours.</p></details>`;
         }
 
@@ -2732,6 +2839,7 @@
                 if (!current()) return;
                 const open = container.querySelector?.('.ov-notes')?.open;
                 container.innerHTML = overviewMarkup(data);
+                bindFeedback(container.querySelector?.('.ov-feedback'), data.feedback);
                 if (open) container.querySelector('.ov-notes').open = true;
                 const snapshot = container.querySelector?.('.ov-snapshot');
                 if (snapshot) {
@@ -2742,6 +2850,7 @@
                         overviewPeriod = next;
                         buttons.forEach(item => item.setAttribute('aria-pressed',String(item === button)));
                         snapshot.innerHTML = trafficMarkup(data);
+                        container.querySelector('.ov-rankings').innerHTML = trafficLists(data);
                         bindBarChart(snapshot);
                     });
                     bindBarChart(snapshot);

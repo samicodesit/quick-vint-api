@@ -34,6 +34,7 @@ export type UsagePlanStatus =
   | "payment_required";
 
 export interface UsageResponse {
+  webFeedbackSeen?: true;
   hasCompletedDraft?: boolean;
   allowModelAfterTrial?: boolean;
   plan: {
@@ -89,7 +90,7 @@ export class UsageRequestError extends Error {
 }
 
 const PROFILE_SELECT =
-  "id, api_calls_this_month, subscription_status, subscription_tier, current_period_end, is_legacy_plan, seller_interval, seller_reset_at, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, paid_access_expires_at";
+  "id, api_calls_this_month, subscription_status, subscription_tier, current_period_end, is_legacy_plan, seller_interval, seller_reset_at, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, paid_access_expires_at, web_feedback_seen_at";
 
 function nonNegativeNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -385,6 +386,7 @@ export async function getUsageForBearer(
 
   return {
     ...buildUsageResponse(profile, capacity, minuteRemaining, new Date()),
+    ...(data.web_feedback_seen_at ? { webFeedbackSeen: true as const } : {}),
     ...(allowsModelAfterTrial(profile, capacity, user.email)
       ? { allowModelAfterTrial: true }
       : {}),

@@ -265,6 +265,24 @@ it("returns a receipt after completion and binds the claim to the authenticated 
   expect(mocks.create).toHaveBeenCalledTimes(1);
 });
 
+it("links feedback only through the verified web receipt handoff", async () => {
+  const receipt = randomUUID(),
+    id = randomUUID();
+  mocks.user.mockResolvedValue({ data: { user: { id } } });
+  expect(
+    (
+      await request(
+        { receipt, webFeedback: true },
+        { authorization: "Bearer fixture" },
+      )
+    ).body,
+  ).toEqual({ claimed: true });
+  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("claim_feedback_draft", {
+    p_receipt: receipt,
+    p_owner: id,
+  });
+});
+
 it("keeps a native receipt retryable until a verified owner gets a definitive claim", async () => {
   const receipt = randomUUID();
   const headers = {

@@ -2,11 +2,14 @@ import { mountSellerPlans } from "../../data/sellerPlans.js";
 import { batchEntryCopy, type BatchOffer } from "./batchEntryCopy";
 import { createPaywallDialog } from "./paywall";
 import { getUiLocale } from "./ui";
+import { showFeedbackGift } from "./feedbackGift";
 
 export function mountGuestBatchPlans(
   host: HTMLElement,
   onContinue: (selection?: BatchOffer["selection"]) => Promise<void>,
+  guest: { receipt: string; signIn: () => void },
 ) {
+  let disposeGift: (() => void) | undefined;
   const { dialog, find } = createPaywallDialog(
     host.parentElement ?? document.body,
   );
@@ -23,10 +26,15 @@ export function mountGuestBatchPlans(
     document.body.style.overflow = overflow;
     if (previous?.isConnected) previous.focus({ preventScroll: true });
   };
-  find("button").onclick = close;
+  const dismiss = () => {
+    if (!dialog.open) return;
+    close();
+    disposeGift = showFeedbackGift(host.parentElement ?? document.body, guest);
+  };
+  find("button").onclick = dismiss;
   dialog.oncancel = (event) => {
     event.preventDefault();
-    close();
+    dismiss();
   };
   dialog.onclick = (event) => {
     if (event.target !== dialog) return;
@@ -37,7 +45,7 @@ export function mountGuestBatchPlans(
       event.clientY < box.top ||
       event.clientY > box.bottom
     )
-      close();
+      dismiss();
   };
   // Sign-in checks for existing credits before offering a paid checkout.
   list.addEventListener("seller-selection", () => {
@@ -64,6 +72,7 @@ export function mountGuestBatchPlans(
       heading.focus({ preventScroll: true });
     },
     dispose() {
+      disposeGift?.();
       close();
       dialog.remove();
     },

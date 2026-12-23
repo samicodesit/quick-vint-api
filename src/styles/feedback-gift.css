@@ -1,0 +1,184 @@
+html:has(.feedback-gift[open]) {
+  overflow: hidden;
+}
+dialog.feedback-gift {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 24px;
+  padding: 18px clamp(18px, 5vw, 30px) 13px;
+  background:
+    radial-gradient(ellipse 75% 37% at 50% 0%, #d7f4e4, transparent), white;
+  box-shadow: 0 20px 70px #112b2330;
+  font-family: var(--autolister-font-ui, system-ui, sans-serif);
+  text-align: center;
+  color: #111615;
+  overflow-wrap: anywhere;
+}
+.feedback-gift::backdrop {
+  background: rgb(8 19 16 / 48%);
+}
+.feedback-gift .gift-art {
+  display: block;
+  width: min(254px, 92%);
+  height: auto;
+  margin: 0 auto 5px;
+}
+.feedback-gift h2 {
+  margin: 0;
+  font: inherit;
+  font-weight: 720;
+  font-size: clamp(26px, 6.6vw, 32px);
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  outline: none;
+}
+.feedback-gift form {
+  margin: 0;
+}
+.feedback-gift label {
+  display: block;
+  margin: 10px auto 16px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #3d4642;
+  text-wrap: balance;
+}
+.feedback-gift textarea {
+  display: block;
+  background: #fcfcfb;
+  color: #111615;
+  border: 1px solid #c9d2cd;
+  border-radius: 12px;
+  padding: 12px 14px;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  min-height: 84px;
+  resize: vertical;
+}
+.feedback-gift textarea:focus {
+  border-color: #237657;
+  outline: 3px solid #e1f3eb;
+}
+.feedback-gift [role="alert"]:not(:empty) {
+  margin: 8px 0 0;
+  color: #a52a21;
+  font-size: 14px;
+  text-align: start;
+}
+.feedback-gift button {
+  padding: 0 12px;
+  border: 0;
+  cursor: pointer;
+  min-height: 44px;
+  background: transparent;
+  color: #4f5953;
+  font: inherit;
+  font-weight: 550;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+.feedback-gift button:focus-visible {
+  outline: 3px solid #26735c;
+  outline-offset: 2px;
+}
+.feedback-gift .gift-close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  border-radius: 50%;
+  width: 44px;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1;
+}
+.feedback-gift .gift-submit {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  min-height: 48px;
+  padding: 10px;
+  background: #121715;
+  color: white;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 630;
+}
+.feedback-gift .gift-submit:disabled {
+  opacity: 0.72;
+}
+.feedback-gift p {
+  margin: 12px auto 0;
+  color: #535d58;
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.feedback-gift form[hidden] + p {
+  font-size: 16px;
+  margin-bottom: 18px;
+}
+.feedback-gift form[hidden] ~ button {
+  margin-bottom: 13px;
+}
+.feedback-gift .gift-skip {
+  margin-top: 2px;
+}
+@media (hover: hover) {
+  .feedback-gift .gift-submit:hover {
+    background: #164a36;
+  }
+  .feedback-gift .gift-skip:hover {
+    color: #121715;
+    text-decoration: underline;
+  }
+  .feedback-gift .gift-close:hover {
+    background: #00000008;
+  }
+}
+@media (max-height: 515px) {
+  .feedback-gift .gift-art {
+    height: 60px;
+  }
+  .feedback-gift label {
+    margin: 7px 0 12px;
+  }
+  .feedback-gift textarea {
+    height: 84px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feedback-gift[open] {
+    animation: gift-arrive 0.16s ease-out;
+  }
+  .feedback-gift .gift-box,
+  .feedback-gift .gift-sparks {
+    transform-origin: center;
+    animation: gift-pop 0.37s cubic-bezier(0.15, 0.83, 0.3, 1.3);
+  }
+  .feedback-gift .gift-sparks {
+    animation-duration: 0.46s;
+  }
+  @keyframes gift-arrive {
+    from {
+      opacity: 0.5;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes gift-pop {
+    from {
+      opacity: 0.1;
+      transform: scale(0.62) rotate(5deg);
+    }
+  }
+}

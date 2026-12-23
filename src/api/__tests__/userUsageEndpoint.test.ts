@@ -202,6 +202,14 @@ describe("authenticated mobile usage endpoint", () => {
     },
   );
 
+  it("suppresses the feedback offer across devices without sending the timestamp or response", async () => {
+    const profile = { ...freeProfile, web_feedback_seen_at: now.toISOString() };
+    const response = await invokeHandler(profile);
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toHaveProperty("webFeedbackSeen", true);
+    expect(response.body).not.toHaveProperty("web_feedback_seen_at");
+  });
+
   it("returns a newly detected pause on the first usage response", async () => {
     pauseMock.mockResolvedValue({
       paused: true,

@@ -73,7 +73,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return fallback(403);
   if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json")
     return fallback(415);
-  const claim = z.object({ receipt: z.uuid() }).strict().safeParse(req.body);
+  const claim = z
+    .object({ receipt: z.uuid(), webFeedback: z.literal(true).optional() })
+    .strict()
+    .safeParse(req.body);
   if (claim.success) {
     // A paused rollout must still let sellers keep an already issued draft.
     const token = req.headers.authorization?.match(/^Bearer\s+(\S+)$/)?.[1];
@@ -84,6 +87,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         error,
       } = await getDirectUser(token);
       if (error || !user) return fallback(401);
+      if (!extension && claim.data.webFeedback) {
+        const result = await supabase.rpc("claim_feedback_draft", {
+          p_receipt: claim.data.receipt,
+          p_owner: user.id,
+        });
+        if (result.error || typeof result.data !== "boolean")
+          return fallback(503);
+        return res.status(200).json({ claimed: result.data });
+      }
       const claimed = await step("claim", claim.data.receipt, {
         p_owner: user.id,
       });

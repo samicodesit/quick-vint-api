@@ -1,15 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import handler from "../../../api/admin/index";
 
-const { from } = vi.hoisted(() => ({ from: vi.fn() }));
-vi.mock("../../../utils/supabaseClient", () => ({ supabase: { from } }));
+const { from, rpc } = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
+vi.mock("../../../utils/supabaseClient", () => ({ supabase: { from, rpc } }));
 vi.mock("resend", () => ({ Resend: class {} }));
 
 const now = "2026-12-22T11:15:00.000Z";
 const ago = (hours: number) =>
   new Date(Date.parse(now) - hours * 3_600_000).toISOString();
 
-async function request(secret = "admin", method = "GET") {
+async function request(
+  secret = "admin",
+  method = "GET",
+  action = "overview",
+  body?: unknown,
+  extra = {},
+) {
   const res: any = {
     setHeader: vi.fn(),
     status: vi.fn().mockReturnThis(),
@@ -19,7 +25,8 @@ async function request(secret = "admin", method = "GET") {
     {
       method,
       headers: { authorization: `Bearer ${secret}`, host: "localhost" },
-      query: { action: "overview" },
+      query: { action, ...extra },
+      body,
     } as any,
     res,
   );
@@ -47,6 +54,15 @@ function mockTables(tables: Record<string, Row[]>, broken = "") {
       },
       eq(key: string, value: string) {
         data = data.filter((row) => row[key] === value);
+        return q;
+      },
+      is(key: string, value: null) {
+        data = data.filter((row) => (row[key] ?? null) === value);
+        return q;
+      },
+      or(value: string) {
+        expect(value).toBe("rewarded_at.not.is.null,dismissed_at.not.is.null");
+        data = data.filter((row) => row.rewarded_at || row.dismissed_at);
         return q;
       },
       in(key: string, values: string[]) {
@@ -81,6 +97,7 @@ function mockTables(tables: Record<string, Row[]>, broken = "") {
 describe("GET admin overview", () => {
   beforeEach(() => {
     from.mockReset();
+    rpc.mockReset();
     vi.stubEnv("ADMIN_SECRET", "admin");
     vi.useFakeTimers();
     vi.setSystemTime(new Date(now));
@@ -132,6 +149,10 @@ describe("GET admin overview", () => {
     const hourly = [1, ...Array(22).fill(0), 1];
     expect(res.body).toEqual({
       asOf: now,
+      feedback: {
+        pending: { count: 0, offset: 0, recent: [] },
+        reviewed: { count: 0, offset: 0, recent: [] },
+      },
       traffic: expect.any(Object),
       guest: {
         recentStarted: { 30: 1, 60: 2, 180: 3, 360: 3 },
@@ -234,5 +255,129 @@ describe("GET admin overview", () => {
     expect(body.members.completed).toBe(0);
     expect(body.payments.count).toBe(0);
     expect(JSON.stringify(body)).not.toContain("private diagnostic");
+  });
+
+  it("keeps older pending answers and redacts identifiers while bounding history", async () => {
+    const reply = {
+      created_at: ago(1),
+      feedback:
+        "Try a demo! email@example.com https://example.com +31612345678",
+      locale: "nl",
+      source: "guest",
+    };
+    mockTables({
+      web_paywall_feedback: [
+        { ...reply, id: "1", owner_id: "private", created_at: ago(240) },
+        { ...reply, id: "2" },
+        { ...reply, id: "3", rewarded_at: ago(0.5) },
+        { ...reply, id: "4", dismissed_at: ago(0.5), created_at: ago(200) },
+      ],
+    });
+    const { body } = await request();
+    expect(body.feedback.pending).toMatchObject({
+      count: 2,
+      recent: [
+        { id: "2", canGrant: false, status: "pending" },
+        { id: "1", canGrant: true, status: "pending" },
+      ],
+    });
+    expect(body.feedback.reviewed).toMatchObject({
+      count: 1,
+      recent: [
+        { status: "granted", text: "Try a demo! [email] [url] [number]" },
+      ],
+    });
+    expect(JSON.stringify(body)).not.toMatch(
+      /private|owner_id|example.com|31612345678/,
+    );
+    const page = await request("admin", "GET", "feedback-page", null, {
+      queue: "pending",
+      offset: "1",
+    });
+    expect(page.body.recent).toHaveLength(1);
+    expect(
+      (await request("bad", "GET", "feedback-page")).status,
+    ).toHaveBeenCalledWith(401);
+    expect(
+      (
+        await request("admin", "GET", "feedback-page", null, {
+          queue: "pending",
+          offset: "-1",
+        })
+      ).status,
+    ).toHaveBeenCalledWith(400);
+  });
+
+  it("accepts only validated, authorized reviews and passes no client-controlled owner or amount", async () => {
+    const id = "a423926a-35a6-4bf5-8027-8ab335c71110";
+    const action = "review-web-feedback";
+    const input = { id, decision: "approve" };
+    expect(
+      (await request("bad", "POST", action, input)).status,
+    ).toHaveBeenCalledWith(401);
+    expect(
+      (await request("admin", "GET", action, input)).status,
+    ).toHaveBeenCalledWith(400);
+    for (const invalid of [
+      { ...input, amount: 50 },
+      { ...input, id: "foo" },
+      { id, decision: "grant" },
+    ]) {
+      expect(
+        (await request("admin", "POST", action, invalid)).status,
+      ).toHaveBeenCalledWith(400);
+    }
+    expect(rpc).not.toHaveBeenCalled();
+    for (const result of [
+      "granted",
+      "already_granted",
+      "already_dismissed",
+      "unavailable",
+      "missing",
+      "dismissed",
+    ]) {
+      rpc.mockResolvedValueOnce({ data: result, error: null });
+      const decision = result === "dismissed" ? "dismiss" : "approve";
+      expect(
+        (await request("admin", "POST", action, { id, decision })).body,
+      ).toEqual({ status: result });
+      expect(rpc).toHaveBeenLastCalledWith("review_web_feedback", {
+        p_id: id,
+        p_decision: decision,
+      });
+    }
+    rpc.mockResolvedValueOnce({ error: "private" });
+    expect(
+      (await request("admin", "POST", action, input)).status,
+    ).toHaveBeenCalledWith(503);
+  });
+  it("counts unique Reddit visitors who tried the web tool without treating drafts as clicks", async () => {
+    const row = {
+      source: "mobile_web",
+      endpoint: "/event/first_draft_step",
+      visitor: "v",
+      visit: "s",
+      created_at: ago(0.2),
+    };
+    mockTables({
+      api_logs: [
+        {
+          ...row,
+          endpoint: "/event/web_app_view",
+          created_at: ago(0.3),
+          channel: "reddit_paid",
+        },
+        { ...row, step: "requested" },
+        { ...row, step: "requested" },
+        { ...row, step: "ready", created_at: ago(0.1) },
+        { ...row, step: "requested", visitor: "other" },
+      ],
+    });
+    expect((await request()).body.traffic[60]).toMatchObject({
+      app: 0,
+      store: 0,
+      views: 1,
+      reddit: { visitors: 1, tried: 1, ready: 1 },
+    });
   });
 });

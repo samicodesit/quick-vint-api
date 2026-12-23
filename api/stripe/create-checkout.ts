@@ -304,7 +304,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           stripe,
           profile.email,
         );
-        if (recoveredBilling) {
+        // A guest may still be using this subscription on another device.
+        // Let verified recovery transfer both Stripe IDs and the usage state.
+        if (
+          !creditPack &&
+          recoveredBilling &&
+          (recoveredBilling.guest || !profile.hasVerifiedEmail)
+        ) {
+          return res.status(200).json({
+            url: STRIPE_BILLING_PORTAL_LOGIN_URL,
+            mode: "portal",
+            reason: "existing_active_subscription",
+          });
+        }
+        if (
+          recoveredBilling &&
+          !recoveredBilling.guest &&
+          profile.hasVerifiedEmail
+        ) {
           customerId = recoveredBilling.customerId;
           activeSubscriptionId = recoveredBilling.subscriptionId;
           const { error: repairError } = await supabase

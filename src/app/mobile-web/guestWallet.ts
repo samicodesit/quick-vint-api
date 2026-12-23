@@ -1,9 +1,9 @@
 import type { Session } from "@supabase/supabase-js";
 import { getBrowserSession, guestWalletAuth } from "./auth";
 
-type Pack = "credits_10" | "credits_30";
-type Choice = { id: Pack; email?: string; itemId?: string; owner?: string };
-type Pending = Omit<Choice, "email"> & {
+type Interval = "once" | "monthly" | "annual";
+type Choice = { id: string; mode?: Interval; itemId?: string; owner?: string };
+type Pending = Choice & {
   requestId: string;
   previousSessionId?: string;
   address?: string;
@@ -13,7 +13,12 @@ type Pending = Omit<Choice, "email"> & {
   activation?: Session;
   verified?: string;
 };
-type Receipt = { owner: string; deviceKey: string; sessionId: string };
+type Receipt = {
+  owner: string;
+  deviceKey: string;
+  sessionId: string;
+  mode?: Interval;
+};
 type Settlement =
   | { status: "pending" | "expired" }
   | { status: "paid"; session: Session; itemId?: string };
@@ -68,7 +73,7 @@ function read(): Pending | null {
   );
   if (
     pending &&
-    (!["credits_10", "credits_30"].includes(pending.id) ||
+    (!validChoice(pending.id, pending.mode) ||
       !/^[0-9a-f]{64}$/.test(pending.deviceKey) ||
       (pending.sessionId !== undefined && !validSession(pending.sessionId)))
   )
@@ -85,7 +90,7 @@ export function readGuestPack() {
     const pending = read();
     if (!pending?.sessionId) return null;
     const { id, owner, itemId, requestId } = pending;
-    return { id, owner, itemId, requestId };
+    return { id, owner, itemId, requestId, mode: pending.mode ?? "once" };
   } catch {
     return null;
   }
@@ -98,6 +103,7 @@ function wallet(owner: string): Receipt | null {
     );
     return record &&
       owner &&
+      (record.mode ?? "once") === "once" &&
       record.owner === owner &&
       validSession(record.sessionId) &&
       /^[a-f0-9]{64}$/.test(record.deviceKey)
@@ -127,11 +133,17 @@ async function account(owner?: string) {
   return session;
 }
 
-async function post(body: Record<string, string>, token?: string) {
+async function post(body: Record<string, string | boolean>, token?: string) {
   const response = await fetch("/api/stripe/guest-checkout", {
     method: "POST",
     cache: "no-store",
-    credentials: "omit",
+    // Protected previews require the hosting provider's same-origin cookie.
+    // The production API authenticates with the device proof or bearer alone.
+    credentials:
+      window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.protectedPreview &&
+      location.hostname.endsWith(".vercel.app")
+        ? "same-origin"
+        : "omit",
     redirect: "error",
     mode: "same-origin",
     signal: AbortSignal.timeout(20000),
@@ -179,15 +191,119 @@ async function check(sessionId: string) {
   return status;
 }
 
-export function startGuestPack({ id, email, itemId, owner }: Choice) {
+function validChoice(id: string, mode: Interval = "once") {
+  return mode === "once"
+    ? id === "credits_10" || id === "credits_30"
+    : (mode === "annual" || mode === "monthly") &&
+        (id === "starter" || id === "pro");
+}
+
+function reservation(
+  { id, mode = "once", owner, itemId }: Choice,
+  previous?: Receipt,
+): Pending {
+  if (!validChoice(id, mode) || (owner && (!previous || mode !== "once")))
+    return fail();
+  // Don't invite a payment without persistent storage for the return trip.
+  const probe = pendingKey + ":probe";
+  for (const storage of [localStorage, sessionStorage]) {
+    storage.setItem(probe, "1");
+    storage.removeItem(probe);
+  }
+  return {
+    id,
+    owner,
+    itemId,
+    mode,
+    previousSessionId: previous?.sessionId,
+    requestId: crypto.randomUUID(),
+    deviceKey:
+      previous?.deviceKey ?? hex(crypto.getRandomValues(new Uint8Array(32))),
+  };
+}
+
+function purchase(p: Pending): Record<string, string | boolean> {
+  const { id, requestId, deviceKey, mode = "once" } = p;
+  return {
+    requestId,
+    deviceKey,
+    ...(mode === "once"
+      ? { checkoutType: "credit_pack", packId: id }
+      : { checkoutType: "subscription", tier: id, interval: mode }),
+  };
+}
+
+let revision = 0;
+export function invalidateGuestExpress() {
+  ++revision;
+}
+export async function prepareGuestExpress(choice: {
+  id: string;
+  mode: Interval;
+  itemId?: string;
+}) {
+  // Recurring plans require a duplicate-subscription check before payment.
+  if (choice.mode !== "once") return fail("invalid_choice");
+  const current = ++revision;
+  const p = reservation(choice);
+  const checkReady = async () => {
+    await account();
+    if (current !== revision || read()) return fail("checkout_pending");
+  };
+  await checkReady();
+  const data = await post({
+    ...purchase(p),
+    action: "start",
+    direct: true,
+    express: true,
+  });
+  await checkReady();
+  const { sessionId, clientSecret, requestId } = data;
+  if (
+    !validSession(sessionId) ||
+    typeof clientSecret !== "string" ||
+    !clientSecret.startsWith(sessionId + "_secret_") ||
+    requestId !== p.requestId
+  )
+    return fail();
+  return {
+    sessionId,
+    clientSecret,
+    requestId,
+    activate: () =>
+      exclusive(async () => {
+        if (p.itemId) {
+          const { pendingPhotoFirst } = await import("./photoFirstStorage.js");
+          const item = await pendingPhotoFirst();
+          if (item?.id !== p.itemId || !item.result || item.auth || item.owner)
+            return fail("account_changed");
+        }
+        await checkReady();
+        // Never persist the client secret. Only a wallet confirmation takes the
+        // checkout slot, so a failed wallet presentation leaves hosted Pay usable.
+        save({ ...p, sessionId });
+        ++revision;
+      }),
+  };
+}
+
+export function startGuestPack({
+  id,
+  mode = "once",
+  itemId,
+  owner,
+  email,
+}: Choice & { email?: string }) {
+  ++revision;
   return exclusive(async () => {
-    if (!["credits_10", "credits_30"].includes(id)) return fail();
+    if (!validChoice(id, mode)) return fail();
     const session = await account(owner);
     const previous = owner ? wallet(owner) : null;
-    if (owner && (!previous || email)) return fail("account_changed");
-    const normalized = email?.trim().toLowerCase();
+    if (owner && (!previous || mode !== "once")) return fail("account_changed");
+    const normalized =
+      mode === "once" ? undefined : email?.trim().toLowerCase();
     if (
-      !owner &&
+      mode !== "once" &&
       (!normalized ||
         normalized.length > 254 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized))
@@ -206,6 +322,8 @@ export function startGuestPack({ id, email, itemId, owner }: Choice) {
     if (
       pending &&
       (pending.address !== address ||
+        (pending.mode ?? "once") !== mode ||
+        (pending.sessionId && !pending.url) ||
         pending.id !== id ||
         pending.owner !== owner ||
         pending.itemId !== itemId)
@@ -214,43 +332,28 @@ export function startGuestPack({ id, email, itemId, owner }: Choice) {
       pending = null;
     }
     if (!pending) {
-      // Guest access has to survive the return trip before we offer Stripe.
-      // Supabase otherwise falls back to memory when persistence is blocked.
-      const probe = pendingKey + ":probe";
-      localStorage.setItem(probe, "1");
-      localStorage.removeItem(probe);
-      pending = {
-        id,
-        owner,
-        itemId,
-        address,
-        previousSessionId: previous?.sessionId,
-        requestId: crypto.randomUUID(),
-        deviceKey:
-          previous?.deviceKey ??
-          hex(crypto.getRandomValues(new Uint8Array(32))),
-      };
+      pending = reservation({ id, owner, itemId, mode }, previous ?? undefined);
+      pending.address = address;
       // A lost response must retry the exact same request and device proof.
       save(pending);
     }
     if (pending.previousSessionId !== previous?.sessionId)
       return fail("account_changed");
     if (!pending.sessionId) {
-      const { deviceKey, requestId } = pending;
-      const purchase = {
-        requestId,
-        deviceKey,
-        checkoutType: "credit_pack",
-        packId: id,
-      };
+      const { requestId } = pending;
       const data = await post(
         previous
           ? {
-              ...purchase,
+              ...purchase(pending),
               action: "topup",
               previousSessionId: previous.sessionId,
             }
-          : { ...purchase, action: "start", email: normalized! },
+          : {
+              ...purchase(pending),
+              action: "start",
+              direct: true,
+              ...(normalized ? { email: normalized } : {}),
+            },
         session?.access_token,
       );
       if (
@@ -371,7 +474,12 @@ export function settleGuestPack(): Promise<Settlement> {
     if (!session) return fail("account_changed");
     localStorage.setItem(
       walletKey,
-      JSON.stringify({ owner: p.verified, deviceKey, sessionId }),
+      JSON.stringify({
+        owner: p.verified,
+        deviceKey,
+        sessionId,
+        mode: p.mode ?? "once",
+      }),
     );
     delete p.activation;
     delete p.url;
@@ -382,7 +490,12 @@ export function settleGuestPack(): Promise<Settlement> {
 
 export function finishGuestPack() {
   const p = read();
-  if (p?.verified && wallet(p.verified)?.sessionId === p.sessionId)
+  if (
+    p?.verified &&
+    (p.mode === "monthly" ||
+      p.mode === "annual" ||
+      wallet(p.verified)?.sessionId === p.sessionId)
+  )
     sessionStorage.removeItem(pendingKey);
 }
 

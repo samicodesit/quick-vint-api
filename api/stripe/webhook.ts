@@ -527,8 +527,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     // Intercept before legacy email matching, welcome or cancellation notices.
     // Checkout may follow subscription and invoice events in any order.
-    if (await recordGuestPayment(stripe, event))
+    if (await recordGuestPayment(stripe, event)) {
+      // Capture signed consent for recurring Checkout without applying the
+      // legacy email matcher. Sales are counted by the paid invoice ID.
+      if (
+        (event.type === "checkout.session.completed" ||
+          event.type === "checkout.session.async_payment_succeeded") &&
+        event.data.object.mode === "subscription" &&
+        event.data.object.subscription
+      )
+        await logWebhookBillingEvent(event);
       return res.json({ received: true });
+    }
     const subscriptionEvent =
       event.type === "customer.subscription.created" ||
       event.type === "customer.subscription.updated" ||
@@ -653,6 +663,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const subscription = (await stripe.subscriptions.retrieve(
             session.subscription as string,
           )) as any;
+
+          // A guest Subscription must never be attached through an email
+          // lookup, even if its Session arrived without the matching tag.
+          if (subscription.metadata?.guest_checkout_request)
+            throw new Error("Missing guest subscription Checkout metadata");
 
           // Pull interval from the first item’s plan
           const priceId = subscription.items.data[0]?.price.id;

@@ -74,6 +74,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         stripe,
         profile.email,
       );
+      // Only a receipt claim can move a guest's customer and subscription
+      // together. A partial repair here would strand the paying browser.
+      if (recoveredBilling?.guest)
+        return res.status(200).json({ url: STRIPE_BILLING_PORTAL_LOGIN_URL });
       if (recoveredBilling) {
         customerId = recoveredBilling.customerId;
         subscriptionId = recoveredBilling.subscriptionId;

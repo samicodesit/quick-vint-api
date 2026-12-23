@@ -413,6 +413,13 @@
     document.addEventListener('DOMContentLoaded', async function () {
       const urlParams = new URLSearchParams(window.location.search);
       const sessionId = urlParams.get('session_id');
+      if (/^cs_(live|test)_[a-zA-Z0-9]{1,220}$/.test(sessionId || '') && window.chrome?.runtime?.sendMessage) {
+        try {
+          chrome.runtime.sendMessage('mommklhpammnlojjobejddmidmdcalcl', { type:'GUEST_CHECKOUT_CANCEL', sessionId }, response => {
+            if (!chrome.runtime.lastError && response?.ok && response.closeCheckout) window.close();
+          });
+        } catch { /* The regular cancel page still works without the extension. */ }
+      }
       const devBypass = urlParams.get('dev');
       const bypassKey = urlParams.get('key');
 

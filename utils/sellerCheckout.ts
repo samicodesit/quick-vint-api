@@ -50,8 +50,12 @@ export async function sellerSession(
   stripe: Stripe,
   params: Stripe.Checkout.SessionCreateParams,
   express: boolean,
+  idempotencyKey?: string,
 ) {
-  if (!express) return stripe.checkout.sessions.create(params);
+  if (!express)
+    return idempotencyKey
+      ? stripe.checkout.sessions.create(params, { idempotencyKey })
+      : stripe.checkout.sessions.create(params);
   if (process.env.STRIPE_SELLER_EXPRESS !== "true" || !params.success_url)
     throw new Error("Express checkout unavailable");
   const result = (await stripe.rawRequest(
@@ -62,7 +66,13 @@ export async function sellerSession(
       mode: params.mode,
       line_items: params.line_items,
       allowed_payment_method_types: ["card", "link"],
-      customer: params.customer,
+      ...(params.customer ? { customer: params.customer } : {}),
+      ...(params.customer_creation
+        ? { customer_creation: params.customer_creation }
+        : {}),
+      ...(params.subscription_data
+        ? { subscription_data: params.subscription_data }
+        : {}),
       return_url: params.success_url,
       adaptive_pricing: { enabled: false },
       ...(params.payment_intent_data
@@ -70,7 +80,10 @@ export async function sellerSession(
         : {}),
       metadata: { ...params.metadata, checkout_surface: "express" },
     },
-    { apiVersion: "2026-12-16.endive" },
+    {
+      apiVersion: "2026-12-16.endive",
+      ...(idempotencyKey ? { idempotencyKey } : {}),
+    },
   )) as Stripe.Response<Stripe.Checkout.Session>;
   if (!result.client_secret) throw new Error("Express checkout unavailable");
   return result;

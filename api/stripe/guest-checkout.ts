@@ -26,11 +26,27 @@ import {
 } from "../../utils/guestCheckout";
 import { recoverGuestPurchases } from "../../utils/guestRecovery";
 import { checkedSellerPrice } from "../../utils/sellerCheckout";
+import { createDirectCheckout } from "../../utils/directCheckout";
 import {
   AUTOLISTER_CHECKOUT_BRANDING,
   AUTOLISTER_CREDIT_PAYMENT_DATA,
 } from "../../utils/stripeCheckoutBranding";
 import { getSubscriptionCheckoutDisclosure } from "../../utils/subscriptionDisclosure";
+
+// The signed webhook remains authoritative. Collapse rapid status polls from
+// several open batch tabs into a single fallback Stripe read per warm worker.
+const nextLookup = new Map<string, number>();
+function allowFallback(session: string) {
+  const now = Date.now();
+  if ((nextLookup.get(session) ?? 0) > now) return false;
+  if (nextLookup.size >= 512) {
+    for (const [id, until] of nextLookup)
+      if (until <= now) nextLookup.delete(id);
+    if (nextLookup.size >= 512) return false;
+  }
+  nextLookup.set(session, now + 8000);
+  return true;
+}
 
 const deviceDigest = z
   .string()
@@ -58,6 +74,14 @@ const creditPack = {
   packId: z.enum(["credits_10", "credits_30"]),
 };
 const schema = z.union([
+  z.strictObject({
+    ...start,
+    ...creditPack,
+    direct: z.literal(true),
+    email: z.never().optional(),
+    express: z.boolean().optional(),
+  }),
+  z.strictObject({ ...start, ...subscription, direct: z.literal(true) }),
   z.strictObject({ ...start, ...subscription }),
   z.strictObject({ ...start, ...creditPack }),
   z.strictObject({ ...topup, ...subscription }),
@@ -116,6 +140,68 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // Keep fulfillment and verified recovery active during a sales pause.
       if (live && process.env.GUEST_CHECKOUT_PAUSED === "true")
         return fail(503, "checkout_unavailable");
+      if (body.action === "start" && "direct" in body) {
+        if (token) return fail(409, "account_changed");
+        const express = "express" in body && body.express === true;
+        if (express && (!web || process.env.STRIPE_SELLER_EXPRESS !== "true"))
+          return fail(403, "checkout_unavailable");
+        const product =
+          body.checkoutType === "credit_pack" ? body.packId : body.tier;
+        const interval =
+          body.checkoutType === "credit_pack" ? "once" : body.interval;
+        if (sandboxBuyer && body.email && body.email !== sandboxBuyer)
+          return fail(403, "checkout_unavailable");
+        if (
+          live &&
+          !(await admitLiveGuestPack(
+            req.headers,
+            body.requestId,
+            body.deviceKey,
+            body.email || "",
+            product + (express ? ":express" : ""),
+          ))
+        ) {
+          res.setHeader("Retry-After", "60");
+          return fail(429, "checkout_limited");
+        }
+        const price = await checkedSellerPrice(stripe, product, interval);
+        const [, credits, amount] = catalog[interval].find(
+          ([key]) => key === product,
+        )!;
+        const destination = (outcome: "success" | "cancel") =>
+          web
+            ? origin +
+              "/app?checkout=" +
+              outcome +
+              "&guest_pack=" +
+              body.requestId
+            : redirect(
+                outcome,
+                outcome === "success"
+                  ? process.env.STRIPE_SUCCESS_URL
+                  : process.env.STRIPE_CANCEL_URL,
+              );
+        const checkout = await createDirectCheckout(
+          stripe,
+          {
+            request: body.requestId,
+            deviceDigest: body.deviceKey,
+            source: web ? "web_guest" : "extension_guest",
+            express,
+            email: body.email,
+            product,
+            interval,
+            price,
+            credits: Number(credits),
+            amount: Number(amount),
+          },
+          destination("success"),
+          destination("cancel"),
+        );
+        return checkout
+          ? res.status(200).json(checkout)
+          : fail(409, "purchase_exists");
+      }
       // A subscription requires a verified account for confirmation and
       // ongoing access to the billing portal.
       if ((live || web) && body.checkoutType !== "credit_pack")
@@ -281,13 +367,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (body.action === "cancel") {
-      if (!web) return fail(403, "origin_denied");
       const row = await guestStep("state", { session: body.sessionId });
+      if (
+        row.direct_source
+          ? row.direct_source !== (web ? "web_guest" : "extension_guest")
+          : !web
+      )
+        return fail(403, "origin_denied");
       if (
         !guestReceiptAllowed(row) ||
         row.session_id !== body.sessionId ||
         row.device_digest !== body.deviceKey ||
-        row.billing_interval !== "once"
+        (!row.direct_source && row.billing_interval !== "once")
       )
         return fail(403, "device_mismatch");
       if (row.paid_at || row.claimed_by)
@@ -297,10 +388,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (
         session.id !== body.sessionId ||
         !matchesGuestMode(session.livemode) ||
-        session.metadata?.source !== "web_guest" ||
-        session.metadata.guest_checkout_request !== row.request_id ||
+        session.metadata?.source !== (row.direct_source || "web_guest") ||
+        session.metadata?.guest_checkout_request !== row.request_id ||
         session.customer !== row.customer_id ||
-        session.mode !== "payment"
+        session.mode !==
+          (row.billing_interval === "once" ? "payment" : "subscription")
       )
         return fail(409, "checkout_unavailable");
       const current =
@@ -332,7 +424,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res
           .status(200)
           .json({ paid: false, expired: true, claimed: false });
-      if (sandboxBuyer && !row.paid_at) {
+      if (
+        !row.paid_at &&
+        (sandboxBuyer ||
+          (row.direct_source &&
+            Date.parse(row.created_at) + 2000 <= Date.now() &&
+            (!liveGuestCheckoutEnabled() || allowFallback(session))))
+      ) {
         const status = await pollHostedGuestPack(
           stripe,
           session,

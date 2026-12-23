@@ -1,6 +1,53 @@
 const BATCH_DESTINATION = "/app?ref=home_batch#batch";
 const RETURN_TTL = 60 * 60 * 1000;
 
+// A public pricing URL alone cannot start Checkout. Consume the same-tab
+// Pay click even on mismatch so Back, reload and cancellation never replay it.
+export function consumeGuestBuy(url: URL) {
+  const key = "autolister:guest-buy:v1";
+  const params = url.searchParams;
+  if (!params.has("buy")) return null;
+  const valid =
+    params.get("buy") === "1" &&
+    !params.has("checkout") &&
+    !params.has("guest_pack") &&
+    !params.has("signin") &&
+    !url.hash &&
+    ["buy", "interval", "selection", "plans"].every(
+      (k) => params.getAll(k).length === 1,
+    );
+  params.delete("buy");
+  try {
+    const saved = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    if (!valid || !saved) return null;
+    const { id, mode, at }: { id: unknown; mode: unknown; at: number } =
+      JSON.parse(saved);
+    const elapsed = Date.now() - at;
+    if (
+      !Number.isFinite(at) ||
+      elapsed < 0 ||
+      elapsed > 120000 ||
+      id !== params.get("selection") ||
+      mode !== params.get("interval")
+    )
+      return null;
+    if (
+      mode === "once" &&
+      params.get("plans") === "credits" &&
+      (id === "credits_10" || id === "credits_30")
+    )
+      return { id, mode } as const;
+    if (
+      (mode === "monthly" || mode === "annual") &&
+      params.get("plans") === "1" &&
+      (id === "starter" || id === "pro")
+    )
+      return { id, mode } as const;
+  } catch {}
+  return null;
+}
+
 export function getAppEntryBilling(search: URLSearchParams) {
   const mode = search.get("plans");
   if (mode === "1") return "plans";

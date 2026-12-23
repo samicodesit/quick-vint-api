@@ -43,7 +43,9 @@ export async function recoverGuestPurchases(
       !matchesGuestMode(customer.livemode) ||
       customer.id !== row.customer_id ||
       customer.email?.trim().toLowerCase() !== row.checkout_email ||
-      customer.metadata?.guest_checkout_request !== row.request_id
+      (row.direct_source && row.billing_interval === "once"
+        ? !(await matchesPaidCheckout(stripe, row))
+        : customer.metadata?.guest_checkout_request !== row.request_id)
     ) {
       if (session) code = "payment_unavailable";
       continue;
@@ -66,4 +68,31 @@ export async function recoverGuestPurchases(
     else code = result.code || "payment_pending";
   }
   return { claimed, ...(code ? { code } : {}) };
+}
+
+async function matchesPaidCheckout(
+  stripe: Stripe,
+  row: {
+    session_id: string;
+    request_id: string;
+    customer_id: string;
+    payment_id: string;
+    checkout_email: string;
+    direct_source: string;
+  },
+) {
+  const session = await stripe.checkout.sessions.retrieve(
+    guestSessionId.parse(row.session_id),
+  );
+  return (
+    session.id === row.session_id &&
+    matchesGuestMode(session.livemode) &&
+    session.metadata?.guest_checkout_request === row.request_id &&
+    session.metadata?.direct_checkout === "1" &&
+    session.metadata?.source === row.direct_source &&
+    session.customer === row.customer_id &&
+    session.payment_intent === row.payment_id &&
+    session.payment_status === "paid" &&
+    session.customer_details?.email?.trim().toLowerCase() === row.checkout_email
+  );
 }

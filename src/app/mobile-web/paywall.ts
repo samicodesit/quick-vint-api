@@ -52,6 +52,7 @@ export function mountMobilePaywall(
   options: {
     userId: () => string | undefined;
     anonymous?: () => boolean;
+    signInForBilling?: (route: "1" | "credits") => Promise<void>;
     flush: () => Promise<void>;
   },
 ) {
@@ -214,7 +215,13 @@ export function mountMobilePaywall(
         usage.plan?.status === "payment_required"
           ? "payment_required"
           : requested || usage.blockedReason || "paid_options";
-      const manage = policy.options.includes("manage");
+      const needsLogin =
+        options.anonymous?.() &&
+        (policy.options.includes("manage") ||
+          usage.plan?.isPaid ||
+          requested === "plans" ||
+          !canTopUpGuestPack(options.userId() || ""));
+      const manage = policy.options.includes("manage") || needsLogin;
       offerOwner =
         !options.anonymous?.() &&
         !manage &&
@@ -233,8 +240,11 @@ export function mountMobilePaywall(
       ++revision;
       paywallContext = { reason, entryPoint, method: "two_plans_v1" };
       const heading = find("h2");
-      heading.textContent =
-        manage || policy.support
+      heading.textContent = needsLogin
+        ? requested === "credits"
+          ? billingCopy.buyCredits
+          : uiText("Manage plan")
+        : manage || policy.support
           ? policy.title
           : batch
             ? batchEntryCopy().remaining(batch.remaining)
@@ -262,8 +272,25 @@ export function mountMobilePaywall(
         const button = document.createElement("button");
         button.type = "button";
         button.className = "mobile-primary-button";
-        button.textContent = policy.portalAction || uiText("Manage plan");
-        button.onclick = () => void checkout("manage", button);
+        button.textContent = needsLogin
+          ? uiText("Sign in to continue")
+          : policy.portalAction || uiText("Manage plan");
+        button.onclick = () => {
+          if (!needsLogin) return void checkout("manage", button);
+          button.disabled = true;
+          void options
+            .signInForBilling?.(requested === "credits" ? "credits" : "1")
+            .catch(() => {
+              const status = find("[data-paywall-status]");
+              status.textContent = uiText(
+                "Could not open billing. Please try again.",
+              );
+              status.hidden = false;
+            })
+            .finally(() => {
+              button.disabled = false;
+            });
+        };
         list.replaceChildren(button);
       } else {
         mountSellerPlans(

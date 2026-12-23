@@ -1,8 +1,17 @@
-.mobile-paywall .guest-buyer {
-  display: grid;
-  gap: 6px;
+.mobile-paywall.guest-checkout .al-offer {
+  gap: 12px;
 }
-.mobile-paywall .guest-buyer input {
+.mobile-paywall.guest-checkout .al-offer .guest-summary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: #f5f5f3;
+  border: none;
+  box-shadow: none;
+  animation: none;
+}
+.mobile-paywall.guest-checkout .guest-summary::before {
+  display: none;
+}
+.mobile-paywall.guest-checkout .guest-email {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -16,45 +25,24 @@
   line-height: 1.35;
   min-height: 48px;
 }
-.mobile-paywall .guest-buyer input:focus {
+.mobile-paywall.guest-checkout .guest-email[hidden] {
+  display: none;
+}
+.mobile-paywall.guest-checkout .guest-email:focus {
   border-color: #155d49;
   outline: 2px solid #155d4929;
 }
-.mobile-paywall .guest-buyer div:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 14px;
-  gap: 8px;
-  flex-wrap: wrap;
+.mobile-paywall.guest-checkout .guest-email::placeholder {
+  color: #66736e;
 }
-.mobile-paywall .guest-buyer button,
-.mobile-paywall .guest-login {
+.mobile-paywall.guest-checkout .guest-login:not([hidden]) {
+  display: block;
   background: transparent;
   color: #185845;
   font-weight: 600;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 6px;
   font-size: 14px;
   cursor: pointer;
-}
-.mobile-paywall .guest-login {
-  display: block;
   margin: 4px auto -5px;
-  min-height: 44px;
-}
-.mobile-paywall .guest-buyer input[autocomplete="one-time-code"] {
-  text-align: center;
-  letter-spacing: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.mobile-paywall .guest-buyer input::placeholder {
-  letter-spacing: normal;
-  color: #66736e;
-}
-.mobile-paywall .guest-buyer [hidden] {
-  display: none;
-}
-.mobile-paywall:has(.guest-buyer) .al-offer {
-  gap: 12px;
 }

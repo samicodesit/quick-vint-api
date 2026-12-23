@@ -23,6 +23,7 @@ const MANAGEABLE_SUBSCRIPTION_STATUSES = new Set([
   "trialing",
   "past_due",
   "unpaid",
+  "paused",
 ]);
 
 function normalizeEmail(email?: string | null) {
@@ -129,7 +130,11 @@ export async function findManageableBillingByEmailStrict(
   const candidates = customers.data.filter(
     (customer) => normalizeEmail(customer.email) === normalizedEmail,
   );
-  const matches: Array<{ customerId: string; subscriptionId: string }> = [];
+  const matches: Array<{
+    customerId: string;
+    subscriptionId: string;
+    guest: boolean;
+  }> = [];
 
   for (const candidate of candidates) {
     let resolvedCustomer: Stripe.Customer | Stripe.DeletedCustomer;
@@ -160,6 +165,7 @@ export async function findManageableBillingByEmailStrict(
     matches.push({
       customerId: candidate.id,
       subscriptionId: manageableSubscription.id,
+      guest: Boolean(subscription.metadata?.guest_checkout_request),
     });
   }
 

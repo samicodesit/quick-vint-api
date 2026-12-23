@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   startGuestPack,
+  prepareGuestExpress,
+  invalidateGuestExpress,
   readGuestPack,
   recoverWebPacks,
   settleGuestPack,
@@ -73,7 +75,7 @@ const member = {
 };
 const choice = {
   id: "credits_10",
-  email: " Guest@example.com ",
+  mode: "once",
   itemId: "batch-1",
 } as const;
 const order = (id = "cs_live_first") => ({
@@ -124,14 +126,14 @@ it("preserves the original device and request after a lost response and only reo
   request.mockRejectedValueOnce(Error("offline"));
   await expect(startGuestPack(choice)).rejects.toThrow("offline");
   expect(readGuestPack()).toBeNull();
-  respond(order(), unpaid, unpaid, unpaid, unpaid);
+  respond(order(), unpaid, unpaid, unpaid);
   expect(
     await Promise.all([startGuestPack(choice), startGuestPack(choice)]),
   ).toEqual([order().url, order().url]);
   expect(body(1)).toEqual(body(0));
   expect(body(0)).toEqual({
     action: "start",
-    email: "guest@example.com",
+    direct: true,
     checkoutType: "credit_pack",
     packId: "credits_10",
     requestId: expect.any(String),
@@ -139,14 +141,11 @@ it("preserves the original device and request after a lost response and only reo
   });
   expect(readGuestPack()).toEqual({
     id: choice.id,
+    mode: "once",
     itemId: choice.itemId,
     requestId: body(0).requestId,
   });
-  for (const change of [
-    { email: "someone@example.com" },
-    { id: "credits_30" as const },
-    { itemId: "different" },
-  ])
+  for (const change of [{ id: "credits_30" as const }, { itemId: "different" }])
     await expect(startGuestPack({ ...choice, ...change })).rejects.toThrow(
       "checkout_pending",
     );
@@ -159,9 +158,119 @@ it("preserves the original device and request after a lost response and only reo
         !options.headers.Authorization,
     ),
   ).toBe(true);
+  expect(body(0)).not.toHaveProperty("email");
+});
+
+it.each(["monthly", "annual"] as const)(
+  "checks out the exact %s tier and credits its isolated owner without enabling pack top-ups",
+  async (mode) => {
+    respond(order(), paid, { claimed: true });
+    await startGuestPack({
+      id: "pro",
+      mode,
+      itemId: "batch",
+      email: " Buyer@example.com ",
+    });
+    expect(
+      sessionStorage.getItem("autolister:guest-pack:pending:v1"),
+    ).not.toContain("buyer@example.com");
+    expect(body(0)).toEqual({
+      requestId: expect.any(String),
+      deviceKey: expect.any(String),
+      action: "start",
+      tier: "pro",
+      interval: mode,
+      email: "buyer@example.com",
+      direct: true,
+      checkoutType: "subscription",
+    });
+    expect(await settleGuestPack()).toMatchObject({
+      status: "paid",
+      itemId: "batch",
+      session: guest,
+    });
+    finishGuestPack();
+    expect(readGuestPack()).toBeNull();
+    expect(canTopUpGuestPack(guest.user.id)).toBe(false);
+    await expect(
+      startGuestPack({ id: "credits_10", owner: guest.user.id }),
+    ).rejects.toThrow("account_changed");
+    await expect(startGuestPack({ id: "starter", mode })).rejects.toThrow(
+      "account_changed",
+    );
+    expect(request).toHaveBeenCalledTimes(3);
+  },
+);
+
+it("blocks recurring checkout before checking an email and never reuses a different address", async () => {
+  const plan = { id: "starter", mode: "annual" } as const;
+  await expect(startGuestPack(plan)).rejects.toThrow("invalid_email");
+  await expect(prepareGuestExpress(plan)).rejects.toThrow("invalid_choice");
+  expect(request).not.toHaveBeenCalled();
+  respond(order(), unpaid, unpaid);
+  const subscription = { ...plan, email: "seller@example.com" };
+  await startGuestPack(subscription);
+  await expect(
+    startGuestPack({ ...plan, email: "other@example.com" }),
+  ).rejects.toThrow("checkout_pending");
+  await expect(startGuestPack(subscription)).resolves.toBe(order().url);
+  expect(request).toHaveBeenCalledTimes(3);
+});
+it("keeps an Express intent in memory until confirmation and invalidates obsolete wallets", async () => {
+  const setup = () =>
+    request.mockImplementationOnce(async (_: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      return Response.json({
+        sessionId: "cs_live_first",
+        requestId: body.requestId,
+        clientSecret: "cs_live_first_secret_example",
+      });
+    });
+  setup();
+  const previous = await prepareGuestExpress({
+    id: "credits_10",
+    mode: "once",
+  });
+  expect(readGuestPack()).toBeNull();
+  invalidateGuestExpress();
+  await expect(previous.activate()).rejects.toThrow("checkout_pending");
+  setup();
+  const current = await prepareGuestExpress({ id: "credits_30", mode: "once" });
+  expect(readGuestPack()).toBeNull();
+  expect(body(1)).toMatchObject({
+    packId: "credits_30",
+    checkoutType: "credit_pack",
+    direct: true,
+    express: true,
+  });
+  await current.activate();
+  expect(readGuestPack()).toMatchObject({
+    id: "credits_30",
+    mode: "once",
+    requestId: current.requestId,
+  });
   expect(
     sessionStorage.getItem("autolister:guest-pack:pending:v1"),
-  ).not.toContain("guest@example.com");
+  ).not.toContain(current.clientSecret);
+  await expect(current.activate()).rejects.toThrow("checkout_pending");
+  respond(paid, { claimed: true });
+  expect(await settleGuestPack()).toMatchObject({
+    status: "paid",
+    session: guest,
+  });
+});
+it("blocks Express if the account changed while the payment sheet was open", async () => {
+  request.mockImplementationOnce(async (_: string, init: RequestInit) =>
+    Response.json({
+      sessionId: "cs_live_first",
+      requestId: JSON.parse(String(init.body)).requestId,
+      clientSecret: "cs_live_first_secret_example",
+    }),
+  );
+  const order = await prepareGuestExpress({ id: "credits_30", mode: "once" });
+  sdk.member.mockResolvedValue({ data: { session: member } });
+  await expect(order.activate()).rejects.toThrow("account_changed");
+  expect(readGuestPack()).toBeNull();
 });
 it("never activates on pending, and retains proof after an ambiguous cancellation", async () => {
   respond(order(), unpaid, { expired: false }, { expired: true });

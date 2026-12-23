@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import type Stripe from "stripe";
 import { z } from "zod";
+import catalog from "../src/data/sellerPlans.json";
 import { getTrustedTrialIp } from "./freeTrialIpQuota";
 import {
   getInvoiceSubscriptionId,
@@ -12,7 +13,7 @@ import { supabase } from "./supabaseClient";
 const productionRef = "jqloiovdwjaornnfvmyu";
 const productionProject = "prj_0QUxoXo1l1GA95t55hSKCQBJ5v6n";
 
-// Live guest sales are limited to one-time packs. None of the test flows
+// Legacy live guest sales are limited to one-time packs. None of the test flows
 // may accept production credentials, receipts, or a production database.
 export function liveGuestCheckoutEnabled() {
   const env = process.env;
@@ -96,6 +97,7 @@ export function hostedGuestBuyer() {
 }
 
 export function guestReceiptAllowed(row: {
+  direct_source?: string | null;
   checkout_email: string;
   price_id: string;
   amount: number;
@@ -110,6 +112,22 @@ export function guestReceiptAllowed(row: {
   )
     return false;
   if (process.env.GUEST_CHECKOUT_LIVE === "true") {
+    if (row.direct_source) {
+      const interval = row.billing_interval;
+      return (
+        liveGuestCheckoutEnabled() &&
+        ["web_guest", "extension_guest"].includes(row.direct_source) &&
+        (interval === "once" ||
+          interval === "monthly" ||
+          interval === "annual") &&
+        catalog[interval].some(
+          ([id, credits, amount]) =>
+            id === row.product &&
+            row.credits === credits &&
+            row.amount === amount,
+        )
+      );
+    }
     // Paid receipts retain their original price ID even if the catalog later
     // switches Stripe prices. The paid step matches it under the ledger lock.
     const credits = row.amount === 299 ? 10 : row.amount === 699 ? 30 : null;
@@ -123,6 +141,21 @@ export function guestReceiptAllowed(row: {
   }
   if (process.env.HOSTED_GUEST_SANDBOX !== "true") return true;
   const buyer = hostedGuestBuyer();
+  if (row.direct_source && buyer) {
+    const interval = row.billing_interval;
+    return (
+      (!row.checkout_email || row.checkout_email === buyer) &&
+      (interval === "once" ||
+        interval === "monthly" ||
+        interval === "annual") &&
+      catalog[interval].some(
+        ([id, credits, amount]) =>
+          id === row.product &&
+          row.credits === credits &&
+          row.amount === amount,
+      )
+    );
+  }
   return (
     !!buyer &&
     row.checkout_email === buyer &&
@@ -172,6 +205,19 @@ export async function guestStep(
   return data;
 }
 
+export async function directGuestStep(
+  action: string,
+  input: Record<string, unknown>,
+) {
+  const { data, error } = await supabase.rpc("direct_guest_step", {
+    p_action: action,
+    p_input: input,
+  });
+  if (error || !data || typeof data !== "object" || Array.isArray(data))
+    throw new Error("Checkout unavailable");
+  return data;
+}
+
 const objectId = (obj: string | { id?: string } | null) =>
   typeof obj === "string" ? obj : obj?.id || null;
 export const guestSessionId = z
@@ -200,7 +246,7 @@ function ended(status: string) {
 
 // Check every matching customer, including a profile's original customer when
 // their email has changed. Partial Stripe results are not permission to sell.
-async function subscriptionConflict(
+export async function subscriptionConflict(
   stripe: Stripe,
   email: string,
   options: {
@@ -215,7 +261,7 @@ async function subscriptionConflict(
     owners.data.some(
       (owner) =>
         !owner.id ||
-        owner.livemode ||
+        !matchesGuestMode(owner.livemode) ||
         owner.email?.trim().toLowerCase() !== email,
     )
   )
@@ -310,8 +356,14 @@ export async function prepareMemberCheckout(
   pack: boolean,
 ) {
   if (process.env.HOSTED_GUEST_SANDBOX === "true") return null;
-  // Live guests can never open a subscription. An unverified guest email
-  // must not lock a member out of an existing checkout, retry, or portal.
+  // Never block a member on the strength of an unverified, unpaid intent.
+  if (liveGuestCheckoutEnabled() && !pack) {
+    const { data, error } = await supabase.rpc(
+      "has_direct_guest_subscription",
+      { p_email: email.trim().toLowerCase() },
+    );
+    if (error || data !== false) return null;
+  }
   if (!localGuestCheckoutEnabled() || liveGuestCheckoutEnabled())
     return {
       reserve: async () => true,
@@ -474,7 +526,7 @@ export async function pollHostedGuestPack(
   id: string,
   request: string,
 ) {
-  if (!hostedGuestBuyer()) throw new Error("Guest payment gated");
+  if (!localGuestCheckoutEnabled()) throw new Error("Guest payment gated");
   guestSessionId.parse(id);
   z.uuid().parse(request);
   return settleGuestPayment(stripe, id, request, true);
@@ -490,14 +542,17 @@ async function settleGuestPayment(
     expand: ["line_items.data.price"],
   });
   const hosted = !!hostedGuestBuyer() || liveGuestCheckoutEnabled();
+  const direct = session.metadata?.direct_checkout === "1";
   if (
     hosted &&
     (session.id !== id ||
       !matchesGuestMode(session.livemode) ||
-      session.mode !== "payment" ||
+      (session.mode !== "payment" &&
+        !(direct && session.mode === "subscription")) ||
       session.metadata?.guest_checkout_request !== request ||
       !["extension_guest", "web_guest"].includes(session.metadata.source) ||
-      session.metadata.purchase_type !== "credit_pack")
+      (session.mode === "payment" &&
+        session.metadata.purchase_type !== "credit_pack"))
   )
     throw new Error("Guest payment mismatch");
   if (polling && session.payment_status !== "paid")
@@ -531,27 +586,49 @@ async function settleGuestPayment(
     (pack ? !payment.startsWith("pi_") : !payment.startsWith("sub_"))
   )
     throw new Error("Guest payment mismatch");
-  if (hosted) {
+  if (hosted || direct) {
     const row = await guestStep("state", { request });
+    const customer = objectId(session.customer);
     if (
       !guestReceiptAllowed(row) ||
+      !customer ||
+      Boolean(row.direct_source) !== direct ||
+      (direct &&
+        (row.direct_source !== session.metadata.source ||
+          row.express !== (session.metadata.checkout_surface === "express") ||
+          (row.billing_interval === "once") !== pack ||
+          (hostedGuestBuyer() && hostedGuestBuyer() !== email))) ||
       row.session_id !== id ||
       row.request_id !== request ||
-      row.checkout_email !== email ||
-      row.customer_id !== objectId(session.customer) ||
+      ((!direct || row.checkout_email) && row.checkout_email !== email) ||
+      ((!direct || row.customer_id) && row.customer_id !== customer) ||
       row.price_id !== line.price.id ||
       row.amount !== session.amount_total ||
-      session.metadata?.pack_id !== row.product ||
-      session.metadata?.credits !== String(row.credits) ||
+      (pack
+        ? session.metadata?.pack_id !== row.product ||
+          session.metadata?.credits !== String(row.credits)
+        : session.metadata?.tier !== row.product ||
+          session.metadata?.seller_credits !== String(row.credits) ||
+          session.metadata?.billing_interval !== row.billing_interval ||
+          session.consent?.terms_of_service !== "accepted" ||
+          line.price.recurring?.interval !==
+            (row.billing_interval === "annual" ? "year" : "month")) ||
       !matchesGuestMode(line.price.livemode) ||
       line.price.currency !== "eur" ||
       line.price.unit_amount !== row.amount ||
       row.released_at ||
-      (await verifyGuestPurchase(stripe, { ...row, payment_id: payment })).code
+      (
+        await verifyGuestPurchase(stripe, {
+          ...row,
+          payment_id: payment,
+          customer_id: customer,
+          checkout_email: email,
+        })
+      ).code
     )
       throw new Error("Guest receipt mismatch");
   }
-  const result = await guestStep("paid", {
+  const result = await (direct ? directGuestStep : guestStep)("paid", {
     request,
     session: id,
     email,
@@ -572,13 +649,20 @@ export async function pendingGuestSubscription(
 ) {
   const request = subscription.metadata?.guest_checkout_request;
   if (!request) return false;
-  if (
-    !localGuestCheckoutEnabled() ||
-    hostedGuestBuyer() ||
-    liveGuestCheckoutEnabled() ||
-    subscription.livemode
-  )
+  if (!localGuestCheckoutEnabled() || !matchesGuestMode(subscription.livemode))
     throw new Error("Guest subscription gated");
+  if (liveGuestCheckoutEnabled() || hostedGuestBuyer()) {
+    const row = await guestStep("state", { request });
+    if (
+      !row.direct_source ||
+      !guestReceiptAllowed(row) ||
+      row.billing_interval === "once" ||
+      row.request_id !== request ||
+      (row.payment_id && row.payment_id !== subscription.id) ||
+      (row.customer_id && row.customer_id !== objectId(subscription.customer))
+    )
+      throw new Error("Guest subscription mismatch");
+  }
   const result = await guestStep("observe", {
     request,
     subscription: subscription.id,
@@ -591,6 +675,9 @@ export async function pendingGuestSubscription(
 export async function verifyGuestPurchase(
   stripe: Stripe,
   row: {
+    direct_source?: string | null;
+    product?: string;
+    credits?: number;
     payment_id: string;
     customer_id: string;
     checkout_email: string;
@@ -640,7 +727,7 @@ export async function verifyGuestPurchase(
   const invoiceId = objectId(sub.latest_invoice);
   if (
     !invoiceId ||
-    sub.livemode ||
+    !matchesGuestMode(sub.livemode) ||
     sub.id !== row.payment_id ||
     sub.status !== "active" ||
     sub.metadata.guest_checkout_request !== row.request_id ||
@@ -655,9 +742,11 @@ export async function verifyGuestPurchase(
   const period = getPaidSubscriptionPeriod(invoice);
   if (
     invoice.id !== invoiceId ||
-    invoice.livemode ||
+    !matchesGuestMode(invoice.livemode) ||
     invoice.status !== "paid" ||
     invoice.amount_paid <= 0 ||
+    (row.direct_source &&
+      (invoice.amount_paid !== row.amount || invoice.currency !== "eur")) ||
     getInvoiceSubscriptionId(invoice) !== sub.id ||
     objectId(invoice.customer) !== row.customer_id ||
     !period ||

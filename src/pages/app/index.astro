@@ -95,6 +95,8 @@ const contentSecurityPolicy = [
               firstDraftEnabled: import.meta.env.PUBLIC_FIRST_DRAFT_ENABLED === "true",
               draftsEnabled: import.meta.env.PUBLIC_LISTING_DRAFTS_ENABLED === "true",
               stripePublishableKey: import.meta.env.PUBLIC_STRIPE_SELLER_KEY || undefined,
+              guestWalletKey: import.meta.env.PUBLIC_STRIPE_GUEST_KEY || undefined,
+              protectedPreview: import.meta.env.PUBLIC_PROTECTED_PREVIEW === "true" && import.meta.env.VERCEL_ENV === "preview",
               userModelsEnabled: import.meta.env.PUBLIC_USER_MODELS_ENABLED === "true",
             },
           }}

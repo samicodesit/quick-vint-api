@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { isPhotoFirstEntryEligible } from "../photoFirstFlags";
 import {
+  acceptPaidItem,
+  replacePendingBatch,
   addPendingPhotos,
   saveFirstDraft,
   returnToFirstDraft,
@@ -50,6 +52,48 @@ it("starts ordinary visits with photos even in a previously used browser", () =>
   sessionStorage.setItem("autolister.session-restored.v1", "1");
   expect(eligible()).toBe(false);
   vi.unstubAllGlobals();
+});
+
+it("hands off the exact paid 20-item batch once even when two tabs resume at once", async () => {
+  const shots = Array.from({ length: 20 }, jpeg);
+  const groups = shots.map(({ id }) => ({
+    id: crypto.randomUUID(),
+    photoIds: [id],
+  }));
+  const batch = await replacePendingBatch(null, shots, groups);
+  const result = {
+    title: "Blue jeans",
+    description: "Straight leg",
+    language: "en",
+    receipt: crypto.randomUUID(),
+  };
+  await saveFirstDraft(batch!.id, shots, result, groups);
+  expect(await acceptPaidItem("wrong", "paid-owner")).toBe(false);
+  expect(await acceptPaidItem(batch!.id, "paid-owner")).toBe(true);
+  expect(await acceptPaidItem(batch!.id, "another-owner")).toBe(false);
+  const claim = vi.fn().mockResolvedValue(undefined);
+  const attempts = await Promise.all(
+    [0, 1].map(() =>
+      importPhotoFirstDraft("paid-owner", DEFAULT_DRAFT_SETTINGS, claim),
+    ),
+  );
+  expect(attempts.filter((v) => v?.batch?.continue)).toHaveLength(1);
+  expect(attempts.find(Boolean)?.batch).toMatchObject({
+    completedFirst: true,
+    ids: groups.map((g) => g.id),
+    continue: true,
+  });
+  expect(claim).toHaveBeenCalledOnce();
+  expect(await acceptPaidItem(batch!.id, "paid-owner")).toBe(false);
+  const store = new LocalDraftStore("paid-owner");
+  try {
+    const drafts = (await store.list()).drafts;
+    expect(drafts).toHaveLength(20);
+    expect(drafts.filter((d) => d.title)).toHaveLength(1);
+    expect(drafts.find((d) => d.id === batch!.id)?.title).toBe("Blue jeans");
+  } finally {
+    store.dispose();
+  }
 });
 
 it("only recaps the armed, unclaimed item in its originating tab", async () => {

@@ -8,6 +8,7 @@ import { prepareMemberCheckout } from "../../../utils/guestCheckout";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
+  raw: vi.fn(),
   expire: vi.fn(),
   retrieve: vi.fn(),
   price: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("stripe", async (load) => {
     default: class {
       static webhooks = Real.webhooks;
       webhooks = Real.webhooks;
+      rawRequest = mocks.raw;
       prices = { retrieve: mocks.price };
       checkout = {
         sessions: {
@@ -274,7 +276,8 @@ beforeAll(async () => {
    account_status text DEFAULT 'active',free_trial_limit int DEFAULT 1,free_lifetime_generations_used int DEFAULT 0,
    subscription_status text default 'free',subscription_tier text default 'free',pack_credits int default 0,
    custom_daily_limit int,custom_monthly_limit int,custom_limit_expires_at timestamptz,paid_access_expires_at timestamptz,
-   current_period_end timestamptz,seller_interval text,is_legacy_plan boolean,api_calls_this_month int default 8,last_api_call_reset timestamptz);
+   current_period_end timestamptz,seller_interval text,seller_reset_at timestamptz,
+   is_legacy_plan boolean,api_calls_this_month int default 8,last_api_call_reset timestamptz);
   CREATE TABLE credit_ledger(id uuid PRIMARY KEY default gen_random_uuid(),stripe_session_id text UNIQUE,user_id uuid,type text,delta int,balance_after int,metadata jsonb,created_at timestamptz NOT NULL DEFAULT now());`);
   const grants = load("2026-06-13_pricing_entitlements");
   await db.exec(
@@ -285,7 +288,9 @@ beforeAll(async () => {
   );
   await db.exec(load("2026-08-23_paid_invoice_usage_periods"));
   await db.exec(load("2026-12-23_guest_checkout"));
+  await db.exec(load("2026-12-24_guest_purchase_recovery"));
   await db.exec(load("20261223142121_release_web_checkout"));
+  await db.exec(load("20261223145100_direct_guest_checkout"));
 }, 30000);
 afterAll(async () => {
   vi.unstubAllEnvs();
@@ -298,6 +303,21 @@ beforeEach(async () => {
     "TRUNCATE auth.users,profiles,credit_ledger,guest_checkouts,guest_member_holds,generation_reservations",
   );
   mocks.rpc.mockImplementation(async (name, args) => {
+    if (name === "direct_guest_step")
+      return (
+        await db.query("select direct_guest_step($1,$2) as data", [
+          args.p_action,
+          JSON.stringify(args.p_input),
+        ])
+      ).rows[0];
+    if (name === "recover_guest_purchase")
+      return (
+        await db.query("select recover_guest_purchase($1,$2,$3) as data", [
+          args.p_owner,
+          args.p_session,
+          args.p_verified && JSON.stringify(args.p_verified),
+        ])
+      ).rows[0];
     if (name === "release_web_checkout")
       return (
         await db.query("select release_web_checkout($1,$2,$3) as data", [
@@ -359,6 +379,283 @@ beforeEach(async () => {
   mocks.sessions.mockResolvedValue({ data: [] });
   mocks.subscriptions.mockResolvedValue({ data: [sub] });
 });
+
+const directPack = {
+  action: "start",
+  deviceKey,
+  requestId: start.requestId,
+  checkoutType: "credit_pack",
+  packId: "credits_10",
+  direct: true,
+};
+const recurring = { ...subscription, direct: true };
+const web = { origin: "https://autolister.app" };
+
+function directReceipt(pack: boolean, metadata: Record<string, string>) {
+  const receipt = session(pack);
+  const line = receipt.line_items.data[0];
+  return {
+    ...receipt,
+    metadata,
+    consent: pack ? null : { terms_of_service: "accepted" },
+    line_items: {
+      data: [
+        {
+          ...line,
+          price: {
+            ...line.price,
+            livemode: false,
+            currency: "eur",
+            unit_amount: receipt.amount_total,
+            recurring: pack ? null : { interval: "year", interval_count: 1 },
+          },
+        },
+      ],
+    },
+  };
+}
+async function admitDevice() {
+  const user = { id: randomUUID(), is_anonymous: true };
+  await db.query("insert into auth.users(id,is_anonymous) values ($1,true)", [
+    user.id,
+  ]);
+  mocks.user.mockResolvedValue({ data: { user } });
+  return user;
+}
+async function recoverToMember() {
+  mocks.user.mockResolvedValue({
+    data: { user: { id: owner, email, email_confirmed_at: "2026-01-01" } },
+  });
+  const recovery = await vi.importActual<
+    typeof import("../../../utils/guestRecovery")
+  >("../../../utils/guestRecovery");
+  mocks.recover.mockImplementation(recovery.recoverGuestPurchases);
+  expect((await request(claim, auth)).body).toEqual({ claimed: true });
+}
+it.each(["web", "extension", "express"])(
+  "settles a direct %s pack exactly once across polling, webhooks and receipt recovery",
+  async (source) => {
+    vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
+    vi.stubEnv("STRIPE_SELLER_EXPRESS", "true");
+    const express = source === "express",
+      origin = source === "extension" ? {} : web;
+    const open = (params: { metadata: Record<string, string> }) => ({
+      ...session(),
+      customer: null,
+      metadata: params.metadata,
+      payment_status: "unpaid",
+      status: "open",
+      ...(express
+        ? { url: null, client_secret: sessionId + "_secret_fixture" }
+        : {}),
+    });
+    mocks.raw.mockImplementation(async (_method, _path, params) =>
+      open(params),
+    );
+    mocks.create.mockImplementation(async (params) => open(params));
+    const result = await request({ ...directPack, express }, origin);
+    expect(result.code).toBe(200);
+    expect(result.body).toEqual({
+      requestId: start.requestId,
+      sessionId,
+      ...(express
+        ? { clientSecret: sessionId + "_secret_fixture" }
+        : { url: session().url }),
+    });
+    const args = express
+      ? mocks.raw.mock.calls[0].slice(2)
+      : mocks.create.mock.calls[0];
+    expect(args[1].idempotencyKey).toBe("direct_checkout:" + start.requestId);
+    expect(args[0].customer_creation).toBe("always");
+    expect(args[0].customer).toBeUndefined();
+    expect(args[0].customer_email).toBeUndefined();
+    expect(mocks.customerCreate).not.toHaveBeenCalled();
+    if (express)
+      expect(args[0]).toMatchObject({
+        ui_mode: "elements",
+        return_url:
+          web.origin + "/app?checkout=success&guest_pack=" + start.requestId,
+      });
+    const paid = directReceipt(true, args[0].metadata);
+    await db.exec(
+      "update guest_checkouts set created_at=now()-interval '5 seconds'",
+    );
+    mocks.retrieve.mockResolvedValueOnce({ ...paid, payment_status: "unpaid" });
+    expect((await request(status, origin)).body).toMatchObject({
+      paid: false,
+      expired: false,
+    });
+    mocks.retrieve.mockResolvedValue(paid);
+    mocks.intent.mockResolvedValueOnce({
+      id: "pi_pack",
+      customer: "cus_new",
+      status: "succeeded",
+      currency: "eur",
+      amount_received: 299,
+      latest_charge: { paid: true, amount_refunded: 299, disputed: false },
+    });
+    expect((await request(status, origin)).code).toBe(503);
+    expect(
+      (await db.query("select paid_at from guest_checkouts")).rows[0],
+    ).toEqual({ paid_at: null });
+    expect((await request(status, origin)).body).toEqual({
+      paid: true,
+      expired: false,
+      claimed: false,
+    });
+    expect(await event("checkout.session.async_payment_succeeded", paid)).toBe(
+      200,
+    );
+    const user = await admitDevice();
+    const payload = { ...claim, deviceKey };
+    expect(
+      (await request({ ...claim, deviceKey: "a".repeat(64) }, auth)).code,
+    ).toBe(403);
+    const attempts = await Promise.all([
+      request(payload, auth),
+      request(payload, auth),
+    ]);
+    expect(attempts.map((r) => r.body)).toEqual([
+      { claimed: true },
+      { claimed: true },
+    ]);
+    expect(await profile()).toMatchObject({
+      id: user.id,
+      email: null,
+      pack_credits: 10,
+    });
+    expect((await db.query("select * from credit_ledger")).rows).toHaveLength(
+      1,
+    );
+    await admitDevice();
+    expect((await request(payload, auth)).code).toBe(403);
+
+    // Stripe creates a Customer for direct packs without a guest metadata tag.
+    await account();
+    mocks.customerRetrieve.mockResolvedValue({
+      id: paid.customer,
+      email,
+      metadata: {},
+      livemode: false,
+    });
+    await recoverToMember();
+    expect(
+      (
+        await db.query(
+          "select id,pack_credits from profiles order by pack_credits",
+        )
+      ).rows,
+    ).toEqual([
+      { id: user.id, pack_credits: 0 },
+      { id: owner, pack_credits: 10 },
+    ]);
+    expect(mocks.notify).not.toHaveBeenCalled();
+  },
+);
+
+it("rejects direct packs with supplied identity, subscriptions without an address, and unsupported express attempts", async () => {
+  vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
+  vi.stubEnv("STRIPE_SELLER_EXPRESS", "false");
+  expect((await request({ ...directPack, email }, web)).code).toBe(400);
+  expect((await request({ ...recurring, email: undefined }, web)).code).toBe(
+    400,
+  );
+  expect((await request({ ...directPack, express: true }, web)).code).toBe(403);
+  vi.stubEnv("STRIPE_SELLER_EXPRESS", "true");
+  expect((await request({ ...recurring, express: true }, web)).code).toBe(400);
+  expect((await request({ ...directPack, express: true })).code).toBe(403);
+  expect((await request(directPack, auth)).code).toBe(409);
+  expect(mocks.raw).not.toHaveBeenCalled();
+  expect(mocks.create).not.toHaveBeenCalled();
+});
+
+it.each(["extension", "web"])(
+  "verifies a direct %s subscription before granting only to its paying browser",
+  async (source) => {
+    vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
+    const origin = source === "extension" ? {} : web;
+    await account();
+    const result = await request(recurring, origin);
+    expect(result.code).toBe(200);
+    const params = mocks.create.mock.calls[0][0];
+    expect(params).toMatchObject({
+      mode: "subscription",
+      customer: "cus_new",
+      consent_collection: { terms_of_service: "required" },
+    });
+    expect(
+      (await request({ ...recurring, requestId: randomUUID() }, origin)).code,
+    ).toBe(409);
+    expect(mocks.create).toHaveBeenCalledOnce();
+    const paid = directReceipt(false, params.metadata);
+    mocks.invoice.mockResolvedValue({
+      ...invoice,
+      currency: "eur",
+      livemode: false,
+    });
+    mocks.retrieve.mockResolvedValue(paid);
+    for (const mismatch of [
+      { consent: null },
+      { customer: "cus_other" },
+      { customer_details: { email: "other@example.invalid" } },
+    ]) {
+      mocks.retrieve.mockResolvedValueOnce({ ...paid, ...mismatch });
+      expect(await event("checkout.session.completed", paid)).toBe(500);
+      expect(
+        (await db.query("select paid_at from guest_checkouts")).rows[0],
+      ).toEqual({ paid_at: null });
+    }
+    mocks.invoice.mockResolvedValueOnce({
+      ...invoice,
+      currency: "eur",
+      amount_paid: 1,
+    });
+    expect(await event("checkout.session.completed", paid)).toBe(500);
+    expect(await event("customer.subscription.created", sub)).toBe(200);
+    expect(await event("checkout.session.completed", paid)).toBe(200);
+    expect(await event("checkout.session.completed", paid)).toBe(200);
+    const device = await admitDevice();
+    for (let n = 0; n < 2; n++)
+      expect((await request({ ...claim, deviceKey }, auth)).body).toEqual({
+        claimed: true,
+      });
+    expect(
+      (await db.query("select * from profiles where id=$1", [device.id]))
+        .rows[0],
+    ).toMatchObject({
+      subscription_tier: "starter",
+      seller_interval: "annual",
+      stripe_subscription_id: sub.id,
+      email: null,
+    });
+    expect(
+      (await db.query("select * from profiles where id=$1", [owner])).rows[0],
+    ).toMatchObject({
+      subscription_tier: "free",
+      stripe_subscription_id: null,
+    });
+    mocks.customerRetrieve.mockResolvedValue({
+      id: paid.customer,
+      email,
+      livemode: false,
+      metadata: params.subscription_data.metadata,
+    });
+    await db.query("update profiles set api_calls_this_month=3 where id=$1", [
+      device.id,
+    ]);
+    await recoverToMember();
+    expect(
+      (await db.query("select * from profiles where id=$1", [owner])).rows[0],
+    ).toMatchObject({
+      subscription_tier: "starter",
+      stripe_subscription_id: sub.id,
+      api_calls_this_month: 3,
+    });
+    mocks.user.mockResolvedValue({ data: { user: device } });
+    expect((await request({ ...claim, deviceKey }, auth)).code).toBe(403);
+    expect(mocks.notify).not.toHaveBeenCalled();
+  },
+);
 
 it("returns a web pack to the initiating app without credentials and releases only a verified unpaid cancellation", async () => {
   const origin = { origin: "https://autolister.app" };

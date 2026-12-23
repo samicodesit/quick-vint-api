@@ -110,7 +110,9 @@ export async function resolveMobileBillingProfile(
     error: userError,
   } = await getDirectUser(token);
 
-  if (userError || !user?.id) {
+  // A device receipt is enough to spend the purchased allowance, never to
+  // open a member checkout or a private billing portal.
+  if (userError || !user?.id || user.is_anonymous) {
     throw new MobileBillingRequestError(
       401,
       "Invalid or expired token.",

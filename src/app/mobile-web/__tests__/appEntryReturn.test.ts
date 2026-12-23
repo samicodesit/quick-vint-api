@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
   consumeAppEntryReturn,
+  consumeGuestBuy,
   rememberAppEntryReturn,
 } from "../appEntryReturn";
 
@@ -17,6 +18,52 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+
+it.each([
+  ["1", "starter", "monthly"],
+  ["1", "pro", "annual"],
+  ["credits", "credits_30", "once"],
+])(
+  "consumes a matching pricing Pay click once for %s / %s / %s",
+  (plans, id, mode) => {
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    const fresh = () =>
+      new URL(
+        "https://autolister.app/app?plans=" +
+          plans +
+          "&selection=" +
+          id +
+          "&interval=" +
+          mode +
+          "&buy=1",
+      );
+    const key = "autolister:guest-buy:v1";
+    expect(consumeGuestBuy(fresh())).toBeNull();
+    const pending = () =>
+      sessionStorage.setItem(key, JSON.stringify({ id, mode, at: Date.now() }));
+    for (const extra of [
+      "&checkout=cancel",
+      "&guest_pack=x",
+      "&selection=starter",
+      "&buy=1",
+      "&signin=1",
+    ]) {
+      pending();
+      expect(consumeGuestBuy(new URL(fresh() + extra))).toBeNull();
+      expect(consumeGuestBuy(fresh())).toBeNull();
+    }
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({ id, mode, at: Date.now() - 120001 }),
+    );
+    expect(consumeGuestBuy(fresh())).toBeNull();
+    pending();
+    const url = fresh();
+    expect(consumeGuestBuy(url)).toEqual({ id, mode });
+    expect(url.searchParams.has("buy")).toBe(false);
+    expect(consumeGuestBuy(fresh())).toBeNull();
+  },
+);
 
 it("resumes a batch once after OAuth or a matching email link", () => {
   vi.stubGlobal("window", { location: { hash: "#batch" } });

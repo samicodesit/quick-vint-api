@@ -605,6 +605,16 @@ function bindPricingActions() {
             selection: id,
             interval: mode,
           });
+          // A copied URL must never open Checkout by itself.
+          try {
+            sessionStorage.setItem(
+              "autolister:guest-buy:v1",
+              JSON.stringify({ id, mode, at: Date.now() }),
+            );
+            params.set("buy", "1");
+          } catch {
+            // A restricted browser can still open the selected plan.
+          }
           window.location.assign(
             localizedAppPath(
               normalizeSiteLocale(getPricingLocale()),

@@ -26,7 +26,11 @@ export async function tryFirstDraft(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ photos: data, language }),
     cache: "no-store",
-    credentials: "omit",
+    credentials:
+      window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.protectedPreview &&
+      location.hostname.endsWith(".vercel.app")
+        ? "same-origin"
+        : "omit",
     signal,
     redirect: "error",
   });

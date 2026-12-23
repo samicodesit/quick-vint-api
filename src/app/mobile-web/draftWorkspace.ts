@@ -4494,7 +4494,8 @@ export function mountDraftWorkspace(
             (usage?.canGenerate === false ||
               (batch.paidHere &&
                 usage?.canGenerate === true &&
-                Number(usage.remaining?.packCredits) > 0)) &&
+                (Number(usage.remaining?.packCredits) > 0 ||
+                  usage.plan?.isPaid === true))) &&
             pending.length === batch.ids.length - 1 &&
             pending.every(
               (draft, index) =>

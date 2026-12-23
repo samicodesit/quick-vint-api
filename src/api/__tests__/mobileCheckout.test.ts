@@ -654,6 +654,94 @@ describe("bearer-owned mobile Stripe billing", () => {
     );
   });
 
+  it("keeps an admitted device token out of member billing even when a profile has a stale email", async ({
+    onTestFinished,
+  }) => {
+    const direct = await import("../../../utils/directUser.js");
+    const user = vi.spyOn(direct, "getDirectUser");
+    onTestFinished(() => {
+      user.mockRestore();
+    });
+    user.mockResolvedValue({
+      data: {
+        user: {
+          id: "bearer-user",
+          is_anonymous: true,
+          aud: "authenticated",
+          created_at: "2026-12-10",
+          app_metadata: {},
+          user_metadata: {},
+        },
+      },
+      error: null,
+    });
+    for (const { default: handler } of [
+      await import("../../../api/stripe/create-checkout.js"),
+      await import("../../../api/stripe/create-credit-checkout.js"),
+      await import("../../../api/stripe/create-portal.js"),
+    ]) {
+      const response = createResponse();
+      await (handler as any)(
+        mobileRequest({ packId: "credits_20", email: "owner@example.com" }),
+        response,
+      );
+      expect(response.statusCode).toBe(401);
+    }
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(portalCreateMock).not.toHaveBeenCalled();
+    expect(checkoutCreateMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["active", "paused", "past_due", "unpaid"])(
+    "never repairs a device-owned %s subscription by email or starts a duplicate during verified recovery",
+    async (status) => {
+      customerListMock.mockResolvedValue({
+        data: [{ id: "cus_device", email: "owner@example.com" }],
+      });
+      const subscription = {
+        id: "sub_device",
+        status,
+        customer: "cus_device",
+        metadata: { guest_checkout_request: "direct_request" },
+      };
+      subscriptionListMock.mockResolvedValue({ data: [subscription] });
+      subscriptionRetrieveMock.mockResolvedValue(subscription);
+      for (const { default: handler } of [
+        await import("../../../api/stripe/create-checkout.js"),
+        await import("../../../api/stripe/create-portal.js"),
+      ]) {
+        const response = createResponse();
+        await (handler as any)(mobileRequest(), response);
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toMatchObject({
+          url: "https://billing.stripe.com/p/login/eVqfZj3so5PE3lwcmdenS00",
+        });
+      }
+      expect(queryBuilders.some((b) => b.isUpdate)).toBe(false);
+      expect(portalCreateMock).not.toHaveBeenCalled();
+      expect(checkoutCreateMock).not.toHaveBeenCalled();
+      expect(customerCreateMock).not.toHaveBeenCalled();
+
+      // The verified receipt transfer has now moved both IDs.
+      profileResponse.data = {
+        id: "bearer-user",
+        email: "owner@example.com",
+        stripe_customer_id: subscription.customer,
+        stripe_subscription_id: subscription.id,
+        subscription_tier: "starter",
+        subscription_status: status,
+      };
+      const { default: portal } =
+        await import("../../../api/stripe/create-portal.js");
+      const response = createResponse();
+      await (portal as any)(mobileRequest(), response);
+      expect(response.statusCode).toBe(200);
+      expect(portalCreateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ customer: subscription.customer }),
+      );
+    },
+  );
+
   it("recovers an existing bearer Stripe subscription by authenticated profile email", async () => {
     customerListMock.mockResolvedValue({
       data: [{ id: "cus_recovered", email: "owner@example.com" }],

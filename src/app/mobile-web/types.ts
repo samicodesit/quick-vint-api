@@ -20,6 +20,8 @@ export interface MobileWebRuntimeConfig {
   firstDraftEnabled?: boolean;
   draftsEnabled?: boolean;
   stripePublishableKey?: string;
+  guestWalletKey?: string;
+  protectedPreview?: boolean;
   userModelsEnabled?: boolean;
 }
 

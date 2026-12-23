@@ -4,15 +4,14 @@ import { createPaywallDialog } from "./paywall";
 import { getUiLocale, uiText } from "./ui";
 import { showFeedbackGift } from "./feedbackGift";
 import { getBillingCopy } from "../../utils/billingDisplay";
-import { getBrowserSession, requestMagicLink, verifyEmailOtp } from "./auth";
-import { startGuestPack, readGuestPack, recoverWebPacks } from "./guestWallet";
+import { getBrowserSession } from "./auth";
 import {
-  beginPhotoFirstSignIn,
-  claimPhotoFirstSignIn,
-  setPhotoFirstAuth,
-  returnToFirstDraft,
-  pendingPhotoFirst,
-} from "./photoFirstStorage";
+  startGuestPack,
+  readGuestPack,
+  invalidateGuestExpress,
+} from "./guestWallet";
+import { mountGuestExpress } from "./guestExpress";
+import { pendingPhotoFirst } from "./photoFirstStorage";
 import "../../styles/guest-checkout.css";
 
 type Choice = NonNullable<BatchOffer["selection"]>;
@@ -22,6 +21,7 @@ export function mountGuestBatchPlans(
   host: HTMLElement,
   guest?: Item,
   initial?: Choice,
+  signIn?: () => void,
 ) {
   const { dialog, find } = createPaywallDialog(
     host.parentElement ?? document.body,
@@ -32,66 +32,66 @@ export function mountGuestBatchPlans(
     list = find("[data-paywall-options]"),
     status = find("[data-paywall-status]");
   find("[data-paywall-copy]").hidden = true;
-  const email = document.createElement("input"),
-    code = document.createElement("input");
+  dialog.classList.add("guest-checkout");
+  const email = document.createElement("input");
+  email.className = "guest-email";
   email.type = "email";
   email.autocomplete = "email";
-  email.maxLength = 254;
   email.autocapitalize = "off";
-  code.type = "text";
-  code.autocomplete = "one-time-code";
-  code.inputMode = "numeric";
-  code.maxLength = 6;
-  code.pattern = "[0-9]{6}";
-  for (const [field, label] of [
-    [email, uiText("Email address")],
-    [code, uiText("6-digit code")],
-  ] as const) {
-    field.required = true;
-    field.placeholder = label;
-    field.setAttribute("aria-label", label);
-    field.setAttribute("data-ph-no-capture", "");
-  }
-  const fields = document.createElement("div");
-  fields.className = "guest-buyer";
-  const change = document.createElement("button");
-  change.type = "button";
-  change.textContent = uiText("Change email");
-  const prompt = document.createElement("span");
-  prompt.textContent = uiText("Check your email");
-  const hint = document.createElement("div");
-  hint.append(prompt, change);
-  fields.append(email, hint, code);
+  email.maxLength = 254;
+  email.required = true;
+  email.pattern = ".+@.+\\..+";
+  email.placeholder = uiText("Email address");
+  email.setAttribute("aria-label", email.placeholder);
+  email.setAttribute("data-ph-no-capture", "");
+  email.onkeydown = (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      find(".al-buy").click();
+    }
+  };
   let previous: HTMLElement | null = null,
     overflow = "",
-    active: Choice | undefined,
-    checking = false,
-    busy = false,
-    armed = false,
-    remaining = 0;
+    busy = false;
+  let active: Choice | undefined;
+  let clearExpress: (() => void) | undefined;
+  const setBusy = (value: boolean) => {
+    busy = value;
+    email.readOnly = value;
+    find("button").toggleAttribute("disabled", value);
+  };
+  const showExpress = () => {
+    invalidateGuestExpress();
+    clearExpress?.();
+    clearExpress = undefined;
+    if (active?.mode !== "once" || !dialog.open || busy || readGuestPack())
+      return;
+    clearExpress = mountGuestExpress(
+      dialog,
+      { ...active, itemId: guest?.id },
+      setBusy,
+      () => busy,
+    );
+  };
   let disposeGift: (() => void) | undefined;
   const close = () => {
     if (!dialog.open) return;
+    invalidateGuestExpress();
+    clearExpress?.();
+    clearExpress = undefined;
     dialog.close();
     document.body.style.overflow = overflow;
     if (previous?.isConnected) previous.focus({ preventScroll: true });
   };
-  const undo = async () => {
-    if (armed) {
-      await returnToFirstDraft();
-      armed = false;
-    }
-  };
-  const dismiss = async () => {
+  const dismiss = () => {
     if (busy || !dialog.open) return;
-    const offer = !checking;
     close();
-    await undo().catch(() => {});
-    if (guest && offer)
+    if (guest)
       disposeGift = showFeedbackGift(
         host.parentElement ?? document.body,
         guest,
       );
+    else window.location.replace("/app");
   };
   find("button").onclick = () => void dismiss();
   dialog.oncancel = (e) => {
@@ -109,35 +109,31 @@ export function mountGuestBatchPlans(
     )
       void dismiss();
   };
-  const mode = (verify: boolean) => {
-    checking = verify;
-    code.value = "";
-    email.hidden = verify;
-    hint.hidden = code.hidden = !verify;
-    status.hidden = true;
-    const button = find(".al-buy");
-    if (active?.mode !== "once") {
-      button.textContent = uiText(
-        verify ? "Verify code" : "Continue with email",
-      );
-      button.removeAttribute("aria-label");
+  const login = document.createElement("button");
+  login.type = "button";
+  login.className = "guest-login";
+  login.textContent = uiText("Sign in");
+  login.onclick = () => {
+    if (busy) return;
+    close();
+    if (guest) guest.signIn();
+    else if (active && signIn) {
+      const url = new URL(location.href);
+      url.searchParams.set("plans", active.mode === "once" ? "credits" : "1");
+      url.searchParams.set("selection", active.id);
+      url.searchParams.set("interval", active.mode);
+      history.replaceState(history.state, "", url);
+      signIn();
     }
   };
+  find(".mobile-paywall-body").append(login);
   list.addEventListener("seller-selection", (event) => {
     active = (event as CustomEvent<Choice>).detail;
-    mode(false);
+    login.hidden = !guest;
+    email.hidden = email.disabled = active.mode === "once";
+    status.hidden = true;
+    showExpress();
   });
-  change.onclick = (event) => {
-    mode(false);
-    if (event.detail === 0) email.focus({ preventScroll: true });
-  };
-  for (const input of [email, code])
-    input.onkeydown = (e) => {
-      if (e.key === "Enter" && !e.isComposing) {
-        e.preventDefault();
-        find(".al-buy").click();
-      }
-    };
   const fail = (message: string) => {
     status.textContent = message;
     status.hidden = false;
@@ -149,12 +145,9 @@ export function mountGuestBatchPlans(
     initial?.mode ?? "once",
     async (id, interval) => {
       if (!dialog.open || busy) return;
-      const address = email.value.trim().toLowerCase();
-      if (checking ? !code.reportValidity() : !email.reportValidity()) return;
-      busy = true;
-      const closeButton = dialog.querySelector("button")!;
-      closeButton.disabled = true;
-      email.readOnly = code.readOnly = true;
+      if (interval !== "once" && !email.reportValidity()) return;
+      const address = interval === "once" ? undefined : email.value;
+      setBusy(true);
       status.hidden = true;
       try {
         if (await getBrowserSession()) {
@@ -166,63 +159,18 @@ export function mountGuestBatchPlans(
           if (
             current?.id !== guest.id ||
             current.result?.receipt !== guest.receipt ||
+            current.auth ||
             current.owner
           )
             throw Error();
         }
-        if (interval === "once") {
-          if (id !== "credits_10" && id !== "credits_30") throw Error();
-          await undo();
-          const url = await startGuestPack({
-            id,
-            email: address,
-            itemId: guest?.id,
-          });
-          if (dialog.open) window.location.assign(url);
-          return;
-        }
-        if (readGuestPack()) {
-          fail(uiText("Check your balance before paying again."));
-          return;
-        }
-        if (!checking) {
-          if (guest) {
-            await beginPhotoFirstSignIn(
-              guest.id,
-              !remaining,
-              false,
-              remaining
-                ? { continue: true, selection: { id, mode: interval } }
-                : undefined,
-            );
-            armed = true;
-            await setPhotoFirstAuth("email", address);
-          } else {
-            const url = new URL(location.href);
-            url.searchParams.set("plans", "1");
-            url.searchParams.set("interval", interval);
-            url.searchParams.set("selection", id);
-            history.replaceState(history.state, "", url);
-          }
-          await requestMagicLink(address);
-          if (!dialog.open) return;
-          mode(true);
-          heading.focus({ preventScroll: true });
-          return;
-        }
-        const session = await verifyEmailOtp(address, code.value);
-        if (!dialog.open || session.user.email?.toLowerCase() !== address)
-          return;
-        if (guest) await claimPhotoFirstSignIn(session.user, "email");
-        await recoverWebPacks(session).catch(() => false);
-        armed = false;
-        // Signing in never charges or spends a seller's existing balance. The
-        // member checkout restores the exact choice after checking entitlements.
-        window.location.replace(
-          remaining
-            ? "/app"
-            : "/app?plans=1&selection=" + id + "&interval=" + interval,
-        );
+        const url = await startGuestPack({
+          id,
+          mode: interval,
+          email: address,
+          itemId: guest?.id,
+        });
+        if (dialog.open) window.location.assign(url);
       } catch (error) {
         if (!dialog.open) return;
         const reason = (error as { code?: string })?.code;
@@ -230,53 +178,48 @@ export function mountGuestBatchPlans(
           window.location.reload();
           return;
         }
+        if (reason === "purchase_exists" && signIn) login.hidden = false;
         fail(
           reason === "purchase_exists" || reason === "checkout_pending"
             ? uiText("Check your balance before paying again.")
-            : interval === "once"
-              ? getBillingCopy(locale).checkoutError
-              : checking
-                ? uiText(
-                    "That code could not be verified. Try again or request a new code.",
-                  )
-                : uiText("Could not send a code. Try again."),
+            : getBillingCopy(locale).checkoutError,
         );
       } finally {
-        busy = false;
-        closeButton.disabled = false;
-        email.readOnly = code.readOnly = false;
+        setBusy(false);
       }
     },
   );
   find(".al-benefits").remove();
-  find(".al-buy").before(fields);
+  find(".al-wallet").before(email);
   if (initial?.id === "pro" || initial?.id === "credits_30")
     list
       .querySelector<HTMLButtonElement>('.al-row[value="' + initial.id + '"]')
       ?.click();
-  if (guest) {
-    const login = document.createElement("button");
-    login.type = "button";
-    login.className = "guest-login";
-    login.textContent = uiText("Sign in");
-    login.onclick = () => {
-      if (!busy) {
-        close();
-        guest.signIn();
-      }
-    };
-    find(".mobile-paywall-body").append(login);
-  }
   return {
-    show(count: number) {
+    show(count: number, confirmSelection = false) {
       if (dialog.open || !dialog.isConnected) return;
-      remaining = count;
+
+      // Pricing already showed the full picker. Keep only the selected
+      // subscription, its renewal terms and the email needed for the check.
+      if (confirmSelection && !guest && active && active.mode !== "once") {
+        const selected = list.querySelector('.al-row[aria-pressed="true"]');
+        if (selected) {
+          const summary = document.createElement("div");
+          summary.className = "al-row guest-summary";
+          summary.append(...selected.childNodes);
+          find(".al-intervals").remove();
+          find(".al-items").replaceWith(summary);
+          find(".al-rules").remove();
+        }
+      }
       find(".mobile-paywall-brand").textContent = count
         ? copy.continueBatch
         : "AutoLister";
       heading.textContent = count
         ? copy.remaining(count)
-        : uiText("Choose a plan");
+        : confirmSelection
+          ? uiText("Email address")
+          : uiText("Choose a plan");
       previous =
         document.activeElement instanceof HTMLElement
           ? document.activeElement
@@ -285,6 +228,7 @@ export function mountGuestBatchPlans(
       document.body.style.overflow = "hidden";
       dialog.showModal();
       heading.focus({ preventScroll: true });
+      showExpress();
     },
     dispose() {
       close();

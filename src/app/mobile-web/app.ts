@@ -1,10 +1,11 @@
-import { getAppEntryBilling } from "./appEntryReturn";
+import { getAppEntryBilling, consumeGuestBuy } from "./appEntryReturn";
 import {
   readGuestPack,
   cancelGuestPack,
   settleGuestPack,
   finishGuestPack,
   recoverWebPacks,
+  startGuestPack,
 } from "./guestWallet";
 import {
   isPhotoFirstEntryEligible,
@@ -1128,6 +1129,22 @@ export function mountMobileWebApp(
     extensionSuggestion.dispose();
   });
   listeners.push(() => paywall?.dispose());
+  const signInForBilling = async (route: "1" | "credits") => {
+    const owner = session?.user.id;
+    if (!owner || !session?.user.is_anonymous) return;
+    await draftWorkspace?.flush();
+    if (disposed || owner !== session?.user.id) return;
+    if (
+      draftWorkspace?.hasUnsaved() &&
+      !window.confirm(
+        uiText(
+          "Leave this workspace? Unsaved edits and unfinished photos may be lost. Saved drafts will stay in this browser.",
+        ),
+      )
+    )
+      return;
+    window.location.assign("/app?signin=1&plans=" + route);
+  };
   const showPaywall = (
     usage: MobileUsage,
     requested: string | undefined,
@@ -1140,6 +1157,7 @@ export function mountMobileWebApp(
     paywall ??= mountMobilePaywall(root, {
       userId: () => session?.user.id,
       anonymous: () => session?.user.is_anonymous === true,
+      signInForBilling,
       flush: async () => {
         await draftWorkspace?.flush();
       },
@@ -1258,12 +1276,15 @@ export function mountMobileWebApp(
               )
                 void refreshUsage();
               if (
-                imported?.batch?.continue &&
+                imported &&
                 paidItem === imported.draftId &&
-                session?.user.is_anonymous
+                !disposed &&
+                session?.user.id === owner &&
+                session.user.is_anonymous
               ) {
-                imported.batch.paidHere = true;
+                if (imported.batch?.continue) imported.batch.paidHere = true;
                 paidItem = undefined;
+                finishGuestPack();
               }
               return imported;
             },
@@ -1870,8 +1891,11 @@ export function mountMobileWebApp(
       button.disabled = true;
       button.setAttribute("aria-busy", "true");
       button.textContent = uiText("Opening billing…");
-      void openMobilePortal()
-        .then(({ url }) => window.location.assign(url))
+      void (
+        session?.user.is_anonymous
+          ? signInForBilling("1")
+          : openMobilePortal().then(({ url }) => window.location.assign(url))
+      )
         .catch(() => {
           if (!disposed)
             text(
@@ -2260,6 +2284,7 @@ export function mountMobileWebApp(
   let starting = false;
   let eligibleForPhotoFirst: boolean | undefined;
   let guestTimer: ReturnType<typeof setTimeout> | undefined;
+  let pricingBuy: ReturnType<typeof consumeGuestBuy> = null;
   let guestChecks = 0;
   let topUpPaid = false;
   listeners.push(() => clearTimeout(guestTimer));
@@ -2269,6 +2294,15 @@ export function mountMobileWebApp(
     clearTimeout(guestTimer);
     try {
       if (eligibleForPhotoFirst === undefined) {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("buy")) {
+          pricingBuy = consumeGuestBuy(url);
+          window.history.replaceState(
+            window.history.state,
+            "",
+            url.pathname + url.search + url.hash,
+          );
+        }
         captureMobileFirstTouch();
         eligibleForPhotoFirst = Boolean(
           !checkoutReturnStatus &&
@@ -2278,9 +2312,39 @@ export function mountMobileWebApp(
         void trackMobileEvent("web_app_view", { target: "app_open" });
         if (checkoutReturnStatus) clearCheckoutReturnParams();
       }
+      const buy = pricingBuy;
       try {
         session = await getBrowserSession();
         const order = readGuestPack();
+        pricingBuy = null;
+        if (
+          session?.user.is_anonymous &&
+          !order &&
+          !checkoutReturnStatus &&
+          new URLSearchParams(location.search).get("signin") === "1"
+        ) {
+          session = null;
+          openAuth();
+          return;
+        }
+        if (
+          !session &&
+          !order &&
+          buy?.mode === "once" &&
+          !photoFirstIntentInTab()
+        ) {
+          showState(root, uiText("Opening billing…"), "");
+          try {
+            const url = await startGuestPack(buy);
+            if (!disposed) window.location.replace(url);
+            return;
+          } catch {
+            if (disposed) return;
+            // A failed handoff returns to the selected plan. Retrying is
+            // deliberate and uses the same server request and device proof.
+            session = await getBrowserSession();
+          }
+        }
         if (order && (!session || session.user.is_anonymous)) {
           const returning = guestReturn === order.requestId;
           if (returning) showState(root, uiText("Checking payment…"), "");
@@ -2300,7 +2364,8 @@ export function mountMobileWebApp(
                 paidItem = outcome.itemId;
             }
             topUpPaid = !!order.owner;
-            finishGuestPack();
+            // Keep the paid handoff across an interrupted IndexedDB import.
+            if (!paidItem) finishGuestPack();
           } else if (
             outcome.status === "pending" &&
             (returning || checkoutReturnStatus === "success")
@@ -2346,7 +2411,7 @@ export function mountMobileWebApp(
         if (billing && !photoFirstIntentInTab()) {
           const { mountGuestBatchPlans } = await import("./guestBatchPlans.js");
           if (disposed) return;
-          openAuth();
+          setHidden(root, '[data-mobile-web="state-card"]', true);
           const packs = billing === "credits";
           const plans = mountGuestBatchPlans(
             asElement<HTMLElement>(root, '[data-mobile-web="auth-card"]') ??
@@ -2366,8 +2431,9 @@ export function mountMobileWebApp(
                   ? "pro"
                   : "starter",
             },
+            () => openAuth(),
           );
-          plans.show(0);
+          plans.show(0, !!buy && buy.mode !== "once");
           listeners.push(() => plans.dispose());
           return;
         }

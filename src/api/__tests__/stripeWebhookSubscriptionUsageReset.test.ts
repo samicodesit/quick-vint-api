@@ -9,6 +9,7 @@ const retrieveInvoiceMock = vi.fn();
 const rpcMock = vi.fn();
 const reportCriticalEndpointFailureMock = vi.fn();
 const sendSubscriptionWelcomeEmailOnceMock = vi.fn();
+const insertBillingEvent = vi.fn();
 const updateCalls: Array<{ table: string; values: Record<string, unknown> }> =
   [];
 const updateFilterCalls: Array<{
@@ -52,7 +53,10 @@ function createQueryBuilder(table: string) {
   const predicates: Array<[string, unknown]> = [];
   const builder = {
     select: vi.fn(() => builder),
-    insert: vi.fn(async () => ({ data: null, error: null })),
+    insert: vi.fn(async (rows: unknown[]) => {
+      if (table === "billing_events") insertBillingEvent(rows);
+      return { data: null, error: null };
+    }),
     update: vi.fn((values: Record<string, unknown>) => {
       isUpdate = true;
       valuesToWrite = values;
@@ -268,6 +272,88 @@ describe("Stripe webhook subscription usage reset", () => {
       status: "sent",
       resendEmailId: "email_123",
     });
+  });
+
+  it("retains guest consent for delayed subscription payments without matching the email or granting early", async () => {
+    vi.stubEnv("LOCAL_GUEST_CHECKOUT_ENABLED", "true");
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fixture");
+    vi.stubEnv("VERCEL_APP_SUPABASE_URL", "http://localhost:54321");
+    vi.stubEnv("VERCEL", undefined);
+    try {
+      constructEventMock.mockReturnValue({
+        id: "evt_consent",
+        type: "checkout.session.completed",
+        livemode: false,
+        data: {
+          object: {
+            object: "checkout.session",
+            id: "cs_test_guest",
+            mode: "subscription",
+            livemode: false,
+            payment_status: "unpaid",
+            subscription: "sub_guest",
+            customer: "cus_guest",
+            customer_details: { email: "seller@example.com" },
+            consent: { terms_of_service: "accepted" },
+            metadata: {
+              guest_checkout_request: "550e8400-e29b-41d4-a716-446655440000",
+              billing_policy_version: "2026-12-22",
+            },
+          },
+        },
+      });
+      const { default: handler } =
+        await import("../../../api/stripe/webhook.js");
+      const res = createResponse();
+      await (handler as any)(createRequest(), res);
+      expect(res.statusCode).toBe(200);
+      expect(insertBillingEvent).toHaveBeenCalledWith([
+        expect.objectContaining({
+          stripe_subscription_id: "sub_guest",
+          raw_event: expect.objectContaining({
+            policy: expect.objectContaining({ version: "2026-12-22" }),
+            consent: { terms_of_service: "accepted" },
+          }),
+        }),
+      ]);
+      expect(maybeSingleCalls).not.toContain("profiles");
+      expect(updateCalls).toHaveLength(0);
+      expect(sendSubscriptionWelcomeEmailOnceMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("does not adopt a guest subscription by Checkout email if only the subscription is tagged", async () => {
+    constructEventMock.mockReturnValue({
+      id: "evt_incomplete_tag",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_guest",
+          mode: "subscription",
+          payment_status: "paid",
+          subscription: "sub_guest",
+          customer: "cus_guest",
+          customer_details: { email: "seller@example.com" },
+        },
+      },
+    });
+    retrieveSubscriptionMock.mockResolvedValue({
+      id: "sub_guest",
+      status: "active",
+      metadata: { guest_checkout_request: "guest_request" },
+      items: {
+        data: [{ price: { id: "price_1S96n6P5rNq9hGDSjEHrJV5g" } }],
+      },
+    });
+    const { default: handler } = await import("../../../api/stripe/webhook.js");
+    const res = createResponse();
+    await (handler as any)(createRequest(), res);
+    expect(res.statusCode).toBe(500);
+    expect(maybeSingleCalls).not.toContain("profiles");
+    expect(updateCalls).toHaveLength(0);
+    expect(sendSubscriptionWelcomeEmailOnceMock).not.toHaveBeenCalled();
   });
 
   it.each([

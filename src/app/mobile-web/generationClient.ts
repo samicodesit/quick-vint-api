@@ -122,6 +122,7 @@ export async function loadUsage(
 
 export async function generateListing(
   input: MobileGenerationInput,
+  onDispatch?: () => void,
 ): Promise<MobileGenerationResult> {
   const requestId = input.requestId?.trim() || createRequestId();
   const body = {
@@ -170,6 +171,7 @@ export async function generateListing(
     },
     {
       retryOn401: true,
+      ...(onDispatch ? { onDispatch } : {}),
       ...(input.expectedUserId ? { expectedUserId: input.expectedUserId } : {}),
     },
   );

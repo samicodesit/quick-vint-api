@@ -18,6 +18,7 @@ import {
 import {
   generateListing,
   type BatchPosition,
+  type MobileGenerationInput,
   type MobileGenerationResult,
 } from "./generationClient";
 import {
@@ -330,15 +331,22 @@ export function createDraftClient(
       "post-generation",
     ).catch(() => undefined);
   }
-  async function recover(draftId: string, ownAttempt = false): Promise<Draft> {
+  async function recover(
+    draftId: string,
+    ownAttempt = false,
+    restoreId?: string,
+  ): Promise<Draft> {
     let draft = await store.action("detail", { draftId });
     if (
       !draft.operation_id ||
+      (restoreId && draft.operation_id !== restoreId) ||
       !["running", "pending"].includes(draft.operation_state) ||
       (!ownAttempt && active.has(draftId))
     )
       return draft;
     const attempt = await store.attempt(draftId);
+    if (restoreId && (!attempt?.sentAt || attempt.operationId !== restoreId))
+      return draft;
     const result = results.get(draftId);
     if (result) {
       await store.finishAttempt(
@@ -372,9 +380,10 @@ export function createDraftClient(
         results.delete(draftId);
         void cleanup(attempt);
       } else if (
-        ["failed", "expired", "unavailable"].includes(recovered.state) ||
-        (recovered.state === "missing" &&
-          Date.now() - attempt.sentAt > 3 * 60 * 1000)
+        !restoreId &&
+        (["failed", "expired", "unavailable"].includes(recovered.state) ||
+          (recovered.state === "missing" &&
+            Date.now() - attempt.sentAt > 3 * 60 * 1000))
       ) {
         await store.finishAttempt(draftId, draft.operation_id, "failed");
         void cleanup(attempt);
@@ -390,6 +399,7 @@ export function createDraftClient(
     access: DraftSettingsAccess,
     onPhase?: (phase: DraftGenerationPhase) => void,
     quick?: QuickPhotoTransfer,
+    mark?: (stage: string) => void,
   ) {
     const reportPhase = (phase: DraftGenerationPhase) => {
       try {
@@ -467,7 +477,8 @@ export function createDraftClient(
       const settings = permittedDraftSettings(current.settings, access);
       const modelPhotosEligible =
         options.marketplace !== "shopify" && canAddModelPhotos(current);
-      saved.input = {
+      mark?.("save");
+      const input: MobileGenerationInput = {
         imageUrls,
         workspaceItemId: current.id,
         includeBackPhoto:
@@ -490,13 +501,18 @@ export function createDraftClient(
       };
       saved.sentAt = Date.now();
       await store.updateAttempt(saved);
+      mark?.("session");
       reportPhase("generating");
-      const result = await generateListing({
-        ...saved.input,
-        requestId: attempt.operationId,
-        expectedUserId: userId,
-        signal: controller.signal,
-      }).finally(() => reportPhase("settled"));
+      const result = await generateListing(
+        {
+          ...input,
+          requestId: attempt.operationId,
+          expectedUserId: userId,
+          signal: controller.signal,
+        },
+        () => mark?.("response"),
+      ).finally(() => reportPhase("settled"));
+      mark?.("result_save");
       if (!disposed && result.modelPhotos?.jobId)
         void trackMobileEvent(
           "model_photos_requested",
@@ -537,6 +553,21 @@ export function createDraftClient(
   }
   return {
     batchPhotoPrefetch,
+    async restoreBatchResult(expected?: { id: string; operationId: string }) {
+      const saved = expected
+        ? { draftId: expected.id, operationId: expected.operationId }
+        : await store.interruptedBatch();
+      if (!saved || disposed || active.has(saved.draftId)) return;
+      const draft = await recover(saved.draftId, false, saved.operationId);
+      if (
+        disposed ||
+        draft.operation_id !== saved.operationId ||
+        draft.operation_state !== "succeeded"
+      )
+        return;
+      watchPhotos(draft);
+      return draft;
+    },
     // Reuse the existing job polls. A rejected rear view can return a credit
     // before the next item starts, without a second request for the job.
     pendingPhotos: (ids: string[]) =>
@@ -645,6 +676,7 @@ export function createDraftClient(
       access: DraftSettingsAccess = { tone: true, extras: true },
       onPhase?: (phase: DraftGenerationPhase) => void,
       quick?: QuickPhotoTransfer,
+      mark?: (stage: string) => void,
     ) => {
       const existing = active.get(draft.id);
       if (existing) return existing;
@@ -655,6 +687,7 @@ export function createDraftClient(
         access,
         onPhase,
         quick,
+        mark,
       ).finally(() => active.delete(draft.id));
       active.set(draft.id, operation);
       return operation;

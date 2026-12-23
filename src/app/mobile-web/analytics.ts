@@ -75,6 +75,7 @@ const ALLOWED_CONTEXT_KEYS = new Set([
   "operationId",
   "workspaceItemId",
   "elapsedMs",
+  "durationMs",
   "generationAttemptId",
   "checkoutKind",
   "stage",
@@ -212,7 +213,7 @@ function sanitizeContext(
         context[key] = item;
       continue;
     }
-    if (key === "elapsedMs") {
+    if (key === "elapsedMs" || key === "durationMs") {
       if (
         typeof item === "number" &&
         Number.isSafeInteger(item) &&
@@ -283,7 +284,17 @@ export async function trackMobileEvent(
       context: {
         ...sanitizeContext(context, event),
         ...getWebAnalyticsContext(),
-        ...(event === "web_app_view" ? { visitSource: visitSource() } : {}),
+        ...(event === "web_app_view"
+          ? {
+              visitSource: visitSource(),
+              method:
+                (
+                  globalThis.performance?.getEntriesByType?.(
+                    "navigation",
+                  )[0] as PerformanceNavigationTiming | undefined
+                )?.type || "unknown",
+            }
+          : {}),
         source: readRef() || "app_direct",
       },
       utm: getMobileUtmParameters(),

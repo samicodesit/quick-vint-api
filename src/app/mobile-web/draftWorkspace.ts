@@ -37,6 +37,7 @@ import {
 import {
   DraftAutosave,
   DraftQueue,
+  draftQueueStorage,
   draftBatchPlan,
   draftGenerationAllowance,
 } from "./draftWorkflow";
@@ -48,6 +49,7 @@ import { generationOutcome } from "./generationOutcome";
 import { MobileUploadError } from "./uploadClient";
 import {
   createDraftGenerationProgress,
+  measureDraftStages,
   DRAFT_GENERATION_PREPARING,
   DRAFT_GENERATION_WAITING,
 } from "./draftGenerationProgress";
@@ -707,6 +709,7 @@ export function mountDraftWorkspace(
   };
   const key = (id: string) => `autolister:draft:${options.userId}:${id}`;
   const queueKey = `autolister:draft-queue:${options.userId}`;
+  const queueStorage = draftQueueStorage(queueKey);
   const groupsKey = `autolister:draft-groups:${options.userId}`;
   try {
     const ids = JSON.parse(sessionStorage.getItem(groupsKey) || "[]");
@@ -2957,6 +2960,16 @@ export function mountDraftWorkspace(
     const current = await draftAction("detail", { draftId: id });
     if (
       !attempts.has(id) &&
+      batchVersions.has(id) &&
+      batchVersions.get(id) !== current.version
+    ) {
+      queue.pause();
+      throw new Error(
+        uiText("This item changed in another tab. Reload its saved version."),
+      );
+    }
+    if (
+      !attempts.has(id) &&
       (current.operation_state === "running" ||
         current.operation_state === "pending")
     ) {
@@ -2982,6 +2995,8 @@ export function mountDraftWorkspace(
         attempts.set(id, attempt);
         renderQueue();
       }
+      const timing = measureDraftStages();
+      let diagnostics = {};
       try {
         await executeDraftAttempt(
           current,
@@ -3000,8 +3015,12 @@ export function mountDraftWorkspace(
               client.batchPhotoPrefetch.start(nextAllowedId);
           },
           staged,
-        );
+          timing.mark,
+        ).finally(() => {
+          diagnostics = timing.finish();
+        });
         void trackMobileEvent("generation_success", {
+          ...diagnostics,
           target: "draft_workspace",
           operationId: attempt.operationId,
           imageCount: current.photos.length,
@@ -3029,6 +3048,7 @@ export function mountDraftWorkspace(
             target: "draft_workspace",
             operationId: attempt.operationId,
             errorCode: blockCode || "generation_failed",
+            ...diagnostics,
             ...(error instanceof MobileUploadError ? error.diagnostics : {}),
             method: generationCount > 1 ? "batch" : "single",
             count: generationCount,
@@ -3132,9 +3152,9 @@ export function mountDraftWorkspace(
     if (bulk) find("[data-draft-heading]").textContent = uiText("Your batch");
     try {
       if (queue.running || queue.remaining.length || queue.failed.size)
-        sessionStorage.setItem(
-          queueKey,
+        queueStorage.write(
           JSON.stringify({
+            expires: Date.now() + 30 * 60 * 1000,
             remaining: queue.active
               ? [queue.active, ...queue.remaining]
               : queue.remaining,
@@ -3148,8 +3168,17 @@ export function mountDraftWorkspace(
             firstBatchItemId: queue.firstBatchItemId,
             reviewIds: queueReviewIds,
           }),
+          queue.running &&
+            !queue.waitingForCredits &&
+            !queue.failed.size &&
+            generationCount > 1 &&
+            Boolean(queue.active || queue.remaining.length),
+          !queue.running &&
+            !queue.waitingForCredits &&
+            generationCount > 1 &&
+            queue.remaining.length > 0,
         );
-      else sessionStorage.removeItem(queueKey);
+      else queueStorage.write(null, false);
     } catch {}
     updateQueueVisibility();
     const photosPending = library.drafts.some(
@@ -3279,7 +3308,7 @@ export function mountDraftWorkspace(
     if (bulk) renderGroups();
   }
   try {
-    const saved = JSON.parse(sessionStorage.getItem(queueKey) || "null");
+    const saved = queueStorage.read();
     if (
       saved &&
       Array.isArray(saved.remaining) &&
@@ -3881,7 +3910,8 @@ export function mountDraftWorkspace(
       const d = await draftAction("recover", { draftId: selected.value.id });
       selected = makeAutosave(d);
       upsert(d);
-      queue.failed.delete(d.id);
+      if (savedCurrentOperation(d)) queue.acceptSavedResult(d.id);
+      else if (d.operation_state === "failed") queue.failed.delete(d.id);
       renderEditor();
       renderLibrary();
       if (d.operation_state === "failed")
@@ -4588,7 +4618,29 @@ export function mountDraftWorkspace(
       }
     }
   }
+  async function restoreInterruptedBatch() {
+    if (disposed || queue.running || paymentCheck || queue.waitingForCredits)
+      return;
+    const id = [queue.remaining[0], ...queue.failed.keys()].find(
+      (item) => item && attempts.has(item),
+    );
+    const expected =
+      id && queue.firstBatchItemId !== undefined
+        ? { id, operationId: attempts.get(id)!.operationId }
+        : undefined;
+    if (generationCount && !expected) return;
+    const draft = await client.restoreBatchResult(expected);
+    if (!draft || disposed || queue.running || paymentCheck) return;
+    upsert(draft);
+    if (selected?.value.id === draft.id && !selected.dirty)
+      selected = makeAutosave(draft);
+    if (savedCurrentOperation(draft)) queue.acceptSavedResult(draft.id);
+    else renderQueue();
+  }
   const initialized = initializeWorkspace();
+  void initialized.then(restoreInterruptedBatch).catch(() => {
+    // Keep manual result checking available if the read failed.
+  });
   run(() => initialized);
   return {
     get checkingPayment() {
@@ -4731,7 +4783,7 @@ export function mountDraftWorkspace(
         find(selector).replaceChildren();
       if (clearRecovery)
         try {
-          sessionStorage.removeItem(queueKey);
+          queueStorage.clear();
           sessionStorage.removeItem(groupsKey);
           sessionStorage.removeItem(batchSettingsKey);
           for (let i = sessionStorage.length - 1; i >= 0; i--) {

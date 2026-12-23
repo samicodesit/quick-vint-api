@@ -158,6 +158,7 @@ export async function fetchMobileJson<T = unknown>(
     }
   };
 
+  options.onDispatch?.();
   let result = await request();
   if (result.response.status === 401 && retryOn401) {
     if (!session) throw signInRequired();

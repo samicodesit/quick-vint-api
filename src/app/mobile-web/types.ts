@@ -12,6 +12,7 @@ export interface MobileApiErrorShape {
 export interface MobileApiFetchOptions {
   retryOn401?: boolean;
   expectedUserId?: string;
+  onDispatch?: () => void;
 }
 
 export interface MobileWebRuntimeConfig {

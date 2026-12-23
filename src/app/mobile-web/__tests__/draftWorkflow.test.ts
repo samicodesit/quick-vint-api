@@ -1,7 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   DraftAutosave,
   DraftQueue,
+  draftQueueStorage,
   draftBatchPlan,
   draftGenerationAllowance,
 } from "../draftWorkflow";
@@ -204,6 +205,78 @@ it("honors pause during a pending refund check before consuming an item", async 
   );
   await queue.start(["a", "b"]);
   expect(queue.remaining).toEqual(["a", "b"]);
+  expect(queue.failed.size).toBe(0);
+});
+it("keeps a short-lived batch across tab loss and never restores checkout from it", () => {
+  const storage = () => {
+    const data = new Map<string, string>();
+    return {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => data.set(key, value),
+      removeItem: (key: string) => data.delete(key),
+    };
+  };
+  vi.stubGlobal("localStorage", storage());
+  vi.stubGlobal("sessionStorage", storage());
+  try {
+    const value = {
+      expires: Date.now() + 60000,
+      remaining: ["two", "three"],
+      backIds: ["three"],
+      waitingForCredits: false,
+    };
+    draftQueueStorage("one").write(JSON.stringify(value), true);
+    vi.stubGlobal("sessionStorage", storage());
+    const recovered = draftQueueStorage("one");
+    expect(draftQueueStorage("other").read()).toBeUndefined();
+    expect(recovered.read()).toEqual(value);
+    recovered.write(
+      JSON.stringify({ ...value, waitingForCredits: true }),
+      false,
+    );
+    vi.stubGlobal("sessionStorage", storage());
+    expect(draftQueueStorage("one").read()).toBeUndefined();
+    recovered.write(
+      JSON.stringify({ ...value, expires: Date.now() - 1 }),
+      true,
+    );
+    vi.stubGlobal("sessionStorage", storage());
+    expect(draftQueueStorage("one").read()).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+it("restores 2 of 6 paused and only runs the four untouched items on Resume", async () => {
+  const ids = Array.from({ length: 6 }, () => crypto.randomUUID());
+  const generated: string[] = [];
+  const queue = new DraftQueue(
+    async (id) => {
+      generated.push(id);
+    },
+    () => {},
+  );
+  queue.remaining = ids.slice(1);
+  queue.completed = [ids[0]];
+  queue.paused = true;
+  queue.acceptSavedResult(ids[1]);
+  queue.acceptSavedResult(ids[1]);
+  expect(queue.paused).toBe(true);
+  expect(queue.completed).toEqual(ids.slice(0, 2));
+  expect(generated).toEqual([]);
+  await queue.resume();
+  expect(generated).toEqual(ids.slice(2));
+  expect(queue.completed).toEqual(ids);
+});
+it("clears a confirmed result from failed without removing the next draft", () => {
+  const queue = new DraftQueue(
+    async () => {},
+    () => {},
+  );
+  queue.remaining = ["third"];
+  queue.failed.set("second", "pending");
+  queue.acceptSavedResult("second");
+  expect(queue.remaining).toEqual(["third"]);
+  expect(queue.completed).toEqual(["second"]);
   expect(queue.failed.size).toBe(0);
 });
 it("stops the queue on quota exhaustion or an uncertain result", async () => {

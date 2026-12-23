@@ -471,6 +471,45 @@ it("recovers a lost response after reload using a read-only request, without cal
     (await client.draftAction("detail", { draftId: draft.id })).title,
   ).toBe("Recovered");
 });
+it("recovers a sent batch without tab state, using only the owner's saved result", async () => {
+  const draft = await item();
+  const operationId = id();
+  mocks.api.mockRejectedValueOnce({ code: "network_error", status: 0 });
+  await expect(
+    client.executeDraftAttempt(
+      draft,
+      {
+        operationId,
+        inputVersion: draft.input_version,
+      },
+      "later",
+    ),
+  ).rejects.toMatchObject({ code: "network_error" });
+  client.dispose();
+  client = createDraftClient("owner");
+  const other = createDraftClient("another");
+  expect(await other.restoreBatchResult()).toBeUndefined();
+  other.dispose();
+  mocks.api.mockResolvedValueOnce({ state: "pending" });
+  expect(await client.restoreBatchResult()).toBeUndefined();
+  mocks.api.mockResolvedValueOnce({
+    state: "succeeded",
+    result: { title: "Recovered", description: "Saved result" },
+  });
+  expect(await client.restoreBatchResult()).toMatchObject({
+    id: draft.id,
+    operation_id: operationId,
+    title: "Recovered",
+  });
+  expect(await client.restoreBatchResult()).toBeUndefined();
+  expect(mocks.api).toHaveBeenCalledTimes(3);
+  for (const [path, init, options] of mocks.api.mock.calls.slice(1)) {
+    expect(path).toBe(`/api/generation-result?requestId=${operationId}`);
+    expect(init.method).toBe("GET");
+    expect(options.expectedUserId).toBe("owner");
+  }
+  expect(mocks.upload).toHaveBeenCalledTimes(1);
+});
 it("blocks pending and different operations and rejects changed input", async () => {
   const draft = await item();
   await expect(

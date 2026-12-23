@@ -136,6 +136,60 @@ export function draftBatchPlan(
   return { count, total };
 }
 
+// A tab may disappear between saving the result and starting the next item.
+// Keep only the running batch's IDs, versions and choices outside that tab.
+// The fallback can offer Resume, never authorize spending on a payment return.
+export function draftQueueStorage(key: string) {
+  let owned: string | null = null;
+  const clearBackup = () => {
+    if (owned && localStorage.getItem(key) === owned)
+      localStorage.removeItem(key);
+    owned = null;
+  };
+  return {
+    read() {
+      try {
+        const session = sessionStorage.getItem(key);
+        if (session) {
+          owned = session;
+          return JSON.parse(session);
+        }
+      } catch {}
+      try {
+        owned = localStorage.getItem(key);
+        const backup = JSON.parse(owned || "null");
+        if (
+          backup &&
+          backup.expires > Date.now() &&
+          backup.waitingForCredits === false
+        )
+          return backup;
+        clearBackup();
+      } catch {}
+    },
+    write(snapshot: string | null, running: boolean, preserve = false) {
+      try {
+        if (snapshot) sessionStorage.setItem(key, snapshot);
+        else sessionStorage.removeItem(key);
+      } catch {}
+      try {
+        if (snapshot && running) {
+          owned = snapshot;
+          localStorage.setItem(key, snapshot);
+        } else if (!preserve) clearBackup();
+      } catch {}
+    },
+    clear() {
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+      try {
+        sessionStorage.removeItem(key);
+      } catch {}
+    },
+  };
+}
+
 export class DraftQueue {
   backIds = new Set<string>();
   waitingForCredits = false;
@@ -151,6 +205,14 @@ export class DraftQueue {
   failed = new Map<string, string>();
   running = false;
   paused = false;
+  acceptSavedResult(id: string) {
+    if (this.running || (this.remaining[0] !== id && !this.failed.has(id)))
+      return;
+    if (this.remaining[0] === id) this.remaining.shift();
+    this.failed.delete(id);
+    if (!this.completed.includes(id)) this.completed.push(id);
+    this.changed();
+  }
   constructor(
     private generate: (id: string, nextAllowedId?: string) => Promise<void>,
     private changed: () => void,

@@ -14,10 +14,7 @@ import {
   sourcePhotoSignature,
   type DraftModelPhotos,
 } from "./draftContracts";
-import type {
-  MobileGenerationInput,
-  MobileGenerationResult,
-} from "./generationClient";
+import type { MobileGenerationResult } from "./generationClient";
 
 type EditEvidence = {
   operationId: string;
@@ -71,7 +68,6 @@ export interface LocalDraftAttempt {
   createdAt: number;
   sentAt?: number;
   requestedAt?: number;
-  input?: MobileGenerationInput;
   upload?: { sessionId: string; uploaderId: string };
 }
 type Snapshot = {
@@ -275,7 +271,9 @@ export class LocalDraftStore {
     try {
       const db = await this.open();
       const tx = db.transaction(
-        ["drafts", "photos", "blobs", "attempts"],
+        scope.noPhotos && !scope.blobId
+          ? ["drafts", "attempts"]
+          : ["drafts", "photos", "blobs", "attempts"],
         mode,
       );
       const finished = new Promise<void>((resolve, reject) => {
@@ -287,10 +285,10 @@ export class LocalDraftStore {
       void finished.catch(() => {});
       try {
         const draftStore = tx.objectStore("drafts");
-        const photoStore = tx.objectStore("photos");
+        const photosStore = () => tx.objectStore("photos");
         let owner: Row | undefined;
         const singlePhoto = scope.photoId
-          ? request<PhotoRow | undefined>(photoStore.get(scope.photoId))
+          ? request<PhotoRow | undefined>(photosStore().get(scope.photoId))
           : undefined;
         const photoRows = scope.noPhotos
           ? Promise.resolve([])
@@ -298,9 +296,9 @@ export class LocalDraftStore {
             ? singlePhoto.then((row) => (row ? [row] : []))
             : scope.itemPhotos
               ? request<PhotoRow[]>(
-                  photoStore.index("group").getAll(scope.itemPhotos),
+                  photosStore().index("group").getAll(scope.itemPhotos),
                 )
-              : request<PhotoRow[]>(photoStore.getAll());
+              : request<PhotoRow[]>(photosStore().getAll());
         const draftRows = async (): Promise<Row[]> => {
           if (singlePhoto) {
             const photo = await singlePhoto;
@@ -890,6 +888,23 @@ export class LocalDraftStore {
       noPhotos: true,
       attemptId: draftId,
     });
+  }
+  // The tab's sessionStorage can disappear while the device still holds
+  // the exact operation. Only inspect the newest sent, unfinished batch.
+  async interruptedBatch() {
+    const db = await this.open();
+    const rows = await request<LocalDraftAttempt[]>(
+      db.transaction("attempts").objectStore("attempts").getAll(),
+    );
+    return rows
+      .filter(
+        (row) =>
+          row.batch &&
+          row.sentAt &&
+          Date.now() - row.sentAt < 86400000 &&
+          validDraftId(row.operationId),
+      )
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
   }
   async updateAttempt(attempt: LocalDraftAttempt) {
     await this.transact(

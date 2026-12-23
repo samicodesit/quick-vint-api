@@ -1889,12 +1889,19 @@
         .ov-stack span { display: block; background: #55ab80; }
         .ov-axis { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; color: var(--text-muted); }
         .ov-readout { position: absolute; top: 0; left: 0; font-size: 12px; color: var(--fir); font-weight: 550; }
-        .ov-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding-top:11px; border-top:1px solid #ffffff30; }
+        .ov-metrics { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr); gap:10px; padding-top:11px; border-top:1px solid #ffffff30; }
         .ov-metrics > * { display:flex; gap:5px; align-items:baseline; justify-content:space-between; color:inherit; text-decoration:none; font-size:13px; overflow-wrap:anywhere; }
+        .ov-metrics :where(button) { font-family:inherit; border:0; background:none; cursor:pointer; padding:0; text-align:left; -webkit-tap-highlight-color:transparent; user-select:none; }
         .ov-metrics > * + * { border-left:1px solid #ffffff30; padding-left:clamp(12px,2vw,28px); }
         .ov-metrics span { color:#cbdbd7; }
         .ov-metrics strong { font-size:21px; font-weight:600; }
         .ov-metrics a:hover span { color:white; text-decoration:underline; }
+        .ov-metrics button:hover span { text-decoration:underline; }
+        .ov-metrics button span:after { content:""; display:inline-block; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-3px) rotate(45deg); margin-left:8px; }
+        .ov-metrics button[aria-expanded=true] span:after { transform:rotate(225deg); }
+        #ov-sales { margin-top:12px; padding-top:8px; border-top:1px solid #ffffff30; }
+        #ov-sales div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; padding:4px 0; font-size:13px; }
+        #ov-sales b { font-weight:600; }
         .ov-day :focus-visible { outline-color:white; }
         .ov-feedback article { margin-top:13px; padding:0 0 0 12px; border-left:3px solid #86c3aa; }
         .ov-feedback article p { font-size:15px; line-height:1.45; overflow-wrap:anywhere; white-space:pre-line; max-height:12em; overflow:auto; }
@@ -2773,8 +2780,24 @@
             };
         }
 
+        function salesMarkup(payments) {
+            if (!payments?.totals) return { metric:'<div><span>Gross sales</span><strong>Unavailable</strong></div>', detail:'' };
+            const money = totals => Object.entries(totals).sort().map(([currency,minor]) => {
+                const format = new Intl.NumberFormat('en-GB',{style:'currency',currency});
+                // Stripe retains two decimal places for ISK and UGX charge amounts.
+                const digits = ['ISK','UGX'].includes(currency) ? 2 : format.resolvedOptions().maximumFractionDigits;
+                return format.format(minor / 10**digits);
+            }).join(' · ');
+            if (!payments.count) return { metric:'<div><span>Gross sales</span><strong>€0.00</strong></div>', detail:'' };
+            const kinds = {guestPacks:'Guest packs',memberPacks:'Member packs',newSubscriptions:'New subscriptions',renewals:'Renewals',subscriptions:'Subscriptions',unclassified:'Other payments'};
+            const metric = `<button type="button" aria-expanded="false" aria-controls="ov-sales"><span>Sales (${overviewCount(payments.count)})</span><strong>${money(payments.totals)}</strong></button>`;
+            const rows = payments.breakdown.map(item=>`<div><span>${kinds[item.kind]} (${overviewCount(item.count)})</span><b>${money(item.totals)}</b></div>`).join('');
+            return {metric, detail:`<div id="ov-sales" hidden>${rows}</div>`};
+        }
+
         function overviewMarkup(data) {
             const { guest, members, signups, payments, issues, feedback, asOf } = data;
+            const sales = salesMarkup(payments);
             const now = Date.parse(asOf);
             const count = overviewCount;
             const drafts = guest && members ? guest.completed + members.completed : null;
@@ -2798,8 +2821,9 @@
                     <div class="ov-metrics">
                         ${metric('Active accounts', members?.active, 'users')}
                         ${metric('New accounts', signups?.count, 'acquisition')}
-                        ${metric('Guest credit packs sold', payments?.count)}
+                        ${sales.metric}
                     </div>
+                    ${sales.detail}
                 </section>
                 <div class="ov-column">
                     <section class="ov-panel ov-traffic">
@@ -2823,7 +2847,8 @@
             <details class="ov-notes"><summary>How these numbers work</summary>
             <p>Visitors are distinct browsers with an ID. Views include public pages and the web app. Clicks count links to the Chrome Store or web app, not installs. The source comes from the current visit. Missing referrers can look like direct traffic.</p>
             <p>Reddit ads count tracked browsers from paid Reddit links in this period. Tried and got a draft count their guest web attempts and results, excluding extension activity. Blockers can hide visits. Charts use your local time.</p>
-            <p>Trials count first draft requests without sign-in. Account drafts include paid guest wallets. Active accounts generated a draft. New accounts can include wallets. Guest sales count confirmed packs only. Issues include open and acknowledged blockers seen in the last 24 hours.</p></details>`;
+            <p>Sales are gross payments before fees and refunds. Paid packs and subscription invoices count once. Subscriptions include renewals. Currencies stay separate.</p>
+            <p>Trials count first draft requests without sign-in. Account drafts include paid guest wallets. Active accounts generated a draft. New accounts can include wallets. Issues include open and acknowledged blockers seen in the last 24 hours.</p></details>`;
         }
 
         async function renderOverview(container, manual = false) {
@@ -2838,7 +2863,18 @@
                 const data = await fetchAPI('/api/admin?action=overview');
                 if (!current()) return;
                 const open = container.querySelector?.('.ov-notes')?.open;
+                const expanded = container.querySelector?.('[aria-controls="ov-sales"]')?.getAttribute?.('aria-expanded') === 'true';
                 container.innerHTML = overviewMarkup(data);
+                const salesToggle = container.querySelector?.('[aria-controls="ov-sales"]');
+                if (salesToggle) {
+                    const sales = container.querySelector('#ov-sales');
+                    const toggle = visible => {
+                        salesToggle.setAttribute('aria-expanded', String(visible));
+                        sales.hidden = !visible;
+                    };
+                    salesToggle.onclick = () => toggle(sales.hidden);
+                    if (expanded) toggle(true);
+                }
                 bindFeedback(container.querySelector?.('.ov-feedback'), data.feedback);
                 if (open) container.querySelector('.ov-notes').open = true;
                 const snapshot = container.querySelector?.('.ov-snapshot');

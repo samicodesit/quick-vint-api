@@ -574,6 +574,7 @@ function buildAdminHarness() {
   return {
     context: context as typeof context & {
       getInitialAdminView: () => string;
+      salesMarkup: (payments: unknown) => { metric: string; detail: string };
       loadView: (view: string) => Promise<void>;
       showLogDetails: (id: string) => Promise<void>;
       showLogImagePreview: (logId: string, index: number) => void;
@@ -984,7 +985,7 @@ describe("admin HTML", () => {
     expect(content.innerHTML).toContain("1 guest draft");
     expect(content.innerHTML).toContain("1 account draft");
     expect(content.innerHTML).toContain(
-      "Guest credit packs sold</span><strong>Unavailable",
+      "Gross sales</span><strong>Unavailable",
     );
     expect(content.innerHTML).toContain("0 blocking issues");
     expect(content.innerHTML).toContain("Reddit (paid)");
@@ -1018,6 +1019,31 @@ describe("admin HTML", () => {
     expect(
       context.fetchCalls.some((url) => url.includes("review-web-feedback")),
     ).toBe(false);
+  });
+
+  it("shows gross receipts by currency and exposes the breakdown without a second request", () => {
+    const { context } = buildAdminHarness();
+    expect(
+      context.salesMarkup({ count: 0, totals: {}, breakdown: [] }).metric,
+    ).toContain("€0.00");
+    const { metric, detail } = context.salesMarkup({
+      count: 3,
+      totals: { EUR: 299, GBP: 999, JPY: 900 },
+      breakdown: [
+        { kind: "guestPacks", count: 1, totals: { EUR: 299 } },
+        { kind: "memberPacks", count: 1, totals: { GBP: 999 } },
+        { kind: "subscriptions", count: 1, totals: { JPY: 900 } },
+      ],
+    });
+    expect(metric).toContain("Sales (3)");
+    expect(metric).toContain("€2.99");
+    expect(metric).toContain("£9.99");
+    expect(metric).toContain("900");
+    expect(metric).toContain('aria-controls="ov-sales"');
+    expect(detail).toContain('id="ov-sales" hidden');
+    expect(detail).toContain("Guest packs (1)");
+    expect(detail).toContain("Member packs (1)");
+    expect(detail).toContain("Subscriptions (1)");
   });
 
   it("labels MRR as Stripe-backed in the costs view", async () => {

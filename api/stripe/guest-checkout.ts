@@ -5,6 +5,11 @@ import { z } from "zod";
 import catalog from "../../src/data/sellerPlans.json";
 import { CHROME_EXTENSION_ORIGIN } from "../../utils/allowedOrigins";
 import { handleCheckoutCors } from "../../utils/checkoutCors";
+import {
+  isAllowedMobileRedirectOrigin,
+  isMobileWebEnabled,
+} from "../../utils/mobileWeb";
+import { supabase } from "../../utils/supabaseClient";
 import { getDirectUser } from "../../utils/directUser";
 import {
   admitLiveGuestPack,
@@ -59,6 +64,11 @@ const schema = z.union([
   z.strictObject({ ...topup, ...creditPack }),
   z.strictObject({ action: z.literal("status"), sessionId: guestSessionId }),
   z.strictObject({
+    action: z.literal("cancel"),
+    sessionId: guestSessionId,
+    deviceKey: deviceDigest,
+  }),
+  z.strictObject({
     action: z.literal("claim"),
     sessionId: guestSessionId.optional(),
     deviceKey: deviceDigest.optional(),
@@ -83,7 +93,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const fail = (status: number, code: string) =>
     res.status(status).json({ code });
   if (!localGuestCheckoutEnabled()) return fail(404, "checkout_unavailable");
-  if (req.headers.origin !== CHROME_EXTENSION_ORIGIN)
+  const origin = req.headers.origin;
+  const web =
+    isMobileWebEnabled() &&
+    isAllowedMobileRedirectOrigin(origin) &&
+    (!liveGuestCheckoutEnabled() || origin === "https://autolister.app");
+  if (!web && origin !== CHROME_EXTENSION_ORIGIN)
     return fail(403, "origin_denied");
   if (!(await handleCheckoutCors(req, res))) return;
   if (req.method !== "POST") return fail(405, "invalid_request");
@@ -103,10 +118,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return fail(503, "checkout_unavailable");
       // A subscription requires a verified account for confirmation and
       // ongoing access to the billing portal.
-      if (live && body.checkoutType !== "credit_pack")
+      if ((live || web) && body.checkoutType !== "credit_pack")
         return fail(401, "signin_required");
-      const successUrl = redirect("success", process.env.STRIPE_SUCCESS_URL);
-      const cancelUrl = redirect("cancel", process.env.STRIPE_CANCEL_URL);
+      if (web && body.action === "start" && token)
+        return fail(409, "account_changed");
       let buyer: { email: string; previousSession?: string; owner?: string };
       if (body.action === "topup") {
         if (!token) return fail(401, "signin_required");
@@ -176,6 +191,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
       if (!row) return fail(409, "purchase_exists");
       const request = row.request;
+      const source = web ? "web_guest" : "extension_guest";
+      const returnUrl = (outcome: "success" | "cancel") =>
+        web
+          ? origin + "/app?checkout=" + outcome + "&guest_pack=" + request
+          : redirect(
+              outcome,
+              outcome === "success"
+                ? process.env.STRIPE_SUCCESS_URL
+                : process.env.STRIPE_CANCEL_URL,
+            );
       const tag = { guest_checkout_request: request };
       const disclosure = pack
         ? null
@@ -190,8 +215,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               customer: row.customer,
               line_items: [{ price, quantity: 1 }],
               adaptive_pricing: { enabled: false },
-              success_url: successUrl,
-              cancel_url: cancelUrl,
+              success_url: returnUrl("success"),
+              cancel_url: returnUrl("cancel"),
               ...(pack
                 ? {
                     payment_intent_data: {
@@ -202,7 +227,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 : { subscription_data: { metadata: tag } }),
               metadata: {
                 ...tag,
-                source: "extension_guest",
+                source,
                 ...(pack
                   ? {
                       purchase_type: "credit_pack",
@@ -225,11 +250,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         !guestSessionId.safeParse(session.id).success ||
         (row.sessionId && session.id !== row.sessionId) ||
         !matchesGuestMode(session.livemode) ||
-        ((sandboxBuyer || live) &&
+        ((sandboxBuyer || live || web) &&
           (session.mode !== "payment" ||
             session.metadata?.pack_id !== product ||
             session.metadata.credits !== String(credits) ||
-            session.metadata.source !== "extension_guest" ||
+            session.metadata.source !== source ||
             session.metadata.purchase_type !== "credit_pack" ||
             session.currency !== "eur" ||
             session.amount_total !== amount)) ||
@@ -248,7 +273,54 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         expiresAt: new Date(session.expires_at * 1000).toISOString(),
       });
       if (!result.bound) return fail(409, "purchase_exists");
-      return res.status(200).json({ url: session.url, sessionId: session.id });
+      return res.status(200).json({
+        url: session.url,
+        sessionId: session.id,
+        ...(web ? { requestId: request } : {}),
+      });
+    }
+
+    if (body.action === "cancel") {
+      if (!web) return fail(403, "origin_denied");
+      const row = await guestStep("state", { session: body.sessionId });
+      if (
+        !guestReceiptAllowed(row) ||
+        row.session_id !== body.sessionId ||
+        row.device_digest !== body.deviceKey ||
+        row.billing_interval !== "once"
+      )
+        return fail(403, "device_mismatch");
+      if (row.paid_at || row.claimed_by)
+        return res.status(200).json({ expired: false });
+      if (row.released_at) return res.status(200).json({ expired: true });
+      const session = await stripe.checkout.sessions.retrieve(body.sessionId);
+      if (
+        session.id !== body.sessionId ||
+        !matchesGuestMode(session.livemode) ||
+        session.metadata?.source !== "web_guest" ||
+        session.metadata.guest_checkout_request !== row.request_id ||
+        session.customer !== row.customer_id ||
+        session.mode !== "payment"
+      )
+        return fail(409, "checkout_unavailable");
+      const current =
+        session.status === "open" && session.payment_status === "unpaid"
+          ? await stripe.checkout.sessions.expire(session.id)
+          : session;
+      if (
+        current.id !== session.id ||
+        current.status !== "expired" ||
+        !matchesGuestMode(current.livemode) ||
+        current.payment_status !== "unpaid"
+      )
+        return res.status(200).json({ expired: false });
+      const { data, error } = await supabase.rpc("release_web_checkout", {
+        p_session: session.id,
+        p_request: row.request_id,
+        p_digest: body.deviceKey,
+      });
+      if (error || data !== true) return fail(503, "service_unavailable");
+      return res.status(200).json({ expired: true });
     }
 
     if (body.action === "status") {
@@ -256,6 +328,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const row = await guestStep("state", { session });
       if (row.session_id !== session || !guestReceiptAllowed(row))
         return fail(404, "checkout_unavailable");
+      if (row.released_at && !row.paid_at)
+        return res
+          .status(200)
+          .json({ paid: false, expired: true, claimed: false });
       if (sandboxBuyer && !row.paid_at) {
         const status = await pollHostedGuestPack(
           stripe,

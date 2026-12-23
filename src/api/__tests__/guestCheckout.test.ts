@@ -8,6 +8,7 @@ import { prepareMemberCheckout } from "../../../utils/guestCheckout";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
+  expire: vi.fn(),
   retrieve: vi.fn(),
   price: vi.fn(),
   user: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("stripe", async (load) => {
       checkout = {
         sessions: {
           create: mocks.create,
+          expire: mocks.expire,
           retrieve: mocks.retrieve,
           list: mocks.sessions,
         },
@@ -283,6 +285,7 @@ beforeAll(async () => {
   );
   await db.exec(load("2026-08-23_paid_invoice_usage_periods"));
   await db.exec(load("2026-12-23_guest_checkout"));
+  await db.exec(load("20261223142121_release_web_checkout"));
 }, 30000);
 afterAll(async () => {
   vi.unstubAllEnvs();
@@ -295,6 +298,14 @@ beforeEach(async () => {
     "TRUNCATE auth.users,profiles,credit_ledger,guest_checkouts,guest_member_holds,generation_reservations",
   );
   mocks.rpc.mockImplementation(async (name, args) => {
+    if (name === "release_web_checkout")
+      return (
+        await db.query("select release_web_checkout($1,$2,$3) as data", [
+          args.p_session,
+          args.p_request,
+          args.p_digest,
+        ])
+      ).rows[0];
     expect(name).toBe("guest_checkout_step");
     const result = await db.query("select guest_checkout_step($1,$2) as data", [
       args.p_action,
@@ -347,6 +358,55 @@ beforeEach(async () => {
   });
   mocks.sessions.mockResolvedValue({ data: [] });
   mocks.subscriptions.mockResolvedValue({ data: [sub] });
+});
+
+it("returns a web pack to the initiating app without credentials and releases only a verified unpaid cancellation", async () => {
+  const origin = { origin: "https://autolister.app" };
+  vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
+  expect((await request(subscription, origin)).code).toBe(401);
+  expect(
+    (await request(start, { origin: "https://www.vinted.co.uk" })).code,
+  ).toBe(403);
+  expect((await request(start, { ...origin, ...auth })).code).toBe(409);
+  const response = await request(start, origin);
+  expect(response.code).toBe(200);
+  expect(response.body.requestId).toBe(start.requestId);
+  const params = mocks.create.mock.calls[0][0];
+  expect(params.success_url).toBe(
+    "https://autolister.app/app?checkout=success&guest_pack=" + start.requestId,
+  );
+  expect(params.cancel_url).toBe(
+    "https://autolister.app/app?checkout=cancel&guest_pack=" + start.requestId,
+  );
+  expect(params.metadata.source).toBe("web_guest");
+  const cancel = { action: "cancel", sessionId, deviceKey };
+  expect(
+    (await request({ ...cancel, deviceKey: "a".repeat(64) }, origin)).code,
+  ).toBe(403);
+  expect((await request(cancel)).code).toBe(403);
+  const proof = { ...session(), metadata: params.metadata };
+  mocks.retrieve.mockResolvedValue({
+    ...proof,
+    status: "complete",
+    payment_status: "unpaid",
+  });
+  expect((await request(cancel, origin)).body).toEqual({ expired: false });
+  expect(mocks.expire).not.toHaveBeenCalled();
+  mocks.retrieve.mockResolvedValue({
+    ...proof,
+    status: "open",
+    payment_status: "unpaid",
+  });
+  mocks.expire.mockResolvedValue({
+    ...proof,
+    status: "expired",
+    payment_status: "unpaid",
+  });
+  expect((await request(cancel, origin)).body).toEqual({ expired: true });
+  expect((await request(cancel, origin)).body).toEqual({ expired: true });
+  expect(mocks.expire).toHaveBeenCalledTimes(1);
+  expect((await request(status, origin)).body.expired).toBe(true);
+  vi.stubEnv("MOBILE_WEB_APP_ENABLED", "false");
 });
 
 it("requires local opt-in, exact origin, valid catalog and service role", async () => {

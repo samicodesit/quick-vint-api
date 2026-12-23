@@ -1,5 +1,12 @@
 import { getAppEntryBilling } from "./appEntryReturn";
 import {
+  readGuestPack,
+  cancelGuestPack,
+  settleGuestPack,
+  finishGuestPack,
+  recoverWebPacks,
+} from "./guestWallet";
+import {
   isPhotoFirstEntryEligible,
   photoFirstIntentInTab,
   photoFirstPendingHint,
@@ -295,6 +302,7 @@ function clearCheckoutReturnParams(): void {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   url.searchParams.delete("checkout");
+  url.searchParams.delete("guest_pack");
   url.searchParams.delete("session_id");
   window.history.replaceState(
     {},
@@ -1131,6 +1139,7 @@ export function mountMobileWebApp(
     extensionSuggestion.close();
     paywall ??= mountMobilePaywall(root, {
       userId: () => session?.user.id,
+      anonymous: () => session?.user.is_anonymous === true,
       flush: async () => {
         await draftWorkspace?.flush();
       },
@@ -1145,7 +1154,10 @@ export function mountMobileWebApp(
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ receipt, webFeedback: true }),
+        body: JSON.stringify({
+          receipt,
+          ...(!session?.user.is_anonymous ? { webFeedback: true } : {}),
+        }),
         signal: AbortSignal.timeout(8000),
       },
       { expectedUserId: owner },
@@ -1245,6 +1257,14 @@ export function mountMobileWebApp(
                 session?.user.id === owner
               )
                 void refreshUsage();
+              if (
+                imported?.batch?.continue &&
+                paidItem === imported.draftId &&
+                session?.user.is_anonymous
+              ) {
+                imported.batch.paidHere = true;
+                paidItem = undefined;
+              }
               return imported;
             },
           }
@@ -1269,6 +1289,10 @@ export function mountMobileWebApp(
     void userModels.refresh(session.user.id);
   };
   const checkoutReturnStatus = readCheckoutReturnStatus();
+  let paidItem: string | undefined;
+  const guestReturn = new URLSearchParams(window.location.search).get(
+    "guest_pack",
+  );
   const vintedDestination = getMobileVintedDestination();
 
   const bind = (
@@ -2071,6 +2095,8 @@ export function mountMobileWebApp(
         if (session?.user.id !== nextSession?.user.id)
           resultEdits?.close("account_changed");
         session = nextSession;
+        await recoverWebPacks(nextSession).catch(() => false);
+        if (disposed || session?.user.id !== nextSession.user.id) return;
         void claimFirstTouchAfterAuth(session);
         void trackMobileAuthComplete(session.user.id, "email");
         openApp();
@@ -2233,9 +2259,14 @@ export function mountMobileWebApp(
   let retrySessionRestore = false;
   let starting = false;
   let eligibleForPhotoFirst: boolean | undefined;
+  let guestTimer: ReturnType<typeof setTimeout> | undefined;
+  let guestChecks = 0;
+  let topUpPaid = false;
+  listeners.push(() => clearTimeout(guestTimer));
   const start = async (): Promise<void> => {
     if (disposed || starting) return;
     starting = true;
+    clearTimeout(guestTimer);
     try {
       if (eligibleForPhotoFirst === undefined) {
         captureMobileFirstTouch();
@@ -2249,6 +2280,53 @@ export function mountMobileWebApp(
       }
       try {
         session = await getBrowserSession();
+        const order = readGuestPack();
+        if (order && (!session || session.user.is_anonymous)) {
+          const returning = guestReturn === order.requestId;
+          if (returning) showState(root, uiText("Checking payment…"), "");
+          const canceled =
+            returning &&
+            checkoutReturnStatus === "cancel" &&
+            (await cancelGuestPack());
+          const outcome = canceled
+            ? { status: "expired" as const }
+            : await settleGuestPack();
+          if (disposed) return;
+          if (outcome.status === "paid") {
+            session = outcome.session;
+            if (outcome.itemId) {
+              const { acceptPaidItem } = await import("./photoFirstStorage.js");
+              if (await acceptPaidItem(outcome.itemId, session.user.id))
+                paidItem = outcome.itemId;
+            }
+            topUpPaid = !!order.owner;
+            finishGuestPack();
+          } else if (
+            outcome.status === "pending" &&
+            (returning || checkoutReturnStatus === "success")
+          ) {
+            retrySessionRestore = true;
+            if (guestChecks < 7) {
+              guestTimer = setTimeout(
+                () => void start(),
+                Math.min(8000, 1000 * 2 ** guestChecks++),
+              );
+              showState(root, uiText("Checking payment…"), "");
+            } else {
+              showState(
+                root,
+                uiText("Checking payment…"),
+                uiText("Check your balance before paying again."),
+                uiText("Try again"),
+              );
+            }
+            return;
+          } else if (!session) eligibleForPhotoFirst = true;
+        } else if (guestReturn && !session) {
+          // A different browser cannot redeem a paid guest purchase by URL.
+          openAuth();
+          return;
+        }
         retrySessionRestore = false;
       } catch {
         if (disposed) return;
@@ -2263,6 +2341,36 @@ export function mountMobileWebApp(
       }
       if (disposed) return;
       if (!session) {
+        const params = new URLSearchParams(window.location.search);
+        const billing = getAppEntryBilling(params);
+        if (billing && !photoFirstIntentInTab()) {
+          const { mountGuestBatchPlans } = await import("./guestBatchPlans.js");
+          if (disposed) return;
+          openAuth();
+          const packs = billing === "credits";
+          const plans = mountGuestBatchPlans(
+            asElement<HTMLElement>(root, '[data-mobile-web="auth-card"]') ??
+              shell,
+            undefined,
+            {
+              mode: packs
+                ? "once"
+                : params.get("interval") === "annual"
+                  ? "annual"
+                  : "monthly",
+              id: packs
+                ? params.get("selection") === "credits_30"
+                  ? "credits_30"
+                  : "credits_10"
+                : params.get("selection") === "pro"
+                  ? "pro"
+                  : "starter",
+            },
+          );
+          plans.show(0);
+          listeners.push(() => plans.dispose());
+          return;
+        }
         const authCard = asElement<HTMLElement>(
           root,
           '[data-mobile-web="auth-card"]',
@@ -2300,15 +2408,16 @@ export function mountMobileWebApp(
       void trackMobileSessionRestored(session.user.id);
       openApp();
       const restoredCheckout =
-        checkoutReturnStatus && restoreMobileBillingReturn(session.user.id);
+        (checkoutReturnStatus || topUpPaid) &&
+        restoreMobileBillingReturn(session.user.id);
       openDraftWorkspace();
-      if (checkoutReturnStatus && !checkoutReturnHandled) {
+      if ((checkoutReturnStatus || topUpPaid) && !checkoutReturnHandled) {
         checkoutReturnHandled = true;
         void trackMobileEvent("checkout_return", {
-          status: checkoutReturnStatus,
+          status: topUpPaid ? "success" : checkoutReturnStatus!,
         });
         const ownerWorkspace = draftWorkspace;
-        const success = checkoutReturnStatus === "success";
+        const success = topUpPaid || checkoutReturnStatus === "success";
         const batch =
           restoredCheckout && success
             ? ownerWorkspace?.beginPaymentCheck()

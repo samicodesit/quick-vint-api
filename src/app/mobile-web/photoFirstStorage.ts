@@ -32,7 +32,11 @@ export type ImportedPhotoFirstDraft = {
   autoGenerate: boolean;
   setupModel?: boolean;
   nextItem?: boolean;
-  batch?: { ids: string[]; completedFirst: boolean } & BatchIntent;
+  batch?: {
+    ids: string[];
+    completedFirst: boolean;
+    paidHere?: boolean;
+  } & BatchIntent;
 };
 export type PendingItem = {
   batch?: { groups: Group[] } & Partial<BatchIntent>;
@@ -411,6 +415,34 @@ export async function setPhotoFirstAuth(kind: "google" | "email", email = "") {
   if (ticket && saved?.auth === auth)
     sessionStorage.setItem(GOOGLE_TICKET, ticket);
   else if (kind === "email") sessionStorage.removeItem(GOOGLE_TICKET);
+}
+
+// A device-bound payment can claim only the exact, completed first item.
+export async function acceptPaidItem(id: string, owner: string) {
+  const saved = await updatePending((item) => {
+    if (
+      !item ||
+      item.id !== id ||
+      !item.result ||
+      !item.photos.length ||
+      item.auth ||
+      (item.owner && item.owner !== owner)
+    )
+      return item;
+    return {
+      ...item,
+      owner,
+      armed: true,
+      nextItem: !item.batch,
+      ...(item.batch
+        ? { batch: { groups: item.batch.groups, continue: true } }
+        : {}),
+    };
+  });
+  if (saved?.id !== id || saved.owner !== owner || !saved.photos.length)
+    return false;
+  setPhotoFirstPendingHint(id);
+  return true;
 }
 
 export async function claimPhotoFirstSignIn(

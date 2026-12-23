@@ -1,5 +1,11 @@
 import { supabase } from "./supabaseClient";
 import { redact } from "./incidents/contract";
+import {
+  legacyCheckouts,
+  summarizeSales,
+  type PaidGuestPack,
+  type SaleEvent,
+} from "./adminSales";
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -364,6 +370,72 @@ export async function feedbackPage(now: number, pending: boolean, offset = 0) {
   };
 }
 
+async function dailySales(now: number) {
+  const since = iso(now - day),
+    until = iso(now);
+  const [guests, events] = await Promise.all([
+    rows<PaidGuestPack>(
+      (start, end) =>
+        supabase
+          .from("guest_checkouts")
+          .select("session_id,amount", { count: "exact" })
+          .eq("billing_interval", "once")
+          .gte("paid_at", since)
+          .lt("paid_at", until)
+          .order("paid_at")
+          .order("session_id")
+          .range(start, end),
+      2000,
+    ),
+    rows<SaleEvent>(
+      (start, end) =>
+        supabase
+          .from("billing_events")
+          .select(
+            [
+              "event_type,stripe_invoice_id,stripe_subscription_id,status,billing_reason,currency",
+              "live:raw_event->livemode,object_id:raw_event->>objectId",
+              "amount_paid:raw_event->amount_paid,amount_total:raw_event->amount_total",
+              "payment_status:raw_event->>payment_status,purchase_type:raw_event->>purchase_type",
+            ].join(","),
+            { count: "exact" },
+          )
+          .eq("source", "stripe_webhook")
+          .in("event_type", [
+            "invoice.payment_succeeded",
+            "checkout.session.completed",
+            "checkout.session.async_payment_succeeded",
+          ])
+          .gte("stripe_event_created_at", since)
+          .lt("stripe_event_created_at", until)
+          .order("stripe_event_created_at")
+          .order("id")
+          .range(start, end)
+          .returns<SaleEvent[]>(),
+      2000,
+    ),
+  ]);
+  const legacy = legacyCheckouts(guests, events);
+  const purchases = new Set<string>();
+  // Keep the PostgREST URL bounded. stripe_session_id is unique and indexed.
+  for (let i = 0; i < legacy.length; i += 40) {
+    const batch = legacy.slice(i, i + 40);
+    const matches = await rows<{ stripe_session_id: string }>(
+      (start, end) =>
+        supabase
+          .from("credit_ledger")
+          .select("stripe_session_id", { count: "exact" })
+          .eq("type", "purchase")
+          .in("stripe_session_id", batch)
+          .order("stripe_session_id")
+          .range(start, end),
+      batch.length,
+    );
+    for (const match of matches) purchases.add(match.stripe_session_id);
+  }
+  return summarizeSales(guests, events, purchases);
+}
+
 async function lastDay(table: string, field: string, now: number) {
   const count = await exact(
     supabase
@@ -405,7 +477,7 @@ export async function getAdminOverview() {
     guestDrafts(now).catch(unavailable),
     memberDrafts(now).catch(unavailable),
     lastDay("profiles", "created_at", now).catch(unavailable),
-    lastDay("guest_checkouts", "paid_at", now).catch(unavailable),
+    dailySales(now).catch(unavailable),
     issuesInInbox(now).catch(unavailable),
     websiteTraffic(now).catch(unavailable),
     feedbackPage(now, true).catch(unavailable),

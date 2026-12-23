@@ -33,7 +33,7 @@ async function request(
   return { ...res, body: res.json.mock.calls[0][0] };
 }
 
-type Row = Record<string, string>;
+type Row = Record<string, string | boolean | number | null>;
 function mockTables(tables: Record<string, Row[]>, broken = "") {
   from.mockImplementation((table: string) => {
     let data = [...(tables[table] || [])];
@@ -45,11 +45,15 @@ function mockTables(tables: Record<string, Row[]>, broken = "") {
         return q;
       },
       gte(key: string, value: string) {
-        data = data.filter((row) => row[key] >= value);
+        data = data.filter(
+          (row) => typeof row[key] === "string" && row[key] >= value,
+        );
         return q;
       },
       lt(key: string, value: string) {
-        data = data.filter((row) => row[key] < value);
+        data = data.filter(
+          (row) => typeof row[key] === "string" && row[key] < value,
+        );
         return q;
       },
       eq(key: string, value: string) {
@@ -66,12 +70,12 @@ function mockTables(tables: Record<string, Row[]>, broken = "") {
         return q;
       },
       in(key: string, values: string[]) {
-        data = data.filter((row) => values.includes(row[key]));
+        data = data.filter((row) => values.includes(String(row[key])));
         return q;
       },
       order(key: string, options?: { ascending: boolean }) {
         if (options?.ascending === false)
-          data.sort((a, b) => b[key].localeCompare(a[key]));
+          data.sort((a, b) => String(b[key]).localeCompare(String(a[key])));
         return q;
       },
       returns() {
@@ -132,7 +136,15 @@ describe("GET admin overview", () => {
         { created_at: ago(2), user_id: "private3", status: "refunded" },
       ],
       profiles: [{ created_at: ago(24) }, { created_at: ago(48) }],
-      guest_checkouts: [{ paid_at: ago(4) }, { created_at: ago(3) }],
+      guest_checkouts: [
+        {
+          paid_at: ago(4),
+          billing_interval: "once",
+          amount: 299,
+          session_id: "cs_live_private",
+        },
+        { created_at: ago(3), billing_interval: "once" },
+      ],
       incident_groups: [
         { last_seen: ago(3), severity: "blocking", status: "acknowledged" },
         { last_seen: ago(4), severity: "blocking", status: "resolved" },
@@ -179,9 +191,183 @@ describe("GET admin overview", () => {
         hourly,
       },
       signups: { count: 1 },
-      payments: { count: 1 },
+      payments: {
+        count: 1,
+        totals: { EUR: 299 },
+        breakdown: [{ kind: "guestPacks", count: 1, totals: { EUR: 299 } }],
+      },
       issues: { blocking: 1 },
     });
+  });
+
+  it("counts unique successful live receipts once, including delayed packs and renewals", async () => {
+    const guest = {
+      session_id: "cs_live_guest",
+      amount: 299,
+      paid_at: ago(24),
+      billing_interval: "once",
+    };
+    const invoice = {
+      event_type: "invoice.payment_succeeded",
+      live: true,
+      source: "stripe_webhook",
+      stripe_subscription_id: "sub_private",
+      stripe_invoice_id: "in_primary",
+      stripe_event_created_at: ago(4),
+      status: "paid",
+      billing_reason: "subscription_create",
+      amount_paid: 1199,
+      currency: "eur",
+    };
+    const pack = {
+      event_type: "checkout.session.completed",
+      live: true,
+      source: "stripe_webhook",
+      stripe_event_created_at: ago(1),
+      payment_status: "paid",
+      amount_total: 699,
+      currency: "eur",
+      purchase_type: "credit_pack",
+      object_id: "cs_live_pack",
+    };
+    mockTables({
+      guest_checkouts: [
+        guest,
+        { ...guest, session_id: "cs_live_old", paid_at: ago(25) },
+        { ...guest, session_id: "cs_test_not_live" },
+      ],
+      billing_events: [
+        invoice,
+        invoice,
+        { ...invoice, event_type: "invoice.paid" },
+        {
+          ...invoice,
+          stripe_invoice_id: "in_renewal",
+          billing_reason: "subscription_cycle",
+          currency: "gbp",
+          amount_paid: 700,
+        },
+        {
+          ...invoice,
+          stripe_invoice_id: "in_other",
+          billing_reason: null,
+          amount_paid: 399,
+        },
+        {
+          ...invoice,
+          stripe_invoice_id: "in_late",
+          stripe_event_created_at: now,
+        },
+        { ...invoice, stripe_invoice_id: "in_free", amount_paid: 0 },
+        {
+          ...invoice,
+          stripe_invoice_id: "in_manual",
+          stripe_subscription_id: null,
+        },
+        { ...invoice, stripe_invoice_id: "in_failed", status: "open" },
+        { ...invoice, stripe_invoice_id: "in_test", live: false },
+        { ...invoice, stripe_invoice_id: "in_admin", source: "admin" },
+        {
+          ...pack,
+          object_id: "cs_live_sub",
+          stripe_subscription_id: "sub_private",
+        },
+        { ...pack, object_id: "cs_live_guest", amount_total: 299 },
+        { ...pack, payment_status: "unpaid" },
+        { ...pack, purchase_type: null },
+        { ...pack, event_type: "checkout.session.async_payment_succeeded" },
+        { ...pack, event_type: "checkout.session.async_payment_succeeded" },
+        { ...pack, object_id: "cs_live_now", amount_total: 299 },
+        { ...pack, object_id: "cs_live_waiting", payment_status: "unpaid" },
+        { ...pack, object_id: "cs_live_test", live: false },
+        { ...pack, object_id: "cs_live_other", purchase_type: "other" },
+      ],
+    });
+    const { body } = await request();
+    expect(body.payments).toEqual({
+      count: 6,
+      totals: { EUR: 2895, GBP: 700 },
+      breakdown: [
+        { kind: "guestPacks", count: 1, totals: { EUR: 299 } },
+        { kind: "newSubscriptions", count: 1, totals: { EUR: 1199 } },
+        { kind: "renewals", count: 1, totals: { GBP: 700 } },
+        { kind: "subscriptions", count: 1, totals: { EUR: 399 } },
+        { kind: "memberPacks", count: 2, totals: { EUR: 998 } },
+      ],
+    });
+    expect(JSON.stringify(body)).not.toMatch(/cs_live|sub_private|in_primary/);
+    expect(from).not.toHaveBeenCalledWith("credit_ledger");
+  });
+
+  it("uses indexed purchase evidence only for legacy packs and keeps unclassified gross receipts", async () => {
+    const paid = {
+      event_type: "checkout.session.completed",
+      live: true,
+      source: "stripe_webhook",
+      stripe_event_created_at: ago(1),
+      payment_status: "paid",
+      amount_total: 299,
+      currency: "eur",
+      purchase_type: null,
+    };
+    const tables = {
+      guest_checkouts: [
+        {
+          session_id: "cs_live_claimed",
+          amount: 299,
+          paid_at: ago(1),
+          billing_interval: "once",
+        },
+      ],
+      billing_events: [
+        { ...paid, object_id: "cs_live_claimed" },
+        { ...paid, object_id: "cs_live_member" },
+        { ...paid, object_id: "cs_live_member" },
+        { ...paid, object_id: "cs_live_other" },
+      ],
+      credit_ledger: [
+        { type: "purchase", stripe_session_id: "cs_live_member" },
+        { type: "purchase", stripe_session_id: "cs_live_claimed" },
+        { type: "refund", stripe_session_id: "cs_live_other" },
+      ],
+    };
+    mockTables(tables);
+    expect((await request()).body.payments).toEqual({
+      count: 3,
+      totals: { EUR: 897 },
+      breakdown: [
+        { kind: "guestPacks", count: 1, totals: { EUR: 299 } },
+        { kind: "memberPacks", count: 1, totals: { EUR: 299 } },
+        { kind: "unclassified", count: 1, totals: { EUR: 299 } },
+      ],
+    });
+    expect(
+      from.mock.calls.filter(([name]) => name === "credit_ledger"),
+    ).toHaveLength(1);
+  });
+
+  it("never presents partial revenue as zero when either source is unavailable", async () => {
+    for (const broken of ["billing_events", "guest_checkouts"]) {
+      mockTables({}, broken);
+      const { body } = await request();
+      expect(body.payments).toBeNull();
+      expect(body.guest.completed).toBe(0);
+    }
+    mockTables({
+      billing_events: [
+        {
+          event_type: "invoice.payment_succeeded",
+          source: "stripe_webhook",
+          live: true,
+          stripe_subscription_id: "sub_private",
+          stripe_invoice_id: "in_primary",
+          stripe_event_created_at: ago(4),
+          status: "paid",
+          amount_paid: 1199,
+        },
+      ],
+    });
+    expect((await request()).body.payments).toBeNull();
   });
 
   it("shares a single paginated scan across ranges and keeps browser IDs private", async () => {

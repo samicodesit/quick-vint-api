@@ -17,6 +17,8 @@ const MOBILE_MAGIC_LINK_ENDPOINT = "/api/auth/magic-link";
 const MOBILE_CALLBACK_PATH = "/app/auth/callback";
 
 let browserClient: SupabaseClient | null = null;
+let walletClient: SupabaseClient | null = null;
+const walletKey = "autolister:guest-wallet:session:v1";
 
 function getPublicBuildEnv(): MobileWebBuildEnv {
   const runtimeConfig: MobileWebRuntimeConfig | undefined =
@@ -80,7 +82,10 @@ async function fetchSupabase(
   return response;
 }
 
-function createSupabaseClient(detectSessionInUrl: boolean): SupabaseClient {
+function createSupabaseClient(
+  detectSessionInUrl: boolean,
+  wallet?: "isolated" | "active",
+): SupabaseClient {
   const config = getMobileWebBuildConfig(getPublicBuildEnv());
   if (!config.enabled || !config.supabaseUrl || !config.supabaseAnonKey) {
     throw authError("mobile_web_disabled");
@@ -89,8 +94,16 @@ function createSupabaseClient(detectSessionInUrl: boolean): SupabaseClient {
   return createClient(config.supabaseUrl, config.supabaseAnonKey, {
     global: { fetch: fetchSupabase },
     auth: {
-      persistSession: true,
-      autoRefreshToken: true,
+      persistSession: wallet !== "isolated",
+      // Guest access refreshes on getSession() as needed, without a second
+      // background renewal timer competing with the ordinary browser client.
+      autoRefreshToken: !wallet,
+      ...(wallet
+        ? {
+            storageKey:
+              wallet === "active" ? walletKey : walletKey + ":pending",
+          }
+        : {}),
       detectSessionInUrl,
     },
   });
@@ -136,6 +149,21 @@ export function createBrowserSupabaseClient(): SupabaseClient {
   browserClient = createSupabaseClient(true);
 
   return browserClient;
+}
+
+// Never write a checkout identity over a seller's session, even if they
+// signed in from another tab while the device claim was being validated.
+export function guestWalletAuth(isolated = false) {
+  if (isolated) return createSupabaseClient(false, "isolated").auth;
+  return (walletClient ??= createSupabaseClient(false, "active")).auth;
+}
+
+function hasGuestSession() {
+  try {
+    return !!window.localStorage?.getItem(walletKey);
+  } catch {
+    return false;
+  }
 }
 
 export async function signInWithGoogle() {
@@ -257,18 +285,32 @@ export async function getBrowserSession(): Promise<Session | null> {
   const { data, error } = await createBrowserSupabaseClient().auth.getSession();
   if (error && !isRejectedSession(error))
     throw authError("session_read_failed", error);
+  if (!data.session && hasGuestSession()) {
+    const guest = await guestWalletAuth().getSession();
+    if (guest.error && !isRejectedSession(guest.error))
+      throw authError("session_read_failed", guest.error);
+    return guest.data.session?.user.is_anonymous ? guest.data.session : null;
+  }
   return data.session;
 }
 
 export async function refreshBrowserSession(): Promise<Session | null> {
-  const { data, error } =
-    await createBrowserSupabaseClient().auth.refreshSession();
+  const auth =
+    hasGuestSession() && (await getBrowserSession())?.user.is_anonymous
+      ? guestWalletAuth()
+      : createBrowserSupabaseClient().auth;
+  const { data, error } = await auth.refreshSession();
   if (error && !isRejectedSession(error))
     throw authError("session_refresh_failed", error);
   return data.session;
 }
 
 export async function signOutBrowser(): Promise<void> {
+  if (hasGuestSession()) {
+    const { error } = await guestWalletAuth().signOut({ scope: "local" });
+    if (error) throw authError("sign_out_failed", error);
+    if (!(await getBrowserSession())) return;
+  }
   const { error } = await createBrowserSupabaseClient().auth.signOut({
     scope: "local",
   });

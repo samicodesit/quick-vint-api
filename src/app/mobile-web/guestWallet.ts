@@ -1,0 +1,406 @@
+import type { Session } from "@supabase/supabase-js";
+import { getBrowserSession, guestWalletAuth } from "./auth";
+
+type Pack = "credits_10" | "credits_30";
+type Choice = { id: Pack; email?: string; itemId?: string; owner?: string };
+type Pending = Omit<Choice, "email"> & {
+  requestId: string;
+  previousSessionId?: string;
+  address?: string;
+  deviceKey: string;
+  sessionId?: string;
+  url?: string;
+  activation?: Session;
+  verified?: string;
+};
+type Receipt = { owner: string; deviceKey: string; sessionId: string };
+type Settlement =
+  | { status: "pending" | "expired" }
+  | { status: "paid"; session: Session; itemId?: string };
+
+const pendingKey = "autolister:guest-pack:pending:v1";
+const walletKey = "autolister:guest-pack:receipt:v1";
+const hex = (bytes: Uint8Array) =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const digest = async (value: string) =>
+  hex(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+    ),
+  );
+const fail = (code = "unavailable"): never => {
+  throw Object.assign(new Error(code), { code });
+};
+
+function validSession(id: unknown): id is string {
+  return (
+    typeof id === "string" &&
+    (location.hostname === "autolister.app"
+      ? /^cs_live_[a-zA-Z0-9]{1,220}$/
+      : /^cs_test_[a-zA-Z0-9]{1,220}$/
+    ).test(id)
+  );
+}
+
+function checkoutUrl(value: unknown, sessionId: string): string {
+  if (typeof value !== "string") return fail();
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return fail();
+  }
+  if (
+    url.origin !== "https://checkout.stripe.com" ||
+    url.username ||
+    url.password ||
+    !["/c/pay/", "/g/pay/", "/pay/"].some(
+      (prefix) => url.pathname === prefix + sessionId,
+    )
+  )
+    return fail();
+  return url.href;
+}
+
+function read(): Pending | null {
+  const pending: Pending | null = JSON.parse(
+    sessionStorage.getItem(pendingKey) || "null",
+  );
+  if (
+    pending &&
+    (!["credits_10", "credits_30"].includes(pending.id) ||
+      !/^[0-9a-f]{64}$/.test(pending.deviceKey) ||
+      (pending.sessionId !== undefined && !validSession(pending.sessionId)))
+  )
+    return fail();
+  return pending;
+}
+function save(pending: Pending) {
+  const value = JSON.stringify(pending);
+  sessionStorage.setItem(pendingKey, value);
+  if (sessionStorage.getItem(pendingKey) !== value) fail();
+}
+export function readGuestPack() {
+  try {
+    const pending = read();
+    if (!pending?.sessionId) return null;
+    const { id, owner, itemId, requestId } = pending;
+    return { id, owner, itemId, requestId };
+  } catch {
+    return null;
+  }
+}
+
+function wallet(owner: string): Receipt | null {
+  try {
+    const record: Receipt | null = JSON.parse(
+      localStorage.getItem(walletKey) || "null",
+    );
+    return record &&
+      owner &&
+      record.owner === owner &&
+      validSession(record.sessionId) &&
+      /^[a-f0-9]{64}$/.test(record.deviceKey)
+      ? record
+      : null;
+  } catch {
+    return null;
+  }
+}
+export const canTopUpGuestPack = (owner: string) => !!wallet(owner);
+
+function isGuest(session: Session | null, owner?: string): session is Session {
+  return (
+    !!session?.access_token &&
+    !!session.refresh_token &&
+    !!session.user?.id &&
+    session.user.is_anonymous === true &&
+    !session.user.email &&
+    !session.user.phone &&
+    (!owner || session.user.id === owner)
+  );
+}
+async function account(owner?: string) {
+  const session = await getBrowserSession();
+  if (owner ? !isGuest(session, owner) : !!session)
+    return fail("account_changed");
+  return session;
+}
+
+async function post(body: Record<string, string>, token?: string) {
+  const response = await fetch("/api/stripe/guest-checkout", {
+    method: "POST",
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    mode: "same-origin",
+    signal: AbortSignal.timeout(20000),
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  const data: Record<string, unknown> = await response.json();
+  if (!response.ok) {
+    if (
+      data?.code === "purchase_exists" ||
+      data?.code === "checkout_limited" ||
+      data?.code === "payment_pending"
+    )
+      fail(data.code);
+    if (response.status === 401 || data?.code === "device_mismatch")
+      fail("account_changed");
+    fail();
+  }
+  return data;
+}
+
+// Keep start, cancellation and settlement serialized across clicks and
+// duplicate tabs. The backend independently enforces receipt uniqueness.
+let queue: Promise<unknown> = Promise.resolve();
+function exclusive<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(() =>
+    navigator.locks ? navigator.locks.request(pendingKey, fn) : fn(),
+  );
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function check(sessionId: string) {
+  const status = await post({ action: "status", sessionId });
+  if (
+    typeof status?.paid !== "boolean" ||
+    typeof status.expired !== "boolean" ||
+    typeof status.claimed !== "boolean" ||
+    (status.expired && status.paid)
+  )
+    return fail();
+  return status;
+}
+
+export function startGuestPack({ id, email, itemId, owner }: Choice) {
+  return exclusive(async () => {
+    if (!["credits_10", "credits_30"].includes(id)) return fail();
+    const session = await account(owner);
+    const previous = owner ? wallet(owner) : null;
+    if (owner && (!previous || email)) return fail("account_changed");
+    const normalized = email?.trim().toLowerCase();
+    if (
+      !owner &&
+      (!normalized ||
+        normalized.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized))
+    )
+      return fail("invalid_email");
+    const address = normalized ? await digest(normalized) : undefined;
+    let pending = read();
+    if (pending?.sessionId) {
+      const status = await check(pending.sessionId);
+      if (status.paid) return fail("already_paid");
+      if (status.expired) {
+        sessionStorage.removeItem(pendingKey);
+        pending = null;
+      }
+    }
+    if (
+      pending &&
+      (pending.address !== address ||
+        pending.id !== id ||
+        pending.owner !== owner ||
+        pending.itemId !== itemId)
+    ) {
+      if (pending.sessionId) return fail("checkout_pending");
+      pending = null;
+    }
+    if (!pending) {
+      // Guest access has to survive the return trip before we offer Stripe.
+      // Supabase otherwise falls back to memory when persistence is blocked.
+      const probe = pendingKey + ":probe";
+      localStorage.setItem(probe, "1");
+      localStorage.removeItem(probe);
+      pending = {
+        id,
+        owner,
+        itemId,
+        address,
+        previousSessionId: previous?.sessionId,
+        requestId: crypto.randomUUID(),
+        deviceKey:
+          previous?.deviceKey ??
+          hex(crypto.getRandomValues(new Uint8Array(32))),
+      };
+      // A lost response must retry the exact same request and device proof.
+      save(pending);
+    }
+    if (pending.previousSessionId !== previous?.sessionId)
+      return fail("account_changed");
+    if (!pending.sessionId) {
+      const { deviceKey, requestId } = pending;
+      const purchase = {
+        requestId,
+        deviceKey,
+        checkoutType: "credit_pack",
+        packId: id,
+      };
+      const data = await post(
+        previous
+          ? {
+              ...purchase,
+              action: "topup",
+              previousSessionId: previous.sessionId,
+            }
+          : { ...purchase, action: "start", email: normalized! },
+        session?.access_token,
+      );
+      if (
+        !validSession(data?.sessionId) ||
+        data.sessionId === previous?.sessionId
+      )
+        return fail();
+      // Another tab may have reserved this exact top-up first. Match the
+      // original request referenced by Stripe's success and cancel URLs.
+      if (data.requestId !== undefined) {
+        if (
+          typeof data.requestId !== "string" ||
+          !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(
+            data.requestId,
+          ) ||
+          (!previous && data.requestId !== requestId)
+        )
+          return fail();
+        pending.requestId = data.requestId;
+      }
+      pending.url = checkoutUrl(data.url, data.sessionId);
+      pending.sessionId = data.sessionId;
+      save(pending);
+    }
+    await account(owner);
+    return checkoutUrl(pending.url, pending.sessionId);
+  });
+}
+
+// Invoke only on a deliberate Stripe cancel return. A delayed payment is
+// still payable until the backend confirms Stripe expired the unpaid order.
+export function cancelGuestPack() {
+  return exclusive(async () => {
+    const p = read();
+    if (!p?.sessionId) return true;
+    const result = await post({
+      action: "cancel",
+      sessionId: p.sessionId,
+      deviceKey: p.deviceKey,
+    });
+    if (result?.expired !== true) return false;
+    sessionStorage.removeItem(pendingKey);
+    return true;
+  });
+}
+
+async function activate(p: Pending): Promise<Session> {
+  const previous = p.activation;
+  if (
+    previous &&
+    (previous.expires_at || 0) * 1000 > Date.now() + 30000 &&
+    isGuest(previous)
+  )
+    return previous;
+  const auth = guestWalletAuth(true);
+  const { data, error } = previous
+    ? await auth.refreshSession({ refresh_token: previous.refresh_token })
+    : await auth.signInAnonymously({
+        options: { data: { pack_proof: await digest(p.deviceKey) } },
+      });
+  if (error || !isGuest(data.session, previous?.user.id)) return fail();
+  p.activation = data.session;
+  // A lost claim response must never mint another identity.
+  save(p);
+  return data.session;
+}
+
+export function settleGuestPack(): Promise<Settlement> {
+  return exclusive<Settlement>(async () => {
+    const p = read();
+    if (!p?.sessionId) return { status: "expired" };
+    const { sessionId, deviceKey } = p;
+    const state = await check(sessionId);
+    if (state.expired) {
+      sessionStorage.removeItem(pendingKey);
+      return { status: "expired" };
+    }
+    if (!state.paid) return { status: "pending" };
+    let session = await getBrowserSession();
+    const install = !session;
+    if (session) {
+      const owner = p.owner || p.verified || p.activation?.user.id;
+      if (!owner || !isGuest(session, owner)) return fail("account_changed");
+      // Never regress a later wallet receipt from an older checkout tab.
+      const current = wallet(owner);
+      if (
+        current &&
+        current.sessionId !== p.previousSessionId &&
+        current.sessionId !== sessionId
+      )
+        return fail("account_changed");
+    } else {
+      if (p.owner || (state.claimed && !p.activation))
+        return fail("account_changed");
+      session = await activate(p);
+      await account();
+    }
+    const result = await post(
+      { action: "claim", sessionId, deviceKey },
+      session.access_token,
+    ).catch((error) => {
+      if (error?.code === "payment_pending") return null;
+      throw error;
+    });
+    if (result === null) return { status: "pending" };
+    if (result.claimed !== true) return fail();
+    p.verified = session.user.id;
+    save(p);
+    if (install) {
+      await account();
+      const { data, error } = await guestWalletAuth().setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+      if (error || !isGuest(data.session, p.verified)) return fail();
+    }
+    session = await account(p.verified);
+    if (!session) return fail("account_changed");
+    localStorage.setItem(
+      walletKey,
+      JSON.stringify({ owner: p.verified, deviceKey, sessionId }),
+    );
+    delete p.activation;
+    delete p.url;
+    save(p);
+    return { status: "paid", session, itemId: p.itemId };
+  });
+}
+
+export function finishGuestPack() {
+  const p = read();
+  if (p?.verified && wallet(p.verified)?.sessionId === p.sessionId)
+    sessionStorage.removeItem(pendingKey);
+}
+
+// Only the server may match settled payments to a verified email. An
+// unrelated pending checkout in this tab cannot select or replace a receipt.
+export function recoverWebPacks(session: Session): Promise<boolean> {
+  return exclusive(async () => {
+    const matches = (value: Session | null) =>
+      !!value?.access_token &&
+      !value.user.is_anonymous &&
+      !!value.user.email_confirmed_at &&
+      !!value.user.email &&
+      value.user.id === session.user.id &&
+      value.user.email === session.user.email;
+    if (!matches(session)) return false;
+    const current = await getBrowserSession();
+    if (!current || !matches(current)) return false;
+    const result = await post({ action: "claim" }, current.access_token);
+    return result?.claimed === true && matches(await getBrowserSession());
+  });
+}

@@ -1,8 +1,8 @@
 import { createHmac, randomUUID } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
-import { getTrustedTrialIp } from "./freeTrialIpQuota";
 import type Stripe from "stripe";
 import { z } from "zod";
+import { getTrustedTrialIp } from "./freeTrialIpQuota";
 import {
   getInvoiceSubscriptionId,
   getPaidSubscriptionPeriod,
@@ -496,7 +496,7 @@ async function settleGuestPayment(
       !matchesGuestMode(session.livemode) ||
       session.mode !== "payment" ||
       session.metadata?.guest_checkout_request !== request ||
-      session.metadata.source !== "extension_guest" ||
+      !["extension_guest", "web_guest"].includes(session.metadata.source) ||
       session.metadata.purchase_type !== "credit_pack")
   )
     throw new Error("Guest payment mismatch");

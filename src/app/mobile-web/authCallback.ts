@@ -14,6 +14,12 @@ export async function completeMobileAuthCallback(url: URL) {
   // URL detection must not race the explicit PKCE exchange above.
   initializeMobileTelemetry();
   if (hasCredentials) {
+    try {
+      const { recoverWebPacks } = await import("./guestWallet.js");
+      await recoverWebPacks(session);
+    } catch {
+      /* A payment retry must not block authentication. */
+    }
     if (photoFirstPendingHint()) {
       try {
         const { claimPhotoFirstSignIn } =

@@ -1,4 +1,5 @@
 import { sellerWallet } from "./sellerWallet";
+import { startGuestPack, canTopUpGuestPack } from "./guestWallet";
 import { showFeedbackGift } from "./feedbackGift";
 import { batchEntryCopy, type BatchOffer } from "./batchEntryCopy";
 import { mountSellerPlans } from "../../data/sellerPlans.js";
@@ -50,6 +51,7 @@ export function mountMobilePaywall(
   root: HTMLElement,
   options: {
     userId: () => string | undefined;
+    anonymous?: () => boolean;
     flush: () => Promise<void>;
   },
 ) {
@@ -79,15 +81,17 @@ export function mountMobilePaywall(
     document.body.style.overflow = overflow;
     previous?.focus({ preventScroll: true });
   };
-  const clearWallet = sellerWallet(
-    dialog,
-    locale,
-    options,
-    () => busy,
-    (value) => {
-      confirming = busy = value;
-    },
-  );
+  const clearWallet = options.anonymous?.()
+    ? () => {}
+    : sellerWallet(
+        dialog,
+        locale,
+        options,
+        () => busy,
+        (value) => {
+          confirming = busy = value;
+        },
+      );
   const close = () => {
     if (!dialog.open || (confirming && !disposed)) return;
     const offer =
@@ -129,6 +133,20 @@ export function mountMobilePaywall(
       await options.flush();
       if (!active()) return;
       const pack = getCreditPackConfig(tier);
+      if (options.anonymous?.()) {
+        if (
+          !pack ||
+          (pack.id !== "credits_10" && pack.id !== "credits_30") ||
+          !canTopUpGuestPack(userId)
+        )
+          throw Error();
+        const url = await startGuestPack({ id: pack.id, owner: userId });
+        if (active()) {
+          rememberMobileBillingReturn(userId);
+          window.location.assign(url);
+        }
+        return;
+      }
       const session =
         tier === "manage"
           ? await openMobilePortal(userId)
@@ -186,6 +204,8 @@ export function mountMobilePaywall(
       entryPoint: MobilePaywallEntryPoint = "unknown",
       batch?: BatchOffer,
     ): boolean {
+      if (batch?.selection && batch.selection.mode !== "once")
+        requested = "plans";
       const policy = getMobilePaywall(usage, requested, locale);
       if (!policy || disposed || busy) return false;
       clearWallet();
@@ -196,6 +216,7 @@ export function mountMobilePaywall(
           : requested || usage.blockedReason || "paid_options";
       const manage = policy.options.includes("manage");
       offerOwner =
+        !options.anonymous?.() &&
         !manage &&
         !policy.support &&
         !usage.webFeedbackSeen &&
@@ -248,7 +269,7 @@ export function mountMobilePaywall(
         mountSellerPlans(
           list,
           locale,
-          paid
+          paid || options.anonymous?.()
             ? "packs"
             : packs
               ? "once"

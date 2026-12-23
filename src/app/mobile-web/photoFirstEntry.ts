@@ -218,25 +218,21 @@ export async function mountPhotoFirstEntry(
       article = mountFirstDraft(section, item.result, proceed, discard);
       section.setAttribute("aria-labelledby", "first-result-title");
       article.querySelector("h1")!.id = "first-result-title";
+      plans = mountGuestBatchPlans(section, {
+        id: item.id,
+        receipt: item.result.receipt,
+        signIn: () => proceed(false),
+      });
+      if (!groups.length) {
+        find<HTMLButtonElement>("[data-first-next]").onclick = () =>
+          plans?.show(0);
+      }
       if (groups.length === 1) {
         find("[data-first-next]").hidden = true;
         find("[data-first-save]").className = "mobile-primary-button";
       }
       if (groups.length > 1) {
         const remaining = groups.length - 1;
-        plans = mountGuestBatchPlans(
-          section,
-          (selection) =>
-            run(async () => {
-              if (!item?.result || !item.batch) return;
-              await beginPhotoFirstSignIn(item.id, false, false, {
-                continue: true,
-                selection,
-              });
-              if (!disposed) signIn("save");
-            }),
-          { receipt: item.result.receipt, signIn: () => proceed(false) },
-        );
         const next = find<HTMLButtonElement>("[data-first-next]");
         next.textContent = copy.continueBatch;
         find("[data-first-save]").hidden = true;

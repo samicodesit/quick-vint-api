@@ -49,7 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         data: { user },
         error,
       } = await getDirectUser(token);
-      if (error || !user?.id) return fail(401);
+      if (error || !user?.id || user.is_anonymous) return fail(401);
       owner = user.id;
     } else if (req.headers.authorization) return fail(400);
     const { data, error } = await supabase.rpc("web_feedback_step", {

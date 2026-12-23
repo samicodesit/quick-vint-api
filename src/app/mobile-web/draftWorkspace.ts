@@ -4484,14 +4484,17 @@ export function mountDraftWorkspace(
           if (disposed) return;
           root.hidden = false;
           const pending = batchItems("groups");
-          // Signing in never spends existing credits. Only stage a checkout
-          // queue for an exhausted account and the exact untouched remainder.
+          // A paid return for this exact device and item can continue the
+          // untouched remainder. Mere sign-in never spends existing credits.
           if (
             batch.continue &&
             batch.completedFirst &&
             bulk &&
             !selected &&
-            usage?.canGenerate === false &&
+            (usage?.canGenerate === false ||
+              (batch.paidHere &&
+                usage?.canGenerate === true &&
+                Number(usage.remaining?.packCredits) > 0)) &&
             pending.length === batch.ids.length - 1 &&
             pending.every(
               (draft, index) =>

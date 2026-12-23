@@ -2356,6 +2356,12 @@ export function mountMobileWebApp(
             ? { status: "expired" as const }
             : await settleGuestPack();
           if (disposed) return;
+          if (order.itemId && (canceled || outcome.status === "paid"))
+            void trackMobileEvent("first_draft_step", {
+              entryPoint: canceled ? "checkout_cancel" : "payment_verified",
+              workspaceItemId: order.itemId,
+              method: order.mode,
+            });
           if (outcome.status === "paid") {
             session = outcome.session;
             if (outcome.itemId) {

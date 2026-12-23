@@ -5,6 +5,7 @@ import { getUiLocale, uiText } from "./ui";
 import { showFeedbackGift } from "./feedbackGift";
 import { getBillingCopy } from "../../utils/billingDisplay";
 import { getBrowserSession } from "./auth";
+import { trackMobileEvent } from "./analytics";
 import {
   startGuestPack,
   readGuestPack,
@@ -54,6 +55,15 @@ export function mountGuestBatchPlans(
     overflow = "",
     busy = false;
   let active: Choice | undefined;
+  const step = (entryPoint: string, count?: number) => {
+    if (guest)
+      void trackMobileEvent("first_draft_step", {
+        entryPoint,
+        workspaceItemId: guest.id,
+        method: active?.mode,
+        count,
+      });
+  };
   let clearExpress: (() => void) | undefined;
   const setBusy = (value: boolean) => {
     busy = value;
@@ -85,6 +95,7 @@ export function mountGuestBatchPlans(
   };
   const dismiss = () => {
     if (busy || !dialog.open) return;
+    step("plans_close");
     close();
     if (guest)
       disposeGift = showFeedbackGift(
@@ -145,7 +156,11 @@ export function mountGuestBatchPlans(
     initial?.mode ?? "once",
     async (id, interval) => {
       if (!dialog.open || busy) return;
-      if (interval !== "once" && !email.reportValidity()) return;
+      if (interval !== "once" && !email.reportValidity()) {
+        step("email_invalid");
+        return;
+      }
+      step("checkout_click");
       const address = interval === "once" ? undefined : email.value;
       setBusy(true);
       status.hidden = true;
@@ -170,7 +185,10 @@ export function mountGuestBatchPlans(
           email: address,
           itemId: guest?.id,
         });
-        if (dialog.open) window.location.assign(url);
+        if (dialog.open) {
+          step("checkout_redirect");
+          window.location.assign(url);
+        }
       } catch (error) {
         if (!dialog.open) return;
         const reason = (error as { code?: string })?.code;
@@ -179,6 +197,7 @@ export function mountGuestBatchPlans(
           return;
         }
         if (reason === "purchase_exists" && signIn) login.hidden = false;
+        step("checkout_failed");
         fail(
           reason === "purchase_exists" || reason === "checkout_pending"
             ? uiText("Check your balance before paying again.")
@@ -227,6 +246,7 @@ export function mountGuestBatchPlans(
       overflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       dialog.showModal();
+      step("plans_open", count);
       heading.focus({ preventScroll: true });
       showExpress();
     },

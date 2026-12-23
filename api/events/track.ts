@@ -608,13 +608,56 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         raw.event === "photo_first_auth_gate" ||
         raw.event === "first_draft_step"
       ) {
-        const { entryPoint, analyticsClientId, webSessionId } = context;
-        const allowed =
-          raw.event === "first_draft_step"
-            ? ["requested", "ready", "copied", "fallback"]
+        const {
+          entryPoint,
+          analyticsClientId,
+          webSessionId,
+          workspaceItemId,
+          field,
+          method,
+          mode,
+          elapsedMs,
+          count,
+        } = context;
+        const trial = raw.event === "first_draft_step";
+        const extension = trial && raw.source === "extension_content";
+        const allowed = extension
+          ? [
+              "requested",
+              "filled",
+              "review",
+              "failed",
+              "limit",
+              "changed",
+              "no_photos",
+            ]
+          : trial
+            ? [
+                "requested",
+                "ready",
+                "copied",
+                "fallback",
+                "visible",
+                "hidden_pending",
+                "photo_ready",
+                "no_photo",
+                "copy_failed",
+                "save_failed",
+                "removed",
+                "limit",
+                "aborted",
+                "plans_open",
+                "plans_close",
+                "checkout_click",
+                "checkout_redirect",
+                "checkout_failed",
+                "checkout_cancel",
+                "payment_verified",
+                "email_invalid",
+              ]
             : ["generate_draft", "save_draft", "next_item"];
         if (
-          raw.source !== "mobile_web" ||
+          (!extension && raw.source !== "mobile_web") ||
           typeof entryPoint !== "string" ||
           !allowed.includes(entryPoint)
         )
@@ -627,11 +670,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           full_request_body: {
             analyticsOnly: true,
             event: raw.event,
-            source: "mobile_web",
+            source: raw.source,
+            ...(extension &&
+            typeof raw.extensionVersion === "string" &&
+            /^\d{1,4}(\.\d{1,4}){1,3}$/.test(raw.extensionVersion)
+              ? { extensionVersion: raw.extensionVersion }
+              : {}),
             transportEventId: raw.id,
             occurredAt: raw.occurredAt,
             context: {
               entryPoint,
+              ...(trial && isUuid(workspaceItemId) ? { workspaceItemId } : {}),
+              ...(trial && ["title", "description"].includes(field)
+                ? { field }
+                : {}),
+              ...(trial &&
+              ["monthly", "annual", "once", "wallet"].includes(method)
+                ? { method }
+                : {}),
+              ...(trial && ["single", "batch"].includes(mode) ? { mode } : {}),
+              ...(trial &&
+              typeof elapsedMs === "number" &&
+              Number.isSafeInteger(elapsedMs) &&
+              elapsedMs >= 0 &&
+              elapsedMs <= 300000
+                ? { elapsedMs }
+                : {}),
+              ...(trial &&
+              typeof count === "number" &&
+              Number.isInteger(count) &&
+              count >= 0 &&
+              count <= 20
+                ? { count }
+                : {}),
               ...(isUuid(analyticsClientId) ? { analyticsClientId } : {}),
               ...(isUuid(webSessionId) ? { webSessionId } : {}),
             },

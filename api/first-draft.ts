@@ -158,10 +158,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       lang.label +
       " with short paragraphs and up to four relevant hashtags.";
   const receipt = randomUUID();
+  // Independent of the claim receipt. A guest may close the page before
+  // receiving the result, so record the server outcome in runtime logs too.
+  const trial = z.uuid().safeParse(req.headers["x-autolister-trial"]);
+  const started = Date.now();
+  let reserveMs: number | undefined;
+  let textMs: number | undefined;
+  let photoMs: number | undefined;
+  let outcome = "unavailable";
   let reserved = false;
   try {
     reserved = await step("reserve", receipt, { p_ip: ip, p_cap: cap });
+    reserveMs = Date.now() - started;
     if (!reserved) {
+      outcome = "limited";
       // The same reservation guard also covers in-flight work, brief retry
       // delays and the daily budget. Only confirmed usage ends the guest flow.
       if (extension) {
@@ -230,17 +240,52 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (choice?.finish_reason !== "stop" || choice.message.refusal)
       throw new Error("incomplete");
     const result = resultSchema.parse(JSON.parse(choice.message.content || ""));
-    const front =
-      !extension || preferences?.includeFront
-        ? await guestListingPhoto(receipt, photos).catch(() => undefined)
-        : undefined;
+    const textReady = Date.now();
+    textMs = textReady - started - reserveMs;
+    // Only the web client that requested two records reads them. Commit the
+    // free use before exposing the draft, even if the second record is lost.
+    const progressive =
+      !extension &&
+      req.headers.accept === "application/x-ndjson" &&
+      typeof res.write === "function";
+    if (progressive) {
+      if (!(await step("complete", receipt))) throw new Error("expired");
+      reserved = false;
+      outcome = "complete";
+      res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+      res.setHeader("Cache-Control", "private, no-store, no-transform");
+      res.status(200);
+      res.write(JSON.stringify({ ...result, receipt }) + "\n");
+    }
+    let front: string | undefined;
+    if (!extension || preferences?.includeFront) {
+      const photoStarted = Date.now();
+      front = await guestListingPhoto(receipt, photos).catch(() => undefined);
+      photoMs = Date.now() - photoStarted;
+    }
+    if (progressive) return res.end(JSON.stringify({ front }) + "\n");
     if (!(await step("complete", receipt))) throw new Error("expired");
     reserved = false;
+    outcome = "complete";
     const output = { ...result, receipt, ...(front ? { front } : {}) };
     if (streaming) return res.end(JSON.stringify(output));
     return res.status(200).json(output);
   } catch {
+    if (outcome === "complete") {
+      if (!res.writableEnded && !res.destroyed) res.end();
+      return;
+    }
     if (reserved) await step("fail", receipt).catch(() => false);
     return fallback(503);
+  } finally {
+    console.info("GUEST_TRIAL", {
+      source: extension ? "extension" : "web",
+      trial: trial.success ? trial.data : undefined,
+      outcome,
+      reserveMs,
+      textMs,
+      photoMs,
+      totalMs: Date.now() - started,
+    });
   }
 }

@@ -7,12 +7,13 @@ import { batchEntryCopy } from "./batchEntryCopy";
 import { mountGuestBatchPlans } from "./guestBatchPlans";
 import { firstItemPhotos, mountPhotoFirstBatch } from "./photoFirstBatch";
 import { trackMobileEvent } from "./analytics";
-import { mountFirstDraft, tryFirstDraft } from "./firstDraft";
+import { mountFirstDraft, tryFirstDraft, updateFirstPhoto } from "./firstDraft";
 import {
   addPendingPhotos,
   beginPhotoFirstSignIn,
   pendingPhotoFirst,
   saveFirstDraft,
+  saveFirstFront,
   discardFirstDraft,
   removePendingPhoto,
   replacePendingBatch,
@@ -113,6 +114,8 @@ export async function mountPhotoFirstEntry(
   };
   let request: AbortController | undefined;
   let article: HTMLElement | undefined;
+  let photoPending: Promise<string | undefined> | undefined;
+  let stopWatchingResult: (() => void) | undefined;
   let plans: ReturnType<typeof mountGuestBatchPlans> | undefined;
   let showPlans = false;
   const editor = mountPhotoFirstBatch(
@@ -152,6 +155,13 @@ export async function mountPhotoFirstEntry(
       if (!item?.result) return;
       const saved = await discardFirstDraft(item.id);
       if (saved) throw new Error(uiText("This item changed."));
+      void trackMobileEvent("first_draft_step", {
+        entryPoint: "removed",
+        workspaceItemId: item.id,
+      });
+      stopWatchingResult?.();
+      request?.abort();
+      photoPending = undefined;
       item = null;
       plans?.dispose();
       plans = undefined;
@@ -215,7 +225,75 @@ export async function mountPhotoFirstEntry(
     }
     photos.hidden = !photos.childElementCount;
     if (item?.result) {
-      article = mountFirstDraft(section, item.result, proceed, discard);
+      const workspaceItemId = item.id;
+      article = mountFirstDraft(
+        section,
+        item.result,
+        proceed,
+        discard,
+        workspaceItemId,
+      );
+      if (photoPending) {
+        const view = article;
+        const receipt = item.result.receipt;
+        updateFirstPhoto(view, undefined, true);
+        const current = () =>
+          !disposed &&
+          article === view &&
+          view.isConnected &&
+          item?.result?.receipt === receipt;
+        void photoPending.then(async (front) => {
+          if (!current()) return;
+          if (front) {
+            const saved = await saveFirstFront(
+              workspaceItemId,
+              receipt,
+              front,
+            ).catch(() => false);
+            if (!current()) return;
+            if (!saved) front = undefined;
+          }
+          updateFirstPhoto(view, front);
+          void trackMobileEvent("first_draft_step", {
+            entryPoint: front ? "photo_ready" : "no_photo",
+            workspaceItemId,
+          });
+        });
+        photoPending = undefined;
+      }
+      const title = article.querySelector<HTMLElement>(
+        '[data-first-field="title"] p',
+      )!;
+      if (typeof IntersectionObserver !== "undefined") {
+        let watching = true;
+        const check = () => {
+          if (
+            !watching ||
+            document.hidden ||
+            !title.isConnected ||
+            document.querySelector("dialog[open]")
+          )
+            return;
+          const box = title.getBoundingClientRect();
+          if (!box.height || box.bottom <= 0 || box.top >= window.innerHeight)
+            return;
+          stopWatchingResult?.();
+          void trackMobileEvent("first_draft_step", {
+            entryPoint: "visible",
+            workspaceItemId,
+          });
+        };
+        const observer = new IntersectionObserver(check);
+        observer.observe(title);
+        document.addEventListener("visibilitychange", check);
+        document.addEventListener("close", check, true);
+        stopWatchingResult = () => {
+          watching = false;
+          observer.disconnect();
+          document.removeEventListener("visibilitychange", check);
+          document.removeEventListener("close", check, true);
+        };
+      }
       section.setAttribute("aria-labelledby", "first-result-title");
       article.querySelector("h1")!.id = "first-result-title";
       plans = mountGuestBatchPlans(section, {
@@ -355,12 +433,29 @@ export async function mountPhotoFirstEntry(
         generate.textContent = uiText("Writing item description…");
         generate.setAttribute("aria-busy", "true");
         request = new AbortController();
-        const timer = setTimeout(() => request?.abort(), 165000);
+        const started = Date.now();
+        const workspaceItemId = item.id;
+        const controller = request;
+        const timer = setTimeout(() => controller.abort(), 165000);
+        const hidden = () => {
+          if (!document.hidden) return;
+          document.removeEventListener("visibilitychange", hidden);
+          void trackMobileEvent("first_draft_step", {
+            entryPoint: "hidden_pending",
+            workspaceItemId,
+            elapsedMs: Date.now() - started,
+          });
+        };
+        document.addEventListener("visibilitychange", hidden);
         const result = await tryFirstDraft(
           firstItemPhotos(item),
           request.signal,
+          workspaceItemId,
+          item.batch ? "batch" : "single",
         ).catch(() => null);
-        clearTimeout(timer);
+        document.removeEventListener("visibilitychange", hidden);
+        if (result?.photo) void result.photo.finally(() => clearTimeout(timer));
+        else clearTimeout(timer);
         generate.removeAttribute("aria-busy");
         generate.textContent = uiText("Generate draft");
         if (disposed) return;
@@ -368,14 +463,29 @@ export async function mountPhotoFirstEntry(
           item = await saveFirstDraft(
             item.id,
             item.photos,
-            result,
+            result.draft,
             item.batch?.groups,
-          );
+          ).catch((error) => {
+            void trackMobileEvent("first_draft_step", {
+              entryPoint: "save_failed",
+              workspaceItemId,
+            });
+            throw error;
+          });
+          photoPending = result.photo;
           showPlans = (item.batch?.groups.length || 0) > 1;
-          void trackMobileEvent("first_draft_step", { entryPoint: "ready" });
+          void trackMobileEvent("first_draft_step", {
+            entryPoint: "ready",
+            workspaceItemId,
+            elapsedMs: Date.now() - started,
+          });
           return;
         }
-        void trackMobileEvent("first_draft_step", { entryPoint: "fallback" });
+        void trackMobileEvent("first_draft_step", {
+          entryPoint: request.signal.aborted ? "aborted" : "fallback",
+          workspaceItemId,
+          elapsedMs: Date.now() - started,
+        });
       }
       await beginPhotoFirstSignIn(item.id);
       if (!disposed) signIn("generate");
@@ -386,6 +496,7 @@ export async function mountPhotoFirstEntry(
   return () => {
     disposed = true;
     request?.abort();
+    stopWatchingResult?.();
     plans?.dispose();
     signInButton.hidden = true;
     signInButton.disabled = false;

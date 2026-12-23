@@ -13,17 +13,79 @@ function encode(photo: PendingPhoto) {
   });
 }
 
+function validFront(front: unknown) {
+  const verified =
+    typeof front === "string" &&
+    front.length <= 2700000 &&
+    front.length % 4 === 0 &&
+    front.startsWith("/9j/") &&
+    /^[a-zA-Z0-9+/]+={0,2}$/.test(front);
+  return verified ? front : undefined;
+}
+
+// Both records may arrive together, or a Unicode character may span chunks.
+export async function readFirstResponse(response: Response) {
+  if (
+    !response.body ||
+    !response.headers.get("content-type")?.startsWith("application/x-ndjson")
+  ) {
+    return { value: await response.json(), photo: undefined };
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  async function record(max: number) {
+    for (;;) {
+      const end = buffer.indexOf("\n");
+      if (end > max || (end < 0 && buffer.length > max))
+        throw Error("Oversized draft response");
+      if (end >= 0) {
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 1);
+        return JSON.parse(line);
+      }
+      const { value, done } = await reader.read();
+      if (done) throw Error("Incomplete draft response");
+      buffer += decoder.decode(value, { stream: true });
+    }
+  }
+  const close = () => void reader.cancel().catch(() => {});
+  try {
+    const value = await record(32000);
+    const photo = record(2700100)
+      .then((row) => validFront(row.front))
+      .catch(() => undefined)
+      .finally(close);
+    return { value, photo };
+  } catch (error) {
+    close();
+    throw error;
+  }
+}
+
 export async function tryFirstDraft(
   photos: PendingPhoto[],
   signal: AbortSignal,
-): Promise<FirstDraft | null> {
+  workspaceItemId: string,
+  mode: "single" | "batch",
+) {
   const language = getUiLocale();
   if (photos.reduce((sum, p) => sum + p.blob.size, 0) > 2399900) return null;
-  void trackMobileEvent("first_draft_step", { entryPoint: "requested" });
+  void trackMobileEvent("first_draft_step", {
+    entryPoint: "requested",
+    workspaceItemId,
+    mode,
+  });
   const data = await Promise.all(photos.map(encode));
   const response = await fetch("/api/first-draft", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Autolister-Trial": workspaceItemId,
+      ...(typeof ReadableStream !== "undefined" && "body" in Response.prototype
+        ? { Accept: "application/x-ndjson" }
+        : {}),
+    },
     body: JSON.stringify({ photos: data, language }),
     cache: "no-store",
     credentials:
@@ -34,8 +96,16 @@ export async function tryFirstDraft(
     signal,
     redirect: "error",
   });
-  if (!response.ok) return null;
-  const { title, description, receipt, front } = await response.json();
+  if (!response.ok) {
+    if (response.status === 429)
+      void trackMobileEvent("first_draft_step", {
+        entryPoint: "limit",
+        workspaceItemId,
+      });
+    return null;
+  }
+  const { value, photo } = await readFirstResponse(response);
+  const { title, description, receipt, front } = value;
   if (
     typeof title !== "string" ||
     !title.trim() ||
@@ -46,19 +116,39 @@ export async function tryFirstDraft(
     !validDraftId(receipt)
   )
     return null;
-  const verified =
-    typeof front === "string" &&
-    front.length <= 2700000 &&
-    front.length % 4 === 0 &&
-    front.startsWith("/9j/") &&
-    /^[a-zA-Z0-9+/]+={0,2}$/.test(front);
-  return {
+  const draft: FirstDraft = {
     title,
     description,
     receipt,
     language,
-    ...(verified ? { front } : {}),
+    ...(validFront(front) ? { front } : {}),
   };
+  return { draft, photo };
+}
+
+export function updateFirstPhoto(
+  article: HTMLElement,
+  front?: string,
+  pending = false,
+) {
+  const slot = article.querySelector<HTMLElement>("[data-first-photo]")!;
+  slot.replaceChildren();
+  slot.hidden = !front && !pending;
+  if (pending) {
+    const label = document.createElement("span");
+    label.textContent = uiText("Preparing model photo…");
+    slot.append(label);
+  }
+  if (front) {
+    const link = document.createElement("a");
+    link.href = "data:image/jpeg;base64," + front;
+    link.download = "autolister-front.jpg";
+    const photo = document.createElement("img");
+    photo.alt = uiText("AI model photo");
+    photo.src = link.href;
+    link.append(photo, uiText("Download"));
+    slot.append(link);
+  }
 }
 
 export function mountFirstDraft(
@@ -66,11 +156,13 @@ export function mountFirstDraft(
   result: FirstDraft,
   proceed: (next: boolean) => void,
   discard: () => void,
+  workspaceItemId: string,
 ) {
   const article = document.createElement("article");
   article.className = "first-draft-result";
   article.innerHTML = `
  <div class="first-draft-heading"><img alt=""><h1 tabindex="-1"></h1></div>
+ <div data-first-photo role="status" hidden></div>
  <div data-first-field="title"><div><h2></h2><button type="button" class="mobile-text-button"></button></div><p dir="auto"></p></div>
  <div data-first-field="description"><div><h2></h2><button type="button" class="mobile-text-button"></button></div><p dir="auto"></p></div>
  <div class="first-draft-actions">
@@ -84,20 +176,7 @@ export function mountFirstDraft(
   image.src = section.querySelector<HTMLImageElement>(
     ".photo-first-photos img",
   )!.src;
-  if (result.front) {
-    const link = document.createElement("a");
-    link.href = "data:image/jpeg;base64," + result.front;
-    link.download = "autolister-front.jpg";
-    const photo = document.createElement("img");
-    photo.alt = uiText("AI model photo");
-    photo.src = link.href;
-    photo.style.cssText =
-      "width:92px;height:138px;border-radius:10px;object-fit:cover";
-    link.style.cssText =
-      "display:flex;align-items:center;gap:12px;padding:4px 0 16px";
-    link.append(photo, uiText("Download"));
-    heading.parentElement!.after(link);
-  }
+  updateFirstPhoto(article, result.front);
   for (const field of ["title", "description"] as const) {
     const block = article.querySelector('[data-first-field="' + field + '"]')!;
     const copy = block.querySelector("button")!;
@@ -117,9 +196,18 @@ export function mountFirstDraft(
         copy.dispatchEvent(
           new CustomEvent("mobile-copy-complete", { bubbles: true }),
         );
-        void trackMobileEvent("first_draft_step", { entryPoint: "copied" });
+        void trackMobileEvent("first_draft_step", {
+          entryPoint: "copied",
+          workspaceItemId,
+          field,
+        });
         setTimeout(() => (copy.textContent = uiText("Copy")), 2200);
       } else {
+        void trackMobileEvent("first_draft_step", {
+          entryPoint: "copy_failed",
+          workspaceItemId,
+          field,
+        });
         const range = document.createRange();
         range.selectNodeContents(text);
         window.getSelection()?.removeAllRanges();

@@ -2,6 +2,7 @@ import { loadStripe } from "@stripe/stripe-js/pure";
 import { getBillingCopy } from "../../utils/billingDisplay";
 import { getUiLocale } from "./ui";
 import { cancelGuestPack, prepareGuestExpress } from "./guestWallet";
+import { trackMobileEvent } from "./analytics";
 
 export function mountGuestExpress(
   dialog: HTMLDialogElement,
@@ -89,6 +90,15 @@ export function mountGuestExpress(
         ...dialog.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
       ];
       confirming = true;
+      const step = (entryPoint: string) => {
+        if (choice.itemId)
+          void trackMobileEvent("first_draft_step", {
+            entryPoint,
+            workspaceItemId: choice.itemId,
+            method: "wallet",
+          });
+      };
+      step("checkout_click");
       setBusy(true);
       buttons.forEach((b) => (b.disabled = true));
       let active = false;
@@ -116,6 +126,7 @@ export function mountGuestExpress(
           return;
         }
         if (valid()) {
+          step("checkout_failed");
           status!.textContent = copy.checkoutError;
           status!.hidden = false;
           buttons.forEach((b) => (b.disabled = false));

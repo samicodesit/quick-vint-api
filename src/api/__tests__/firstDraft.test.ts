@@ -50,6 +50,7 @@ const draft = { title: "Black dress", description: "V-neck" };
 async function request(
   payload: unknown = body,
   headers: Record<string, string> = {},
+  onWrite?: (chunk: string) => void,
 ) {
   const response = {
     code: 200,
@@ -58,9 +59,12 @@ async function request(
     chunks: "",
     write(chunk: string) {
       this.chunks += chunk;
+      onWrite?.(chunk);
     },
     end(chunk: string) {
-      this.body = JSON.parse(this.chunks + chunk);
+      this.body = JSON.parse(
+        this.chunks.endsWith("\n") ? chunk : this.chunks + chunk,
+      );
       return this;
     },
     status(code: number) {
@@ -126,6 +130,29 @@ it("fails closed before reserving or calling a provider", async () => {
   expect(mocks.rpc).not.toHaveBeenCalled();
   expect(mocks.create).not.toHaveBeenCalled();
 });
+it("keeps the public trial reference separate from the claim receipt and seller content", async () => {
+  const trial = randomUUID();
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    const result = await request(body, { "x-autolister-trial": trial });
+    expect(result.code).toBe(200);
+    expect(log).toHaveBeenCalledWith("GUEST_TRIAL", {
+      source: "web",
+      trial,
+      outcome: "complete",
+      reserveMs: expect.any(Number),
+      textMs: expect.any(Number),
+      photoMs: expect.any(Number),
+      totalMs: expect.any(Number),
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain(
+      (result.body as { receipt: string }).receipt,
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain(body.photos[0]);
+  } finally {
+    log.mockRestore();
+  }
+});
 it("accepts only the shipped extension origin for native guest drafts", async () => {
   for (const origin of [
     "https://www.vinted.com",
@@ -177,6 +204,34 @@ it("uses the extension’s language and writing style without accepting prompt t
   expect(
     (await request({ ...body, preferences }, { origin })).body,
   ).toMatchObject({ status: 503 });
+});
+
+it("commits once and sends usable web text before attempting the optional photo", async () => {
+  const headers = { accept: "application/x-ndjson" };
+  const order: string[] = [];
+  mocks.front.mockImplementationOnce(async () => {
+    order.push("photo");
+    return body.photos[0];
+  });
+  const result = await request(body, headers, () =>
+    order.push(mocks.rpc.mock.calls.at(-1)?.[1].p_action),
+  );
+  expect(order).toEqual(["complete", "photo"]);
+  expect(JSON.parse(result.chunks)).toEqual({
+    ...draft,
+    receipt: expect.any(String),
+  });
+  expect(result.body).toEqual({ front: body.photos[0] });
+  expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  mocks.front.mockRejectedValueOnce(Error());
+  const fallback = await request(body, headers);
+  expect(JSON.parse(fallback.chunks)).toMatchObject(draft);
+  expect(fallback.body).toEqual({});
+  mocks.rpc
+    .mockResolvedValueOnce({ data: true })
+    .mockResolvedValueOnce({ data: false });
+  expect((await request(body, headers)).chunks).toBe("");
+  expect(mocks.front).toHaveBeenCalledTimes(2);
 });
 
 it("keeps the web default and only generates an extension front on request", async () => {

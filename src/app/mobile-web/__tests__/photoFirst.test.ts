@@ -5,6 +5,8 @@ import {
   replacePendingBatch,
   addPendingPhotos,
   saveFirstDraft,
+  saveFirstFront,
+  discardFirstDraft,
   returnToFirstDraft,
   beginPhotoFirstSignIn,
   claimPhotoFirstSignIn,
@@ -34,6 +36,51 @@ beforeEach(async () => {
   };
   vi.stubGlobal("localStorage", makeStore());
   vi.stubGlobal("sessionStorage", makeStore());
+});
+
+it("delivers the text before the second record and preserves it when the stream breaks", async () => {
+  const { readFirstResponse } = await import("../firstDraft");
+  for (const broken of [true, false]) {
+    let remote!: ReadableStreamDefaultController<Uint8Array>;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        remote = controller;
+      },
+    });
+    const text = new TextEncoder().encode('{"title":"Été"}\n');
+    remote.enqueue(text.slice(0, 11));
+    remote.enqueue(text.slice(11));
+    const { value, photo } = await readFirstResponse(
+      new Response(stream, {
+        headers: { "Content-Type": "application/x-ndjson; charset=utf-8" },
+      }),
+    );
+    expect(value.title).toBe("Été");
+    if (broken) remote.error(Error("disconnected"));
+    else remote.enqueue(new TextEncoder().encode('{"front":"/9j/AAAA"}\n'));
+    expect(await photo).toBe(broken ? undefined : "/9j/AAAA");
+  }
+  const old = await readFirstResponse(Response.json({ title: "Old client" }));
+  expect(old.value.title).toBe("Old client");
+});
+
+it("never restores a deleted draft or attaches a delayed photo to another receipt", async () => {
+  const item = (await addPendingPhotos([jpeg()]))!;
+  const receipt = crypto.randomUUID();
+  await saveFirstDraft(item.id, item.photos, {
+    title: "Dress",
+    description: "Blue",
+    receipt,
+    language: "en",
+  });
+  expect(await saveFirstFront(item.id, crypto.randomUUID(), "/9j/AAAA")).toBe(
+    false,
+  );
+  expect(await saveFirstFront(item.id, receipt, "/9j/AAAA")).toBe(true);
+  expect((await pendingPhotoFirst())?.result?.title).toBe("Dress");
+  await discardFirstDraft(item.id);
+  expect(await saveFirstFront(item.id, receipt, "/9j/AAAA")).toBe(false);
+  expect(await pendingPhotoFirst()).toBeNull();
 });
 
 it("starts ordinary visits with photos even in a previously used browser", () => {

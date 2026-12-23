@@ -209,7 +209,11 @@ function sanitizeContext(
   for (const [key, item] of Object.entries(source)) {
     if (!ALLOWED_CONTEXT_KEYS.has(key)) continue;
     if (key === "workspaceItemId") {
-      if (event === "web_draft_workspace_action" && validDraftId(item))
+      if (
+        (event === "web_draft_workspace_action" ||
+          event === "first_draft_step") &&
+        validDraftId(item)
+      )
         context[key] = item;
       continue;
     }
@@ -277,7 +281,7 @@ export async function trackMobileEvent(
   try {
     const runtime = (globalThis as any).AutoListerWebsiteTelemetry;
     if (!runtime) return false;
-    const result = await runtime.track(event, {
+    const properties = {
       ...(expectedAccountId !== undefined ? { expectedAccountId } : {}),
       source: "mobile_web",
       page: "/app",
@@ -298,7 +302,15 @@ export async function trackMobileEvent(
         source: readRef() || "app_direct",
       },
       utm: getMobileUtmParameters(),
-    });
+    };
+    const immediate =
+      event === "first_draft_step" &&
+      ["hidden_pending", "checkout_redirect", "checkout_cancel"].includes(
+        String(context.entryPoint),
+      );
+    const result = immediate
+      ? await runtime.track(event, properties, true)
+      : await runtime.track(event, properties);
     return result.queued === true;
   } catch {
     return false;

@@ -338,6 +338,31 @@ export async function saveFirstDraft(
   return saved!;
 }
 
+export async function saveFirstFront(
+  id: string,
+  receipt: string,
+  front: string,
+) {
+  const saved = await updatePending((item) => {
+    if (
+      !item ||
+      item.owner ||
+      item.armed ||
+      item.auth ||
+      item.id !== id ||
+      item.result?.receipt !== receipt ||
+      item.result.front
+    )
+      return item;
+    return { ...item, result: { ...item.result, front } };
+  });
+  return (
+    saved?.id === id &&
+    saved.result?.receipt === receipt &&
+    saved.result.front === front
+  );
+}
+
 export async function discardFirstDraft(id: string) {
   return updatePending((item) =>
     item?.id === id && !item.owner && !item.armed ? null : item,

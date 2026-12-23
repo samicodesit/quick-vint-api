@@ -1587,6 +1587,64 @@ describe("events tracking endpoint", () => {
         },
       ]);
       expect(JSON.stringify(guestRows)).not.toContain("private");
+      const workspaceItemId = "c423926a-35a6-4bf5-8027-8ab335c72229";
+      const steps = [
+        "visible",
+        "copied",
+        "plans_open",
+        "checkout_click",
+        "payment_verified",
+        "filled",
+      ].map((entryPoint, i) => ({
+        ...draftEvent,
+        id: "c423926a-35a6-4bf5-8027-8ab335c7223" + i,
+        source: entryPoint === "filled" ? "extension_content" : "mobile_web",
+        extensionVersion: "1.4.63",
+        context: {
+          ...draftEvent.context,
+          workspaceItemId,
+          entryPoint,
+          elapsedMs: 24123,
+          field: entryPoint === "copied" ? "title" : "private",
+          method: "private",
+          count: 200,
+          mode: "single",
+          email: "private@example.test",
+        },
+      }));
+      expect(
+        (await postEvent({ schemaVersion: 2, events: steps }, false)).body,
+      ).toMatchObject({
+        acknowledgedIds: expect.arrayContaining(steps.map((e) => e.id)),
+      });
+      const tracked = (
+        await db.query<any>(
+          "SELECT user_id,ip_address,user_agent,full_request_body FROM api_logs WHERE endpoint='/event/first_draft_step' and full_request_body->'context'->>'workspaceItemId'=$1",
+          [workspaceItemId],
+        )
+      ).rows;
+      expect(tracked).toHaveLength(steps.length);
+      expect(JSON.stringify(tracked)).not.toContain("private");
+      for (const row of tracked) {
+        expect(row).toMatchObject({
+          user_id: null,
+          ip_address: null,
+          user_agent: null,
+        });
+        expect(row.full_request_body.context).toMatchObject({
+          elapsedMs: 24123,
+          mode: "single",
+        });
+        expect(row.full_request_body.context).not.toHaveProperty("count");
+      }
+      expect(
+        tracked.find((r) => r.full_request_body.context.entryPoint === "copied")
+          .full_request_body.context.field,
+      ).toBe("title");
+      expect(
+        tracked.find((r) => r.full_request_body.context.entryPoint === "filled")
+          .full_request_body.source,
+      ).toBe("extension_content");
       const handoffs = (
         await db.query<any>(
           "SELECT user_id, ip_address, user_agent, full_request_body FROM api_logs WHERE endpoint='/event/photo_first_auth_gate'",

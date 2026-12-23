@@ -983,6 +983,11 @@ export function mountMobileWebApp(
       const usage = await refreshUsage();
       if (!owner || disposed || session?.user.id !== owner || !usage)
         return false;
+      if (
+        usage.blockedReason === "free_lifetime_limit" &&
+        usage.allowModelAfterTrial === true
+      )
+        return true;
       if (usage.canGenerate === false) {
         if (interactive)
           showPaywall(usage, usage.blockedReason || undefined, "feature_lock");

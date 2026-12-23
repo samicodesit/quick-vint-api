@@ -246,6 +246,34 @@ describe("authenticated mobile usage endpoint", () => {
     },
   );
 
+  it.each([0, 1])(
+    "keeps listing generation locked while distinguishing personal from shared trial usage (%i used)",
+    async (used) => {
+      getGenerationCapacityMock.mockResolvedValue({
+        ...freeCapacity,
+        allowed: false,
+        available: 0,
+        reason: "free_lifetime_limit",
+        limits: { ...freeCapacity.limits, freeLifetime: 1 },
+        remaining: { ...freeCapacity.remaining, freeLifetime: 0 },
+      });
+      const response = await invokeHandler({
+        ...freeProfile,
+        free_trial_limit: 1,
+        free_lifetime_generations_used: used,
+      });
+      expect(response.body).toMatchObject({
+        canGenerate: false,
+        blockedReason: "free_lifetime_limit",
+        remaining: { generations: 0, freeLifetime: 0, packCredits: 0 },
+      });
+      expect(response.body).toHaveProperty("hasCompletedDraft", false);
+      if (used)
+        expect(response.body).toHaveProperty("allowModelAfterTrial", true);
+      else expect(response.body).not.toHaveProperty("allowModelAfterTrial");
+    },
+  );
+
   it("projects native generation capacity and UTC reset boundaries", async () => {
     const { buildUsageResponse } = await loadProjection();
     const response = buildUsageResponse(freeProfile, freeCapacity, 3, now);

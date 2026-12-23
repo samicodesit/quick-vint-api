@@ -1,6 +1,7 @@
 import { detectAndPauseDuplicateIpAccount } from "./duplicateIpAutoPause";
 import { getDirectUser } from "./directUser";
 import { getFreeTrialIpKey } from "./freeTrialIpQuota";
+import { allowsModelAfterTrial } from "./modelSetupAllowance";
 import { isAccountPaused } from "../src/utils/accountPause";
 import { isGenerationSuspendedForPayment } from "../src/utils/subscriptionStatus";
 import {
@@ -34,6 +35,7 @@ export type UsagePlanStatus =
 
 export interface UsageResponse {
   hasCompletedDraft?: boolean;
+  allowModelAfterTrial?: boolean;
   plan: {
     tier: string;
     status: UsagePlanStatus;
@@ -383,6 +385,9 @@ export async function getUsageForBearer(
 
   return {
     ...buildUsageResponse(profile, capacity, minuteRemaining, new Date()),
+    ...(allowsModelAfterTrial(profile, capacity, user.email)
+      ? { allowModelAfterTrial: true }
+      : {}),
     hasCompletedDraft: Boolean(history.data?.length),
   };
 }

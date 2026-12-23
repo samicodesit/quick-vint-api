@@ -17,6 +17,7 @@ import {
 } from "../../utils/userModels";
 import { parseModelPreferences } from "../../utils/userModelCatalog";
 import { isDisposableEmail } from "../../utils/disposableDomains";
+import { allowsModelAfterTrial } from "../../utils/modelSetupAllowance";
 import { detectAndPauseDuplicateIpAccount } from "../../utils/duplicateIpAutoPause";
 import { ApiLogger } from "../../utils/apiLogger";
 import { RateLimiter, type UserProfile } from "../../utils/rateLimiter";
@@ -144,7 +145,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             getPricingLimitsMode(),
             getFreeTrialIpKey(getTrustedTrialIp(req.headers), user.email),
           );
-          if (!capacity.allowed)
+          if (
+            !capacity.allowed &&
+            !allowsModelAfterTrial(generationProfile!, capacity, user.email)
+          )
             return res
               .status(capacity.reason === "service_unavailable" ? 503 : 429)
               .json({

@@ -40,6 +40,7 @@ export interface MobileGenerationResult extends ListingTextVariants {
 
 export interface MobileUsage {
   hasCompletedDraft?: boolean;
+  allowModelAfterTrial?: boolean;
   blockedReason?: string | null;
   nextTier?: string | null;
   plan?: {

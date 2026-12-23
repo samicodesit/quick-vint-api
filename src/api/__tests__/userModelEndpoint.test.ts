@@ -207,15 +207,72 @@ it("blocks already paused and missing accounts before reading models", async () 
   expect(mocks.get).not.toHaveBeenCalled();
 });
 
-it.each(["create", "retry"])(
-  "blocks %s before provider work when shared allowance is exhausted",
-  async (action) => {
-    mocks.capacity.mockResolvedValue({
-      allowed: false,
-      available: 0,
-      reason: "free_lifetime_limit",
-      message: "Free listing limit reached.",
+function usedTrial(used: number, limit = 1, reason = "free_lifetime_limit") {
+  mocks.profile.mockResolvedValue({
+    data: {
+      id: "owner",
+      account_status: "active",
+      subscription_status: "free",
+      subscription_tier: "free",
+      free_trial_limit: limit,
+      free_lifetime_generations_used: used,
+      pack_credits: 0,
+    },
+    error: null,
+  });
+  mocks.capacity.mockResolvedValue({
+    allowed: false,
+    available: 0,
+    tier: "free",
+    reason,
+  });
+}
+
+it.each([1, 5])(
+  "allows a saved model after the owner's %i free listings are spent",
+  async (limit) => {
+    usedTrial(limit, limit);
+    mocks.create.mockResolvedValue({ operation_id: "op", state: "queued" });
+    mocks.get.mockResolvedValue({
+      model: { operationId: "op", state: "queued" },
     });
+    const res = await call("POST", { action: "create", preferences: prefs });
+    expect(res.statusCode).toBe(202);
+    expect(mocks.create).toHaveBeenCalledWith("owner", prefs);
+    expect(mocks.process).toHaveBeenCalledWith("owner", "op");
+  },
+);
+
+it("keeps a failed model retry on the existing bounded operation path", async () => {
+  usedTrial(1);
+  mocks.mutate.mockResolvedValueOnce({ operation_id: "op", state: "queued" });
+  const res = await call("POST", { action: "retry" });
+  expect(res.statusCode).toBe(202);
+  expect(mocks.mutate).toHaveBeenCalledWith("owner", "retry");
+  expect(mocks.create).not.toHaveBeenCalled();
+});
+
+it.each([
+  "payment_required",
+  "service_unavailable",
+  "burst_limit",
+  "monthly_limit",
+  "daily_limit",
+])(
+  "does not bypass %s for a seller who has spent their trial",
+  async (reason) => {
+    usedTrial(1, 1, reason);
+    const res = await call("POST", { action: "create", preferences: prefs });
+    expect(res.body.code).toBe(reason);
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.process).not.toHaveBeenCalled();
+  },
+);
+
+it.each(["create", "retry"])(
+  "blocks %s when only the shared allowance is exhausted",
+  async (action) => {
+    usedTrial(0);
     const res = await call("POST", {
       action,
       ...(action === "create" ? { preferences: prefs } : {}),

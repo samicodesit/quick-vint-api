@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 
 it("delivers the text before the second record and preserves it when the stream breaks", async () => {
-  const { readFirstResponse } = await import("../firstDraft");
+  const { readFirstResponse } = await import("../firstDraft.js");
   for (const broken of [true, false]) {
     let remote!: ReadableStreamDefaultController<Uint8Array>;
     const stream = new ReadableStream<Uint8Array>({

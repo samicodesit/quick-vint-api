@@ -246,6 +246,25 @@ it("keeps a short-lived batch across tab loss and never restores checkout from i
     vi.unstubAllGlobals();
   }
 });
+it("keeps the active checkpoint through both pending-result pause notifications", async () => {
+  const preserved: boolean[] = [];
+  const queue: DraftQueue = new DraftQueue(
+    async (id) => {
+      if (id === "two")
+        throw Object.assign(new Error("pending"), {
+          code: "generation_commit_pending",
+        });
+    },
+    () => {
+      if (queue.failed.has("two")) preserved.push(queue.keepBatchBackup);
+    },
+  );
+  await queue.start(["one", "two", "three", "four", "five", "six"]);
+  expect(preserved).toEqual([true, true]);
+  expect(queue.remaining).toHaveLength(4);
+  queue.waitingForCredits = true;
+  expect(queue.keepBatchBackup).toBe(false);
+});
 it("restores 2 of 6 paused and only runs the four untouched items on Resume", async () => {
   const ids = Array.from({ length: 6 }, () => crypto.randomUUID());
   const generated: string[] = [];

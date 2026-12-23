@@ -205,6 +205,16 @@ export class DraftQueue {
   failed = new Map<string, string>();
   running = false;
   paused = false;
+  get keepBatchBackup() {
+    // A pending operation pauses before the running flag is cleared. Keep
+    // its pre-failure snapshot through both notifications, without errors.
+    return (
+      this.firstBatchItemId !== undefined &&
+      !this.waitingForCredits &&
+      this.remaining.length > 0 &&
+      (this.paused || !this.running)
+    );
+  }
   acceptSavedResult(id: string) {
     if (this.running || (this.remaining[0] !== id && !this.failed.has(id)))
       return;

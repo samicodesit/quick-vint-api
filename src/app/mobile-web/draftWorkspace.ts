@@ -3173,10 +3173,7 @@ export function mountDraftWorkspace(
             !queue.failed.size &&
             generationCount > 1 &&
             Boolean(queue.active || queue.remaining.length),
-          !queue.running &&
-            !queue.waitingForCredits &&
-            generationCount > 1 &&
-            queue.remaining.length > 0,
+          queue.keepBatchBackup,
         );
       else queueStorage.write(null, false);
     } catch {}

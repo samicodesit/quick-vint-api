@@ -68,7 +68,8 @@ const webContext = context + "_web";
         <span class="install">{HOME_ENTRY_ROUTES[locale].extensionAction}</span>
         <span class="browser">{copy.desktop}</span>
       </a>
-      <a class="web" href={localizedAppPath(locale, `/app?ref=${webContext}${batch ? "#batch" : ""}`)}
+      <!-- The #batch shortcut requires a session. Guests can choose Batch in the photo picker. -->
+      <a class="web" href={localizedAppPath(locale, `/app?ref=${webContext}`)}
         data-track-event="web_app_click" data-track-context={webContext}>
         <span class="install">{copy.alternative}</span>
         <span class="browser">{copy.web}</span>

@@ -20,6 +20,7 @@ const blog = defineCollection({
   schema: z.object({
     title: z.string().min(10),
     description: z.string().min(50).max(180),
+    lead: z.string().max(190).optional(),
     publishDate: z.date(),
     updatedDate: z.date().optional(),
     category: z.enum(BLOG_CATEGORIES),

@@ -75,6 +75,7 @@ const homeHref = `${localePrefix}/`;
 const isHomepage = homepage || Astro.url.pathname.replace(/\/$/, "") === homeHref.replace(/\/$/, "");
 const isBlog = /^(?:\/(?:fr|de|nl))?\/blog(?:\/|$)/.test(Astro.url.pathname);
 const endingEnabled = isHomepage || isBlog;
+const isBlogArticle = isBlog && ogType === "article";
 const endingCopy = HOME_PRICING[resolvedLocale];
 const isPricing = localeBasePath === "/pricing";
 const adaptiveNav = isHomepage || isPricing;
@@ -102,7 +103,7 @@ const chromeHref =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline set:html={`if((${isPhoneOrTablet.toString()})(navigator))document.documentElement.dataset.clientDevice='phone';`} />
-    {adaptiveNav && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window,${isPricing});`} />}
+    {(adaptiveNav || isBlogArticle) && <script is:inline set:html={`(${bootstrapHomepageEntryRoute.toString()})(window,${isPricing});`} />}
     {isHomepage && <link rel="preload" as="image" type="image/avif" imagesrcset={homeItemMedia("knitwear").main.avifSrcset} imagesizes={heroImageSizes} fetchpriority="high" />}
     <SiteAppearance homepage={isHomepage} />
 
@@ -186,7 +187,7 @@ const chromeHref =
     class="min-h-screen bg-white text-slate-900 overflow-x-hidden antialiased selection:bg-brand-100 selection:text-brand-900"
   >
     {
-      !minimalChrome && (
+      !minimalChrome && !isBlogArticle && (
     <nav
       class:list={["fixed top-0 w-full z-50 glass-nav transition-all duration-300", { "home-navbar": isHomepage }]}
       id="navbar"
@@ -436,7 +437,7 @@ const chromeHref =
     }
 
     {
-      !minimalChrome && (
+      !minimalChrome && !isBlogArticle && (
     <script>
       const mobileMenu = document.getElementById("mobile-menu");
 

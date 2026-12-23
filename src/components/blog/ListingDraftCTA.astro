@@ -1,157 +1,123 @@
 ---
 import { localizedAppPath } from "../../i18n/routing";
-import { localizedAppPath } from "../../i18n/routing";
 import { CHROME_WEB_STORE_URL } from "../../utils/blog.js";
+import { HOME_ENTRY_ROUTES } from "../../i18n/homeEntryRoutes";
 import type { BlogLocale } from "../../i18n/blog.js";
 
 interface Props {
-  locale?: BlogLocale;
-  intent?: "single" | "batch";
+  locale: BlogLocale;
+  intent: "single" | "batch";
   context: string;
-  showTitle?: boolean;
 }
 
-const { locale = "en", intent = "single", context, showTitle = true } = Astro.props;
+const { locale, intent, context } = Astro.props;
+const batch = intent === "batch";
 const copy = {
   en: {
-    title: intent === "batch" ? "Start with your next item" : "Try it with your own photos",
-    web: "Create a draft",
-    webDetail: "Use your phone or computer. Upload photos, then review and copy your title and description.",
-    extension: "Install Chrome extension",
-    extensionDetail: "On your computer, generate directly inside Vinted without copy-paste.",
-    offer: "Create an account for 1 free generation.",
+    single: "Turn your photos into a listing",
+    batch: "Draft several listings at once",
+    body: "AutoLister’s Chrome extension writes your title and description directly on Vinted. No copy and paste.",
+    grouped: "Group your photos by item. AutoLister’s Chrome extension opens a Vinted tab for each item with the title and description filled in.",
+    desktop: "Chrome extension for desktop",
+    web: "Try free in your browser",
+    alternative: "Try without installing",
   },
   de: {
-    title: "Mit deinen eigenen Fotos ausprobieren",
-    web: "Entwurf erstellen",
-    webDetail: "Am Handy oder Computer Fotos hochladen, Text prüfen und kopieren.",
-    extension: "Chrome-Erweiterung installieren",
-    extensionDetail: "Am Computer direkt in Vinted erstellen, ohne Kopieren und Einfügen.",
-    offer: "Mit einem Konto erhältst du eine kostenlose Generierung.",
+    single: "Von deinen Fotos zur Anzeige",
+    batch: "Mehrere Anzeigen auf einmal vorbereiten",
+    body: "Die Chrome-Erweiterung von AutoLister füllt Titel und Beschreibung direkt bei Vinted aus. Ganz ohne Kopieren.",
+    grouped: "Gruppiere deine Fotos nach Artikel. Die Chrome-Erweiterung von AutoLister öffnet für jeden Artikel einen Vinted-Tab mit Titel und Beschreibung.",
+    desktop: "Chrome-Erweiterung für den Computer",
+    web: "Kostenlos im Browser testen",
+    alternative: "Ohne Installation testen",
   },
   fr: {
-    title: "Essayez avec vos propres photos",
-    web: "Créer un brouillon",
-    webDetail: "Ajoutez vos photos sur votre téléphone ou votre ordinateur, puis relisez et copiez le titre et la description.",
-    extension: "Installer l’extension Chrome",
-    extensionDetail: "Créez le texte directement dans Vinted sur votre ordinateur.",
-    offer: "1 brouillon gratuit.",
+    single: "Une annonce à partir de vos photos",
+    batch: "Préparez plusieurs annonces à la fois",
+    body: "L’extension Chrome d’AutoLister rédige le titre et la description directement sur Vinted, sans copier-coller.",
+    grouped: "Regroupez vos photos par article. L’extension Chrome d’AutoLister ouvre un onglet Vinted par article avec le titre et la description déjà remplis.",
+    desktop: "Extension Chrome pour ordinateur",
+    web: "Essayer gratuitement en ligne",
+    alternative: "Essayer sans installation",
   },
   nl: {
-    title: "Probeer het met je eigen foto’s",
-    web: "Maak een concept",
-    webDetail: "Upload foto’s op je telefoon of computer. Lees de titel en beschrijving na en kopieer ze naar Vinted.",
-    extension: "Installeer de Chrome-extensie",
-    extensionDetail: "Maak op je computer direct in Vinted een titel en beschrijving.",
-    offer: "1 gratis concept met een account.",
+    single: "Van je foto’s naar een advertentie",
+    batch: "Maak meerdere advertenties tegelijk",
+    body: "De Chrome-extensie van AutoLister vult de titel en beschrijving direct in op Vinted. Geen kopieer- en plakwerk.",
+    grouped: "Groepeer je foto’s per artikel. De Chrome-extensie van AutoLister opent voor elk artikel een Vinted-tabblad met de titel en beschrijving al ingevuld.",
+    desktop: "Chrome-extensie voor je computer",
+    web: "Gratis proberen in je browser",
+    alternative: "Proberen zonder installatie",
   },
 }[locale];
+const webContext = context + "_web";
 ---
-
-<aside class:list={["listing-entry", { "listing-entry-batch": intent === "batch" }]} data-listing-entry>
-  {showTitle && <h3 class="listing-entry-title">{copy.title}</h3>}
-  <div class="listing-entry-options">
-    <div class="listing-entry-option listing-entry-web">
-      <a
-        href={localizedAppPath(locale, `/app?ref=${context}`)}
-        data-track-event="web_app_click"
-        data-track-context={context}
-        class="listing-entry-button listing-entry-primary"
-      >
-        {copy.web}
-      </a>
-      <p class="listing-entry-detail">{copy.webDetail}</p>
+<aside class="entry" aria-label="AutoLister">
+  <div class="draft">
+    <div class="photos" aria-hidden="true">
+      <img src="/home-listings/optimized/jeans-160.webp" alt="" width="62" height="80" />
+      <img src="/home-listings/optimized/knitwear-160.webp" alt="" width="62" height="80" />
     </div>
-    <div class="listing-entry-option listing-entry-extension">
-      <a
-        href={CHROME_WEB_STORE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-track-event="chrome_store_click"
-        data-track-context={`${context}_extension`}
-        class="listing-entry-button listing-entry-secondary"
-      >
-        {copy.extension}
+    <div class="message">
+      <strong>{copy[intent]}</strong>
+      <p>{batch ? copy.grouped : copy.body}</p>
+    </div>
+    <div class="actions">
+      <a class="extension" href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener noreferrer"
+        data-track-event="chrome_store_click" data-track-context={context + "_extension"}>
+        <span class="install">{HOME_ENTRY_ROUTES[locale].extensionAction}</span>
+        <span class="browser">{copy.desktop}</span>
       </a>
-      <p class="listing-entry-detail">{copy.extensionDetail}</p>
+      <a class="web" href={localizedAppPath(locale, `/app?ref=${webContext}${batch ? "#batch" : ""}`)}
+        data-track-event="web_app_click" data-track-context={webContext}>
+        <span class="install">{copy.alternative}</span>
+        <span class="browser">{copy.web}</span>
+      </a>
     </div>
   </div>
-  <p class="listing-entry-offer">{copy.offer}</p>
 </aside>
-
 <style>
-  .listing-entry {
-    margin: 2rem 0;
-    padding: 1.25rem;
-    border: 1px solid var(--autolister-arch-line, #e2e8f0);
-    border-radius: 1rem;
-    background: var(--autolister-arch-canvas, #f8fafc);
-    text-align: left;
+  .entry { container-type: inline-size; }
+  .draft {
+    display: flex; align-items: center; gap: 24px;
+    background: #eaf3ed; border: 1px solid #d5e5da; border-radius: 18px;
+    padding: 22px 24px; color: #111315;
   }
-  .listing-entry .listing-entry-title {
-    margin: 0 0 1rem;
-    color: var(--autolister-arch-ink, #0f172a);
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.4;
+  .photos { position: relative; flex: none; width: 96px; height: 84px; }
+  .photos img {
+    position: absolute; width: 62px; height: 80px; object-fit: cover;
+    border: 3px solid white; border-radius: 10px;
+    box-shadow: 0 3px 8px #18352b24; transform: rotate(-10deg);
   }
-  .listing-entry-options {
-    display: grid;
-    gap: 1.25rem;
+  .photos img + img { right: 0; top: 4px; transform: rotate(9deg); }
+  strong { display: block; font-size: 21px; line-height: 1.22; letter-spacing: -.035em; }
+  p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: #32473c; }
+  .actions { margin-left: auto; display: flex; flex-direction: column; flex: none; text-align: center; }
+  a {
+    display: grid; align-items: center; min-height: 36px; font-size: 14px; line-height: 1.35;
+    font-weight: 600; color: #1b4d3e; text-decoration: underline; text-underline-offset: 3px;
   }
-  .listing-entry-option { min-width: 0; }
-  .listing-entry-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 48px;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--autolister-arch-line, #cbd5e1);
-    border-radius: 0.75rem;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    line-height: 1.4;
-    text-align: center;
-    text-decoration: none;
+  .install { display: none; }
+  :global(html[data-home-entry-route="extension"]) .install { display: inline; }
+  :global(html[data-home-entry-route="extension"]) .browser { display: none; }
+  :global(html[data-home-entry-route="extension"]) .extension,
+  :global(html:not([data-home-entry-route="extension"])) .web {
+    order: -1; color: white; background: #111315; border-radius: 10px; text-decoration: none;
+    padding: 12px 18px; min-height: 46px; font-size: 15px;
   }
-  .listing-entry-primary {
-    border-color: var(--autolister-arch-action, #4f46e5);
-    background: var(--autolister-arch-action, #4f46e5);
-    color: #fff;
+  a:hover { opacity: .8; }
+  a:focus-visible { outline: 3px solid #1b4d3e; outline-offset: 3px; }
+  @container (max-width: 860px) { .photos { display: none; } }
+  @container (max-width: 680px) {
+    .draft { display: block; padding: 16px 16px 6px; border-radius: 14px; }
+    strong { font-size: 19px; }
+    p { font-size: 14px; line-height: 1.4; }
+    .actions { margin-top: 12px; }
+    a { font-size: 13px; min-height: 40px; }
   }
-  .listing-entry-primary:hover { background: var(--autolister-arch-hover, #4338ca); }
-  .listing-entry-secondary { background: #fff; color: var(--autolister-arch-ink, #0f172a); }
-  .listing-entry-secondary:hover { background: var(--autolister-arch-line, #e2e8f0); }
-  .listing-entry-button:focus-visible {
-    outline: 3px solid var(--autolister-arch-focus, #818cf8);
-    outline-offset: 3px;
-  }
-  .listing-entry .listing-entry-detail {
-    margin: 0.5rem 0 0;
-    color: var(--autolister-arch-muted, #475569);
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-  .listing-entry .listing-entry-offer {
-    margin: 1rem 0 0;
-    color: var(--autolister-arch-muted, #475569);
-    font-size: 0.8125rem;
-    line-height: 1.6;
-  }
-  @media (min-width: 640px) {
-    .listing-entry-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .listing-entry-batch .listing-entry-extension { order: -1; }
-    .listing-entry-batch .listing-entry-secondary {
-      border-color: var(--autolister-arch-action, #4f46e5);
-      background: var(--autolister-arch-action, #4f46e5);
-      color: #fff;
-    }
-    .listing-entry-batch .listing-entry-secondary:hover { background: var(--autolister-arch-hover, #4338ca); }
-    .listing-entry-batch .listing-entry-primary {
-      border-color: var(--autolister-arch-line, #cbd5e1);
-      background: #fff;
-      color: var(--autolister-arch-ink, #0f172a);
-    }
-    .listing-entry-batch .listing-entry-primary:hover { background: var(--autolister-arch-line, #e2e8f0); }
+  @container (max-width: 330px) {
+    .draft { padding: 12px 12px 4px; }
+    .actions { margin-top: 8px; }
+    strong { font-size: 18px; }
   }
 </style>

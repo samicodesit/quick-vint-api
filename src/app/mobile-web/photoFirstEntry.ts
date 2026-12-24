@@ -1,7 +1,6 @@
 import "../../styles/photo-first-entry.css";
 import { prepareMobileImage } from "./imagePreparation";
-import { getBillingCopy } from "../../utils/billingDisplay";
-import { getUiLocale, uiFormat, uiText } from "./ui";
+import { uiFormat, uiText } from "./ui";
 import { DRAFT_LIMITS } from "./draftContracts";
 import { batchEntryCopy } from "./batchEntryCopy";
 import { mountGuestBatchPlans } from "./guestBatchPlans";
@@ -24,7 +23,7 @@ import {
 export async function mountPhotoFirstEntry(
   before: HTMLElement,
   signInButton: HTMLButtonElement,
-  signIn: (source: "header" | "generate" | "save" | "next" | "model") => void,
+  signIn: (source: "header" | "generate" | "save" | "next") => void,
 ) {
   const saved = await pendingPhotoFirst();
   const copy = batchEntryCopy();
@@ -60,7 +59,7 @@ export async function mountPhotoFirstEntry(
       </label>
     </div>
     <p role="status" class="mobile-form-status" data-photo-first-status></p>
-    <button type="button" class="photo-first-model" hidden><img src="/images/user-model-female.webp" alt="" width="34" height="44"/><span><strong></strong><small></small></span></button>
+    <button type="button" class="photo-first-model" role="switch" aria-checked="false" hidden><img src="/images/user-model-female.webp" alt="" width="28" height="36"/><span></span><i aria-hidden="true"></i></button>
     <button type="button" class="mobile-primary-button" data-photo-first-generate hidden></button>
   `;
   before.before(section);
@@ -79,19 +78,14 @@ export async function mountPhotoFirstEntry(
   batchButton.textContent = copy.batch;
   const disclosure = find(".photo-first-disclosure");
   disclosure.textContent = copy.disclosure;
-  const setup = find<HTMLButtonElement>(".photo-first-model");
-  setup.querySelector("strong")!.textContent =
-    getBillingCopy(getUiLocale()).modelFree;
-  setup.querySelector("small")!.textContent = uiText("Sign in to continue");
-  setup.addEventListener(
-    "click",
-    () =>
-      void run(async () => {
-        if (!item || item.result) return;
-        await beginPhotoFirstSignIn(item.id, false, true);
-        if (!disposed) signIn("model");
-      }),
+  const model = find<HTMLButtonElement>(".photo-first-model");
+  model.querySelector("span")!.textContent = uiText(
+    "AI model photo (optional)",
   );
+  const includeModel = () =>
+    !model.hidden && model.getAttribute("aria-checked") === "true";
+  model.onclick = () =>
+    model.setAttribute("aria-checked", String(!includeModel()));
   const photos = find<HTMLUListElement>(".photo-first-photos");
   const status = find("[data-photo-first-status]");
   const inputs = section.querySelectorAll<HTMLInputElement>("input");
@@ -333,10 +327,13 @@ export async function mountPhotoFirstEntry(
         }
       }
     }
-    setup.hidden =
+    model.hidden =
       batch ||
       photos.hidden ||
+      !!item?.result ||
+      !window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.firstDraftEnabled ||
       !window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.userModelsEnabled;
+    if (model.hidden) model.setAttribute("aria-checked", "false");
     generate.hidden = !item || !!item.result || (batch && !photos.hidden);
     generate.textContent =
       groups.length > 1 ? uiText("Generate drafts") : uiText("Generate draft");
@@ -359,10 +356,36 @@ export async function mountPhotoFirstEntry(
     try {
       await task();
     } catch (error) {
-      status.textContent =
-        error instanceof Error
-          ? error.message
-          : uiText("Could not prepare your photos. Try again.");
+      const storageFailure =
+        (error instanceof DOMException &&
+          [
+            "UnknownError",
+            "QuotaExceededError",
+            "DataCloneError",
+            "SecurityError",
+            "InvalidStateError",
+          ].includes(error.name)) ||
+        (error instanceof Error &&
+          /object store|indexeddb|preparing blob/i.test(error.message));
+      if (storageFailure) {
+        void trackMobileEvent("first_draft_step", {
+          entryPoint: "storage_failed",
+          mode: batch ? "batch" : "single",
+        });
+        status.textContent =
+          error.name === "QuotaExceededError"
+            ? uiText(
+                "This browser's storage is full. Delete unused items or photos, then try again.",
+              )
+            : uiText(
+                "This browser could not save your drafts. Allow site storage and try again.",
+              );
+      } else {
+        status.textContent =
+          error instanceof Error && !(error instanceof DOMException)
+            ? error.message
+            : uiText("Could not prepare your photos. Try again.");
+      }
     } finally {
       busy = false;
       if (!disposed) {
@@ -452,6 +475,7 @@ export async function mountPhotoFirstEntry(
           request.signal,
           workspaceItemId,
           item.batch ? "batch" : "single",
+          includeModel(),
         ).catch(() => null);
         document.removeEventListener("visibilitychange", hidden);
         if (result?.photo) void result.photo.finally(() => clearTimeout(timer));

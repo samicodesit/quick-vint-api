@@ -5,7 +5,7 @@ import { afterAll, beforeAll, it } from "vitest";
 import { SITE_EXTRA_COPY, SUPPORTED_SITE_LOCALES } from "../../i18n/site";
 import { getBillingCopy } from "../../utils/billingDisplay";
 
-// Run against a local build with mobile web, drafts and user models enabled,
+// Run against a local build with mobile web, drafts, first draft and user models enabled,
 // PUBLIC_SUPABASE_URL=https://drafts-test.supabase.co and a fixture anon key.
 // All auth and API responses are fixtures. Never calls a production API.
 const enabled = process.env.RUN_FIRST_USE_BROWSER_TESTS === "1";
@@ -447,12 +447,41 @@ it.skipIf(!enabled).each([390, 1365])(
 );
 
 it.skipIf(!enabled)(
-  "offers free setup before guest generation and carries the photos through sign-in",
+  "keeps guest generation available without personal model setup",
+  async () => {
+    const { context, page, creates } = await fixture(390, "unseen", false);
+    try {
+      await page.goto(base + "/app");
+      await page
+        .locator(".photo-first-library input")
+        .setInputFiles("public/images/user-model-female.webp");
+      const model = page.getByRole("switch", {
+        name: "AI model photo (optional)",
+      });
+      await expect(model).toHaveAttribute("aria-checked", "false");
+      await model.tap();
+      await expect(model).toHaveAttribute("aria-checked", "true");
+      await model.press("Space");
+      await expect(model).toHaveAttribute("aria-checked", "false");
+      await expect(
+        page.getByRole("button", { name: "Generate draft" }),
+      ).toBeEnabled();
+      await expect(page.locator("#mobile-email")).toBeHidden();
+      expect(creates).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  },
+  30000,
+);
+
+it.skipIf(!enabled)(
+  "allows a signed-in seller to create a personal model before generation",
   async () => {
     const { context, page, creates, errors, finishModel } = await fixture(
       390,
       "unseen",
-      false,
+      true,
     );
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {
@@ -474,15 +503,10 @@ it.skipIf(!enabled)(
     try {
       await page.goto(base + "/app");
       await page
-        .locator(".photo-first-library input")
+        .locator('[data-draft-input="item"]')
+        .first()
         .setInputFiles("public/images/user-model-female.webp");
-      await page
-        .getByRole("button", { name: /Create your AI model for free/ })
-        .click();
-      await page.fill("#mobile-email", "fixture@example.test");
-      await page.locator('[data-mobile-web="email-form"] button').click();
-      await page.fill("#mobile-otp", "123456");
-      await page.locator('[data-mobile-web="verify-code"]').click();
+      await page.locator("[data-model-details]").click();
       const dialog = page.locator("dialog.um-modal");
       await expect(dialog.locator(".um-form")).toBeVisible();
       await page.keyboard.press("Escape");

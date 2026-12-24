@@ -27,6 +27,121 @@ const photo = async (draftId?: string) => {
   });
 };
 
+async function requirePhotoBytes(run: () => Promise<void>) {
+  const { IDBObjectStore } = await import("fake-indexeddb");
+  const guards = (["add", "put"] as const).map((method) => {
+    const write = IDBObjectStore.prototype[method];
+    return vi
+      .spyOn(IDBObjectStore.prototype, method)
+      .mockImplementation(function (
+        this: InstanceType<typeof IDBObjectStore>,
+        value,
+        key,
+      ) {
+        if (this.name === "blobs") {
+          if (value.blob instanceof Blob || value.original instanceof Blob)
+            throw new DOMException(
+              "Error preparing Blob/File data to be stored in object store",
+              "UnknownError",
+            );
+          expect(value.blob).toBeInstanceOf(ArrayBuffer);
+          expect(value.type).toBe("image/jpeg");
+          if (value.original) {
+            expect(value.original).toBeInstanceOf(ArrayBuffer);
+            expect(value.originalType).toBe("image/jpeg");
+          }
+        }
+        return write.call(this, value, key);
+      });
+  });
+  try {
+    await run();
+  } finally {
+    guards.forEach((guard) => guard.mockRestore());
+  }
+}
+
+it("saves member and guest photos when IndexedDB rejects Blob writes and returns JPEGs in order", async () => {
+  await requirePhotoBytes(async () => {
+    const image = (label: string) => new Blob([label], { type: "image/jpeg" });
+    const member = await create();
+    const source = await first.upload(
+      new File(["member"], "item.jpg", { type: "image/jpeg" }),
+      {
+        draftId: member.id,
+        photoId: id(),
+        importId: id(),
+      },
+    );
+    const receipt = id();
+    await first.importGuestText(member.id, {
+      title: "Bag",
+      description: "Leather",
+      receipt,
+      front: "pending",
+    });
+    await first.attachModelPhotos(
+      member.id,
+      receipt,
+      [{ slot: "primary", blob: image("model") }],
+      true,
+    );
+    const groups = [["front", "back"], ["coat"]].map((labels) => ({
+      id: id(),
+      photos: labels.map((label) => ({ id: id(), blob: image(label) })),
+    }));
+    const result = {
+      title: "Shirt",
+      description: "Cotton",
+      receipt: id(),
+      language: "en",
+      front: image("cover"),
+    };
+    await first.importGuestBatch(groups, DEFAULT_DRAFT_SETTINGS, result);
+    first.dispose();
+    first = new LocalDraftStore("account-one");
+    await first.importGuestBatch(groups, DEFAULT_DRAFT_SETTINGS, result);
+    const drafts = await Promise.all(
+      [member, ...groups].map(({ id }) =>
+        first.action("detail", { draftId: id }),
+      ),
+    );
+    expect(drafts[0].photos[1].id).toBe(source.id);
+    const files = await first.photoFiles(
+      drafts.flatMap((draft) => draft.photos.map((p) => p.id)),
+    );
+    expect(
+      files.every((file) => file instanceof Blob && file.type === "image/jpeg"),
+    ).toBe(true);
+    expect(await Promise.all(files.map((file) => file.text()))).toEqual([
+      "model",
+      "member",
+      "cover",
+      "front",
+      "back",
+      "coat",
+    ]);
+  });
+});
+
+it("leaves no partial batch if a later image cannot be detached", async () => {
+  const broken = jpeg();
+  vi.spyOn(broken, "arrayBuffer").mockResolvedValue(new ArrayBuffer(0));
+  const groups = [jpeg(), broken].map((blob) => ({
+    id: id(),
+    photos: [{ id: id(), blob }],
+  }));
+  await expect(
+    first.importGuestBatch(groups, DEFAULT_DRAFT_SETTINGS),
+  ).rejects.toMatchObject({
+    code: "local_storage_unavailable",
+  });
+  expect(await first.list()).toMatchObject({ drafts: [], imports: [] });
+  await expect(
+    first.photoFiles([groups[0].photos[0].id]),
+  ).rejects.toMatchObject({ code: "photo_not_found" });
+});
+
 it("keeps batch picker order across parallel saves, reload and explicit grouping", async () => {
   const ids = [id(), id(), id(), id()];
   const imports = [id(), id()];
@@ -766,4 +881,16 @@ it("adds efficient indexes to older local storage without losing saved JPEGs", a
   expect(draft.title).toBe("Saved");
   expect(draft.photos.map((p) => p.id)).toEqual([photoId]);
   expect((await first.list()).drafts[0].description).toBe("Details");
+  await requirePhotoBytes(async () => {
+    const input = { draftId, photoId, revision: 0 };
+    const edit = new Blob(["new"], { type: "image/jpeg" });
+    await first.editPhoto(input, edit);
+    first.dispose();
+    first = new LocalDraftStore("account-one");
+    expect(await (await first.photoFiles([photoId]))[0].text()).toBe("new");
+    await first.editPhoto({ ...input, revision: 1 }, null);
+    const [restored] = await first.photoFiles([photoId]);
+    expect(restored.type).toBe("image/jpeg");
+    expect(await restored.arrayBuffer()).toEqual(await jpeg().arrayBuffer());
+  });
 });

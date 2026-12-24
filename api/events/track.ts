@@ -643,6 +643,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 "no_photo",
                 "copy_failed",
                 "save_failed",
+                "storage_failed",
                 "removed",
                 "limit",
                 "aborted",

@@ -51,6 +51,11 @@ export type PendingItem = {
   auth?: { kind: "google"; ticket: string } | { kind: "email"; email: string };
 };
 
+type StoredPhoto = { id: string; blob: ArrayBuffer; type: string };
+type StoredItem = Omit<PendingItem, "photos"> & {
+  photos: (StoredPhoto | PendingPhoto)[];
+};
+
 async function updatePending(
   change: (current: PendingItem | null) => PendingItem | null = (current) =>
     current,
@@ -70,23 +75,34 @@ async function updatePending(
       let error: unknown;
       let finished = false;
       read.onsuccess = () => {
-        const saved = read.result as PendingItem | undefined;
+        const saved = read.result as StoredItem | undefined;
         try {
-          const current = saved && saved.expiresAt > Date.now() ? saved : null;
+          // Keep the browser's Blob file store out of this transaction.
+          // Older drafts still contain Blobs. Convert them on the next write.
+          const bytes = new Map<Blob, StoredPhoto>();
+          const current: PendingItem | null =
+            saved && saved.expiresAt > Date.now()
+              ? {
+                  ...saved,
+                  photos: saved.photos.map((photo) => {
+                    if (!("type" in photo)) return photo;
+                    const blob = new Blob([photo.blob], { type: photo.type });
+                    bytes.set(blob, photo);
+                    return { id: photo.id, blob };
+                  }),
+                }
+              : null;
           next = change(current);
-          if (next && next !== saved && next.photos.length) {
-            // Metadata updates replace this record too. Keep the transaction
-            // atomic while detaching its photos from the old blob files.
-            let photos: PendingPhoto[] | undefined;
+          if (next && next !== current && next.photos.length) {
+            let photos: StoredPhoto[] | undefined;
             let failure: { cause: unknown } | undefined;
             const keepAlive = () => {
               if (finished) return;
               try {
                 if (failure) throw failure.cause;
                 if (photos) {
-                  next = { ...next!, photos };
                   // IndexedDB writes must run inside a request's active task.
-                  store.put(next, "item");
+                  store.put({ ...next, photos }, "item");
                 } else store.get("copy-in-progress").onsuccess = keepAlive;
               } catch (cause) {
                 error = cause;
@@ -95,17 +111,22 @@ async function updatePending(
             };
             keepAlive();
             void (async () => {
-              const copied: PendingPhoto[] = [];
-              for (const photo of next!.photos)
-                copied.push({
-                  id: photo.id,
-                  blob: await copyPhoto(photo.blob),
-                });
+              const copied: StoredPhoto[] = [];
+              for (const photo of next!.photos) {
+                const existing = bytes.get(photo.blob);
+                copied.push(
+                  existing ?? {
+                    id: photo.id,
+                    type: photo.blob.type,
+                    blob: await photo.blob.arrayBuffer(),
+                  },
+                );
+              }
               photos = copied;
             })().catch((cause) => {
               failure = { cause };
             });
-          } else if (next && next !== saved) store.put(next, "item");
+          } else if (next && next !== current) store.put(next, "item");
           else if (!next && saved) store.delete("item");
         } catch (cause) {
           error = cause;
@@ -124,10 +145,6 @@ async function updatePending(
   } finally {
     db.close();
   }
-}
-
-async function copyPhoto(blob: Blob): Promise<Blob> {
-  return new Blob([await blob.arrayBuffer()], { type: blob.type });
 }
 
 export const pendingPhotoFirst = () => updatePending();
@@ -509,9 +526,7 @@ async function importPendingBatch(
   const owner = store.userId;
   if (!batch || !item.armed || item.owner !== owner) throw changed();
   validateBatch(id, photos, batch.groups, true);
-  const originals = new Map<string, Blob>();
-  for (const photo of photos)
-    originals.set(photo.id, await copyPhoto(photo.blob));
+  const originals = new Map(photos.map((photo) => [photo.id, photo.blob]));
   await store.importGuestBatch(
     batch.groups.map(({ id, photoIds }) => ({
       id,
@@ -615,9 +630,7 @@ export async function importPhotoFirstDraft(
         : settings,
     });
     for (const photo of item.photos) {
-      // Detach from the temporary database before its record is cleared.
-      // WebKit can otherwise retain a reference to that database's blob file.
-      await store.upload(await copyPhoto(photo.blob), {
+      await store.upload(photo.blob, {
         photoId: photo.id,
         importId: id,
         draftId: id,

@@ -70,13 +70,39 @@ export interface LocalDraftAttempt {
   requestedAt?: number;
   upload?: { sessionId: string; uploaderId: string };
 }
+// WebKit can reject Blob/File writes, even for newly created JPEGs. Existing
+// databases can still contain Blob values for both the edit and its original.
+type PhotoData = { blob: ArrayBuffer; type: string };
+type StoredPhoto = {
+  id: string;
+  blob: ArrayBuffer | Blob;
+  type?: string;
+  original?: ArrayBuffer | Blob;
+  originalType?: string;
+};
+async function photoData(file: Blob): Promise<PhotoData> {
+  try {
+    const blob = await file.arrayBuffer();
+    if (blob.byteLength !== file.size) throw new Error("short read");
+    return { blob, type: file.type };
+  } catch (error) {
+    throw storageError(error);
+  }
+}
+async function preparePhotos(files: Blob[]) {
+  // Detach one file at a time before opening the atomic write transaction.
+  const prepared = new Map<Blob, PhotoData>();
+  for (const file of files)
+    if (!prepared.has(file)) prepared.set(file, await photoData(file));
+  return prepared;
+}
 type Snapshot = {
   draftCount: number;
   drafts: Map<string, Row>;
   photos: Map<string, DraftPhoto>;
   attempts: Map<string, LocalDraftAttempt>;
   tx: IDBTransaction;
-  blob?: { id: string; blob: Blob; original?: Blob };
+  blob?: StoredPhoto;
 };
 type Scope = {
   blobId?: string;
@@ -349,7 +375,7 @@ export class LocalDraftStore {
             : Promise.resolve([]),
           request(draftStore.count()),
           scope.blobId
-            ? request<{ id: string; blob: Blob; original?: Blob } | undefined>(
+            ? request<StoredPhoto | undefined>(
                 tx.objectStore("blobs").get(scope.blobId),
               )
             : Promise.resolve(undefined),
@@ -454,20 +480,22 @@ export class LocalDraftStore {
     try {
       const db = await this.open();
       const tx = db.transaction("blobs", "readonly");
-      const rows = await Promise.all(
-        ids.map((id) =>
-          request<{ id: string; blob: Blob } | undefined>(
+      return await Promise.all(
+        ids.map(async (id) => {
+          const row = await request<StoredPhoto | undefined>(
             tx.objectStore("blobs").get(id),
-          ),
-        ),
+          );
+          if (!row?.blob)
+            throw localDraftError(
+              "photo_not_found",
+              uiText("This photo is no longer saved in this browser."),
+              404,
+            );
+          return row.blob instanceof Blob
+            ? row.blob
+            : new Blob([row.blob], { type: row.type || "image/jpeg" });
+        }),
       );
-      if (rows.some((r) => !r?.blob))
-        throw localDraftError(
-          "photo_not_found",
-          uiText("This photo is no longer saved in this browser."),
-          404,
-        );
-      return rows.map((row) => row!.blob);
     } catch (error) {
       throw storageError(error);
     }
@@ -678,6 +706,7 @@ export class LocalDraftStore {
         "photo_size",
         uiText("Choose a prepared JPEG photo."),
       );
+    const prepared = await photoData(blob);
     const photo = await this.transact(
       "readwrite",
       (data) => {
@@ -743,7 +772,7 @@ export class LocalDraftStore {
         data.tx
           .objectStore("photos")
           .add({ ...photo, group_key: photo.draft_id || "" });
-        data.tx.objectStore("blobs").add({ id: photo.id, blob });
+        data.tx.objectStore("blobs").add({ id: photo.id, ...prepared });
         return photo;
       },
       { draftIds: input.draftId ? [input.draftId] : [] },
@@ -782,59 +811,96 @@ export class LocalDraftStore {
         uiText("Choose a JPEG photo smaller than 4 MB."),
         400,
       );
-    const result = await this.transact(
-      "readwrite",
-      (data) => {
-        const photo = data.photos.get(input.photoId);
-        if (
-          !photo ||
-          photo.draft_id !== input.draftId ||
-          photo.status !== "ready" ||
-          !data.blob?.blob
-        )
-          throw localDraftError(
-            "photo_not_found",
-            uiText("This photo moved or is no longer saved. Reopen the item."),
-            404,
+    const edited = replacement && (await photoData(replacement));
+    const save = (legacy?: { photo: DraftPhoto; data: PhotoData }) =>
+      this.transact(
+        "readwrite",
+        (data) => {
+          const photo = data.photos.get(input.photoId);
+          if (
+            !photo ||
+            photo.draft_id !== input.draftId ||
+            photo.status !== "ready" ||
+            !data.blob?.blob
+          )
+            throw localDraftError(
+              "photo_not_found",
+              uiText(
+                "This photo moved or is no longer saved. Reopen the item.",
+              ),
+              404,
+            );
+          const row = this.row(data, input.draftId);
+          editable(row);
+          if ((photo.revision || 0) !== input.revision) throw conflict();
+          if (!replacement && !data.blob.original) return this.view(data, row);
+          const source = data.blob.original || data.blob.blob;
+          let original: PhotoData;
+          if (source instanceof Blob) {
+            // Finish this transaction before reading legacy Blob bytes. On the
+            // second pass recheck ownership, revision and the original selection.
+            if (!legacy) return { photo, file: source };
+            if (
+              legacy.photo.import_id !== photo.import_id ||
+              legacy.photo.created_at !== photo.created_at ||
+              legacy.data.blob.byteLength !== source.size
+            )
+              throw conflict();
+            original = legacy.data;
+          } else {
+            original = {
+              blob: source,
+              type:
+                (data.blob.original
+                  ? data.blob.originalType
+                  : data.blob.type) || "image/jpeg",
+            };
+          }
+          const current = edited || original;
+          const originalBytes = edited ? original.blob.byteLength : 0;
+          const usedBytes = [...data.photos.values()].reduce(
+            (sum, p) => sum + p.bytes + (p.original_bytes || 0),
+            0,
           );
-        const row = this.row(data, input.draftId);
-        editable(row);
-        if ((photo.revision || 0) !== input.revision) throw conflict();
-        if (!replacement && !data.blob.original) return this.view(data, row);
-        const original = data.blob.original || data.blob.blob;
-        const blob = replacement || original;
-        const originalBytes = replacement ? original.size : 0;
-        const usedBytes = [...data.photos.values()].reduce(
-          (sum, p) => sum + p.bytes + (p.original_bytes || 0),
-          0,
-        );
-        if (
-          usedBytes -
-            photo.bytes -
-            (photo.original_bytes || 0) +
-            blob.size +
-            originalBytes >
-          DRAFT_LIMITS.storageBytes
-        )
-          throw localDraftError(
-            "storage_limit",
-            uiText(
-              "This browser's photo storage is full. Delete unused photos and try again.",
-            ),
-          );
-        data.tx
-          .objectStore("blobs")
-          .put({ id: photo.id, blob, ...(replacement ? { original } : {}) });
-        photo.bytes = blob.size;
-        photo.revision = (photo.revision || 0) + 1;
-        if (originalBytes) photo.original_bytes = originalBytes;
-        else delete photo.original_bytes;
-        this.putPhoto(data, photo);
-        this.saveRow(data, row, true);
-        return this.view(data, row);
-      },
-      { draftIds: [input.draftId], blobId: input.photoId },
-    );
+          if (
+            usedBytes -
+              photo.bytes -
+              (photo.original_bytes || 0) +
+              current.blob.byteLength +
+              originalBytes >
+            DRAFT_LIMITS.storageBytes
+          )
+            throw localDraftError(
+              "storage_limit",
+              uiText(
+                "This browser's photo storage is full. Delete unused photos and try again.",
+              ),
+            );
+          data.tx.objectStore("blobs").put({
+            id: photo.id,
+            ...current,
+            ...(edited
+              ? { original: original.blob, originalType: original.type }
+              : {}),
+          });
+          photo.bytes = current.blob.byteLength;
+          photo.revision = (photo.revision || 0) + 1;
+          if (originalBytes) photo.original_bytes = originalBytes;
+          else delete photo.original_bytes;
+          this.putPhoto(data, photo);
+          this.saveRow(data, row, true);
+          return this.view(data, row);
+        },
+        { draftIds: [input.draftId], blobId: input.photoId },
+      );
+    let result = await save();
+    if ("file" in result) {
+      result = await save({
+        photo: result.photo,
+        data: await photoData(result.file),
+      });
+      if ("file" in result) throw conflict();
+    }
     return this.hydrate(result);
   }
   async beginAttempt(
@@ -918,7 +984,7 @@ export class LocalDraftStore {
       { draftIds: [attempt.draftId], noPhotos: true },
     );
   }
-  /** All blobs are detached before this transaction. Never expose a partial batch. */
+  /** Detach all photos before the transaction. Never expose a partial batch. */
   async importGuestBatch(
     groups: { id: string; photos: { id: string; blob: Blob }[] }[],
     settings: DraftSettings,
@@ -952,6 +1018,7 @@ export class LocalDraftStore {
     )
       throw conflict();
 
+    const prepared = await preparePhotos(blobs);
     await this.transact(
       "readwrite",
       (data) => {
@@ -1010,7 +1077,9 @@ export class LocalDraftStore {
           data.tx
             .objectStore("photos")
             .add({ ...photo, group_key: photo.draft_id });
-          data.tx.objectStore("blobs").add({ id: photo.id, blob });
+          data.tx
+            .objectStore("blobs")
+            .add({ id: photo.id, ...prepared.get(blob)! });
         };
         const timestamp = Date.now();
         groups.forEach((group, index) => {
@@ -1364,6 +1433,7 @@ export class LocalDraftStore {
         "invalid_model_photos",
         uiText("Couldn’t add model photos."),
       );
+    const prepared = await preparePhotos(entries.map((entry) => entry.blob));
     await this.transact(
       "readwrite",
       (data) => {
@@ -1423,7 +1493,9 @@ export class LocalDraftStore {
             created_at: new Date().toISOString(),
           };
           this.putPhoto(data, photo);
-          data.tx.objectStore("blobs").put({ id: photo.id, blob });
+          data.tx
+            .objectStore("blobs")
+            .put({ id: photo.id, ...prepared.get(blob)! });
           current.push(photo);
           received.add(slot);
         });

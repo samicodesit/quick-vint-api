@@ -270,7 +270,9 @@ it("keeps the original selection when a photo cannot be read and resumes the sam
   try {
     await expect(
       importPhotoFirstDraft("seller", DEFAULT_DRAFT_SETTINGS),
-    ).rejects.toThrow("Selected photo is temporarily unreadable");
+    ).rejects.toThrow(
+      "This browser could not save your drafts. Allow site storage and try again.",
+    );
   } finally {
     reads.mockRestore();
   }
@@ -304,9 +306,58 @@ it("keeps the original selection when a photo cannot be read and resumes the sam
   }
 });
 
-it("does not partially arm sign-in when copying a selected photo fails", async () => {
+it("writes photo bytes even when the browser refuses Blob writes and preserves the order on reload", async () => {
+  const { IDBObjectStore } = await import("fake-indexeddb");
+  const original = IDBObjectStore.prototype.put;
+  const writes = vi
+    .spyOn(IDBObjectStore.prototype, "put")
+    .mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (value.photos.some((p: { blob: unknown }) => p.blob instanceof Blob))
+        throw new DOMException(
+          "Error preparing Blob/File data to be stored in object store",
+          "UnknownError",
+        );
+      return original.call(this, value, key);
+    });
+  try {
+    const shots = [
+      jpeg(),
+      {
+        id: crypto.randomUUID(),
+        blob: new Blob(["second"], { type: "image/jpeg" }),
+      },
+    ];
+    const item = await addPendingPhotos(shots);
+    await beginPhotoFirstSignIn(item.id);
+    const saved = await pendingPhotoFirstAuthPhotos();
+    expect(await Promise.all(saved.map((p) => p.blob.text()))).toEqual([
+      "jpeg",
+      "second",
+    ]);
+    expect(saved.map((p) => p.blob.type)).toEqual(["image/jpeg", "image/jpeg"]);
+    expect(writes).toHaveBeenCalledTimes(2);
+  } finally {
+    writes.mockRestore();
+  }
+});
+
+it("does not partially arm sign-in when copying a legacy saved photo fails", async () => {
   const shot = jpeg();
   const item = await addPendingPhotos([shot]);
+  // Model an item saved before portable byte storage.
+  await new Promise<void>((resolve, reject) => {
+    const db = indexedDB.open("autolister:photo-first:v1");
+    db.onsuccess = () => {
+      const tx = db.result.transaction("pending", "readwrite");
+      tx.objectStore("pending").put(item, "item");
+      tx.oncomplete = () => {
+        db.result.close();
+        resolve();
+      };
+      tx.onabort = () => reject(tx.error);
+    };
+    db.onerror = () => reject(db.error);
+  });
   const reads = vi
     .spyOn(Blob.prototype, "arrayBuffer")
     .mockRejectedValueOnce(new Error("Selected photo could not be read"));

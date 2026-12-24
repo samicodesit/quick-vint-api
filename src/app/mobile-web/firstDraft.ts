@@ -68,6 +68,7 @@ export async function tryFirstDraft(
   signal: AbortSignal,
   workspaceItemId: string,
   mode: "single" | "batch",
+  includeFront: boolean,
 ) {
   const language = getUiLocale();
   if (photos.reduce((sum, p) => sum + p.blob.size, 0) > 2399900) return null;
@@ -82,11 +83,17 @@ export async function tryFirstDraft(
     headers: {
       "Content-Type": "application/json",
       "X-Autolister-Trial": workspaceItemId,
-      ...(typeof ReadableStream !== "undefined" && "body" in Response.prototype
+      ...(includeFront &&
+      typeof ReadableStream !== "undefined" &&
+      "body" in Response.prototype
         ? { Accept: "application/x-ndjson" }
         : {}),
     },
-    body: JSON.stringify({ photos: data, language }),
+    body: JSON.stringify({
+      photos: data,
+      language,
+      ...(includeFront ? { includeFront: true } : {}),
+    }),
     cache: "no-store",
     credentials:
       window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.protectedPreview &&
@@ -121,9 +128,9 @@ export async function tryFirstDraft(
     description,
     receipt,
     language,
-    ...(validFront(front) ? { front } : {}),
+    ...(includeFront && validFront(front) ? { front } : {}),
   };
-  return { draft, photo };
+  return { draft, photo: includeFront ? photo : undefined };
 }
 
 export function updateFirstPhoto(

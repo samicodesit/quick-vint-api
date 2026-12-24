@@ -762,7 +762,11 @@ try {
             });
           });
           return {
-            bytes: Array.from(new Uint8Array(await blob.arrayBuffer())),
+            bytes: Array.from(
+              new Uint8Array(
+                blob instanceof Blob ? await blob.arrayBuffer() : blob,
+              ),
+            ),
             width: image.naturalWidth,
             height: image.naturalHeight,
             samples,

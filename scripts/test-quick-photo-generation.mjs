@@ -457,7 +457,7 @@ try {
                 new Uint8Array(
                   await crypto.subtle.digest(
                     "SHA-256",
-                    await x.blob.arrayBuffer(),
+                    x.blob instanceof Blob ? await x.blob.arrayBuffer() : x.blob,
                   ),
                 ),
                 (c) => c.toString(16).padStart(2, "0"),

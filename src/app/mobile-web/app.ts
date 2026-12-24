@@ -1083,7 +1083,7 @@ export function mountMobileWebApp(
     showApp(root);
   };
   const showPhotoFirstSignIn = (
-    source: "header" | "generate" | "save" | "next" | "model",
+    source: "header" | "generate" | "save" | "next",
   ) => {
     disposePhotoFirst?.();
     disposePhotoFirst = undefined;
@@ -1091,13 +1091,11 @@ export function mountMobileWebApp(
     if (source !== "header")
       void trackMobileEvent("photo_first_auth_gate", {
         entryPoint:
-          source === "model"
-            ? "model_setup"
-            : source === "generate"
-              ? "generate_draft"
-              : source === "save"
-                ? "save_draft"
-                : "next_item",
+          source === "generate"
+            ? "generate_draft"
+            : source === "save"
+              ? "save_draft"
+              : "next_item",
       });
     const title = asElement<HTMLElement>(root, "#mobile-auth-title");
     title?.setAttribute("tabindex", "-1");

@@ -20,6 +20,7 @@ const bodySchema = z
   .object({
     photos: z.array(z.string().max(3200000).min(16)).min(1).max(10),
     language: z.string().max(2),
+    includeFront: z.boolean().optional(),
     preferences: z
       .object({
         titleLanguage: z.string().length(2),
@@ -115,6 +116,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!parsed.success) return fallback(400);
   const { photos, language, preferences } = parsed.data;
   if (preferences && !extension) return fallback(400);
+  if (extension && parsed.data.includeFront !== undefined) return fallback(400);
+  const includeFront = extension
+    ? preferences?.includeFront === true
+    : parsed.data.includeFront === true;
   const titleLanguage = SUPPORTED_OUTPUT_LANGUAGES.find(
     (l) => l.code === (preferences?.titleLanguage || language),
   );
@@ -186,10 +191,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       return fallback(429);
     }
-    // Give the extension worker a response before image processing. Leading
-    // whitespace is valid JSON and leaves the existing response body intact.
+    const progressive =
+      req.headers.accept === "application/x-ndjson" &&
+      includeFront &&
+      typeof res.write === "function";
+    if (progressive) {
+      res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+      res.setHeader("Cache-Control", "private, no-store, no-transform");
+    }
+    // Send early headers to keep the extension worker alive. Leading
+    // whitespace is valid for both response formats.
     if (extension && typeof res.write === "function") {
-      res.setHeader("Content-Type", "application/json");
+      if (!progressive) res.setHeader("Content-Type", "application/json");
       res.status(200);
       res.write(" ");
       streaming = true;
@@ -242,23 +255,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const result = resultSchema.parse(JSON.parse(choice.message.content || ""));
     const textReady = Date.now();
     textMs = textReady - started - reserveMs;
-    // Only the web client that requested two records reads them. Commit the
+    // Only clients that requested two records read them. Commit the
     // free use before exposing the draft, even if the second record is lost.
-    const progressive =
-      !extension &&
-      req.headers.accept === "application/x-ndjson" &&
-      typeof res.write === "function";
     if (progressive) {
       if (!(await step("complete", receipt))) throw new Error("expired");
       reserved = false;
       outcome = "complete";
-      res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-      res.setHeader("Cache-Control", "private, no-store, no-transform");
-      res.status(200);
+      if (!streaming) res.status(200);
       res.write(JSON.stringify({ ...result, receipt }) + "\n");
     }
     let front: string | undefined;
-    if (!extension || preferences?.includeFront) {
+    if (includeFront) {
       const photoStarted = Date.now();
       front = await guestListingPhoto(receipt, photos).catch(() => undefined);
       photoMs = Date.now() - photoStarted;

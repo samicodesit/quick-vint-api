@@ -142,7 +142,7 @@ it("keeps the public trial reference separate from the claim receipt and seller 
       outcome: "complete",
       reserveMs: expect.any(Number),
       textMs: expect.any(Number),
-      photoMs: expect.any(Number),
+      photoMs: undefined,
       totalMs: expect.any(Number),
     });
     expect(JSON.stringify(log.mock.calls)).not.toContain(
@@ -208,12 +208,13 @@ it("uses the extension’s language and writing style without accepting prompt t
 
 it("commits once and sends usable web text before attempting the optional photo", async () => {
   const headers = { accept: "application/x-ndjson" };
+  const withPhoto = { ...body, includeFront: true };
   const order: string[] = [];
   mocks.front.mockImplementationOnce(async () => {
     order.push("photo");
     return body.photos[0];
   });
-  const result = await request(body, headers, () =>
+  const result = await request(withPhoto, headers, () =>
     order.push(mocks.rpc.mock.calls.at(-1)?.[1].p_action),
   );
   expect(order).toEqual(["complete", "photo"]);
@@ -224,17 +225,17 @@ it("commits once and sends usable web text before attempting the optional photo"
   expect(result.body).toEqual({ front: body.photos[0] });
   expect(mocks.rpc).toHaveBeenCalledTimes(2);
   mocks.front.mockRejectedValueOnce(Error());
-  const fallback = await request(body, headers);
+  const fallback = await request(withPhoto, headers);
   expect(JSON.parse(fallback.chunks)).toMatchObject(draft);
   expect(fallback.body).toEqual({});
   mocks.rpc
     .mockResolvedValueOnce({ data: true })
     .mockResolvedValueOnce({ data: false });
-  expect((await request(body, headers)).chunks).toBe("");
+  expect((await request(withPhoto, headers)).chunks).toBe("");
   expect(mocks.front).toHaveBeenCalledTimes(2);
 });
 
-it("keeps the web default and only generates an extension front on request", async () => {
+it("keeps guest model photos off on web and extension until explicitly requested", async () => {
   const origin = "chrome-extension://mommklhpammnlojjobejddmidmdcalcl";
   const preferences = {
     titleLanguage: "en",
@@ -246,7 +247,25 @@ it("keeps the web default and only generates an extension front on request", asy
   };
   expect((await request({ ...body, preferences })).code).toBe(400);
   mocks.front.mockResolvedValue(body.photos[0]);
-  expect((await request()).body).toMatchObject({ front: body.photos[0] });
+  expect((await request()).body).toEqual({
+    ...draft,
+    receipt: expect.any(String),
+  });
+  expect(
+    (
+      await request(
+        { ...body, includeFront: false },
+        { accept: "application/x-ndjson" },
+      )
+    ).body,
+  ).not.toHaveProperty("front");
+  expect(
+    (await request({ ...body, includeFront: true }, { origin })).code,
+  ).toBe(400);
+  expect(mocks.front).not.toHaveBeenCalled();
+  expect((await request({ ...body, includeFront: true })).body).toMatchObject({
+    front: body.photos[0],
+  });
   const result = await request({ ...body, preferences }, { origin });
   expect(result.body).toMatchObject({ ...draft, front: body.photos[0] });
   expect(mocks.front).toHaveBeenLastCalledWith(
@@ -256,6 +275,17 @@ it("keeps the web default and only generates an extension front on request", asy
   mocks.front.mockRejectedValueOnce(new Error("photo unavailable"));
   const fallback = await request({ ...body, preferences }, { origin });
   expect(fallback.body).toEqual({ ...draft, receipt: expect.any(String) });
+  const headers = { origin, accept: "application/x-ndjson" };
+  const split = await request({ ...body, preferences }, headers);
+  expect(JSON.parse(split.chunks)).toMatchObject(draft);
+  expect(split.body).toEqual({ front: body.photos[0] });
+  const plain = await request(
+    { ...body, preferences: { ...preferences, includeFront: false } },
+    headers,
+  );
+  expect(plain.chunks).toBe(" ");
+  expect(plain.body).toMatchObject(draft);
+  expect(plain.body).not.toHaveProperty("front");
 });
 
 it("distinguishes confirmed guest usage from transient reservation denials", async () => {

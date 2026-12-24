@@ -10,7 +10,11 @@ import {
 } from "./listingPhotoGeneration";
 
 // A guest cannot supply a model, remote URL, instruction or extra angle.
-export async function guestListingPhoto(receipt: string, photos: string[]) {
+export async function guestListingPhoto(
+  receipt: string,
+  photos: string[],
+  personal?: string,
+) {
   if (
     process.env.LISTING_MODEL_PHOTOS_ENABLED !== "true" ||
     process.env.USER_MODELS_ENABLED !== "true"
@@ -21,8 +25,11 @@ export async function guestListingPhoto(receipt: string, photos: string[]) {
   if (!plan.eligible || !["top", "bottom", "full_body"].includes(plan.category))
     return;
   const pose =
+    personal ??
     "data:image/webp;base64," +
-    (await readFile("public/images/user-model-female.webp")).toString("base64");
+      (await readFile("public/images/user-model-female.webp")).toString(
+        "base64",
+      );
   const refs = await Promise.all(
     photoEditReferenceIndices(plan, "primary").map((i, n) =>
       listingImageInput(originals[i], n ? 768 : 1024),

@@ -486,6 +486,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           recovery.code,
         );
       recovered = recovery.claimed;
+      if (recovered && process.env.USER_MODELS_ENABLED === "true") {
+        // A temporary model outage must never roll back or reject a paid checkout.
+        try {
+          const { error } = await supabase.rpc("guest_model_step", {
+            p_digest: null,
+            p_action: "recover",
+            p_input: { owner: user.id },
+          });
+          if (error) throw error;
+        } catch {
+          console.warn("Guest model transfer deferred");
+        }
+      }
     }
     // Reopening the browser may lose the session ID. In that case the
     // database looks up receipts via the authenticated user's verified email.

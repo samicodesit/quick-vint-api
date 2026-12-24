@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   user: vi.fn(),
   create: vi.fn(),
   front: vi.fn(),
+  pose: vi.fn(),
   usage: vi.fn(),
   eq: vi.fn(),
   gt: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock("../../../utils/supabaseClient", () => ({
 vi.mock("../../../utils/guestListingPhoto", () => ({
   guestListingPhoto: mocks.front,
 }));
+vi.mock("../../../utils/guestModels", () => ({ guestPose: mocks.pose }));
 vi.mock("../../../utils/directUser", () => ({ getDirectUser: mocks.user }));
 vi.mock("openai", () => ({
   default: class {
@@ -235,6 +237,22 @@ it("commits once and sends usable web text before attempting the optional photo"
   expect(mocks.front).toHaveBeenCalledTimes(2);
 });
 
+it("uses the chosen guest model and never substitutes the example if it expires", async () => {
+  const headers = { "x-autolister-model": "a".repeat(64) };
+  mocks.pose.mockResolvedValueOnce("personal");
+  mocks.front.mockResolvedValue(body.photos[0]);
+  await request(body, headers);
+  expect(mocks.pose).not.toHaveBeenCalled();
+  await request({ ...body, includeFront: true }, headers);
+  expect(mocks.front).toHaveBeenCalledWith(
+    expect.any(String),
+    body.photos,
+    "personal",
+  );
+  const result = await request({ ...body, includeFront: true }, headers);
+  expect(result.body).toMatchObject(draft);
+  expect(mocks.front).toHaveBeenCalledTimes(1);
+});
 it("keeps guest model photos off on web and extension until explicitly requested", async () => {
   const origin = "chrome-extension://mommklhpammnlojjobejddmidmdcalcl";
   const preferences = {

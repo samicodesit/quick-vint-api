@@ -1,4 +1,5 @@
 import { trackMobileEvent } from "./analytics";
+import { guestModelToken } from "./guestModelApi";
 import { copyListingField } from "./billing";
 import { validDraftId } from "./draftContracts";
 import type { FirstDraft, PendingPhoto } from "./photoFirstStorage";
@@ -78,11 +79,17 @@ export async function tryFirstDraft(
     mode,
   });
   const data = await Promise.all(photos.map(encode));
+  const modelToken =
+    includeFront && mode === "single"
+      ? guestModelToken(workspaceItemId)
+      : undefined;
+  includeFront = !!modelToken;
   const response = await fetch("/api/first-draft", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Autolister-Trial": workspaceItemId,
+      ...(modelToken ? { "X-Autolister-Model": modelToken } : {}),
       ...(includeFront &&
       typeof ReadableStream !== "undefined" &&
       "body" in Response.prototype

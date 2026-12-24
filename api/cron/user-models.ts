@@ -39,6 +39,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await recoverListingPhotos();
     }
     await cleanListingPhotos();
+    if (new Date().getUTCMinutes() % 5 === 0) {
+      const { error } = await supabase.rpc("guest_model_step", {
+        p_digest: null,
+        p_action: "expire",
+      });
+      if (error) console.warn("Guest model cleanup deferred");
+    }
     return res.json({ recovered, cleaned: await cleanUserModelObjects() });
   } catch {
     return res

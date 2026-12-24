@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   profile: vi.fn(),
   pause: vi.fn(),
   capacity: vi.fn(),
+  link: vi.fn(),
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: {
@@ -24,6 +25,10 @@ vi.mock("../../../utils/userModels", () => ({
   createUserModel: mocks.create,
   processUserModel: mocks.process,
   UserModelError: class extends Error {},
+}));
+vi.mock("../../../utils/guestModels", () => ({
+  guestStep: mocks.link,
+  guestDigest: (s: string) => (s === "secret" ? "digest" : undefined),
 }));
 vi.mock("@vercel/functions", () => ({ waitUntil: mocks.wait }));
 vi.mock("../../../utils/duplicateIpAutoPause", () => ({
@@ -97,6 +102,32 @@ beforeEach(() => {
   mocks.capacity.mockResolvedValue({ allowed: true, available: 5 });
 });
 describe("account-owned model endpoint", () => {
+  it("links only to the authenticated owner without starting another job", async () => {
+    const headers = {
+      authorization: "Bearer valid",
+      origin: "https://autolister.app",
+      "x-autolister-model": "secret",
+    };
+    const body = { action: "linkGuest" };
+    expect((await call("POST", body, headers)).statusCode).toBe(403);
+    mocks.getUser.mockResolvedValue({
+      data: { user: { id: "owner", email_confirmed_at: "2026-01-01" } },
+    });
+    expect(
+      (await call("POST", { ...body, owner: "other" }, headers)).statusCode,
+    ).toBe(400);
+    expect(mocks.link).not.toHaveBeenCalled();
+    mocks.link.mockResolvedValueOnce({ state: "running" });
+    expect((await call("POST", body, headers)).body).toMatchObject({
+      guestPending: true,
+      model: { state: "running" },
+    });
+    expect(mocks.link).toHaveBeenCalledWith("digest", "link", {
+      owner: "owner",
+    });
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.process).not.toHaveBeenCalled();
+  });
   it("requires auth and rejects supplied owners before mutation", async () => {
     expect((await call("GET", undefined, {})).statusCode).toBe(401);
     expect(

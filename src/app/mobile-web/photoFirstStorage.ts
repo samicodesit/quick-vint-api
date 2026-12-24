@@ -4,6 +4,7 @@ import {
   type DraftSettings,
 } from "./draftContracts";
 import { LocalDraftStore } from "./localDraftStore";
+import { bindGuestModel } from "./guestModelApi";
 import {
   photoFirstIntentInTab,
   photoFirstPendingHint,
@@ -39,6 +40,7 @@ export type ImportedPhotoFirstDraft = {
   } & BatchIntent;
 };
 export type PendingItem = {
+  saveOnly?: boolean;
   batch?: { groups: Group[] } & Partial<BatchIntent>;
   result?: FirstDraft;
   nextItem?: boolean;
@@ -418,6 +420,7 @@ export async function beginPhotoFirstSignIn(
   nextItem = false,
   setupModel = false,
   batchIntent?: BatchIntent,
+  saveOnly = false,
 ) {
   await updatePending((item) => {
     if (item?.id !== id || !item.photos.length || item.owner)
@@ -429,6 +432,7 @@ export async function beginPhotoFirstSignIn(
       auth: undefined,
       nextItem,
       setupModel,
+      saveOnly,
     };
     if (!item.batch) return armed;
     validateBatch(id, item.photos, item.batch.groups, true);
@@ -483,6 +487,7 @@ export async function acceptPaidItem(id: string, owner: string) {
   });
   if (saved?.id !== id || saved.owner !== owner || !saved.photos.length)
     return false;
+  bindGuestModel(id, owner);
   setPhotoFirstPendingHint(id);
   return true;
 }
@@ -508,6 +513,7 @@ export async function claimPhotoFirstSignIn(
     return { ...item, owner: user.id, auth: undefined };
   });
   if (ticket) sessionStorage.removeItem(GOOGLE_TICKET);
+  if (claimed) bindGuestModel(id, user.id);
   return claimed;
 }
 
@@ -662,7 +668,7 @@ export async function importPhotoFirstDraft(
     if (current?.id !== id || current.owner !== owner || !current.photos.length)
       return current;
     setupModel = !!current.setupModel && !current.result;
-    autoGenerate = !current.result && !setupModel;
+    autoGenerate = !current.result && !setupModel && !current.saveOnly;
     return { id: current.id, owner, expiresAt: current.expiresAt, photos: [] };
   });
   try {

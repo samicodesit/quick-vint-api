@@ -84,13 +84,17 @@ async function fixture(
     if (url.origin !== base) return route.abort();
     if (url.pathname === "/api/auth/magic-link")
       return route.fulfill({ json: { success: true } });
-    if (url.pathname === "/api/user/model") {
+    if (
+      url.pathname === "/api/user/model" ||
+      url.pathname === "/api/guest-model"
+    ) {
       const body = req.method() === "GET" ? null : req.postDataJSON();
       if (body?.action === "create") {
         creates.push(body);
         creating = true;
       }
-      if (req.method() === "PATCH") modelEnabled = body.enabled;
+      if (req.method() === "PATCH" || body?.action === "enable")
+        modelEnabled = body.enabled;
       const claimed = body?.action === "invite" && invitationState === "unseen";
       if (claimed) invitationState = "seen";
       if (body?.action === "dismiss") invitationState = "dismissed";
@@ -447,9 +451,13 @@ it.skipIf(!enabled).each([390, 1365])(
 );
 
 it.skipIf(!enabled)(
-  "keeps guest generation available without personal model setup",
+  "lets a guest skip setup, create a personal model and still choose text only",
   async () => {
-    const { context, page, creates } = await fixture(390, "unseen", false);
+    const { context, page, creates, finishModel, errors } = await fixture(
+      390,
+      "unseen",
+      false,
+    );
     try {
       await page.goto(base + "/app");
       await page
@@ -460,14 +468,47 @@ it.skipIf(!enabled)(
       });
       await expect(model).toHaveAttribute("aria-checked", "false");
       await model.tap();
-      await expect(model).toHaveAttribute("aria-checked", "true");
-      await model.press("Space");
+      const dialog = page.locator("dialog.um-modal");
+      await expect(dialog.locator(".um-form")).toBeVisible();
+      await dialog.getByRole("button", { name: "Skip for now" }).tap();
+      await expect(model).toBeFocused();
       await expect(model).toHaveAttribute("aria-checked", "false");
       await expect(
         page.getByRole("button", { name: "Generate draft" }),
       ).toBeEnabled();
       await expect(page.locator("#mobile-email")).toBeHidden();
       expect(creates).toEqual([]);
+      await model.press("Space");
+      for (const [group, value] of Object.entries({
+        gender: "male",
+        hair: "brown",
+        build: "average",
+        skinTone: "tone_3",
+      })) {
+        await dialog
+          .locator(`input[name="model-${group}"][value="${value}"]`)
+          .check();
+      }
+      await dialog.getByRole("button", { name: "Create and enable" }).tap();
+      await expect(dialog.locator(".um-pending")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("[data-photo-first-generate]")).toBeEnabled();
+      await expect(
+        page.locator(".photo-first-model [role=switch]"),
+      ).toHaveAttribute("aria-checked", "false");
+      finishModel();
+      await expect(model).toHaveAttribute("aria-checked", "true", {
+        timeout: 10000,
+      });
+      await page.locator("[data-guest-preview]").click();
+      await expect(dialog.locator(".um-preview")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await model.press("Space");
+      await expect(model).toHaveAttribute("aria-checked", "false");
+      expect(creates).toHaveLength(1);
+      expect(creates[0]).toMatchObject({ preferences: { gender: "male" } });
+      await expect(page.locator("#mobile-email")).toBeHidden();
+      expect(errors).toEqual([]);
     } finally {
       await context.close();
     }

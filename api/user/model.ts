@@ -16,6 +16,8 @@ import {
   UserModelError,
 } from "../../utils/userModels";
 import { parseModelPreferences } from "../../utils/userModelCatalog";
+import { guestDigest, guestStep } from "../../utils/guestModels";
+import { isAllowedMobileRedirectOrigin } from "../../utils/mobileWeb";
 import { isDisposableEmail } from "../../utils/disposableDomains";
 import { allowsModelAfterTrial } from "../../utils/modelSetupAllowance";
 import { detectAndPauseDuplicateIpAccount } from "../../utils/duplicateIpAutoPause";
@@ -106,6 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           );
     }
     let job: any;
+    let guestPending = false;
     if (req.method !== "GET") {
       const body = req.body;
       if (!body || typeof body !== "object" || Array.isArray(body))
@@ -121,7 +124,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             .json({ error: "Enabled must be true or false." });
         await modelMutate(user.id, "enable", { enabled: body.enabled });
       } else {
-        if (!["create", "retry", "invite", "dismiss"].includes(body.action))
+        if (
+          !["create", "retry", "invite", "dismiss", "linkGuest"].includes(
+            body.action,
+          )
+        )
           return res.status(400).json({ error: "Unknown model action." });
         if (body.action !== "create" && "preferences" in body)
           return res
@@ -134,7 +141,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             return res.status(400).json({ error: (e as Error).message });
           }
         }
-        if (["create", "retry"].includes(body.action)) {
+        if (body.action === "linkGuest") {
+          const digest = guestDigest(req.headers["x-autolister-model"]);
+          if (
+            !digest ||
+            !isAllowedMobileRedirectOrigin(origin) ||
+            (!user.is_anonymous && !user.email_confirmed_at)
+          )
+            return res.status(403).json({ code: "guest_model_unavailable" });
+          const linked = await guestStep(digest, "link", { owner: user.id });
+          guestPending =
+            linked?.state === "queued" || linked?.state === "running";
+        } else if (["create", "retry"].includes(body.action)) {
           if (isDisposableEmail(user.email || ""))
             return res.status(403).json({
               error: "Use a permanent email address to create your model.",
@@ -167,6 +185,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
     const state = await getUserModel(user.id);
+    if (guestPending && !state.model)
+      return res.status(202).json({
+        ...state,
+        guestPending: true,
+        enabled: false,
+        model: { state: "running" },
+      });
     const operationId = job?.operation_id || state.model?.operationId;
     if (
       !stopsWork &&

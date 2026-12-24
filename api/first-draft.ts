@@ -57,7 +57,7 @@ async function step(
   return data;
 }
 
-// One bounded draft with an optional checked front image from a fixed adult preset.
+// One bounded draft. Only server-created models may replace the legacy preset.
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   const extension = req.headers.origin === CHROME_EXTENSION_ORIGIN;
@@ -267,7 +267,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let front: string | undefined;
     if (includeFront) {
       const photoStarted = Date.now();
-      front = await guestListingPhoto(receipt, photos).catch(() => undefined);
+      const token = extension ? undefined : req.headers["x-autolister-model"];
+      if (token === undefined)
+        front = await guestListingPhoto(receipt, photos).catch(() => undefined);
+      else {
+        const pose = await import("../utils/guestModels.js")
+          .then((m) => m.guestPose(token))
+          .catch(() => undefined);
+        if (pose)
+          front = await guestListingPhoto(receipt, photos, pose).catch(
+            () => undefined,
+          );
+      }
       photoMs = Date.now() - photoStarted;
     }
     if (progressive) return res.end(JSON.stringify({ front }) + "\n");

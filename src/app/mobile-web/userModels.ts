@@ -1,4 +1,5 @@
 import { getBillingCopy } from "../../utils/billingDisplay";
+import { clearGuestModel, pendingModelLink } from "./guestModelApi";
 import { getUiLocale, uiText } from "./ui";
 import { fetchMobileJson } from "./api";
 import { getBrowserSession } from "./auth";
@@ -226,10 +227,21 @@ export function mountUserModels(
           });
       }
       try {
+        const link = method === "GET" ? pendingModelLink(owner) : undefined;
         const result = await fetchMobileJson<any>(
           "/api/user/model",
           {
-            method,
+            method: link ? "POST" : method,
+            ...(link
+              ? {
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-Autolister-Model": link,
+                  },
+                  body: JSON.stringify({ action: "linkGuest" }),
+                  redirect: "error" as const,
+                }
+              : {}),
             ...(method === "GET" ? { signal: AbortSignal.timeout(10000) } : {}),
             ...(body
               ? {
@@ -248,6 +260,7 @@ export function mountUserModels(
           if (getOwner() === owner) close();
           throw new Error(uiText("Your account changed. Reopen your model."));
         }
+        if (link && !result?.guestPending) clearGuestModel(link);
         if (version !== requestVersion) return result;
         if (result && "invitationState" in result) updateEntries(owner, result);
         if (result?.model?.state === "ready") setupDrafts.delete(owner);

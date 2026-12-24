@@ -189,6 +189,39 @@ it("keeps the original upload and opens model setup once without spending the li
   }
 });
 
+it("links a guest model only to a matching verified draft handoff without spending a listing", async () => {
+  const { pendingModelLink, guestModelToken } =
+    await import("../guestModelApi.js");
+  const item = await addPendingPhotos([jpeg()]);
+  const token = "f".repeat(64);
+  localStorage.setItem(
+    "autolister:guest-model:v1",
+    JSON.stringify({ token, item: item.id, expires: Date.now() + 60000 }),
+  );
+  expect(guestModelToken("different")).toBeUndefined();
+  expect(pendingModelLink("unrelated")).toBeUndefined();
+  await beginPhotoFirstSignIn(item.id, false, false, undefined, true);
+  await setPhotoFirstAuth("email", "owner@example.test");
+  expect(
+    await claimPhotoFirstSignIn(
+      { id: "unrelated", email: "other@example.test" },
+      "email",
+    ),
+  ).toBe(false);
+  expect(pendingModelLink("unrelated")).toBeUndefined();
+  expect(
+    await claimPhotoFirstSignIn(
+      { id: "owner", email: "owner@example.test" },
+      "email",
+    ),
+  ).toBe(true);
+  expect(pendingModelLink("owner")).toBe(token);
+  expect(guestModelToken(item.id)).toBeUndefined();
+  expect(pendingModelLink("unrelated")).toBeUndefined();
+  expect(
+    await importPhotoFirstDraft("owner", DEFAULT_DRAFT_SETTINGS),
+  ).toMatchObject({ autoGenerate: false });
+});
 it("binds an email handoff to the verified email and imports only once for that account", async () => {
   const first = jpeg();
   const second = jpeg();

@@ -4,6 +4,8 @@ import { uiFormat, uiText } from "./ui";
 import { DRAFT_LIMITS } from "./draftContracts";
 import { batchEntryCopy } from "./batchEntryCopy";
 import { mountGuestBatchPlans } from "./guestBatchPlans";
+import { mountGuestModel } from "./guestModel";
+import { hasGuestModel } from "./guestModelApi";
 import { firstItemPhotos, mountPhotoFirstBatch } from "./photoFirstBatch";
 import { trackMobileEvent } from "./analytics";
 import { mountFirstDraft, tryFirstDraft, updateFirstPhoto } from "./firstDraft";
@@ -59,7 +61,13 @@ export async function mountPhotoFirstEntry(
       </label>
     </div>
     <p role="status" class="mobile-form-status" data-photo-first-status></p>
-    <button type="button" class="photo-first-model" role="switch" aria-checked="false" hidden><img src="/images/user-model-female.webp" alt="" width="28" height="36"/><span></span><i aria-hidden="true"></i></button>
+    <div class="photo-first-model" hidden>
+      <button type="button" data-guest-preview hidden><img alt="" width="28" height="36"></button>
+      <button type="button" role="switch" aria-checked="false">
+        <img src="/images/user-model-female.webp" alt="" width="28" height="36">
+        <span><span data-guest-label aria-live="polite"></span><small></small></span><i aria-hidden="true"></i>
+      </button>
+    </div>
     <button type="button" class="mobile-primary-button" data-photo-first-generate hidden></button>
   `;
   before.before(section);
@@ -78,14 +86,7 @@ export async function mountPhotoFirstEntry(
   batchButton.textContent = copy.batch;
   const disclosure = find(".photo-first-disclosure");
   disclosure.textContent = copy.disclosure;
-  const model = find<HTMLButtonElement>(".photo-first-model");
-  model.querySelector("span")!.textContent = uiText(
-    "AI model photo (optional)",
-  );
-  const includeModel = () =>
-    !model.hidden && model.getAttribute("aria-checked") === "true";
-  model.onclick = () =>
-    model.setAttribute("aria-checked", String(!includeModel()));
+  const model = mountGuestModel(find(".photo-first-model"), run);
   const photos = find<HTMLUListElement>(".photo-first-photos");
   const status = find("[data-photo-first-status]");
   const inputs = section.querySelectorAll<HTMLInputElement>("input");
@@ -327,13 +328,7 @@ export async function mountPhotoFirstEntry(
         }
       }
     }
-    model.hidden =
-      batch ||
-      photos.hidden ||
-      !!item?.result ||
-      !window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.firstDraftEnabled ||
-      !window.__AUTOLISTER_MOBILE_WEB_CONFIG__?.userModelsEnabled;
-    if (model.hidden) model.setAttribute("aria-checked", "false");
+    model.render(!batch && !photos.hidden, item?.id || "", article);
     generate.hidden = !item || !!item.result || (batch && !photos.hidden);
     generate.textContent =
       groups.length > 1 ? uiText("Generate drafts") : uiText("Generate draft");
@@ -443,8 +438,15 @@ export async function mountPhotoFirstEntry(
       });
     });
   }
-  const openFromHeader = () =>
-    item?.result || item?.batch ? proceed(false) : signIn("header");
+  const openFromHeader = () => {
+    if (item?.result || item?.batch) return proceed(false);
+    if (!item || !hasGuestModel(item.id)) return signIn("header");
+    const id = item.id;
+    void run(async () => {
+      await beginPhotoFirstSignIn(id, false, false, undefined, true);
+      if (!disposed) signIn("header");
+    });
+  };
   signInButton.addEventListener("click", openFromHeader);
   generate.addEventListener("click", () => {
     void run(async () => {
@@ -475,7 +477,7 @@ export async function mountPhotoFirstEntry(
           request.signal,
           workspaceItemId,
           item.batch ? "batch" : "single",
-          includeModel(),
+          model.includePhoto(),
         ).catch(() => null);
         document.removeEventListener("visibilitychange", hidden);
         if (result?.photo) void result.photo.finally(() => clearTimeout(timer));
@@ -519,6 +521,7 @@ export async function mountPhotoFirstEntry(
   signInButton.hidden = false;
   return () => {
     disposed = true;
+    model.dispose();
     request?.abort();
     stopWatchingResult?.();
     plans?.dispose();

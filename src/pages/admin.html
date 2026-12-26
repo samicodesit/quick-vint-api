@@ -4742,7 +4742,7 @@
             `;
         }
 
-        function renderAcquisitionBadge(u) {
+        function renderAcquisitionBadge(u, hideUnknown = false) {
             const labels = { x: 'X', twitter: 'X', tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', reddit: 'Reddit', google: 'Google' };
             const source = /^[a-z0-9][a-z0-9._-]{0,79}$/.test(u.acquisition_source || '') ? u.acquisition_source : null;
             const rawHost = u.acquisition_referrer_host || '';
@@ -4765,6 +4765,7 @@
                 label = 'Direct';
                 title = 'Recorded as direct traffic. The original site may have hidden its referrer.';
             }
+            if (hideUnknown && label === 'Unknown') return '';
             return `<span class="badge channel-badge ${known ? 'badge-info' : 'badge-neutral'}" aria-label="Acquisition channel: ${escapeAttribute(label)}" title="${escapeAttribute(title)}">${escapeHtml(label)}</span>`;
         }
 
@@ -4774,15 +4775,21 @@
                 : '';
         }
 
+        function renderUserIdentity(u, guestEmail) {
+            const email = escapeHtml(u.email || guestEmail || 'Unknown');
+            const guest = guestEmail ? '<span class="badge badge-neutral" title="Stripe checkout email">Guest</span>' : '';
+            return `<span>${email}</span>${guest}${renderAcquisitionBadge(u, Boolean(guestEmail))}${renderWebAppBadge(u)}`;
+        }
+
         function renderUserRow(u) {
-            const email = escapeHtml(u.email || 'Unknown');
+            const guestEmail = !u.email && u.guest_checkout_email;
             const id = escapeHtml(u.id || '');
             const ip = renderLogIp({ ip_address: u.last_ip_address }, { label: false, title: 'Latest known IP' });
 
             return `
                 <tr>
                     <td>
-                        <div class="font-medium user-identity" style="color: var(--text-main); font-weight: 600;"><span>${email}</span>${renderAcquisitionBadge(u)}${renderWebAppBadge(u)}</div>
+                        <div class="font-medium user-identity" style="color: var(--text-main); font-weight: 600;">${renderUserIdentity(u, guestEmail)}</div>
                         <div class="text-sm text-muted" style="font-size: 0.75rem; font-family: monospace;">${id}</div>
                         ${ip ? `<div class="text-sm text-muted" style="font-size: 0.75rem;">${ip}</div>` : ''}
                         ${u.is_new_today ? '<span class="badge badge-success" style="margin-top: 0.35rem;">New today</span>' : ''}
@@ -4806,14 +4813,14 @@
         }
 
         function renderUserMobileCard(u) {
-            const email = escapeHtml(u.email || 'Unknown');
+            const guestEmail = !u.email && u.guest_checkout_email;
             const ip = renderLogIp({ ip_address: u.last_ip_address }, { label: false, title: 'Latest known IP' });
 
             return `
                 <div class="mobile-card">
                     <div class="mobile-card-row">
-                        <span class="mobile-card-label">Email</span>
-                        <span class="mobile-card-value user-identity" style="font-weight: 600; word-break: break-all;"><span>${email}</span>${renderAcquisitionBadge(u)}${renderWebAppBadge(u)}</span>
+                        <span class="mobile-card-label">${guestEmail ? 'Checkout email' : 'Email'}</span>
+                        <span class="mobile-card-value user-identity" style="font-weight: 600; word-break: break-all;">${renderUserIdentity(u, guestEmail)}</span>
                     </div>
                     <div class="mobile-card-row">
                         <span class="mobile-card-label">User id</span>

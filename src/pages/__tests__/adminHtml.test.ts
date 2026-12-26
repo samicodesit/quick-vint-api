@@ -1326,6 +1326,39 @@ describe("admin HTML", () => {
     }
   });
 
+  it("uses the checkout address only as a guest label in both Users layouts", () => {
+    const { context } = buildAdminHarness();
+    const guest = {
+      id: "device-owner",
+      email: null,
+      guest_checkout_email: "guest<qa>@example.test",
+      acquisition_source: "unknown",
+      email_can_contact: false,
+    };
+    for (const render of [
+      context.renderUserRow,
+      context.renderUserMobileCard,
+    ]) {
+      const html = render(guest);
+      expect(html).toContain('title="Stripe checkout email">Guest</span>');
+      expect(html).toContain("guest&lt;qa&gt;@example.test");
+      expect(html).not.toContain("Unknown");
+      expect(html).toContain("openLogsForUser('device-owner', '', 'all')");
+      expect(html).toContain(
+        "sendReviewRequest('', false, 'No email address')",
+      );
+      expect(render({ ...guest, email: "member@example.test" })).not.toContain(
+        ">Guest</span>",
+      );
+      expect(render({ ...guest, acquisition_source: "google" })).toContain(
+        "Acquisition channel: Google",
+      );
+    }
+    expect(context.renderUserMobileCard(guest)).toContain(
+      ">Checkout email</span>",
+    );
+  });
+
   it("hides review request action after the one-time email was sent", () => {
     const { context } = buildAdminHarness();
     const baseUser = {

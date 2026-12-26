@@ -26,6 +26,7 @@ function queryResult(result: unknown) {
     "limit",
     "or",
     "not",
+    "is",
     "neq",
   ])
     query[method] = vi.fn(() => query);
@@ -38,6 +39,7 @@ function response() {
   const res = {
     statusCode: 200,
     body: null as any,
+    setHeader: vi.fn(),
     status(code: number) {
       this.statusCode = code;
       return this;
@@ -52,12 +54,17 @@ function response() {
 
 const users = ["known", "referral", "campaign", "missing"].map((id) => ({
   id,
-  email: null,
+  email: id === "referral" ? "member@example.test" : null,
   created_at: "2026-10-01T10:00:00Z",
   subscription_tier: "free",
   api_calls_this_month: 5,
 }));
-function stubDatabase(attributions: unknown, webError: unknown = null) {
+function stubDatabase(
+  attributions: unknown,
+  webError: unknown = null,
+  guestResult: unknown = { data: [], error: null },
+) {
+  const guestQuery = queryResult(guestResult);
   from.mockImplementation((table: string) => {
     if (table === "profiles")
       return queryResult({ data: users, count: 4, error: null });
@@ -87,11 +94,13 @@ function stubDatabase(attributions: unknown, webError: unknown = null) {
       });
       return query;
     }
+    if (table === "guest_checkouts") return guestQuery;
     return queryResult({ data: [], error: null });
   });
+  return guestQuery;
 }
 
-describe("admin user channel badges data", () => {
+describe("admin user identity and channel data", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     attributionQueries.length = 0;
@@ -178,6 +187,82 @@ describe("admin user channel badges data", () => {
       acquisition_referrer_host: null,
       acquisition_status: "unavailable",
     });
+  });
+
+  it("shows a paid guest's checkout email separately from their account email", async () => {
+    const guestQuery = stubDatabase({ data: [], error: null }, null, {
+      data: [
+        {
+          device_owner: "known",
+          claimed_by: "known",
+          checkout_email: "guest@example.test",
+        },
+        {
+          device_owner: "campaign",
+          claimed_by: "referral",
+          checkout_email: "transferred@example.test",
+        },
+      ],
+      error: null,
+    });
+    const res = response();
+    await handler(
+      {
+        method: "GET",
+        headers: { authorization: "Bearer secret" },
+        query: { action: "list-users" },
+      } as any,
+      res as any,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.setHeader).toHaveBeenCalledWith(
+      "Cache-Control",
+      "private, no-store",
+    );
+    expect(guestQuery.in).toHaveBeenCalledWith("device_owner", [
+      "known",
+      "campaign",
+      "missing",
+    ]);
+    expect(guestQuery.eq).toHaveBeenCalledWith("billing_interval", "once");
+    expect(guestQuery.not).toHaveBeenCalledWith("paid_at", "is", null);
+    expect(guestQuery.is).toHaveBeenCalledWith("released_at", null);
+    expect(res.body.users).toMatchObject([
+      {
+        id: "known",
+        email: null,
+        guest_checkout_email: "guest@example.test",
+        email_can_contact: false,
+      },
+      {
+        id: "referral",
+        email: "member@example.test",
+        guest_checkout_email: null,
+      },
+      { id: "campaign", guest_checkout_email: null },
+      { id: "missing", guest_checkout_email: null },
+    ]);
+  });
+
+  it("keeps Users available when guest checkout details cannot be read", async () => {
+    stubDatabase({ data: [], error: null }, null, {
+      data: null,
+      error: { code: "42501" },
+    });
+    const res = response();
+    await handler(
+      {
+        method: "GET",
+        headers: { authorization: "Bearer secret" },
+        query: { action: "list-users" },
+      } as any,
+      res as any,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.body.users).toHaveLength(4);
+    expect(
+      res.body.users.every((u: any) => u.guest_checkout_email === null),
+    ).toBe(true);
   });
 
   it("requires admin authentication before reading channel evidence", async () => {

@@ -87,6 +87,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = req.query.action as string;
   if (
     action === "overview" ||
+    action === "list-users" ||
     action === "review-web-feedback" ||
     action === "feedback-page"
   )
@@ -1204,6 +1205,28 @@ async function handleGrowthStats(req: VercelRequest, res: VercelResponse) {
   }
 }
 
+async function getGuestCheckoutEmails(users: ProfileRow[]) {
+  const guestIds = users.filter((user) => !user.email).map((user) => user.id);
+  const emails = new Map<string, string>();
+  if (!guestIds.length) return emails;
+
+  // The original, device-bound purchase identifies the guest. If the wallet
+  // has since been claimed by a signed-in account, omit its old guest row.
+  const { data, error } = await supabase
+    .from("guest_checkouts")
+    .select("device_owner, claimed_by, checkout_email")
+    .in("device_owner", guestIds)
+    .eq("billing_interval", "once")
+    .not("paid_at", "is", null)
+    .is("released_at", null);
+  if (error) return emails;
+  for (const row of data || []) {
+    if (row.claimed_by === row.device_owner && row.checkout_email)
+      emails.set(row.device_owner, row.checkout_email);
+  }
+  return emails;
+}
+
 async function enrichAdminUsers(
   users: ProfileRow[],
   todayStart?: string,
@@ -1220,6 +1243,7 @@ async function enrichAdminUsers(
     { data: activeRateLimits },
     attributionResult,
     webActivity,
+    guestCheckoutEmails,
   ] = await Promise.all([
     supabase
       .from("api_logs")
@@ -1254,6 +1278,7 @@ async function enrichAdminUsers(
     )
       .then((result) => (result.error ? [] : result.data || []))
       .catch(() => []),
+    getGuestCheckoutEmails(users).catch(() => new Map<string, string>()),
   ]);
 
   const webAppUsers = new Set(webActivity.map((row: any) => row.user_id));
@@ -1336,6 +1361,7 @@ async function enrichAdminUsers(
 
     return {
       ...safeUser,
+      guest_checkout_email: guestCheckoutEmails.get(user.id) || null,
       web_app_observed: webAppUsers.has(user.id),
       acquisition_source: sanitizeAttributionSource(
         attributionByUser.get(user.id)?.source,

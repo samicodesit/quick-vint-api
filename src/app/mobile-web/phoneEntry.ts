@@ -7,6 +7,7 @@ interface PhoneFiles {
   complete: boolean;
   files: Array<{ name: string; url: string; order: number }>;
   count: number;
+  expectedCount: number | null;
 }
 interface QrCode {
   addData(value: string): void;
@@ -80,7 +81,14 @@ export function mountPhoneEntry(
         sessionId = undefined;
         throw new Error(uiText("This QR code has expired. Create a new one."));
       }
-      if (result.complete) {
+      const ordered = [...result.files].sort((a, b) => a.order - b.order);
+      const waveReady =
+        Number.isSafeInteger(result.expectedCount) &&
+        result.expectedCount! > 0 &&
+        result.count === result.expectedCount &&
+        ordered.length === result.expectedCount &&
+        ordered.every((file, index) => file.order === index);
+      if (result.complete || waveReady) {
         if (
           !result.files.length ||
           result.files.length > (mode === "batch" ? 100 : 10)
@@ -90,23 +98,42 @@ export function mountPhoneEntry(
           );
         status(mode, uiText("Receiving your photos…"));
         const files = await Promise.all(
-          [...result.files]
-            .sort((a, b) => a.order - b.order)
-            .map(async (file) => {
-              const response = await fetch(file.url, {
-                signal: request!.signal,
-              });
-              if (!response.ok)
-                throw new Error(
-                  uiText("Could not receive your photos. Try again."),
-                );
-              const blob = await response.blob();
-              return new File([blob], file.name, {
-                type: blob.type || "image/jpeg",
-              });
-            }),
+          ordered.map(async (file) => {
+            const response = await fetch(file.url, {
+              signal: request!.signal,
+            });
+            if (!response.ok)
+              throw new Error(
+                uiText("Could not receive your photos. Try again."),
+              );
+            const blob = await response.blob();
+            return new File([blob], file.name, {
+              type: blob.type || "image/jpeg",
+            });
+          }),
         );
         if (intent !== revision || disposed) return;
+        if (!result.complete) {
+          // The v2 phone page leaves completion to the receiving computer.
+          // Confirm this exact wave before importing or retiring its storage.
+          const confirmed = await fetchMobileJson<{ complete: boolean }>(
+            `/api/phone-upload?action=complete&v=2&sessionId=${id}&expectedCount=${result.expectedCount}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                expectedCount: result.expectedCount,
+                orders: ordered.map((file) => file.order),
+              }),
+              signal: request.signal,
+            },
+          );
+          if (intent !== revision || disposed) return;
+          if (!confirmed.complete) {
+            timer = setTimeout(() => void poll(mode, id, intent), 2500);
+            return;
+          }
+        }
         receiving = true;
         await receive(files, mode === "batch");
         sessionId = undefined;

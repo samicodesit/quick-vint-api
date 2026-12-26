@@ -286,6 +286,7 @@ describe("magic link endpoint", () => {
     "@example.com",
     "seller@@example.com",
     "seller name@example.com",
+    `seller@${"a".repeat(250)}.com`,
   ])(
     "rejects malformed email %s before creating a link or attempting delivery",
     async (email) => {

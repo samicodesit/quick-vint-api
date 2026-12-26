@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
@@ -24,30 +25,46 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("enable"), enabled: z.boolean() }).strict(),
 ]);
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  return handleGuestModel(req, res);
+}
+
+export async function handleGuestModel(
+  req: VercelRequest,
+  res: VercelResponse,
+  nativeToken?: string,
+) {
   res.setHeader("Cache-Control", "private, no-store");
   const reject = (status: number) =>
     res.status(status).json({ code: "guest_model_unavailable" });
   if (req.method !== "POST") return reject(405);
   if (
-    !isMobileWebEnabled() ||
+    (!nativeToken && !isMobileWebEnabled()) ||
     process.env.USER_MODELS_ENABLED !== "true" ||
     process.env.LISTING_MODEL_PHOTOS_ENABLED !== "true"
   )
     return reject(404);
   if (
-    !isAllowedMobileRedirectOrigin(req.headers.origin) ||
-    req.headers.authorization
+    !nativeToken &&
+    (!isAllowedMobileRedirectOrigin(req.headers.origin) ||
+      req.headers.authorization)
   )
     return reject(403);
   if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json")
     return reject(415);
-  const digest = guestDigest(req.headers["x-autolister-model"]);
+  const digest = guestDigest(nativeToken ?? req.headers["x-autolister-model"]);
   const parsed = schema.safeParse(req.body);
   if (!digest || !parsed.success) return reject(400);
   const payload = parsed.data;
   let input: Record<string, unknown> = {};
   if (payload.action === "create") {
-    const cap = Number(process.env.FIRST_DRAFT_DAILY_CAP);
+    // Keep web model capacity reserved until native capacity is configured separately.
+    if (nativeToken && process.env.NATIVE_PERSONAL_MODELS_ENABLED !== "true")
+      return reject(503);
+    const cap = Number(
+      nativeToken
+        ? process.env.NATIVE_FIRST_DRAFT_DAILY_CAP
+        : process.env.FIRST_DRAFT_DAILY_CAP,
+    );
     if (
       !Number.isInteger(cap) ||
       cap < 1 ||
@@ -59,13 +76,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!req.headers["x-vercel-forwarded-for"] || !ip || ip === "unavailable")
       return reject(403);
     try {
-      input = { ip, cap, recipe: guestRecipe(payload.preferences) };
+      input = {
+        ip: nativeToken
+          ? createHash("sha256")
+              .update("mobile-model:" + ip)
+              .digest("hex")
+          : ip,
+        cap,
+        recipe: guestRecipe(payload.preferences),
+      };
     } catch {
       return reject(400);
     }
   } else if (payload.action === "enable") input = { enabled: payload.enabled };
   try {
     const row = await guestStep(digest, payload.action, input);
+    if (!row && nativeToken && payload.action === "get")
+      return res.status(200).json({ enabled: false, model: null });
     if (!row) return reject(payload.action === "create" ? 429 : 404);
     if (row.state === "queued") {
       waitUntil(

@@ -283,6 +283,14 @@ async function storeDebugGenerationImages(imageUrls: string[]) {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  return generateListing(req, res);
+}
+
+export async function generateListing(
+  req: VercelRequest,
+  res: VercelResponse,
+  platform?: "ios" | "android",
+) {
   const startTime = Date.now();
   const requestMetadata = ApiLogger.extractRequestMetadata(req);
   const extensionVersionHeader = req.headers["x-autolister-extension-version"];
@@ -292,7 +300,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const clientHeader = req.headers["x-autolister-client"];
   const client = Array.isArray(clientHeader) ? clientHeader[0] : clientHeader;
   const mobileWebClient = getMobileWebClient(client);
-  const isMobileWebRequest = mobileWebClient === "mobile_web";
+  // Match the existing mobile wire format and owner-scoped retry store. Only
+  // the validated native route supplies platform, never an arbitrary header.
+  const isMobileWebRequest = !!platform || mobileWebClient === "mobile_web";
   const requestIdHeader = req.headers["x-autolister-request-id"];
   const mobileRequestId = Array.isArray(requestIdHeader)
     ? requestIdHeader[0]
@@ -306,7 +316,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : null;
   const hasRetryProtection = idempotencyClient !== null;
   const pricingLimitsMode = getPricingLimitsModeForClient({
-    client,
+    client: platform ? "mobile_web" : client,
     extensionVersion,
   });
 
@@ -352,12 +362,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     delete logData.fullRequestBody.generationCommitted;
     delete logData.fullRequestBody.inputPhotoReview;
     delete logData.fullRequestBody.draftLongOpenerArm;
+    if (platform) delete logData.fullRequestBody.modelPhotoSourceKey;
   }
   if (isMobileWebRequest || client === "extension") {
     // Reuse authoritative headers and the existing reporting write for both
     // clients. Legacy extensions without a request header stay unverified.
     mergeLogRequestBody(logData, {
-      client: isMobileWebRequest ? "mobile_web" : "extension",
+      client: platform ?? (isMobileWebRequest ? "mobile_web" : "extension"),
       requestId:
         typeof mobileRequestId === "string"
           ? mobileRequestId.slice(0, 80)
@@ -407,7 +418,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: "Only POST allowed" });
   }
 
-  if (isMobileWebRequest && !isMobileWebEnabled()) {
+  if (isMobileWebRequest && !platform && !isMobileWebEnabled()) {
     logData.responseStatus = 404;
     logData.processingDurationMs = Date.now() - startTime;
     logData.flaggedReason = "Mobile web app disabled";
@@ -886,7 +897,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           userEmail: user.email,
           responseStatus: 200,
           fullRequestBody: {
-            client: idempotencyClient,
+            client: platform ?? idempotencyClient,
             requestId: mobileRequestId,
             analyticsClientId,
             generationCommitted: true,
@@ -976,7 +987,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const rateLimitBody = {
       error:
         rateLimitResult.error || "Too many requests. Please try again later.",
-      code: rateLimitResult.code,
+      code:
+        platform &&
+        ["monthly_limit", "free_lifetime_limit"].includes(
+          rateLimitResult.code || "",
+        )
+          ? "credits_exhausted"
+          : rateLimitResult.code,
       currentTier: rateLimitResult.currentTier,
       nextTier: rateLimitResult.nextTier,
       limitScope: rateLimitResult.limitScope,
@@ -1099,7 +1116,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               : undefined,
           readBatchPhotos,
         );
-  if (shouldStoreDebugGenerationImages()) {
+  if (!platform && shouldStoreDebugGenerationImages()) {
     try {
       const debugImages = await storeDebugGenerationImages(imageUrls);
       if (debugImages) {
@@ -1202,8 +1219,8 @@ ${lengthInstructions}${customAiInstructionsPrompt}
 Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field) => [field, "..."])))}
         `.trim();
 
-  // Log the full prompt being sent to OpenAI
-  logData.rawPrompt = `System: ${systemPrompt}\n\nUser: ${userPrompt}\n\nImages: ${imageUrls.length} image(s)\nModel: ${selectedModel}\nImage detail: ${selectedImageDetail}`;
+  if (!platform)
+    logData.rawPrompt = `System: ${systemPrompt}\n\nUser: ${userPrompt}\n\nImages: ${imageUrls.length} image(s)\nModel: ${selectedModel}\nImage detail: ${selectedImageDetail}`;
   logData.openaiModel = selectedModel;
 
   // Check for suspicious activity
@@ -1553,8 +1570,10 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
     }
 
     // Add generated content to log
-    logData.generatedTitle = title;
-    logData.generatedDescription = description;
+    if (!platform) {
+      logData.generatedTitle = title;
+      logData.generatedDescription = description;
+    }
     logData.responseStatus = 200;
     logData.processingDurationMs = Date.now() - startTime;
 
@@ -1607,11 +1626,12 @@ Reply only in JSON: ${JSON.stringify(Object.fromEntries(listingFields.map((field
         });
       }
       deferGenerationReport(async () => {
-        logData.fullRequestBody.inputPhotoReview = buildInputPhotoReview(
-          imageUrls,
-          openAIImageUrls,
-          startTime,
-        );
+        if (!platform)
+          logData.fullRequestBody.inputPhotoReview = buildInputPhotoReview(
+            imageUrls,
+            openAIImageUrls,
+            startTime,
+          );
         await ApiLogger.logRequest(logData);
       });
       return res.status(200).json(responseBody);

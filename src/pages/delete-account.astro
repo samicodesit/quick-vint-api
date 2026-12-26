@@ -1,0 +1,139 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+
+<SiteLayout
+  minimalChrome
+  canonical="https://autolister.app/delete-account"
+  ogUrl="https://autolister.app/delete-account"
+  title="Delete your AutoLister account and data"
+  description="Request deletion of your AutoLister account and data, including guest accounts, even if you no longer have the app."
+>
+  <div class="deletion-page">
+    <header>
+      <a href="/" class="wordmark">AutoLister AI</a>
+      <a href="/privacy">Privacy Policy</a>
+    </header>
+    <main>
+      <h1>Delete your AutoLister account and data</h1>
+      <p>
+        Email us to request deletion, even if you used AutoLister as a guest
+        or no longer have the app. We process requests within 30 days.
+      </p>
+      <a class="action" href="mailto:privacy@autolister.app?subject=Delete%20my%20AutoLister%20account%20and%20data">
+        Email privacy@autolister.app
+      </a>
+
+      <h2>Help us find your account</h2>
+      <p>
+        <strong>If you signed in,</strong> write from the email address linked
+        to AutoLister if possible. If you used Apple’s Hide My Email, include
+        your Apple relay address if you know it.
+      </p>
+      <p>
+        <strong>If you were a guest,</strong> tell us whether you used Android
+        or iPhone and roughly when you used the app. Include a previous request
+        reference or store order number if available. You can contact us
+        without a purchase or reinstalling the app.
+      </p>
+      <p>
+        We may need more information to verify ownership. If we cannot identify
+        a guest account safely, we will explain what else may help. Never send
+        passwords, sign-in codes, pairing codes, full receipts or card details.
+      </p>
+      <p>
+        <strong>Still have the app?</strong> In Settings, choose Delete account
+        and confirm. This sends a request for your current account, including
+        a guest account. Copy the reference shown after confirmation in case
+        you need to follow up. You only need to submit once.
+      </p>
+
+      <h2>Stop a subscription</h2>
+      <p>
+        Deletion does not stop store billing. Cancel separately through
+        <a href="https://support.google.com/googleplay/answer/7018481?hl=en">Google Play</a>
+        or the <a href="https://support.apple.com/en-us/118428">Apple App Store</a>.
+        We cancel active Stripe subscriptions as part of account deletion.
+      </p>
+
+      <h2>What happens to your data</h2>
+      <p>
+        We remove your verified account, profile, saved model, stored listing
+        content and associated account data. You lose access to that account
+        and its remaining credits. If you only want to remove a saved model,
+        say so in your email.
+      </p>
+      <p>
+        We may retain limited billing, consent, confirmation, support and
+        withdrawal records while needed for legal obligations or claims.
+        Usage and security logs may be kept for up to two years for abuse
+        prevention, compliance or security. See our
+        <a href="/privacy#mobile-apps">mobile privacy information</a>.
+      </p>
+      <p>
+        To remove local drafts, delete them on each device or remove the app
+        and its data. Also remove any exported photos or shared copies you
+        no longer want. Deletion here leaves your Vinted listings and store
+        purchase history in place.
+      </p>
+    </main>
+  </div>
+  <style>
+    .deletion-page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 24px 64px;
+      color: var(--autolister-arch-ink, #171a1c);
+      font: 400 1rem/1.6 var(--autolister-font-ui, system-ui, sans-serif);
+      overflow-wrap: anywhere;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      min-height: 76px;
+      border-bottom: 1px solid var(--autolister-arch-line, #dedfdd);
+    }
+
+    h1 {
+      max-width: 24ch;
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      line-height: 1.12;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+      font-weight: 650;
+      margin: clamp(32px, 5vw, 48px) 0 18px;
+    }
+
+    h2 {
+      font-size: 1.375rem;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+      margin: 32px 0 12px;
+    }
+
+    p { margin: 0 0 14px; }
+    a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible { outline: 2px solid #006f68; outline-offset: 4px; }
+    .wordmark { font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+
+    .action {
+      display: inline-block;
+      border-radius: 12px;
+      background: var(--autolister-arch-action, #171a1c);
+      color: white;
+      font-weight: 600;
+      padding: 13px 20px;
+      max-width: 100%;
+      margin: 6px 0 4px;
+      text-decoration: none;
+    }
+
+    .action:hover { background: var(--autolister-arch-hover, #34413f); }
+  </style>
+</SiteLayout>

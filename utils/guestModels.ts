@@ -60,9 +60,13 @@ export async function guestPose(token: unknown) {
   if (!digest) return;
   const row = await guestStep(digest, "get");
   if (!row?.enabled || row.state !== "ready" || !row.key) return;
+  return downloadPose(row.key);
+}
+
+export async function downloadPose(key: string) {
   const { data, error } = await supabase.storage
     .from(MODEL_BUCKET)
-    .download(row.key);
+    .download(key);
   if (error || !data) return;
   return (
     "data:image/jpeg;base64," +

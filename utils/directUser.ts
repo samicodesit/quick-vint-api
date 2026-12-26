@@ -22,6 +22,23 @@ export async function getDirectUser(
     error: new Error("No active purchase for this browser."),
   };
   if (!user.id || user.email || user.phone) return denied;
+  if (user.app_metadata?.native_mobile === true) {
+    // Client metadata is never proof of payment. Keep web guest settlement
+    // and transfer credentials out of native sessions entirely.
+    if (options.guestCheckout || process.env.NATIVE_MOBILE_ENABLED !== "true")
+      return denied;
+    try {
+      const { storeMode } = await import("./nativeStore.js");
+      const { data, error } = await supabase.rpc("native_store_step", {
+        p_action: "access",
+        p_input: { owner: user.id, mode: storeMode() },
+      });
+      if (!error && data?.paid === true) return auth;
+    } catch {
+      // Migration or database unavailable. An unverified identity never pays.
+    }
+    return denied;
+  }
   const { localGuestCheckoutEnabled } = await import("./guestCheckout.js");
   if (!localGuestCheckoutEnabled()) return denied;
   if (options.guestCheckout) return auth;

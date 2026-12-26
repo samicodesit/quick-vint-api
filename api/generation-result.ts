@@ -12,6 +12,14 @@ import { validateStoredResponse } from "../utils/mobileGenerationIdempotency";
 
 /** Read-only recovery. Never claims an operation, reserves usage, or calls AI. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  return recoverGeneration(req, res);
+}
+
+export async function recoverGeneration(
+  req: VercelRequest,
+  res: VercelResponse,
+  platform?: "ios" | "android",
+) {
   res.setHeader("Cache-Control", "private, no-store");
   try {
     await runUsageCors(req, res);
@@ -23,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method Not Allowed" });
   }
-  if (!isMobileWebEnabled())
+  if (!platform && !isMobileWebEnabled())
     return res.status(404).json(MOBILE_WEB_DISABLED_RESPONSE);
   const authorization = req.headers.authorization;
   const token =
@@ -80,7 +88,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         userEmail: user.email,
         responseStatus: 200,
         fullRequestBody: {
-          client: "mobile_web",
+          client: platform ?? "mobile_web",
           requestId,
           generationCommitted: true,
           generationStartedAt: row.created_at,

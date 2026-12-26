@@ -142,6 +142,69 @@ it("acknowledges cleanup without waiting for a slow server-side move", async () 
   await Promise.all(reviewWork.splice(0));
 });
 
+it("keeps a native upload session owner-bound and reads only completed JPEGs in order", async () => {
+  vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
+  try {
+    const handler = (
+      await vi.importActual<typeof import("../../../api/mobile/uploads")>(
+        "../../../api/mobile/uploads",
+      )
+    ).default;
+    const { readNativeUpload } = await import("../../../api/phone-upload.js");
+    const sessionId = "172a7744-518a-45f2-9fd0-450947edabac";
+    const uploaderId = "8009d1ad-ea95-45f6-b1e6-afc8427f09c2";
+    const request = {
+      method: "POST",
+      headers: {
+        authorization: "Bearer token",
+        "x-autolister-client": "android",
+      },
+      query: {
+        sessionId,
+        uploaderId,
+        action: "open",
+        v: "2",
+        expectedCount: "2",
+        prepare: "1",
+        mode: "single",
+      },
+    };
+    const res = createResponse();
+    getUserMock.mockResolvedValue({ data: { user: { id: "owner" } } });
+    uploadMock.mockResolvedValue({ data: {}, error: null });
+    await handler(request as never, res as never);
+    expect(res.statusCode).toBe(201);
+    const marker = JSON.parse(
+      uploadMock.mock.calls
+        .find(([key]) => key === sessionId + "/_session.json")![1]
+        .toString(),
+    );
+    expect(marker).toMatchObject({
+      ownerId: "owner",
+      client: "mobile_web",
+      expectedCount: 2,
+    });
+    const files = [0, 1].map((n) =>
+      Buffer.from([255, 216, 255, 1, 2, 3, n, 255, 217]),
+    );
+    downloadMock.mockImplementation(async (path: string) => ({
+      data: path.endsWith("_session.json")
+        ? new Blob([JSON.stringify(marker)])
+        : new Blob([files[path.endsWith("000000-upload.jpg") ? 0 : 1]], {
+            type: "image/jpeg",
+          }),
+    }));
+    expect(await readNativeUpload(sessionId, "token")).toBeUndefined();
+    marker.status = "complete";
+    getUserMock.mockResolvedValueOnce({ data: { user: { id: "other" } } });
+    expect(await readNativeUpload(sessionId, "token")).toBeUndefined();
+    expect(await readNativeUpload(sessionId, "token")).toEqual(
+      files.map((b) => b.toString("base64")),
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 function createMultipartUploadRequest({
   sessionId,
   uploadOrder,

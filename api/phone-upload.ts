@@ -541,7 +541,63 @@ async function createStoredFileResponses(
   return result;
 }
 
+// Native callers may refer only to their own completed v2 upload. Resolve
+// the stored bytes in order so rotating signed URL tokens cannot change an
+// operation's input signature or be used as arbitrary remote input.
+export async function readNativeUpload(sessionId: string, token: string) {
+  if (!V2_SESSION_ID.test(sessionId)) return;
+  const {
+    data: { user },
+    error,
+  } = await getDirectUser(token);
+  if (error || !user) return;
+  const marker = await readV2Session(sessionId);
+  if (
+    !marker ||
+    marker.client !== MOBILE_WEB_CLIENT ||
+    marker.ownerId !== user.id ||
+    marker.mode !== "single" ||
+    marker.status !== "complete" ||
+    Date.parse(marker.expiresAt) <= Date.now() ||
+    !marker.expectedCount ||
+    marker.expectedCount > 10
+  )
+    return;
+  const originals: string[] = [];
+  for (let i = 0; i < marker.expectedCount; i++) {
+    const file = await supabase.storage
+      .from(UPLOAD_BUCKET)
+      .download(sessionId + "/" + getUploadStoredName(i));
+    if (
+      file.error ||
+      !file.data ||
+      file.data.size > MAX_V2_UPLOAD_BYTES ||
+      file.data.type.split(";")[0] !== "image/jpeg"
+    )
+      return;
+    const bytes = Buffer.from(await file.data.arrayBuffer());
+    if (
+      bytes[0] !== 255 ||
+      bytes[1] !== 216 ||
+      bytes[2] !== 255 ||
+      bytes.at(-2) !== 255 ||
+      bytes.at(-1) !== 217
+    )
+      return;
+    originals.push(bytes.toString("base64"));
+  }
+  return originals;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  return handlePhoneUpload(req, res);
+}
+
+export async function handlePhoneUpload(
+  req: VercelRequest,
+  res: VercelResponse,
+  native = false,
+) {
   try {
     await runMiddleware(req, res, cors);
 
@@ -559,6 +615,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       !publicUploadSessionAllowed(req.query.sessionId)
     ) {
       return res.status(400).json({ error: "Invalid sessionId" });
+    }
+
+    if (native) {
+      const { action, sessionId, expectedCount } = req.query;
+      if (
+        req.query.v !== "2" ||
+        typeof sessionId !== "string" ||
+        !V2_SESSION_ID.test(sessionId) ||
+        (action !== undefined &&
+          !["open", "status", "prepare", "complete", "cleanup"].includes(
+            String(action),
+          )) ||
+        (action === "open" && req.query.mode !== "single") ||
+        (expectedCount !== undefined &&
+          !/^([1-9]|10)$/.test(String(expectedCount)))
+      )
+        return res.status(400).json({ code: "invalid_upload" });
+      if (action !== "open") {
+        const marker = await readV2Session(sessionId);
+        if (
+          !marker ||
+          marker.client !== MOBILE_WEB_CLIENT ||
+          marker.mode !== "single"
+        )
+          return res.status(410).json({ code: "upload_unavailable" });
+        if (!(await authorizeV2Session(req, res, marker))) return;
+      }
     }
 
     if (req.query.action === "guest-open") {
@@ -581,7 +664,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (contentType.includes("multipart/form-data")) {
         return await handleUpload(req, res);
       } else if (action === "open" && req.query.v === "2") {
-        return await handleOpenV2(req, res);
+        return await handleOpenV2(req, res, native);
       } else if (action === "prepare") {
         return await handlePrepare(req, res);
       } else if (action === "complete") {
@@ -724,7 +807,11 @@ async function handleGuestOpen(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-async function handleOpenV2(req: VercelRequest, res: VercelResponse) {
+async function handleOpenV2(
+  req: VercelRequest,
+  res: VercelResponse,
+  native = false,
+) {
   const sessionId = String(req.query.sessionId || "");
   const mode = req.query.mode;
   if (
@@ -746,7 +833,9 @@ async function handleOpenV2(req: VercelRequest, res: VercelResponse) {
     return res.status(401).json({ error: "Invalid or expired token" });
   }
 
-  const client = getMobileWebClient(req.headers["x-autolister-client"]);
+  const client = native
+    ? MOBILE_WEB_CLIENT
+    : getMobileWebClient(req.headers["x-autolister-client"]);
   const batchAccess = req.headers["x-autolister-batch-access"];
   if (
     !client &&

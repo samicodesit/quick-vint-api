@@ -7,6 +7,7 @@ type RequestInit = Parameters<typeof fetch>[1];
 const createCompletion = vi.fn();
 const createResponseApi = vi.fn();
 const photoAdmission = vi.hoisted(() => vi.fn());
+vi.mock("../../../api/phone-upload", () => ({ readNativeUpload: vi.fn() }));
 vi.mock("../../../utils/listingPhotoJobs", () => ({
   startListingPhotos: photoAdmission,
 }));
@@ -355,6 +356,126 @@ describe("mobile web generation idempotency", () => {
     });
   });
 
+  it.each(["ios", "android"])(
+    "fences an authenticated %s generation and replays its job without another debit",
+    async (client) => {
+      vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
+      vi.stubEnv("MOBILE_WEB_APP_ENABLED", "false");
+      try {
+        const handler = (
+          await vi.importActual<typeof import("../../../api/mobile/generate")>(
+            "../../../api/mobile/generate",
+          )
+        ).default;
+        const photo = Buffer.from([
+          255,
+          216,
+          255,
+          ...Array(24).fill(22),
+          255,
+          217,
+        ]).toString("base64");
+        const { imageUrls, ...settings } = body;
+        const send = async (fields = {}) => {
+          const response = createResponse();
+          await handler(
+            {
+              method: "POST",
+              headers: {
+                authorization: "Bearer token",
+                "x-autolister-client": client,
+                "content-type": "application/json",
+              },
+              body: {
+                requestId,
+                photos: [photo],
+                ...settings,
+                modelPhotosEligible: true,
+                includeBackPhoto: true,
+                ...fields,
+              },
+            } as never,
+            response as never,
+          );
+          return response;
+        };
+        expect((await send({ imageUrls })).statusCode).toBe(400);
+        expect((await send({ requestId: "forged" })).statusCode).toBe(400);
+        expect(claimMobileGenerationIdempotency).not.toHaveBeenCalled();
+        photoAdmission.mockResolvedValueOnce({
+          jobId: requestId,
+          status: "queued",
+        });
+        const created = await send();
+        expect(created.statusCode).toBe(200);
+        expect(created.body.modelPhotos).toEqual({
+          jobId: requestId,
+          status: "queued",
+        });
+        expect(reserveAndBindMobileGenerationReservation).toHaveBeenCalledWith(
+          expect.objectContaining({ userId: "user-1", requestId }),
+        );
+        expect(photoAdmission.mock.calls[0][2]).toEqual([
+          "data:image/jpeg;base64," + photo,
+        ]);
+        expect(photoAdmission.mock.calls[0][4]).toMatchObject({
+          limits: expect.any(Object),
+        });
+        await Promise.all(backgroundWork.splice(0));
+        const log = logRequest.mock.calls.at(-1)?.[0];
+        expect(log.fullRequestBody).toMatchObject({
+          client,
+          requestId,
+          generationCommitted: true,
+          imageCount: 1,
+        });
+        expect(log.fullRequestBody).not.toHaveProperty("modelPhotoSourceKey");
+        expect(log).not.toHaveProperty("rawPrompt");
+        expect(log).not.toHaveProperty("generatedDescription");
+        expect(JSON.stringify(log)).not.toContain(photo);
+        claimMobileGenerationIdempotency.mockResolvedValueOnce({
+          kind: "succeeded",
+          statusCode: 200,
+          response: created.body,
+        });
+        expect((await send()).body).toEqual(created.body);
+        expect(createCompletion).toHaveBeenCalledOnce();
+        expect(commitGenerationReservationVerified).toHaveBeenCalledOnce();
+        expect(photoAdmission).toHaveBeenCalledOnce();
+        for (const code of [
+          "burst_limit",
+          "free_lifetime_limit",
+          "monthly_limit",
+          "service_unavailable",
+        ]) {
+          reserveAndBindMobileGenerationReservation.mockResolvedValueOnce({
+            allowed: false,
+            code,
+          });
+          const denied = await send();
+          expect(denied.statusCode).toBe(429);
+          expect(denied.body.code).toBe(
+            ["monthly_limit", "free_lifetime_limit"].includes(code)
+              ? "credits_exhausted"
+              : code,
+          );
+        }
+        getUser.mockResolvedValueOnce({
+          data: {
+            user: {
+              id: "user-1",
+              is_anonymous: true,
+              app_metadata: { native_mobile: true },
+            },
+          },
+        });
+        expect((await send()).statusCode).toBe(401);
+        expect(createCompletion).toHaveBeenCalledOnce();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
   async function invoke(
     headers: Record<string, string> = mobileHeaders,
     requestBody: Record<string, unknown> = body,

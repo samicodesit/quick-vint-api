@@ -4,8 +4,9 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout
   canonical="https://autolister.app/privacy"
+  ogUrl="https://autolister.app/privacy"
   title="Privacy Policy"
-  description="Privacy Policy for AutoLister AI Chrome Extension"
+  description="How AutoLister handles your data on Android, iPhone, the web, Chrome and ChatGPT, and how to request deletion."
 >
   <style>
     body {
@@ -69,24 +70,165 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       margin: 0 auto;
       margin-top: 120px;
       margin-bottom: 60px;
+      overflow-wrap: anywhere;
+    }
+
+    .policy-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      font-weight: 600;
+    }
+
+    .policy-links a {
+      padding-block: 6px;
+    }
+
+    section[id] {
+      scroll-margin-top: 100px;
+    }
+
+    #mobile-apps li {
+      margin-block: 12px;
+      list-style-type: disc;
+    }
+
+    a:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 4px;
     }
   </style>
 
-  <div class="privacy-container">
+  <main class="privacy-container">
     <h1>Privacy Policy</h1>
-    <p>Last updated: December 24, 2026</p>
+    <p>Last updated December 26, 2026</p>
     <p>
-      AutoLister AI ("we", "our", or "us") values your privacy. This Privacy
-      Policy explains how we collect, use, disclose, and safeguard your
-      information when you use our Chrome extension, web app, or ChatGPT plugin ("Product"). By using the
-      Product, you consent to the practices described in this policy. If you do
-      not agree with any term, please do not use the Product.
+      AutoLister AI (“we”, “our”, or “us”) provides the AutoLister Android
+      and iPhone apps, Chrome extension, web app and ChatGPT plugin
+      (the “Product”). This policy explains what we collect, who receives
+      it, how long we keep it and how to exercise your rights.
     </p>
+    <nav class="policy-links" aria-label="Privacy shortcuts">
+      <a href="#mobile-apps">Android and iPhone privacy</a>
+      <a href="/delete-account">Delete your account and data</a>
+    </nav>
+
+    <section id="mobile-apps" aria-labelledby="mobile-heading">
+      <h2 id="mobile-heading">Android and iPhone apps</h2>
+      <p>
+        Choose item photos with the system picker, share them into AutoLister
+        or allow camera access to take photos or scan a transfer code. You can
+        edit and write a listing on your phone without signing in. Selecting
+        a photo alone keeps it on your device.
+      </p>
+      <h3>Drafts and accounts</h3>
+      <p>
+        The app stores private copies of photos, edits, text, preferences and
+        pending work on your phone. Drafts are separate for each account.
+        Signing in can move your guest drafts to your account on that phone.
+        We do not sync this library across devices. Delete a draft to remove
+        its entry. The app removes unused copies of its photos on a later
+        startup. Signing out leaves local drafts on the device.
+      </p>
+      <p>
+        For online features such as generation or purchases, Supabase can
+        create a guest account with a random identifier. We store session
+        credentials in your device’s secure storage. You can link an account
+        using an email code, Google or Apple. We receive an account identifier,
+        your email address (which may be an Apple relay address) and any basic
+        profile information the sign-in provider supplies. Resend delivers
+        email codes. We use these details for access, linking and recovery.
+      </p>
+      <h3>AI drafts and model photos</h3>
+      <p>
+        With your permission, AutoLister sends selected item photos and
+        generation instructions to OpenAI to produce and check listing text
+        and images. We process your language, style and saved seller note
+        to prepare the draft. If you create a virtual model, we send the
+        appearance you choose, including gender, build, height, hair colour
+        and skin tone, to OpenAI. These choices describe the model. We can
+        reuse its images for future listings when you enable that feature.
+        You can withdraw AI permission in Settings. Withdrawal stops future
+        requests and leaves existing results in place.
+      </p>
+      <p>
+        Supabase stores results so you can recover interrupted work. The free
+        guest result and optional front photo are available for 24 hours from
+        the start of the draft. Scheduled cleanup clears the result and photo,
+        retaining a record that the trial was used. Paid text has a 15-minute
+        recovery window. Expired records await cleanup. Unclaimed guest models
+        expire after 24 hours. See <a href="#model-photos">model photo retention</a>
+        for saved models and paid listing images.
+      </p>
+      <h3>Sharing and desktop transfer</h3>
+      <p>
+        You choose when to copy text, save a photo, share it with another app
+        or open Vinted. For desktop transfer, scanning a code pairs the phone
+        with a browser. After you confirm, our service relays your selected
+        photos and edited text through Supabase over encrypted connections.
+        The transfer expires 15 minutes after the code is created. The extension
+        requests removal of the server copy after download. Scheduled cleanup
+        removes expired transfers. The extension keeps a preview in memory
+        until you use it or close the tab. Choosing to fill a listing sends
+        the photos to Vinted. You decide whether to publish.
+      </p>
+      <h3>Purchases</h3>
+      <p>
+        Google Play or the Apple App Store handles payment. We send a random
+        account reference to the store and verify the purchase proof. We
+        keep transaction references, products, purchase status, renewal dates
+        and credit balances to deliver purchases, restore eligible access,
+        handle refunds and prevent fraud. We do not receive card numbers.
+        The Stripe sections below apply to purchases made through Stripe.
+      </p>
+      <h3>Usage, diagnostics and reports</h3>
+      <ul>
+        <li>
+          Our hosting, authentication and API services process network
+          addresses, request times and device or app details. We use request
+          IDs, account details, settings, counts, timing and error information
+          to provide the service, troubleshoot failures and enforce limits.
+          Some limits use a hash of the network address. Server logs can also
+          contain the address itself.
+        </li>
+        <li>
+          If you enable usage statistics in Settings, we count actions such
+          as choosing photos, creating drafts, copying text, opening Vinted,
+          making purchases and marking items listed. We measure how long
+          generation takes. The service verifies your session and uses a
+          daily account-based code to avoid duplicate counts. Scheduled
+          cleanup removes prior days’ codes. We keep aggregate statistics.
+          These events exclude your photos and listing text. You can turn
+          them off in Settings.
+        </li>
+        <li>
+          On Android, Google ML Kit processes QR images and results on the
+          device. It separately sends app, device and installation identifiers
+          and technical usage, performance and error data to Google to
+          operate, secure and improve its services. The AutoLister statistics
+          setting does not control this processing.
+          <a href="https://developers.google.com/ml-kit/terms">Read about ML Kit privacy</a>.
+        </li>
+        <li>
+          If you report generated content or request account deletion, we keep
+          a private support record with your account reference, platform,
+          time, request type and any report reason or generation reference.
+          Our team uses these records to investigate reports, improve
+          safeguards and process requests. Sections 6 and 7 describe
+          retention and deletion.
+        </li>
+      </ul>
+      <p>
+        See <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a>
+        and <a href="https://policies.google.com/privacy">Google’s privacy policy</a>
+        for their handling of sign-in and store data.
+      </p>
+    </section>
 
     <h2>1. Information We Collect</h2>
     <h3>1.1 Personal Information</h3>
     <p>
-      When you sign in to the Product using an email link, email code, or Google,
+      When you sign in to the Product using an email link, email code, Apple or Google,
       we collect the following:
     </p>
     <ul>
@@ -411,8 +553,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         >.
       </li>
       <li>
-        <strong>Stripe:</strong> For subscription billing, payment processing, and
-        Customer Portal. All payment information is collected by Stripe; see <a
+        <strong>Stripe:</strong> For Stripe subscription billing, payment processing, and
+        Customer Portal. For these purchases, payment information is collected by Stripe. See <a
           href="https://stripe.com/us/privacy">Stripe’s Privacy Policy</a
         > for details.
       </li>
@@ -428,7 +570,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     </ul>
     <p>
       The Product’s Privacy Policy does not apply to third-party websites or
-      services linked from within the extension (such as Vinted or GitHub). We
+      services linked from within the Product (such as Vinted or GitHub). We
       encourage you to read their privacy policies directly.
     </p>
 
@@ -465,17 +607,16 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         Subscription” flow in Stripe, or by contacting us directly (see Section 12).
       </li>
       <li>
-        <strong>Deletion:</strong> To delete your account and all associated data,
-        send an email to <a href="mailto:privacy@autolister.app"
+        <strong>Deletion:</strong> On Android or iPhone, choose Settings, then
+        Delete account. You can also <a href="/delete-account">request deletion
+        from the web</a> or email <a href="mailto:privacy@autolister.app"
           >privacy@autolister.app</a
         >. We will process deletion requests within 30 days.
       </li>
       <li>
-        <strong>Opt-Out of Tracking:</strong> We only track usage counts and subscription
-        status necessary to enforce free‐tier limits and billing. If you do not wish
-        to have your usage tracked, you may choose not to use the AI generation feature.
-        You can still use the free features of Vinted manually without accepting the
-        extension’s terms.
+        <strong>Usage statistics:</strong> Turn off optional mobile usage statistics
+        in Settings. We still process the records needed to deliver requests,
+        enforce trial limits, protect accounts and handle purchases.
       </li>
       <li>
         <strong>Email Communications:</strong> We may send transactional emails (e.g.,
@@ -500,8 +641,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         sandboxed per extension and not accessible to other extensions.
       </li>
       <li>
-        We do not store payment card numbers; Stripe handles all payment data
-        under their strict security policies.
+        Stripe, Google Play or Apple handles your payment details. We do not
+        store payment card numbers.
       </li>
     </ul>
     <p>
@@ -563,7 +704,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     <p>
       The Product is not intended for children under the age of 13. We do not
       knowingly collect personal data from children. If you are under 13, do not
-      use the extension. If we learn that we have inadvertently collected
+      use the Product. If we learn that we have inadvertently collected
       personal information from a child under 13, we will promptly delete that
       data.
     </p>
@@ -586,5 +727,5 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       <strong>Email:</strong>
       <a href="mailto:privacy@autolister.app">privacy@autolister.app</a><br />
     </address>
-  </div>
+  </main>
 </SiteLayout>

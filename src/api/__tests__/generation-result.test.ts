@@ -2,13 +2,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   from: vi.fn(),
-  cors: vi.fn(),
   log: vi.fn(),
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: { auth: { getUser: mocks.auth }, from: mocks.from },
 }));
-vi.mock("../../../utils/usageCors", () => ({ runUsageCors: mocks.cors }));
 vi.mock("../../../utils/apiLogger", () => ({
   ApiLogger: {
     logRequest: mocks.log,
@@ -27,7 +25,6 @@ beforeEach(() => {
   filters = [];
   queryError = null;
   mocks.auth.mockResolvedValue({ data: { user: { id: "owner" } } });
-  mocks.cors.mockResolvedValue(undefined);
   row = {
     status: "succeeded",
     response_json: { title: "Dress", description: "Details" },
@@ -50,11 +47,44 @@ beforeEach(() => {
     return query;
   });
 });
+it("reads native paid operations for the same owner with the browser rollout off", async () => {
+  vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
+  vi.stubEnv("MOBILE_WEB_APP_ENABLED", "false");
+  const handler = (
+    await vi.importActual<
+      typeof import("../../../api/mobile/generation-result")
+    >("../../../api/mobile/generation-result")
+  ).default;
+  const res = {
+    status: vi.fn(),
+    json: vi.fn(),
+    setHeader: vi.fn(),
+    getHeader: vi.fn(),
+  };
+  res.status.mockReturnValue(res);
+  await handler(
+    {
+      method: "GET",
+      headers: { authorization: "Bearer token", "x-autolister-client": "ios" },
+      query: { requestId, mode: "paid" },
+    } as never,
+    res as never,
+  );
+  expect(res.json).toHaveBeenCalledWith({
+    state: "succeeded",
+    result: { title: "Dress", description: "Details" },
+  });
+  expect(filters).toContainEqual(["user_id", "owner"]);
+  expect(filters).toContainEqual(["request_id", requestId]);
+  expect(mocks.log.mock.calls[0][0].fullRequestBody.client).toBe("ios");
+  vi.unstubAllEnvs();
+});
 async function call(overrides = {}) {
   const res = {
     status: vi.fn(),
     json: vi.fn(),
     end: vi.fn(),
+    getHeader: vi.fn(),
     setHeader: vi.fn(),
   };
   res.status.mockReturnValue(res);

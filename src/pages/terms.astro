@@ -8,6 +8,7 @@ const termsPricing = getPricingTermsCopy("current");
 
 <SiteLayout
   canonical="https://autolister.app/terms"
+  ogUrl="https://autolister.app/terms"
   title="Terms of Service - AutoLister AI"
   description="AutoLister AI terms covering listing drafts, generated model photos, review responsibilities, subscriptions and consumer rights."
 >
@@ -58,7 +59,10 @@ const termsPricing = getPricingTermsCopy("current");
     h3 { font-size: 1.125rem; font-weight: 600; margin: 20px 0 10px; }
     p { margin: 12px 0; }
     a { color: var(--autolister-arch-hover, #4338ca); text-decoration: underline; text-underline-offset: 3px; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
     section, h2 { scroll-margin-top: 100px; }
+    #mobile-apps { line-height: 1.6; }
+    #mobile-apps h3 { font-size: 1.375rem; line-height: 1.3; }
     @media (max-width: 600px) {
       .terms-container { margin: 100px 16px 40px; padding: 24px 20px; }
     }
@@ -99,14 +103,15 @@ const termsPricing = getPricingTermsCopy("current");
 
   <main class="terms-container">
     <h1>Terms of Service</h1>
-    <p class="last-updated">Last updated: December 22, 2026</p>
+    <p class="last-updated">Last updated December 26, 2026</p>
     <p>{subscriptionPolicy.seller}. {subscriptionPolicy.address}. <a href="mailto:support@autolister.app">Email support</a>.</p>
 
-    <p><a href="#ai-output">AI text and photos</a> · <a href="#refunds">Cancellation and refunds</a> · <a href="#liability">Responsibility</a></p>
+    <p><a href="#mobile-apps">Android and iPhone</a> · <a href="#ai-output">AI text and photos</a> · <a href="#refunds">Cancellation and refunds</a> · <a href="#liability">Responsibility</a></p>
 
     <h2>1. Acceptance of Terms</h2>
     <p>
-      By installing, accessing, or using the AutoLister AI extension, web app, or ChatGPT plugin
+      By installing, accessing, or using the AutoLister Android or iPhone app,
+      AutoLister AI extension, web app, or ChatGPT plugin
       ("Service"), you agree to be bound by these Terms of Service ("Terms").
       This revision applies to new agreements. Existing agreements, including
       subscriptions, remain governed by the applicable terms agreed at purchase
@@ -122,12 +127,61 @@ const termsPricing = getPricingTermsCopy("current");
     <h2>2. Service Description</h2>
     <p>
       AutoLister AI provides AI-generated titles and descriptions for Vinted
-      listings through a browser extension and web app. Where available,
+      listings through our mobile apps, browser extension and web app. Where available,
       optional model features create a saved AI model and generated photos
       showing that model wearing or carrying an eligible item. The ChatGPT plugin
       transfers a draft prepared in ChatGPT into the web app. Subscription
       features have usage limits based on your plan tier.
     </p>
+
+    <section id="mobile-apps" aria-labelledby="mobile-heading">
+      <h3 id="mobile-heading">AutoLister for Android and iPhone</h3>
+      <p>
+        You can prepare a listing on your phone without signing in. Online
+        features can create a guest account. Your drafts stay on the device.
+        Save any photos or text you want to keep before removing the app.
+      </p>
+      <p>
+        <strong>AI drafts.</strong> The free guest draft, where available,
+        includes an optional front model photo for eligible items. Request it
+        within 24 hours of starting the draft. For paid listings, one credit
+        covers the draft and an eligible front photo. Choosing a back photo
+        costs one additional credit. Check the results before use. You can
+        report a problem inside the app.
+      </p>
+      <p>
+        <strong>Desktop transfer.</strong> Only scan a code on a computer you
+        trust. The code expires after 15 minutes. Transferring an existing
+        draft uses no additional generation credit. You review the item
+        before filling the listing and decide whether to publish.
+      </p>
+      <p>
+        <strong>In-app purchases.</strong> Google Play or the Apple App Store
+        shows the local price before you confirm. Packs of 10 or 30 credits
+        are one-time purchases. Starter and Pro subscriptions renew
+        automatically each month or year, depending on your selection, until
+        cancelled. Your plan allowance refreshes monthly, including on an
+        annual subscription. Unused monthly credits do not roll over.
+      </p>
+      <p>
+        <strong>Restoring access.</strong> You can link your guest account
+        after purchase. On Android, link it before reinstalling or changing
+        devices because Google Play may no longer return a redeemed pack.
+        Sign in to your linked account or choose Restore purchases for
+        eligible store purchases. Restoring access does not recover local drafts.
+      </p>
+      <p>
+        <strong>Cancellation and refunds.</strong> Use Manage plan in Settings
+        or manage your subscription through
+        <a href="https://support.google.com/googleplay/answer/7018481?hl=en">Google Play</a>
+        or <a href="https://support.apple.com/en-us/118428">Apple</a>.
+        Removing the app or deleting your account does not cancel store billing.
+        For refund requests, see the instructions from
+        <a href="https://support.google.com/googleplay/answer/2479637?hl=en">Google Play</a>
+        or <a href="https://support.apple.com/en-us/118223">Apple</a>.
+        Your statutory rights and the remedies in section 5 still apply.
+      </p>
+    </section>
 
     <section id="ai-output" aria-labelledby="ai-output-heading">
       <h3 id="ai-output-heading">AI-generated text and photos</h3>
@@ -178,7 +232,7 @@ const termsPricing = getPricingTermsCopy("current");
 
     <h2>3. Subscription Plans and Usage Limits</h2>
     <div class="highlight">
-      <strong>Current Plans:</strong>
+      <strong>Current web plans and prices</strong>
       <ul>
         <li>
           <strong>Free Trial:</strong> {
@@ -248,7 +302,7 @@ const termsPricing = getPricingTermsCopy("current");
         for serious violations, subject to applicable law and your statutory rights.
       </li>
       <li>
-        <strong>Regular Cancellation:</strong> Cancel before your next renewal to stop future charges. Access continues until the paid period ends. Unused time is not refunded except where statutory rights apply. See the <a href={`/billing-terms/${subscriptionPolicy.version}`}>subscription terms and consumer withdrawal information</a>.
+        <strong>Regular Cancellation:</strong> Cancel before your next renewal to stop future charges. Access continues until the paid period ends. Unused time is not refunded except where statutory rights apply. For web subscriptions, see the <a href={`/billing-terms/${subscriptionPolicy.version}`}>subscription terms and consumer withdrawal information</a>. See <a href="#mobile-apps">mobile purchases</a> for store instructions.
       </li>
       <li>
         <strong>AI quality complaints:</strong> If text or photos are inaccurate,
@@ -277,7 +331,7 @@ const termsPricing = getPricingTermsCopy("current");
         required before exercising that right.
       </li>
       <li>
-        <strong>Data Deletion:</strong> Account deletion is handled under our <a href="/privacy">privacy policy</a>. Limited billing, consent and support records may be retained where needed for legal obligations or claims.
+        <strong>Data Deletion:</strong> You can <a href="/delete-account">request account deletion</a> under our <a href="/privacy">privacy policy</a>. Limited billing, consent and support records may be retained where needed for legal obligations or claims.
       </li>
       <li>
         <strong>Payment Disputes:</strong> We respond with relevant, accurate

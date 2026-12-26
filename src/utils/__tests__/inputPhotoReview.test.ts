@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const storage = vi.hoisted(() => ({
@@ -6,9 +7,14 @@ const storage = vi.hoisted(() => ({
   move: vi.fn(),
   remove: vi.fn(),
   createSignedUrl: vi.fn(),
+  upload: vi.fn(),
+  log: vi.fn(),
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: { storage: { from: () => storage } },
+}));
+vi.mock("../../../utils/apiLogger", () => ({
+  ApiLogger: { logRequest: storage.log },
 }));
 const session = "00000000-0000-4000-8000-000000000001";
 const path = `${session}/000000-upload.jpg`;
@@ -18,10 +24,92 @@ beforeEach(() => {
   process.env.VERCEL_APP_SUPABASE_URL = "https://project.supabase.co";
   storage.move.mockResolvedValue({ error: null });
   storage.remove.mockResolvedValue({ error: null });
+  storage.upload.mockResolvedValue({ error: null });
   storage.createSignedUrl.mockResolvedValue({
     data: { signedUrl: "private-signed-url" },
     error: null,
   });
+});
+
+it("keeps bounded guest previews and text under the same private review deadline", async () => {
+  const { recordGuestDraftReview } =
+    await import("../../../utils/guestDraftReview.js");
+  const {
+    cleanupReviewFolder,
+    signInputPhotoReview,
+    publicUploadSessionAllowed,
+  } = await import("../../../utils/inputPhotoReview.js");
+  const photo = await sharp({
+    create: { width: 1400, height: 1000, channels: 3, background: "#395d50" },
+  })
+    .jpeg()
+    .toBuffer();
+  await recordGuestDraftReview({
+    reviewId: session,
+    trialId: "00000000-0000-4000-8000-000000000002",
+    source: "web",
+    committedAt: now,
+    photos: [photo.toString("base64"), "invalid-photo"],
+    front: photo.toString("base64"),
+    modelPhotoRequested: true,
+    titleLanguage: "en",
+    descriptionLanguage: "en",
+    title: "Green coat",
+    description: "Seller contact example@example.test",
+  });
+  expect(storage.log).toHaveBeenCalledTimes(1);
+  expect(storage.upload).toHaveBeenCalledTimes(2);
+  const [[originalPath, preview, options], [frontPath]] =
+    storage.upload.mock.calls;
+  expect(options).toEqual({ contentType: "image/webp", upsert: false });
+  expect(preview.length).toBeLessThanOrEqual(48 * 1024);
+  expect(await sharp(preview).metadata()).toMatchObject({
+    width: 960,
+    format: "webp",
+  });
+  const expires = now + 86400000;
+  const [folder, filename] = originalPath.split("/");
+  expect(publicUploadSessionAllowed(folder)).toBe(false);
+  expect(frontPath).toMatch(/-2\.webp$/);
+  const logged = storage.log.mock.calls[0][0];
+  const review = logged.fullRequestBody.inputPhotoReview;
+  expect(logged).toMatchObject({
+    endpoint: "/api/first-draft",
+    fullRequestBody: {
+      analyticsOnly: true,
+      generatedTitle: "Green coat",
+      generatedDescription: "Seller contact [email]",
+      imageCount: 2,
+      modelPhotoProduced: true,
+      inputPhotoReview: {
+        expiresAt: new Date(expires).toISOString(),
+        images: [
+          {
+            index: 0,
+            path: originalPath,
+            sha256: createHash("sha256").update(preview).digest("hex"),
+          },
+          { index: 2, path: frontPath },
+        ],
+      },
+    },
+  });
+  expect(JSON.stringify(logged)).not.toContain(photo.toString("base64"));
+  review.images.push({ ...review.images[0], path: `${folder}/../${filename}` });
+  const log = {
+    endpoint: logged.endpoint,
+    created_at: new Date(now).toISOString(),
+    full_request_body: logged.fullRequestBody,
+  };
+  expect(await signInputPhotoReview(log, expires - 20_000)).toHaveLength(2);
+  expect(storage.createSignedUrl).toHaveBeenCalledWith(originalPath, 20);
+  expect(storage.createSignedUrl).toHaveBeenCalledTimes(2);
+  expect(await signInputPhotoReview(log, expires)).toEqual([]);
+  expect(storage.createSignedUrl).toHaveBeenCalledTimes(2);
+  storage.list.mockResolvedValue({ data: [{ name: filename }], error: null });
+  expect(await cleanupReviewFolder(folder, expires - 1)).toBe(0);
+  expect(await cleanupReviewFolder(folder, expires)).toBe(1);
+  expect(storage.remove).toHaveBeenCalledWith([originalPath]);
 });
 
 it("records the exact model input hash, strips tokens, and refuses external or inline retention", async () => {

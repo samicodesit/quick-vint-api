@@ -9,6 +9,31 @@ const SESSION =
 const PHOTO = /^\d{6}-upload\.(?:jpg|jpeg|png|webp|avif|heic|heif)$/i;
 type File = { name: string; created_at?: string | null };
 type ReviewImage = { index: number; path: string; sha256: string };
+const GUEST_REVIEW_MAX_IMAGES = 11;
+
+function guestReviewFolder(expires: number) {
+  const hour = Math.floor((expires - INPUT_REVIEW_MS) / 3_600_000);
+  return `${REVIEW_PREFIX}guest-${hour}`;
+}
+
+export async function saveGuestReviewImage(
+  reviewId: string,
+  expires: number,
+  index: number,
+  bytes: Buffer,
+): Promise<ReviewImage> {
+  const path = `${guestReviewFolder(expires)}/${expires}-${reviewId}-${index}.webp`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, {
+    contentType: "image/webp",
+    upsert: false,
+  });
+  if (error) throw new Error("Guest review image upload failed");
+  return {
+    index,
+    path,
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+  };
+}
 
 export function publicUploadSessionAllowed(value: unknown) {
   return (
@@ -130,8 +155,10 @@ export async function cleanupReviewFolder(folder: string, now = Date.now()) {
       );
     })
     .map((file) => `${folder}/${file.name}`);
-  if (expired.length) {
-    const { error } = await supabase.storage.from(BUCKET).remove(expired);
+  for (let start = 0; start < expired.length; start += 100) {
+    const { error } = await supabase.storage
+      .from(BUCKET)
+      .remove(expired.slice(start, start + 100));
     if (error) throw new Error("Photo review expiry cleanup failed");
   }
   return expired.length;
@@ -140,7 +167,7 @@ export async function cleanupReviewFolder(folder: string, now = Date.now()) {
 // Admin-only caller. A readable photo is not proof until its bytes match the
 // logged sha256. Short URLs expire no later than the original upload deadline.
 export async function signInputPhotoReview(
-  log: { created_at?: string; full_request_body?: any },
+  log: { endpoint?: string; created_at?: string; full_request_body?: any },
   now = Date.now(),
 ) {
   const review = log.full_request_body?.inputPhotoReview;
@@ -157,6 +184,44 @@ export async function signInputPhotoReview(
     return [];
   const result: Array<ReviewImage & { signedUrl: string; expiresAt: string }> =
     [];
+  if (log.endpoint === "/api/first-draft") {
+    const expires = Date.parse(review.expiresAt);
+    const ttl = Math.min(300, Math.floor((limit - now) / 1000));
+    if (ttl <= 0) return [];
+    const bucket = supabase.storage.from(BUCKET);
+    for (const image of review.images.slice(0, GUEST_REVIEW_MAX_IMAGES)) {
+      if (
+        typeof image?.path !== "string" ||
+        !/^[a-f0-9]{64}$/.test(image.sha256) ||
+        !Number.isInteger(image.index) ||
+        image.index < 0 ||
+        image.index >= GUEST_REVIEW_MAX_IMAGES
+      )
+        continue;
+      const [folder, filename, extra] = image.path.split("/");
+      const suffix = `-${image.index}.webp`;
+      if (
+        extra !== undefined ||
+        folder !== guestReviewFolder(expires) ||
+        !filename?.startsWith(`${expires}-`) ||
+        !filename.endsWith(suffix) ||
+        !SESSION.test(
+          filename.slice(String(expires).length + 1, -suffix.length),
+        )
+      )
+        continue;
+      const { data, error } = await bucket.createSignedUrl(image.path, ttl);
+      if (!error && data?.signedUrl)
+        result.push({
+          index: image.index,
+          path: image.path,
+          sha256: image.sha256,
+          signedUrl: data.signedUrl,
+          expiresAt: new Date(limit).toISOString(),
+        });
+    }
+    return result;
+  }
   const cache = new Map<string, File[]>();
   for (const image of review.images.slice(0, 100)) {
     if (

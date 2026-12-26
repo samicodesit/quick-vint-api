@@ -13,6 +13,12 @@ const mocks = vi.hoisted(() => ({
   usage: vi.fn(),
   eq: vi.fn(),
   gt: vi.fn(),
+  review: vi.fn(),
+  waitUntil: vi.fn(),
+}));
+vi.mock("@vercel/functions", () => ({ waitUntil: mocks.waitUntil }));
+vi.mock("../../../utils/guestDraftReview", () => ({
+  recordGuestDraftReview: mocks.review,
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: {
@@ -109,7 +115,8 @@ beforeEach(() => {
     ],
   });
 });
-afterEach(() => {
+afterEach(async () => {
+  await Promise.all(mocks.waitUntil.mock.calls.map(([work]) => work));
   vi.unstubAllEnvs();
 });
 it("fails closed before reserving or calling a provider", async () => {
@@ -151,6 +158,22 @@ it("keeps the public trial reference separate from the claim receipt and seller 
       (result.body as { receipt: string }).receipt,
     );
     expect(JSON.stringify(log.mock.calls)).not.toContain(body.photos[0]);
+    await mocks.waitUntil.mock.calls[0][0];
+    expect(mocks.review).toHaveBeenCalledWith({
+      ...draft,
+      source: "web",
+      trialId: trial,
+      reviewId: expect.any(String),
+      committedAt: expect.any(Number),
+      photos: body.photos,
+      front: undefined,
+      modelPhotoRequested: false,
+      titleLanguage: "en",
+      descriptionLanguage: "en",
+    });
+    expect(JSON.stringify(mocks.review.mock.calls)).not.toContain(
+      (result.body as { receipt: string }).receipt,
+    );
   } finally {
     log.mockRestore();
   }
@@ -198,6 +221,16 @@ it("uses the extension’s language and writing style without accepting prompt t
   const output = await request({ ...body, preferences }, { origin });
   expect(output.chunks).toBe(" ");
   expect(output.body).toMatchObject(draft);
+  const { trackingId, receipt } = output.body as {
+    trackingId: string;
+    receipt: string;
+  };
+  expect(trackingId).toBeTruthy();
+  expect(trackingId).not.toBe(receipt);
+  await mocks.waitUntil.mock.calls[0][0];
+  expect(mocks.review).toHaveBeenCalledWith(
+    expect.objectContaining({ trialId: trackingId, source: "extension" }),
+  );
   expect(mocks.front).not.toHaveBeenCalled();
   expect(mocks.create.mock.calls[0][0].messages[0].content).toMatch(
     /title in Français.*description in English.*very short.*bulleted.*No hashtags.*No emojis/,
@@ -235,6 +268,7 @@ it("commits once and sends usable web text before attempting the optional photo"
     .mockResolvedValueOnce({ data: false });
   expect((await request(withPhoto, headers)).chunks).toBe("");
   expect(mocks.front).toHaveBeenCalledTimes(2);
+  expect(mocks.waitUntil).toHaveBeenCalledTimes(2);
 });
 
 it("uses the chosen guest model and never substitutes the example if it expires", async () => {
@@ -292,10 +326,17 @@ it("keeps guest model photos off on web and extension until explicitly requested
   );
   mocks.front.mockRejectedValueOnce(new Error("photo unavailable"));
   const fallback = await request({ ...body, preferences }, { origin });
-  expect(fallback.body).toEqual({ ...draft, receipt: expect.any(String) });
+  expect(fallback.body).toEqual({
+    ...draft,
+    receipt: expect.any(String),
+    trackingId: expect.any(String),
+  });
   const headers = { origin, accept: "application/x-ndjson" };
   const split = await request({ ...body, preferences }, headers);
-  expect(JSON.parse(split.chunks)).toMatchObject(draft);
+  expect(JSON.parse(split.chunks)).toMatchObject({
+    ...draft,
+    trackingId: expect.any(String),
+  });
   expect(split.body).toEqual({ front: body.photos[0] });
   const plain = await request(
     { ...body, preferences: { ...preferences, includeFront: false } },

@@ -17,6 +17,39 @@ it("keeps bounded photo proof until 24 hours while clearing other private eviden
         "utf8",
       ),
     );
+    const candidates = readFileSync(
+      "migrations/2026-11-29_api_log_body_retention_candidates.sql",
+      "utf8",
+    );
+    await db.exec(candidates.slice(candidates.indexOf("BEGIN;")));
+    const guest = (
+      await db.query<{ id: string }>(
+        `INSERT INTO api_logs(endpoint,response_status,created_at,full_request_body)
+         VALUES('/api/first-draft',200,now()-interval '8 hours',
+                '{"analyticsOnly":true,"inputPhotoReview":{"v":1,"images":[]},"generatedTitle":"Green coat"}')
+         RETURNING id`,
+      )
+    ).rows[0];
+    const selectCandidates = () =>
+      db.query(
+        "SELECT id FROM select_api_log_body_compaction_candidates(now(), now()-interval '6 hours', 10)",
+      );
+    expect((await selectCandidates()).rows).toEqual([]);
+    await db.query(
+      "UPDATE api_logs SET created_at=now()-interval '25 hours' WHERE id=$1",
+      [guest.id],
+    );
+    expect((await selectCandidates()).rows).toEqual([guest]);
+    await db.query("SELECT compact_api_logs_for_web_metrics($1::uuid[])", [
+      [guest.id],
+    ]);
+    expect(
+      (
+        await db.query("SELECT full_request_body FROM api_logs WHERE id=$1", [
+          guest.id,
+        ])
+      ).rows,
+    ).toEqual([{ full_request_body: null }]);
     for (const client of ["mobile_web", "extension"]) {
       const proof = {
         v: 1,

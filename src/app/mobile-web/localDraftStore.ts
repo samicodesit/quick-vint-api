@@ -26,7 +26,23 @@ type EditEvidence = {
   sequence: number;
   exposed: boolean;
   batch: boolean;
+  guest?: boolean;
 };
+function editBaseline(
+  operationId: string,
+  { title, description }: { title: string; description: string },
+  batch: boolean,
+): EditEvidence {
+  return {
+    operationId,
+    generatedAt: Date.now(),
+    original: { title, description },
+    previous: { title, description },
+    sequence: 0,
+    exposed: false,
+    batch,
+  };
+}
 type Row = Omit<Draft, "photos"> & {
   created_at: string;
   editEvidence?: EditEvidence;
@@ -142,7 +158,7 @@ function newRow(id: string, settings: DraftSettings, now: string): Row {
     updated_at: now,
   };
 }
-function setGuestText(row: Row, result: GuestText) {
+function setGuestText(row: Row, result: GuestText, batch = false) {
   if (
     !validDraftId(result.receipt) ||
     !result.title.trim() ||
@@ -155,6 +171,7 @@ function setGuestText(row: Row, result: GuestText) {
   row.description = result.description;
   row.operation_id = row.id;
   row.operation_state = "succeeded";
+  row.editEvidence = { ...editBaseline(row.id, result, batch), guest: true };
 }
 function editable(draft: Row) {
   if (busy(draft))
@@ -1109,7 +1126,7 @@ export class LocalDraftStore {
             }),
           );
           sources.forEach((photo, i) => add(photo, group.photos[i].blob));
-          if (first) setGuestText(row, first);
+          if (first) setGuestText(row, first, true);
           if (first?.front) {
             const jobId = first.receipt;
             row.modelPhotos = {
@@ -1235,24 +1252,16 @@ export class LocalDraftStore {
           }
           if (state === "succeeded")
             row.editEvidence = {
-              operationId,
-              generatedAt: Date.now(),
+              ...editBaseline(
+                operationId,
+                result,
+                data.attempts.get(draftId)?.batch || false,
+              ),
               requestedAt: data.attempts.get(draftId)?.requestedAt,
               alternatives: {
                 title: variants.title?.text,
                 description: variants.description?.text,
               },
-              original: {
-                title: result.title,
-                description: result.description,
-              },
-              previous: {
-                title: result.title,
-                description: result.description,
-              },
-              sequence: 0,
-              exposed: false,
-              batch: data.attempts.get(draftId)?.batch || false,
             };
         }
         row.operation_state = state;
@@ -1346,7 +1355,9 @@ export class LocalDraftStore {
         const context: Record<string, unknown> = {
           generationAttemptId: evidence.operationId,
           generationRequestId: evidence.operationId,
-          mode: evidence.batch ? "saved_draft_batch" : "saved_draft",
+          mode:
+            (evidence.guest ? "guest_saved_draft" : "saved_draft") +
+            (evidence.batch ? "_batch" : ""),
           titleLanguageCode: row.settings.titleLanguageCode,
           descriptionLanguageCode: row.settings.descriptionLanguageCode,
         };

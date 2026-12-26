@@ -46,6 +46,34 @@ Hourly review retains only labels, pseudonyms and aggregate conclusions locally.
 Do not save photos, signed links, raw instructions or seller copy in monitoring
 files. Review new corrections immediately rather than waiting for daily reports.
 
+## Guest first drafts
+
+Find completed guest drafts with `action=view-logs&log_type=all&search=/api/first-draft`.
+Fetch `log-detail` for the relevant row. The body contains the trial ID,
+requested languages, redacted generated title and description, input count,
+and whether a model photo was requested and produced. The admin response
+includes signed review images with zero-based input positions. The optional
+generated model photo uses the position immediately after the final input.
+
+The guest endpoint sends inline JPEGs to the model. After committing the draft,
+it makes WebP review copies of up to ten inputs and one model photo. Each copy
+is at most 960 pixels on its longest edge and 48 KiB, for up to 528 KiB per
+draft. A failed preview leaves its position missing. Review hashes identify
+the WebP evidence bytes. If small label details are illegible, leave those
+claims unverified. The existing private bucket, short admin URLs, hourly
+cleanup and log compaction enforce the 24-hour review window.
+
+Match `trialId` to `context.workspaceItemId` in `first_draft_step` events.
+The extension records native form exposure, review-only display and bounded
+title and description change flags during its existing five-minute observation
+window. A later change event with both flags false records a return to the
+generated wording. The web preview records visibility and copying. After a
+guest draft moves into the signed-in workspace, join its existing
+`generation_output_edited` snapshots on `context.generationAttemptId`.
+Those snapshots use the `guest_saved_draft` or `guest_saved_draft_batch` mode.
+External edits after copying remain unobserved. Review the wording against the
+photos before classifying a change as a factual correction.
+
 ## Release and verification
 
 Apply `migrations/2026-11-02_input_photo_review.sql` after testing and before

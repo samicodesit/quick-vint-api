@@ -469,6 +469,24 @@ it("keeps a completed guest draft through Back and a verified next-item handoff"
   expect(saved.title).toBe("Shirt");
   expect(saved.description).toBe("Blue shirt");
   expect(saved.operation_id).not.toBe(result.receipt);
+  expect(await store.claimEditObservation(saved.id, "visible")).toMatchObject({
+    generationAttemptId: item.id,
+    mode: "guest_saved_draft",
+  });
+  expect(await store.claimEditObservation(saved.id, "idle")).toBeNull();
+  await store.action("save", {
+    draftId: saved.id,
+    expectedVersion: saved.version,
+    title: "Blue linen shirt",
+  });
+  expect(await store.claimEditObservation(saved.id, "leave")).toMatchObject({
+    generationAttemptId: item.id,
+    mode: "guest_saved_draft",
+    titleChanged: true,
+    descriptionChanged: false,
+    generatedTitle: "Shirt",
+    finalTitle: "Blue linen shirt",
+  });
   store.dispose();
   expect(
     await importPhotoFirstDraft("mine", DEFAULT_DRAFT_SETTINGS, claim),

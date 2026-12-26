@@ -618,6 +618,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           mode,
           elapsedMs,
           count,
+          titleChanged,
+          descriptionChanged,
         } = context;
         const trial = raw.event === "first_draft_step";
         const extension = trial && raw.source === "extension_content";
@@ -682,6 +684,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             context: {
               entryPoint,
               ...(trial && isUuid(workspaceItemId) ? { workspaceItemId } : {}),
+              ...(extension &&
+              entryPoint === "changed" &&
+              typeof titleChanged === "boolean" &&
+              typeof descriptionChanged === "boolean"
+                ? { titleChanged, descriptionChanged }
+                : {}),
               ...(trial && ["title", "description"].includes(field)
                 ? { field }
                 : {}),

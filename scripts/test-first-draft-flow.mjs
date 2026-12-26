@@ -43,7 +43,8 @@ const title = "Black short-sleeve dress";
 const description =
   "Black dress with a gathered waist and a V-neck. The short sleeves have a slight puff at the shoulder.\n\n#BlackDress #VNeck";
 let drafts = 0,
-  claimed = 0;
+  claimed = 0,
+  trialId;
 const receipt = "123e4567-e89b-42d3-a456-426614174032";
 await context.route("**/api/first-draft", (route) => {
   const data = route.request().postDataJSON();
@@ -55,6 +56,7 @@ await context.route("**/api/first-draft", (route) => {
   }
   assert.ok(data.photos[0].startsWith("/9j/"));
   assert.equal(data.language, "en");
+  trialId = route.request().headers()["x-autolister-trial"];
   drafts++;
   if (fallback) return route.fulfill({ status: 429, json: { signIn: true } });
   return route.fulfill({
@@ -390,7 +392,9 @@ try {
         await popup.waitFor();
         const email = "seller@example.invalid";
         await popup.getByRole("textbox", { name: "Email address" }).fill(email);
-        await activate(popup.getByRole("button", { name: "Email me the link" }));
+        await activate(
+          popup.getByRole("button", { name: "Email me the link" }),
+        );
         await popup.getByRole("heading", { name: "Email sent." }).waitFor();
         assert.deepEqual(requests, [{ email, receipt, locale: "en" }]);
         await activate(popup.getByRole("button", { name: "Done" }));
@@ -418,17 +422,35 @@ try {
       await page.waitForLoadState("networkidle");
       await activate(page.getByRole("button", { name: "Back to draft" }));
       await result.waitFor();
-      await activate(
-        q(device === "desktop" ? "[data-first-save]" : "[data-first-next]"),
-      );
+      if (device === "mobile") {
+        await activate(q("[data-first-next]"));
+        await activate(q("dialog.guest-checkout[open] .guest-login"));
+      } else {
+        await activate(q("[data-first-save]"));
+      }
       await page.waitForLoadState("networkidle");
       await q("#mobile-email").fill(user.email);
       await q('[data-mobile-web="email-form"] button').click();
       await q("#mobile-otp").fill("012345");
-      await q('[data-mobile-web="verify-code"]').click();
-      if (device === "desktop")
-        await q('[data-draft-action="add-next"]:visible').waitFor();
-      else await q('[data-draft-action="new"]:visible').first().waitFor();
+      const tracked = (name) =>
+        page.waitForRequest(
+          (req) =>
+            req.url().endsWith("/api/events/track") &&
+            req.method() === "POST" &&
+            req
+              .postDataJSON()
+              ?.events?.some(
+                (event) =>
+                  event.event === name &&
+                  event.context?.generationAttemptId === trialId,
+              ),
+        );
+      const [visible] = await Promise.all([
+        tracked("generation_output_visible"),
+        q('[data-mobile-web="verify-code"]').click(),
+      ]);
+      const nextItem = q('[data-draft-action="add-next"]:visible');
+      await nextItem.waitFor();
       await page.waitForFunction(
         () => document.querySelector("#draft-editor-title")?.offsetHeight > 0,
       );
@@ -440,8 +462,43 @@ try {
       assert.equal(drafts, 1);
       assert.equal(claimed, 1);
       assert.equal(stats().generations, 0);
+      assert.equal(trialId, state.drafts[0].id);
+      assert.ok(!JSON.stringify(visible.postDataJSON()).includes(receipt));
+      const editedTitle = "Black jersey dress";
+      await q("#draft-title").fill(editedTitle);
+      await fixture.saved();
+      const advance = async () => {
+        if (device === "desktop") return activate(nextItem);
+        const [picker] = await Promise.all([
+          page.waitForEvent("filechooser"),
+          activate(nextItem),
+        ]);
+        await picker.setFiles({
+          name: "sample-front.png",
+          mimeType: "image/png",
+          buffer: await readFile(
+            new URL(
+              "../docs/qa/browser-drafts/sample-front.png",
+              import.meta.url,
+            ),
+          ),
+        });
+      };
+      const [edit] = await Promise.all([
+        tracked("generation_output_edited"),
+        advance(),
+      ]);
+      const evidence = edit
+        .postDataJSON()
+        .events.find(
+          (event) => event.event === "generation_output_edited",
+        ).context;
+      assert.equal(evidence.mode, "guest_saved_draft");
+      assert.equal(evidence.generatedTitle, title);
+      assert.equal(evidence.finalTitle, editedTitle);
+      assert.equal(evidence.descriptionChanged, false);
+      assert.ok(!JSON.stringify(evidence).includes(receipt));
       if (device === "mobile") {
-        await fixture.upload(1);
         await fixture.click("generate");
         await q('[data-draft-action="add-next"]:visible').waitFor();
         assert.equal(stats().generations, 1);

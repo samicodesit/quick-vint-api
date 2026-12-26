@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { waitUntil } from "@vercel/functions";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import OpenAI from "openai";
 import { z } from "zod";
@@ -166,12 +167,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Independent of the claim receipt. A guest may close the page before
   // receiving the result, so record the server outcome in runtime logs too.
   const trial = z.uuid().safeParse(req.headers["x-autolister-trial"]);
+  const reviewId = randomUUID();
+  const trialId = !extension && trial.success ? trial.data : reviewId;
+  const tracking = extension ? { trackingId: trialId } : {};
+  const source = extension ? "extension" : "web";
   const started = Date.now();
   let reserveMs: number | undefined;
   let textMs: number | undefined;
   let photoMs: number | undefined;
   let outcome = "unavailable";
   let reserved = false;
+  let committed:
+    | (z.infer<typeof resultSchema> & { committedAt: number })
+    | undefined;
+  let front: string | undefined;
   try {
     reserved = await step("reserve", receipt, { p_ip: ip, p_cap: cap });
     reserveMs = Date.now() - started;
@@ -261,10 +270,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!(await step("complete", receipt))) throw new Error("expired");
       reserved = false;
       outcome = "complete";
+      committed = { ...result, committedAt: Date.now() };
       if (!streaming) res.status(200);
-      res.write(JSON.stringify({ ...result, receipt }) + "\n");
+      res.write(JSON.stringify({ ...result, receipt, ...tracking }) + "\n");
     }
-    let front: string | undefined;
     if (includeFront) {
       const photoStarted = Date.now();
       const token = extension ? undefined : req.headers["x-autolister-model"];
@@ -285,7 +294,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!(await step("complete", receipt))) throw new Error("expired");
     reserved = false;
     outcome = "complete";
-    const output = { ...result, receipt, ...(front ? { front } : {}) };
+    committed = { ...result, committedAt: Date.now() };
+    const output = {
+      ...result,
+      receipt,
+      ...tracking,
+      ...(front ? { front } : {}),
+    };
     if (streaming) return res.end(JSON.stringify(output));
     return res.status(200).json(output);
   } catch {
@@ -297,13 +312,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return fallback(503);
   } finally {
     console.info("GUEST_TRIAL", {
-      source: extension ? "extension" : "web",
-      trial: trial.success ? trial.data : undefined,
+      source,
+      trial: trialId,
       outcome,
       reserveMs,
       textMs,
       photoMs,
       totalMs: Date.now() - started,
     });
+    if (committed) {
+      const evidence = {
+        ...committed,
+        reviewId,
+        trialId,
+        source,
+        photos,
+        front,
+        modelPhotoRequested: includeFront,
+        titleLanguage: titleLanguage.code,
+        descriptionLanguage: lang.code,
+      } as const;
+      waitUntil(
+        import("../utils/guestDraftReview.js")
+          .then(({ recordGuestDraftReview }) =>
+            recordGuestDraftReview(evidence),
+          )
+          .catch(() => console.warn("GUEST_DRAFT_REVIEW_UNAVAILABLE")),
+      );
+    }
   }
 }

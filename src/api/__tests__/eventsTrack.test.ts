@@ -1595,10 +1595,13 @@ describe("events tracking endpoint", () => {
         "checkout_click",
         "payment_verified",
         "filled",
+        "changed",
       ].map((entryPoint, i) => ({
         ...draftEvent,
         id: "c423926a-35a6-4bf5-8027-8ab335c7223" + i,
-        source: entryPoint === "filled" ? "extension_content" : "mobile_web",
+        source: ["filled", "changed"].includes(entryPoint)
+          ? "extension_content"
+          : "mobile_web",
         extensionVersion: "1.4.63",
         context: {
           ...draftEvent.context,
@@ -1609,6 +1612,9 @@ describe("events tracking endpoint", () => {
           method: "private",
           count: 200,
           mode: "single",
+          titleChanged: true,
+          descriptionChanged: false,
+          finalTitle: "private seller edit",
           email: "private@example.test",
         },
       }));
@@ -1645,6 +1651,16 @@ describe("events tracking endpoint", () => {
         tracked.find((r) => r.full_request_body.context.entryPoint === "filled")
           .full_request_body.source,
       ).toBe("extension_content");
+      for (const { full_request_body: body } of tracked) {
+        if (body.context.entryPoint === "changed") {
+          expect(body.context).toMatchObject({
+            titleChanged: true,
+            descriptionChanged: false,
+          });
+        } else {
+          expect(body.context).not.toHaveProperty("titleChanged");
+        }
+      }
       const handoffs = (
         await db.query<any>(
           "SELECT user_id, ip_address, user_agent, full_request_body FROM api_logs WHERE endpoint='/event/photo_first_auth_gate'",

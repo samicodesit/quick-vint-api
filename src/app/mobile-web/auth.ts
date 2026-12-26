@@ -209,6 +209,17 @@ export async function requestMagicLink(email: string) {
   return body;
 }
 
+export function magicLinkErrorMessage(error: unknown): string {
+  return uiText(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "invalid_email"
+      ? "Enter a valid email address."
+      : "Could not send a code. Try again.",
+  );
+}
+
 export async function verifyEmailOtp(
   email: string,
   token: string,

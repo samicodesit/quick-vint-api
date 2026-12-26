@@ -28,6 +28,7 @@ import { activateMobileSheet } from "./sheet";
 import { animateSurface } from "./surfaceMotion";
 import {
   getBrowserSession,
+  magicLinkErrorMessage,
   requestMagicLink,
   signInWithGoogle,
   signOutBrowser,
@@ -2031,15 +2032,11 @@ export function mountMobileWebApp(
           asElement<HTMLInputElement>(root, "#mobile-otp")?.focus();
           syncCodeSlots();
         })
-        .catch(() => {
+        .catch((error) => {
           if (disposed) return;
           if (codeForm && !codeForm.hidden)
-            codeStatus(
-              uiText("Could not send a code. Try again."),
-              true,
-              false,
-            );
-          else authStatus(uiText("Could not send a code. Try again."), true);
+            codeStatus(magicLinkErrorMessage(error), true, false);
+          else authStatus(magicLinkErrorMessage(error), true);
         })
         .finally(() => {
           if (submit && !disposed) submit.disabled = false;

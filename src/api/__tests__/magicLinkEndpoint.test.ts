@@ -280,6 +280,42 @@ describe("magic link endpoint", () => {
     expect(resendSendMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    "seller@example",
+    "seller@",
+    "@example.com",
+    "seller@@example.com",
+    "seller name@example.com",
+  ])(
+    "rejects malformed email %s before creating a link or attempting delivery",
+    async (email) => {
+      const res = await invokeMagicLink({ body: { email } });
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toEqual({
+        error: "A valid email address is required",
+        code: "invalid_email",
+      });
+      expect(generateLinkMock).not.toHaveBeenCalled();
+      expect(resendSendMock).not.toHaveBeenCalled();
+      expect(reportCriticalEndpointFailureMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    "seller+draft@example.co.uk",
+    "seller.name@sub.example.com",
+    "seller@xn--bcher-kva.example",
+  ])("preserves valid public email %s", async (email) => {
+    const res = await invokeMagicLink({ body: { email } });
+    expect(res.statusCode).toBe(200);
+    expect(generateLinkMock).toHaveBeenCalledWith(
+      expect.objectContaining({ email }),
+    );
+    expect(resendSendMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: [email] }),
+    );
+  });
+
   it("retains input validation for native Firefox email requests", async () => {
     const res = await invokeMagicLink({
       headers: {

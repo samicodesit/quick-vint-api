@@ -337,7 +337,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  if (!email || typeof email !== "string" || !email.includes("@")) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     await logMagicLinkAttempt({
       req,
       email,
@@ -345,7 +345,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       startedAt,
       error: "invalid_email",
     });
-    return res.status(400).json({ error: "A valid email address is required" });
+    return res.status(400).json({
+      error: "A valid email address is required",
+      code: "invalid_email",
+    });
   }
 
   const emailBlockReason = getAuthEmailBlockReason(email);

@@ -191,6 +191,37 @@ describe("mobile web browser authentication", () => {
     });
   });
 
+  it("keeps invalid-email guidance distinct from a temporary delivery failure", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: "A valid email address is required",
+            code: "invalid_email",
+          }),
+          { status: 400 },
+        ),
+      ),
+    );
+    const { requestMagicLink, magicLinkErrorMessage } =
+      await import("../auth.js");
+    const failure = await requestMagicLink("seller@example").catch(
+      (error) => error,
+    );
+    expect(failure).toMatchObject({ code: "invalid_email", status: 400 });
+    expect(magicLinkErrorMessage(failure)).toBe("Enter a valid email address.");
+    expect(magicLinkErrorMessage(new Error("network"))).toBe(
+      "Could not send a code. Try again.",
+    );
+    expect(
+      magicLinkErrorMessage({
+        code: "magic_link_http_502",
+        message: "provider details",
+      }),
+    ).toBe("Could not send a code. Try again.");
+  });
+
   it("exposes the browser session, refresh, and sign-out operations", async () => {
     const { getBrowserSession, refreshBrowserSession, signOutBrowser } =
       await import("../auth.js");

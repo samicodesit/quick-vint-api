@@ -6,7 +6,12 @@ import { trackMobileEvent } from "./analytics";
 
 export function mountGuestExpress(
   dialog: HTMLDialogElement,
-  choice: { id: string; mode: "monthly" | "annual" | "once"; itemId?: string },
+  choice: {
+    id: string;
+    mode: "monthly" | "annual" | "once";
+    itemId?: string;
+    draftReceipt?: string;
+  },
   setBusy: (busy: boolean) => void,
   busy: () => boolean,
 ) {

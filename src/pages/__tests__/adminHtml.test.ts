@@ -409,6 +409,12 @@ function buildAdminHarness() {
               { at: now, state: "failed" },
             ],
           },
+          guestOrders24h: 4,
+          guestConversion: {
+            since: "2026-06-18T12:00:00Z",
+            completed: 48,
+            paid: 3,
+          },
           members: { active: 1, completed: 1, previousCompleted: 0, hourly },
           signups: { count: 0 },
           payments: null,
@@ -575,6 +581,7 @@ function buildAdminHarness() {
     context: context as typeof context & {
       getInitialAdminView: () => string;
       salesMarkup: (payments: unknown) => { metric: string; detail: string };
+      guestConversionMarkup: (stats: unknown) => string;
       loadView: (view: string) => Promise<void>;
       showLogDetails: (id: string) => Promise<void>;
       showLogImagePreview: (logId: string, index: number) => void;
@@ -980,7 +987,21 @@ describe("admin HTML", () => {
       context.fetchCalls.filter((url) => url.includes("action=overview")),
     ).toHaveLength(1);
     expect(content.innerHTML).toContain("Guest trials");
-    expect(content.innerHTML).toContain("Account linked");
+    expect(content.innerHTML).toContain("Draft claimed");
+    expect(content.innerHTML).toContain("Guest purchases in 24h <b>4</b>");
+    expect(content.innerHTML).toContain("Guest conversion");
+    expect(content.innerHTML).toContain("Since 18 Jun 2026");
+    expect(content.innerHTML).toContain("6.25%");
+    expect(content.innerHTML).toContain("3 of 48 free drafts led to a sale");
+    expect(context.guestConversionMarkup(null)).toContain(
+      "Conversion unavailable",
+    );
+    expect(context.guestConversionMarkup({ completed: 0, paid: 0 })).toContain(
+      "No tracked drafts yet",
+    );
+    expect(context.guestConversionMarkup({ completed: 1, paid: 0 })).toContain(
+      "0%",
+    );
     expect(content.innerHTML).toContain("1 failed");
     expect(content.innerHTML).toContain("1 guest draft");
     expect(content.innerHTML).toContain("1 account draft");
@@ -1332,6 +1353,7 @@ describe("admin HTML", () => {
       id: "device-owner",
       email: null,
       guest_checkout_email: "guest<qa>@example.test",
+      guest_purchase_status: "device",
       acquisition_source: "unknown",
       email_can_contact: false,
     };
@@ -1340,16 +1362,33 @@ describe("admin HTML", () => {
       context.renderUserMobileCard,
     ]) {
       const html = render(guest);
-      expect(html).toContain('title="Stripe checkout email">Guest</span>');
+      expect(html).toContain(">Device only</span>");
       expect(html).toContain("guest&lt;qa&gt;@example.test");
       expect(html).not.toContain("Unknown");
       expect(html).toContain("openLogsForUser('device-owner', '', 'all')");
       expect(html).toContain(
         "sendReviewRequest('', false, 'No email address')",
       );
-      expect(render({ ...guest, email: "member@example.test" })).not.toContain(
-        ">Guest</span>",
-      );
+      const member = render({
+        ...guest,
+        email: "member@example.test",
+        guest_purchase_status: "linked",
+      });
+      expect(member).toContain(">Account linked</span>");
+      expect(member).not.toContain(">Device only</span>");
+      expect(member).not.toContain("guest&lt;qa&gt;");
+      const old = render({
+        ...guest,
+        guest_checkout_email: null,
+        guest_purchase_status: "transferred",
+      });
+      expect(old).toContain("Transferred guest session");
+      expect(old).not.toContain(">Account linked</span>");
+      expect(old).not.toContain(">Free</span>");
+      const wallet = render({ ...guest, usage: { month: 1, pack_credits: 6 } });
+      expect(wallet).toContain("Credit pack");
+      expect(wallet).toContain("6</strong> credits left");
+      expect(wallet).not.toContain(">Month</span>");
       expect(render({ ...guest, acquisition_source: "google" })).toContain(
         "Acquisition channel: Google",
       );
@@ -1357,6 +1396,22 @@ describe("admin HTML", () => {
     expect(context.renderUserMobileCard(guest)).toContain(
       ">Checkout email</span>",
     );
+  });
+
+  it("omits a daily bar when the plan has no daily limit", () => {
+    const { context } = buildAdminHarness();
+    for (const render of [
+      context.renderUserRow,
+      context.renderUserMobileCard,
+    ]) {
+      const user = { id: "guest", usage: { month: 10, day: null } };
+      const html = render({ ...user, max_limits: { month: 250, day: null } });
+      expect(html).not.toContain(">Day</span>");
+      expect(html).toContain("10/250");
+      expect(
+        render({ ...user, max_limits: { month: 250, day: 25 } }),
+      ).toContain("0/25");
+    }
   });
 
   it("hides review request action after the one-time email was sent", () => {

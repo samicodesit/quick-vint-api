@@ -436,6 +436,36 @@ async function dailySales(now: number) {
   return summarizeSales(guests, events, purchases);
 }
 
+// Guest orders include subscription checkouts. Never add this count to the
+// sales breakdown, which already counts the corresponding Stripe invoices.
+async function guestOrders(now: number) {
+  return exact(
+    supabase
+      .from("guest_checkouts")
+      .select("paid_at", head)
+      .like("session_id", "cs\\_live\\_%")
+      .gte("paid_at", iso(now - day))
+      .lt("paid_at", iso(now)),
+  );
+}
+
+async function guestConversion() {
+  const { data, error } = await supabase.rpc("first_draft_conversion_stats");
+  if (error || !data) return null;
+  const { completed, paid, since } = data;
+  if (
+    !Number.isSafeInteger(completed) ||
+    !Number.isSafeInteger(paid) ||
+    paid < 0 ||
+    paid > completed ||
+    (since !== null &&
+      (typeof since !== "string" || !Number.isFinite(Date.parse(since)))) ||
+    (completed > 0 && !since)
+  )
+    return null;
+  return { completed, paid, since };
+}
+
 async function lastDay(table: string, field: string, now: number) {
   const count = await exact(
     supabase
@@ -466,6 +496,8 @@ export async function getAdminOverview() {
   const unavailable = () => null;
   const [
     guest,
+    guestOrders24h,
+    guestConversionStats,
     members,
     signups,
     payments,
@@ -475,6 +507,8 @@ export async function getAdminOverview() {
     reviewed,
   ] = await Promise.all([
     guestDrafts(now).catch(unavailable),
+    guestOrders(now).catch(unavailable),
+    guestConversion().catch(unavailable),
     memberDrafts(now).catch(unavailable),
     lastDay("profiles", "created_at", now).catch(unavailable),
     dailySales(now).catch(unavailable),
@@ -486,6 +520,8 @@ export async function getAdminOverview() {
   return {
     asOf: iso(now),
     guest,
+    guestOrders24h,
+    guestConversion: guestConversionStats,
     members,
     signups,
     payments,

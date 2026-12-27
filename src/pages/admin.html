@@ -1859,6 +1859,9 @@
         .ov-outcomes span:first-child:before { background:#278064; }
         .ov-outcomes span:nth-child(2):before { background:#d99625; }
         .ov-outcomes span:nth-child(3):before { background:#dc5038; }
+        .ov-conversion { margin:14px 0 0; padding:12px 0; border-top:1px solid var(--border-color); }
+        .ov-conversion b { color:var(--fir); font:600 24px/1.2 var(--heading); letter-spacing:-.03em; }
+        .ov-conversion .ov-keys { margin-top:4px; }
         .ov-day .ov-bars { height:48px; background:none; border-color:#ffffff30; }
         .ov-day .ov-slot { padding-inline:2px; }
         .ov-day .ov-stack,.ov-day .ov-slot.selected .ov-stack { background:#8baba7; border-radius:2px 2px 0 0; }
@@ -2566,7 +2569,7 @@
                 const ago = mins < 1 ? 'Just now' : mins < 60 ? mins + 'm ago' : Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm ago';
                 let outcome = 'Pending', tone = 'wait', path = 'M12 6v6l4 2';
                 if (item.state === 'complete' || item.state === 'claimed') {
-                    outcome = item.state === 'claimed' ? 'Account linked' : 'Completed';
+                    outcome = item.state === 'claimed' ? 'Draft claimed' : 'Completed';
                     tone = 'ok';
                     path = 'm5 12 4 4 10-10';
                 } else if (item.state === 'failed') {
@@ -2579,6 +2582,17 @@
                 return `<li><span class="ov-result ${tone}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></span>
                     <strong>${outcome}</strong><time datetime="${new Date(at).toISOString()}">${overviewTime(at)}</time><span>${ago}</span></li>`;
             }).join('') + '</ol>';
+        }
+
+        function guestConversionMarkup(stats) {
+            const date = stats?.since && new Date(stats.since).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+            const title = `<div class="ov-head"><h4>Guest conversion</h4>${date ? '<span>Since '+date+'</span>' : ''}</div>`;
+            let result = stats ? 'No tracked drafts yet' : 'Conversion unavailable';
+            if (stats?.completed > 0) {
+                const rate = (stats.paid / stats.completed).toLocaleString('en-GB', { style:'percent', maximumFractionDigits:2 });
+                result = `<b>${rate}</b><span>${overviewCount(stats.paid)} of ${overviewCount(stats.completed)} free ${stats.completed === 1 ? 'draft' : 'drafts'} led to a sale</span>`;
+            }
+            return `<div class="ov-conversion">${title}<div class="ov-keys">${result}</div></div>`;
         }
 
         function overviewGraph(guest, members, now) {
@@ -2840,6 +2854,8 @@
                     <section class="ov-panel ov-guests">
                         <div class="ov-head"><h3>Guest trials</h3><span>${count(guest?.started)} in 24h</span></div>
                         ${guest?`<div class="ov-outcomes"><span>${count(guest.completed)} completed</span><span>${count(guest.pending)} pending</span><span>${count(guest.failed)} failed</span></div>`:''}
+                        <div class="ov-keys">Guest purchases in 24h <b>${count(data.guestOrders24h)}</b></div>
+                        ${guestConversionMarkup(data.guestConversion)}
                         ${overviewGuestList(guest,now)}
                     </section>
                 </div>
@@ -2848,6 +2864,7 @@
             <p>Visitors are distinct browsers with an ID. Views include public pages and the web app. Clicks count links to the Chrome Store or web app, not installs. The source comes from the current visit. Missing referrers can look like direct traffic.</p>
             <p>Reddit ads count tracked browsers from paid Reddit links in this period. Tried and got a draft count their guest web attempts and results, excluding extension activity. Blockers can hide visits. Charts use your local time.</p>
             <p>Sales are gross payments before fees and refunds. Paid packs and subscription invoices count once. Subscriptions include renewals. Currencies stay separate.</p>
+            <p>Guest purchases include packs and new subscriptions, even without a free draft. Conversion counts each completed guest draft once and only includes payments matched to that draft.</p>
             <p>Trials count first draft requests without sign-in. Account drafts include paid guest wallets. Active accounts generated a draft. New accounts can include wallets. Issues include open and acknowledged blockers seen in the last 24 hours.</p></details>`;
         }
 
@@ -4638,9 +4655,10 @@
         }
 
         function renderAccountChips(u) {
+            if (u.guest_purchase_status === 'transferred') return '';
             const tier = normalizeAdminPlanValue(u.subscription_tier);
             const status = normalizeAdminStatusValue(u.subscription_status);
-            const tierLabel = titleCaseAdminLabel(tier);
+            const tierLabel = tier === 'free' && u.usage?.pack_credits > 0 ? 'Credit pack' : titleCaseAdminLabel(tier);
             const statusLabel = titleCaseAdminLabel(status);
             const shouldShowStatus = status !== tier && status !== 'unknown';
             const chips = [
@@ -4711,25 +4729,29 @@
         }
 
         function renderUsage(u) {
+            if (u.guest_purchase_status === 'transferred') return '';
             const usage = u.usage || {};
             const max = u.max_limits || {};
             const day = usage.day || 0;
-            const month = usage.month || u.api_calls_this_month || 0;
+            const month = usage.month ?? u.api_calls_this_month ?? 0;
             const dayMax = max.day || 0;
             const monthMax = max.month || 0;
             const dayPercent = Math.min(100, usage.day_percent || 0);
             const monthPercent = Math.min(100, usage.month_percent || 0);
             const packCredits = Math.max(0, Number(usage.pack_credits || 0));
+            if (u.guest_purchase_status === 'device' && normalizeAdminPlanValue(u.subscription_tier) === 'free') {
+                return `<strong>${packCredits}</strong> ${packCredits === 1 ? 'credit' : 'credits'} left`;
+            }
 
             return `
                 <div class="usage-stack">
-                    <div class="usage-row">
+                    ${dayMax ? `<div class="usage-row">
                         <span>Day</span>
                         <span class="usage-bar"><span class="usage-fill ${usageFillClass(dayPercent)}" style="--usage-width: ${dayPercent}%"></span></span>
-                        <strong>${day}/${dayMax || '-'}</strong>
-                    </div>
+                        <strong>${day}/${dayMax}</strong>
+                    </div>` : ''}
                     <div class="usage-row">
-                        <span>Month</span>
+                        <span>${u.subscription_tier === 'free' ? 'Trial' : 'Month'}</span>
                         <span class="usage-bar"><span class="usage-fill ${usageFillClass(monthPercent)}" style="--usage-width: ${monthPercent}%"></span></span>
                         <strong>${month}/${monthMax || '-'}</strong>
                     </div>
@@ -4776,9 +4798,14 @@
         }
 
         function renderUserIdentity(u, guestEmail) {
+            if (u.guest_purchase_status === 'transferred') return '<span class="text-muted">Transferred guest session</span>';
             const email = escapeHtml(u.email || guestEmail || 'Unknown');
-            const guest = guestEmail ? '<span class="badge badge-neutral" title="Stripe checkout email">Guest</span>' : '';
-            return `<span>${email}</span>${guest}${renderAcquisitionBadge(u, Boolean(guestEmail))}${renderWebAppBadge(u)}`;
+            const status = guestEmail || u.guest_purchase_status === 'device'
+                ? '<span class="badge badge-neutral" title="Guest purchase on the checkout device">Device only</span>'
+                : u.guest_purchase_status === 'linked'
+                    ? '<span class="badge badge-success" title="Guest purchase linked to a verified account">Account linked</span>'
+                    : '';
+            return `<span>${email}</span>${status}${renderAcquisitionBadge(u, Boolean(status))}${renderWebAppBadge(u)}`;
         }
 
         function renderUserRow(u) {
@@ -4819,7 +4846,7 @@
             return `
                 <div class="mobile-card">
                     <div class="mobile-card-row">
-                        <span class="mobile-card-label">${guestEmail ? 'Checkout email' : 'Email'}</span>
+                        <span class="mobile-card-label">${guestEmail ? 'Checkout email' : u.guest_purchase_status === 'transferred' ? 'Status' : 'Email'}</span>
                         <span class="mobile-card-value user-identity" style="font-weight: 600; word-break: break-all;">${renderUserIdentity(u, guestEmail)}</span>
                     </div>
                     <div class="mobile-card-row">
@@ -4830,13 +4857,13 @@
                         <span class="mobile-card-label">IP</span>
                         <span class="mobile-card-value">${ip}</span>
                     </div>` : ''}
-                    <div class="mobile-card-row">
+                    ${u.guest_purchase_status === 'transferred' ? '' : `<div class="mobile-card-row">
                         <span class="mobile-card-label">Plan</span>
                         <span class="mobile-card-value">
                             ${renderAccountChips(u)}
                         </span>
                     </div>
-                    <div style="margin: 0.85rem 0;">${renderUsage(u)}</div>
+                    <div style="margin: 0.85rem 0;">${renderUsage(u)}</div>`}
                     <div class="mobile-card-row">
                         <span class="mobile-card-label">Joined</span>
                         <span class="mobile-card-value">${formatDateTime(u.created_at)}</span>

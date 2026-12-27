@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, afterAll, beforeEach, it, expect, vi } from "vitest";
@@ -422,7 +422,7 @@ async function admitDevice() {
   mocks.user.mockResolvedValue({ data: { user } });
   return user;
 }
-async function recoverToMember() {
+async function recoverToMember(freshSignIn = false) {
   mocks.user.mockResolvedValue({
     data: { user: { id: owner, email, email_confirmed_at: "2026-01-01" } },
   });
@@ -430,6 +430,8 @@ async function recoverToMember() {
     typeof import("../../../utils/guestRecovery")
   >("../../../utils/guestRecovery");
   mocks.recover.mockImplementation(recovery.recoverGuestPurchases);
+  const body = freshSignIn ? { action: "claim" } : claim;
+  expect((await request(body, auth)).body).toEqual({ claimed: true });
   expect((await request(claim, auth)).body).toEqual({ claimed: true });
 }
 it.each(["web", "extension", "express"])(
@@ -453,7 +455,11 @@ it.each(["web", "extension", "express"])(
       open(params),
     );
     mocks.create.mockImplementation(async (params) => open(params));
-    const result = await request({ ...directPack, express }, origin);
+    const draftReceipt = randomUUID();
+    const result = await request(
+      { ...directPack, express, draftReceipt },
+      origin,
+    );
     expect(result.code).toBe(200);
     expect(result.body).toEqual({
       requestId: start.requestId,
@@ -465,6 +471,17 @@ it.each(["web", "extension", "express"])(
     const args = express
       ? mocks.raw.mock.calls[0].slice(2)
       : mocks.create.mock.calls[0];
+    const draftDigest = createHash("sha256").update(draftReceipt).digest("hex");
+    expect(mocks.rpc.mock.calls).toContainEqual([
+      "direct_guest_step",
+      expect.objectContaining({
+        p_action: "start",
+        p_input: expect.objectContaining({ draftDigest }),
+      }),
+    ]);
+    expect(JSON.stringify(mocks.rpc.mock.calls)).not.toContain(draftReceipt);
+    expect(JSON.stringify(args)).not.toContain(draftDigest);
+    expect(JSON.stringify(args)).not.toContain(draftReceipt);
     expect(args[1].idempotencyKey).toBe("direct_checkout:" + start.requestId);
     expect(args[0].customer_creation).toBe("always");
     expect(args[0].customer).toBeUndefined();
@@ -516,8 +533,8 @@ it.each(["web", "extension", "express"])(
       request(payload, auth),
     ]);
     expect(attempts.map((r) => r.body)).toEqual([
-      { claimed: true },
-      { claimed: true },
+      { claimed: true, checkoutEmail: email },
+      { claimed: true, checkoutEmail: email },
     ]);
     expect(await profile()).toMatchObject({
       id: user.id,
@@ -538,7 +555,7 @@ it.each(["web", "extension", "express"])(
       metadata: {},
       livemode: false,
     });
-    await recoverToMember();
+    await recoverToMember(source === "web");
     expect(
       (
         await db.query(
@@ -552,6 +569,49 @@ it.each(["web", "extension", "express"])(
     expect(mocks.notify).not.toHaveBeenCalled();
   },
 );
+
+it("uses the verified session on checkout return and never activates the same order on another device", async () => {
+  vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
+  await account();
+  mocks.create.mockImplementationOnce(async (params) => ({
+    ...session(),
+    customer: null,
+    metadata: params.metadata,
+    payment_status: "unpaid",
+    status: "open",
+  }));
+  expect((await request(directPack, web)).code).toBe(200);
+  const paid = directReceipt(true, mocks.create.mock.calls[0][0].metadata);
+  mocks.retrieve.mockResolvedValue(paid);
+  expect(await event("checkout.session.completed", paid)).toBe(200);
+  const headers = { ...web, ...auth };
+  mocks.user.mockResolvedValueOnce({ data: { user: { id: owner, email } } });
+  expect((await request(claim, headers)).code).toBe(401);
+  mocks.user.mockResolvedValueOnce({
+    data: {
+      user: {
+        id: owner,
+        email: "unrelated@fixture.invalid",
+        email_confirmed_at: "2026-01-01",
+      },
+    },
+  });
+  expect((await request(claim, headers)).body).toEqual({
+    code: "email_mismatch",
+  });
+  expect(await profile()).toMatchObject({ pack_credits: 0 });
+  await recoverToMember();
+  expect(await profile()).toMatchObject({ pack_credits: 10 });
+  expect(
+    (await db.query("SELECT device_owner,claimed_by FROM guest_checkouts"))
+      .rows,
+  ).toEqual([{ device_owner: null, claimed_by: owner }]);
+  await admitDevice();
+  expect((await request({ ...claim, deviceKey }, headers)).body).toEqual({
+    code: "device_mismatch",
+  });
+  expect((await db.query("SELECT * FROM credit_ledger")).rows).toHaveLength(1);
+});
 
 it("rejects direct packs with supplied identity, subscriptions without an address, and unsupported express attempts", async () => {
   vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
@@ -575,9 +635,11 @@ it.each(["extension", "web"])(
     vi.stubEnv("MOBILE_WEB_APP_ENABLED", "true");
     const origin = source === "extension" ? {} : web;
     await account();
-    const result = await request(recurring, origin);
+    const draftReceipt = randomUUID();
+    const result = await request({ ...recurring, draftReceipt }, origin);
     expect(result.code).toBe(200);
     const params = mocks.create.mock.calls[0][0];
+    expect(JSON.stringify(params)).not.toContain(draftReceipt);
     expect(params).toMatchObject({
       mode: "subscription",
       customer: "cus_new",
@@ -618,6 +680,7 @@ it.each(["extension", "web"])(
     for (let n = 0; n < 2; n++)
       expect((await request({ ...claim, deviceKey }, auth)).body).toEqual({
         claimed: true,
+        checkoutEmail: email,
       });
     expect(
       (await db.query("select * from profiles where id=$1", [device.id]))
@@ -643,7 +706,7 @@ it.each(["extension", "web"])(
     await db.query("update profiles set api_calls_this_month=3 where id=$1", [
       device.id,
     ]);
-    await recoverToMember();
+    await recoverToMember(source === "extension");
     expect(
       (await db.query("select * from profiles where id=$1", [owner])).rows[0],
     ).toMatchObject({

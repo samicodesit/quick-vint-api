@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -105,9 +105,17 @@ beforeAll(async () => {
       custom_daily_limit int,custom_monthly_limit int,custom_limit_expires_at timestamptz,paid_access_expires_at timestamptz,
       current_period_end timestamptz,is_legacy_plan boolean,api_calls_this_month int default 0,last_api_call_reset timestamptz);
     CREATE TABLE generation_reservations(user_id uuid,status text);
-    CREATE TABLE first_draft_attempts(receipt text,state text,started timestamptz);
+    ALTER TABLE profiles ADD COLUMN created_at timestamptz DEFAULT now();
+    CREATE TABLE free_trial_ip_usage(ip_key text PRIMARY KEY, used int, expires_at timestamptz DEFAULT now()+interval '2 years');
     CREATE FUNCTION claim_generation_offer(uuid,uuid) RETURNS boolean LANGUAGE sql AS 'SELECT false';
     CREATE FUNCTION dismiss_generation_offer(uuid,uuid) RETURNS boolean LANGUAGE sql AS 'SELECT false';`);
+  await db.exec(sql("2026-12-21_guest_first_draft"));
+  await db.exec(
+    sql("2026-07-22_billing_events").replace(
+      "CREATE EXTENSION IF NOT EXISTS pgcrypto;",
+      "",
+    ),
+  );
   const grants = sql("2026-06-13_pricing_entitlements");
   await db.exec(
     grants.slice(
@@ -143,6 +151,7 @@ beforeAll(async () => {
   await db.exec("rollback");
   await db.exec(sql("2026-12-25_live_guest_packs"));
   await db.exec(migration);
+  await db.exec(sql("20261227122549_guest_draft_conversions"));
 }, 30000);
 
 afterAll(async () => {
@@ -150,7 +159,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await db.exec(
-    "TRUNCATE auth.users,profiles,credit_ledger,guest_checkouts,generation_reservations",
+    "TRUNCATE auth.users,profiles,credit_ledger,guest_checkouts,generation_reservations,guest_draft_conversions,guest_draft_orders,first_draft_attempts,free_trial_ip_usage,billing_events",
   );
   await db.query(
     "insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())",
@@ -165,6 +174,10 @@ beforeEach(async () => {
 it("keeps all mutations service-only, never exposes internal functions or the legacy bypass", async () => {
   for (const name of [
     "direct_guest_step(text,jsonb)",
+    "direct_guest_step_core(text,jsonb)",
+    "first_draft_step(text,uuid,text,integer,uuid)",
+    "first_draft_step_core(text,uuid,text,integer,uuid)",
+    "first_draft_conversion_stats()",
     "guest_checkout_step(text,jsonb)",
     "has_direct_guest_subscription(text)",
     "release_web_checkout(text,uuid,text)",
@@ -177,7 +190,7 @@ it("keeps all mutations service-only, never exposes internal functions or the le
         await value("has_function_privilege($1,$2,'execute')", [role, name]),
       ).toBe(
         role === "service_role" &&
-          !name.startsWith("guest_checkout_core") &&
+          !name.includes("_core(") &&
           !name.startsWith("direct_guest_conflict"),
       );
     }
@@ -475,6 +488,150 @@ it("protects the subscription through settlement, revision, anonymous usage and 
   ).toEqual({ pending: false });
   expect(await direct("paid", planReceipt)).toEqual({ paid: true });
 });
+
+const stats = () => value("first_draft_conversion_stats()");
+async function completeGuestDraft() {
+  const id = randomUUID();
+  await db.query(
+    "insert into first_draft_attempts(receipt,ip_key,state) values ($1,$2,'pending')",
+    [id, createHash("sha256").update(randomUUID()).digest("hex")],
+  );
+  expect(await value("first_draft_step('complete',$1)", [id])).toBe(true);
+  return { id, draftDigest: createHash("sha256").update(id).digest("hex") };
+}
+
+it("attributes only settled checkouts, preserving the original receipt across retries and cleanup", async () => {
+  expect(await stats()).toEqual({
+    since: null,
+    completed: 0,
+    paid: 0,
+    checkouts: 0,
+  });
+  const first = await completeGuestDraft();
+  const second = await completeGuestDraft();
+  expect(await value("first_draft_step('complete',$1)", [first.id])).toBe(
+    false,
+  );
+  await direct("start", { ...start, draftDigest: first.draftDigest });
+  await direct("start", { ...start, draftDigest: second.draftDigest });
+  expect(await value("digest from guest_draft_orders")).toBe(first.draftDigest);
+  expect(await stats()).toMatchObject({ completed: 2, paid: 0, checkouts: 0 });
+  await direct("bind", bind);
+  expect(await stats()).toMatchObject({ completed: 2, paid: 0, checkouts: 1 });
+  await db.exec("delete from first_draft_attempts");
+  expect(await direct("paid", receipt)).toEqual({ paid: true });
+  expect(await direct("paid", receipt)).toEqual({ paid: true });
+  expect(await stats()).toEqual({
+    since: expect.any(String),
+    completed: 2,
+    paid: 1,
+    checkouts: 1,
+  });
+  const duplicate = {
+    ...start,
+    request: randomUUID(),
+    draftDigest: first.draftDigest,
+  };
+  await direct("start", duplicate);
+  const retry = {
+    ...bind,
+    request: duplicate.request,
+    session: "cs_live_second",
+  };
+  await direct("bind", retry);
+  await direct("paid", {
+    ...receipt,
+    ...retry,
+    payment: "pi_again",
+    customer: "cus_again",
+  });
+  expect(await stats()).toMatchObject({ completed: 2, paid: 1, checkouts: 1 });
+});
+
+it("requires a real draft claim on the paying device for legacy clients without a receipt at checkout", async () => {
+  const { id, draftDigest } = await completeGuestDraft();
+  await open();
+  await direct("start", { ...start, draftDigest });
+  await direct("paid", receipt);
+  await admit();
+  expect(await legacy("claim", claim)).toEqual({ claimed: true });
+  expect(await stats()).toMatchObject({ completed: 1, paid: 0, checkouts: 0 });
+  expect(
+    await value("first_draft_step('claim',$1,null,null,$2)", [id, device]),
+  ).toBe(true);
+  expect(await stats()).toMatchObject({ completed: 1, paid: 1 });
+  const later = await completeGuestDraft();
+  expect(
+    await value("first_draft_step('claim',$1,null,null,$2)", [
+      later.id,
+      device,
+    ]),
+  ).toBe(true);
+  expect(await stats()).toMatchObject({ completed: 2, paid: 1 });
+});
+
+it("counts a direct subscription once through device activation and verified account transfer", async () => {
+  const { draftDigest } = await completeGuestDraft();
+  await direct("start", { ...annual, draftDigest });
+  await direct("bind", bind);
+  await direct("paid", planReceipt);
+  await admit();
+  expect(await legacy("claim", { ...claim, ...period })).toEqual({
+    claimed: true,
+  });
+  expect(await stats()).toMatchObject({ completed: 1, paid: 1 });
+  expect(await recover({ ...planReceipt, ...period })).toEqual({
+    claimed: true,
+  });
+  expect(await stats()).toMatchObject({ completed: 1, paid: 1 });
+});
+
+it.each(["pack", "subscription"])(
+  "tracks a %s bought after claiming a guest draft at sign-in",
+  async (product) => {
+    const { id } = await completeGuestDraft();
+    expect(
+      await value("first_draft_step('claim',$1,null,null,$2)", [id, owner]),
+    ).toBe(true);
+    expect(
+      await value("first_draft_step('claim',$1,null,null,$2)", [id, device]),
+    ).toBe(false);
+    await db.query(
+      "insert into credit_ledger(user_id,type,delta,stripe_session_id,created_at) values ($1,'purchase',10,'cs_live_old',now()-interval '1 day'),($1,'purchase',10,'cs_test_skip',now())",
+      [owner],
+    );
+    expect(await stats()).toMatchObject({ completed: 1, paid: 0 });
+    if (product === "pack")
+      await db.query(
+        "insert into credit_ledger(user_id,type,delta,stripe_session_id) values ($1,'purchase',10,'cs_live_new')",
+        [owner],
+      );
+    else {
+      await db.query(
+        "update profiles set stripe_customer_id='cus_member' where id=$1",
+        [owner],
+      );
+      const invoice = (reason: string) =>
+        db.query(
+          `insert into billing_events(source,event_type,stripe_event_created_at,stripe_customer_id,stripe_subscription_id,status,billing_reason,raw_event)
+      values('stripe_webhook','invoice.payment_succeeded',now(),'cus_member','sub_member','paid',$1,'{"livemode":true,"amount_paid":1199}')`,
+          [reason],
+        );
+      await invoice("subscription_cycle");
+      expect(await stats()).toMatchObject({ paid: 0 });
+      await invoice("subscription_create");
+    }
+    expect(await stats()).toMatchObject({ completed: 1, paid: 1 });
+    const later = await completeGuestDraft();
+    expect(
+      await value("first_draft_step('claim',$1,null,null,$2)", [
+        later.id,
+        owner,
+      ]),
+    ).toBe(true);
+    expect(await stats()).toMatchObject({ completed: 2, paid: 1 });
+  },
+);
 
 const reserved = { ...annual, email };
 const customer = { request: start.request, email, customer: receipt.customer };

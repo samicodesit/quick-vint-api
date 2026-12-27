@@ -17,6 +17,7 @@ export async function createDirectCheckout(
   input: {
     request: string;
     deviceDigest: string;
+    draftDigest?: string;
     source: "web_guest" | "extension_guest";
     express: boolean;
     email?: string;

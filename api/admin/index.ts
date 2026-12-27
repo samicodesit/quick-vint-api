@@ -14,6 +14,7 @@ import {
   getEffectiveTier,
   getTierByStripePriceId,
   getTierConfigForProfile,
+  hasUnlimitedDailyLimit,
 } from "../../utils/tierConfig";
 import { buildClearAccountPauseUpdate } from "../../src/utils/accountPause";
 import {
@@ -244,6 +245,8 @@ type ProfileRow = {
   created_at: string;
   current_period_end: string | null;
   is_legacy_plan?: boolean | null;
+  seller_interval?: string | null;
+  free_trial_limit?: number | null;
   free_lifetime_generations_used?: number | null;
   pack_credits?: number | null;
   custom_daily_limit?: number | null;
@@ -270,7 +273,7 @@ type RateLimitRow = {
 };
 
 const PROFILE_SELECT =
-  "id, email, api_calls_this_month, subscription_tier, subscription_status, created_at, current_period_end, is_legacy_plan, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, abuse_notes, paused_at, paused_by, email_subscribed, unsubscribe_token, review_request_sent_at, ai_instructions, ai_style_suggestion, ai_style_suggestion_reason";
+  "id, email, api_calls_this_month, subscription_tier, subscription_status, created_at, current_period_end, is_legacy_plan, seller_interval, free_trial_limit, free_lifetime_generations_used, pack_credits, custom_daily_limit, custom_monthly_limit, custom_limit_expires_at, account_status, abuse_reason, abuse_notes, paused_at, paused_by, email_subscribed, unsubscribe_token, review_request_sent_at, ai_instructions, ai_style_suggestion, ai_style_suggestion_reason";
 
 const LOG_SELECT =
   "id, user_id, user_email, endpoint, request_method, origin, ip_address, image_urls, raw_prompt, full_request_body, generated_title, generated_description, response_status, openai_model, openai_tokens_used, openai_prompt_tokens, openai_completion_tokens, openai_cached_tokens, openai_billing:full_request_body->openaiBilling, subscription_tier, subscription_status, api_calls_count, created_at, processing_duration_ms, suspicious_activity, flagged_reason";
@@ -419,7 +422,11 @@ function hasProfileSearch(req: VercelRequest) {
   return Boolean((getQueryString(req.query.search) || "").trim());
 }
 
-function applyProfileFilters(query: any, req: VercelRequest) {
+function applyProfileFilters(
+  query: any,
+  req: VercelRequest,
+  guestIds: string[] = [],
+) {
   const search = (getQueryString(req.query.search) || "").trim();
   const tier = (getQueryString(req.query.tier) || "all").trim();
   const status = (getQueryString(req.query.status) || "all").trim();
@@ -429,9 +436,12 @@ function applyProfileFilters(query: any, req: VercelRequest) {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
         search,
       );
-    query = isUuid
-      ? query.or(`email.ilike.%${search}%,id.eq.${search}`)
-      : query.ilike("email", `%${search}%`);
+    if (isUuid) query = query.or(`email.ilike.%${search}%,id.eq.${search}`);
+    else if (guestIds.length)
+      query = query.or(
+        `email.ilike.${JSON.stringify(`%${search}%`)},id.in.(${guestIds.join(",")})`,
+      );
+    else query = query.ilike("email", `%${search}%`);
   }
 
   if (tier !== "all") query = query.eq("subscription_tier", tier);
@@ -1205,26 +1215,73 @@ async function handleGrowthStats(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-async function getGuestCheckoutEmails(users: ProfileRow[]) {
-  const guestIds = users.filter((user) => !user.email).map((user) => user.id);
-  const emails = new Map<string, string>();
-  if (!guestIds.length) return emails;
+type GuestPurchase = {
+  state: "device" | "linked" | "transferred";
+  email?: string;
+};
 
-  // The original, device-bound purchase identifies the guest. If the wallet
-  // has since been claimed by a signed-in account, omit its old guest row.
-  const { data, error } = await supabase
+function paidGuestOrders() {
+  return supabase
     .from("guest_checkouts")
     .select("device_owner, claimed_by, checkout_email")
-    .in("device_owner", guestIds)
-    .eq("billing_interval", "once")
     .not("paid_at", "is", null)
+    .not("claimed_by", "is", null)
     .is("released_at", null);
-  if (error) return emails;
-  for (const row of data || []) {
-    if (row.claimed_by === row.device_owner && row.checkout_email)
-      emails.set(row.device_owner, row.checkout_email);
+}
+
+async function getGuestPurchases(users: ProfileRow[]) {
+  const purchases = new Map<string, GuestPurchase>();
+  // Use the receipt owner even when it is on another page. An email match
+  // alone never makes an existing account the owner of a guest payment.
+  async function lookup(column: "device_owner" | "claimed_by", ids: string[]) {
+    for (let i = 0; i < ids.length; i += 50) {
+      const { data, error } = await paidGuestOrders().in(
+        column,
+        ids.slice(i, i + 50),
+      );
+      if (error) throw error;
+      for (const row of data || []) {
+        if (!row.claimed_by) continue;
+        if (column === "claimed_by") {
+          if (row.claimed_by !== row.device_owner)
+            purchases.set(row.claimed_by, { state: "linked" });
+        } else if (row.device_owner) {
+          purchases.set(
+            row.device_owner,
+            row.device_owner === row.claimed_by
+              ? { state: "device", email: row.checkout_email }
+              : { state: "transferred" },
+          );
+        }
+      }
+    }
   }
-  return emails;
+  await Promise.all([
+    lookup(
+      "device_owner",
+      users.filter((u) => !u.email).map((u) => u.id),
+    ),
+    lookup(
+      "claimed_by",
+      users.filter((u) => u.email).map((u) => u.id),
+    ),
+  ]);
+  return purchases;
+}
+
+// Exact checkout email can find the paid session even before a verified login.
+// Keep the verified account searchable independently of any guest order.
+async function guestDevicesForSearch(req: VercelRequest) {
+  const search = getQueryString(req.query.search)?.trim().toLowerCase();
+  if (!search?.includes("@") || search.length > 254) return [];
+  const { data, error } = await paidGuestOrders()
+    .eq("checkout_email", search)
+    .not("device_owner", "is", null)
+    .limit(50);
+  if (error) return [];
+  return (data || [])
+    .filter((row) => row.device_owner === row.claimed_by)
+    .map((row) => row.device_owner as string);
 }
 
 async function enrichAdminUsers(
@@ -1243,7 +1300,7 @@ async function enrichAdminUsers(
     { data: activeRateLimits },
     attributionResult,
     webActivity,
-    guestCheckoutEmails,
+    guestPurchases,
   ] = await Promise.all([
     supabase
       .from("api_logs")
@@ -1278,7 +1335,7 @@ async function enrichAdminUsers(
     )
       .then((result) => (result.error ? [] : result.data || []))
       .catch(() => []),
-    getGuestCheckoutEmails(users).catch(() => new Map<string, string>()),
+    getGuestPurchases(users).catch(() => new Map<string, GuestPurchase>()),
   ]);
 
   const webAppUsers = new Set(webActivity.map((row: any) => row.user_id));
@@ -1334,13 +1391,14 @@ async function enrichAdminUsers(
     const { unsubscribe_token: unsubscribeToken, ...safeUser } = user;
     const tierKey = getEffectiveTier(user);
     const tierConfig = getTierConfigForProfile(user, "current");
+    const trialLimit = user.free_trial_limit ?? FREE_LIFETIME_LIMIT;
     const limits = rateLimitMap.get(user.id) || [];
     const dayCount = getLimitCount(limits, "day");
     const monthCount = user.api_calls_this_month || 0;
     const maxDay = getAdminEffectiveLimit(
       user,
       "daily",
-      tierConfig.limits.daily,
+      hasUnlimitedDailyLimit(user, "current") ? null : tierConfig.limits.daily,
     );
     const maxMonth = getAdminEffectiveLimit(
       user,
@@ -1361,7 +1419,8 @@ async function enrichAdminUsers(
 
     return {
       ...safeUser,
-      guest_checkout_email: guestCheckoutEmails.get(user.id) || null,
+      guest_checkout_email: guestPurchases.get(user.id)?.email || null,
+      guest_purchase_status: guestPurchases.get(user.id)?.state || null,
       web_app_observed: webAppUsers.has(user.id),
       acquisition_source: sanitizeAttributionSource(
         attributionByUser.get(user.id)?.source,
@@ -1386,10 +1445,10 @@ async function enrichAdminUsers(
       limits,
       max_limits: {
         day: tierKey === "free" ? null : maxDay,
-        month: tierKey === "free" ? FREE_LIFETIME_LIMIT : maxMonth,
+        month: tierKey === "free" ? trialLimit : maxMonth,
       },
       usage: {
-        day: tierKey === "free" ? null : dayCount,
+        day: tierKey === "free" || maxDay === null ? null : dayCount,
         month:
           tierKey === "free"
             ? user.free_lifetime_generations_used || 0
@@ -1398,16 +1457,13 @@ async function enrichAdminUsers(
         month_percent:
           tierKey === "free"
             ? Math.round(
-                ((user.free_lifetime_generations_used || 0) /
-                  FREE_LIFETIME_LIMIT) *
-                  100,
+                ((user.free_lifetime_generations_used || 0) / trialLimit) * 100,
               )
             : monthPercent,
         month_remaining:
           tierKey === "free"
             ? Math.max(
-                FREE_LIFETIME_LIMIT -
-                  (user.free_lifetime_generations_used || 0),
+                trialLimit - (user.free_lifetime_generations_used || 0),
                 0,
               )
             : Math.max((maxMonth || 0) - monthCount, 0),
@@ -1433,6 +1489,7 @@ async function handleListUsers(req: VercelRequest, res: VercelResponse) {
     const todayStart = getQueryString(req.query.today_start);
     const todayEnd = getQueryString(req.query.today_end);
     const isProfileSearch = hasProfileSearch(req);
+    const guestIds = await guestDevicesForSearch(req).catch(() => []);
 
     if (segment === "active" && !isProfileSearch) {
       const { data: recentLogs, error: logsError } = await supabase
@@ -1494,7 +1551,7 @@ async function handleListUsers(req: VercelRequest, res: VercelResponse) {
         .select(PROFILE_SELECT)
         .order("api_calls_this_month", { ascending: false, nullsFirst: false })
         .limit(1000);
-      riskQuery = applyProfileFilters(riskQuery, req);
+      riskQuery = applyProfileFilters(riskQuery, req, guestIds);
 
       const { data: riskProfiles, error: riskError } = await riskQuery;
       if (riskError) throw riskError;
@@ -1538,7 +1595,7 @@ async function handleListUsers(req: VercelRequest, res: VercelResponse) {
         ]);
     }
 
-    query = applyProfileFilters(query, req);
+    query = applyProfileFilters(query, req, guestIds);
     query = applyProfileSort(query, sort, segment).range(
       offset,
       offset + limit - 1,

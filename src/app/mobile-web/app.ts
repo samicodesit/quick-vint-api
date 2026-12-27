@@ -1,10 +1,13 @@
 import { getAppEntryBilling, consumeGuestBuy } from "./appEntryReturn";
 import {
   readGuestPack,
+  rememberGuestReturn,
   cancelGuestPack,
   settleGuestPack,
   finishGuestPack,
   recoverWebPacks,
+  guestCheckoutEmail,
+  clearGuestReceipt,
   startGuestPack,
 } from "./guestWallet";
 import {
@@ -1081,6 +1084,9 @@ export function mountMobileWebApp(
   };
   const openApp = () => {
     clearAuthPreview();
+    const email = guestCheckoutEmail(session);
+    text(root, '[data-mobile-web="account-email"]', email ?? "");
+    setHidden(root, '[data-mobile-web="account-email"]', !email);
     showApp(root);
   };
   const showPhotoFirstSignIn = (
@@ -1128,7 +1134,8 @@ export function mountMobileWebApp(
     extensionSuggestion.dispose();
   });
   listeners.push(() => paywall?.dispose());
-  const signInForBilling = async (route: "1" | "credits") => {
+  const manageIntent = "autolister:guest-manage:v1";
+  const signInForBilling = async (route: "1" | "credits", manage = false) => {
     const owner = session?.user.id;
     if (!owner || !session?.user.is_anonymous) return;
     await draftWorkspace?.flush();
@@ -1142,6 +1149,16 @@ export function mountMobileWebApp(
       )
     )
       return;
+    if (manage && guestCheckoutEmail(session)) {
+      try {
+        sessionStorage.setItem(
+          manageIntent,
+          JSON.stringify({ owner, expires: Date.now() + 60000 }),
+        );
+      } catch {
+        // Billing remains available without the optional prefill.
+      }
+    }
     window.location.assign("/app?signin=1&plans=" + route);
   };
   const showPaywall = (
@@ -1278,12 +1295,11 @@ export function mountMobileWebApp(
                 imported &&
                 paidItem === imported.draftId &&
                 !disposed &&
-                session?.user.id === owner &&
-                session.user.is_anonymous
+                session?.user.id === owner
               ) {
                 if (imported.batch?.continue) imported.batch.paidHere = true;
                 paidItem = undefined;
-                finishGuestPack();
+                finishGuestPack(owner);
               }
               return imported;
             },
@@ -1892,7 +1908,7 @@ export function mountMobileWebApp(
       button.textContent = uiText("Opening billing…");
       void (
         session?.user.is_anonymous
-          ? signInForBilling("1")
+          ? signInForBilling("1", true)
           : openMobilePortal().then(({ url }) => window.location.assign(url))
       )
         .catch(() => {
@@ -1919,7 +1935,7 @@ export function mountMobileWebApp(
     "click",
     () =>
       void (
-        photoFirstIntentInTab()
+        !switchingCheckoutAccount && photoFirstIntentInTab()
           ? preparePhotoFirstAuth("google").then(() => signInWithGoogle())
           : signInWithGoogle()
       ).catch(() =>
@@ -1957,6 +1973,7 @@ export function mountMobileWebApp(
     '[data-mobile-web="change-email"]',
   );
   let emailPending = false;
+  let switchingCheckoutAccount = false;
   let verificationPending = false;
   const codeSlots = Array.from(
     root.querySelectorAll<HTMLElement>("[data-otp-slot]"),
@@ -2014,7 +2031,7 @@ export function mountMobileWebApp(
       setCodeBusy(true);
       authStatus("");
       void (
-        photoFirstIntentInTab()
+        !switchingCheckoutAccount && photoFirstIntentInTab()
           ? preparePhotoFirstAuth("email", email).then(() =>
               requestMagicLink(email),
             )
@@ -2103,6 +2120,11 @@ export function mountMobileWebApp(
     void verifyEmailOtp(email, codeInput.value)
       .then(async (nextSession) => {
         if (disposed) return;
+        if (switchingCheckoutAccount) {
+          void trackMobileAuthComplete(nextSession.user.id, "email");
+          window.location.replace("/app");
+          return;
+        }
         if (photoFirstIntentInTab()) {
           try {
             const { claimPhotoFirstSignIn } =
@@ -2171,6 +2193,8 @@ export function mountMobileWebApp(
         cancellationRequested = true;
         activeController?.abort();
         userModels.reset();
+        if (session?.user.is_anonymous) clearGuestReceipt(session.user.id);
+        text(root, '[data-mobile-web="account-email"]', "");
         session = null;
         void cleanupServerSession("cancelled");
         clearPreviews();
@@ -2305,6 +2329,8 @@ export function mountMobileWebApp(
           isPhotoFirstEntryEligible(new URL(window.location.href)),
         );
         void trackMobileEvent("web_app_view", { target: "app_open" });
+        if (guestReturn && checkoutReturnStatus === "success")
+          rememberGuestReturn(guestReturn);
         if (checkoutReturnStatus) clearCheckoutReturnParams();
       }
       const buy = pricingBuy;
@@ -2318,6 +2344,23 @@ export function mountMobileWebApp(
           !checkoutReturnStatus &&
           new URLSearchParams(location.search).get("signin") === "1"
         ) {
+          try {
+            const intent = sessionStorage.getItem(manageIntent);
+            sessionStorage.removeItem(manageIntent);
+            if (intent) {
+              const { owner, expires } = JSON.parse(intent);
+              const input = asElement<HTMLInputElement>(root, "#mobile-email");
+              if (
+                owner === session.user.id &&
+                expires > Date.now() &&
+                input &&
+                !input.value
+              )
+                input.value = guestCheckoutEmail(session) ?? "";
+            }
+          } catch {
+            // Never require browser storage to sign in.
+          }
           session = null;
           openAuth();
           return;
@@ -2340,8 +2383,16 @@ export function mountMobileWebApp(
             session = await getBrowserSession();
           }
         }
-        if (order && (!session || session.user.is_anonymous)) {
-          const returning = guestReturn === order.requestId;
+        const memberReturn =
+          session &&
+          !session.user.is_anonymous &&
+          session.user.email_confirmed_at &&
+          order?.returning
+            ? { requestId: order.requestId, owner: session.user.id }
+            : undefined;
+        if (order && (!session || session.user.is_anonymous || memberReturn)) {
+          const returning =
+            guestReturn === order.requestId || !!order.returning;
           if (returning) showState(root, uiText("Checking payment…"), "");
           const canceled =
             returning &&
@@ -2349,7 +2400,7 @@ export function mountMobileWebApp(
             (await cancelGuestPack());
           const outcome = canceled
             ? { status: "expired" as const }
-            : await settleGuestPack();
+            : await settleGuestPack(memberReturn);
           if (disposed) return;
           if (order.itemId && (canceled || outcome.status === "paid"))
             void trackMobileEvent("first_draft_step", {
@@ -2366,7 +2417,7 @@ export function mountMobileWebApp(
             }
             topUpPaid = !!order.owner;
             // Keep the paid handoff across an interrupted IndexedDB import.
-            if (!paidItem) finishGuestPack();
+            if (!paidItem) finishGuestPack(session.user.id);
           } else if (
             outcome.status === "pending" &&
             (returning || checkoutReturnStatus === "success")
@@ -2394,8 +2445,22 @@ export function mountMobileWebApp(
           return;
         }
         retrySessionRestore = false;
-      } catch {
+      } catch (error) {
         if (disposed) return;
+        if ((error as { code?: string })?.code === "email_mismatch") {
+          // Keep the current account and private photos intact until the
+          // buyer signs in under the address on the server-side receipt.
+          retrySessionRestore = false;
+          switchingCheckoutAccount = true;
+          session = null;
+          openAuth();
+          text(
+            root,
+            '[data-mobile-web="auth-trust"] span',
+            uiText("Use the email you paid with."),
+          );
+          return;
+        }
         retrySessionRestore = true;
         showState(
           root,
@@ -2474,6 +2539,11 @@ export function mountMobileWebApp(
       void claimFirstTouchAfterAuth(session);
       void trackMobileSessionRestored(session.user.id);
       openApp();
+      const restored = session;
+      const recovery =
+        !guestReturn && !restored.user.is_anonymous
+          ? recoverWebPacks(restored, true).catch(() => false)
+          : undefined;
       const restoredCheckout =
         (checkoutReturnStatus || topUpPaid) &&
         restoreMobileBillingReturn(session.user.id);
@@ -2499,6 +2569,13 @@ export function mountMobileWebApp(
       } else {
         await refreshUsage();
       }
+      if (
+        recovery &&
+        (await recovery) &&
+        !disposed &&
+        session?.user.id === restored.user.id
+      )
+        await refreshUsage();
     } catch {
       if (disposed) return;
       showState(

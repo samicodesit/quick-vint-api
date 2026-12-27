@@ -4,11 +4,14 @@ import {
   prepareGuestExpress,
   invalidateGuestExpress,
   readGuestPack,
+  rememberGuestReturn,
   recoverWebPacks,
   settleGuestPack,
   finishGuestPack,
   canTopUpGuestPack,
   cancelGuestPack,
+  guestCheckoutEmail,
+  clearGuestReceipt,
 } from "../guestWallet";
 import {
   getBrowserSession,
@@ -73,6 +76,14 @@ const member = {
   user: { id: "seller", email: "member@example.com" },
   access_token: "member-token",
 };
+const verified = {
+  ...member,
+  user: {
+    ...member.user,
+    is_anonymous: false,
+    email_confirmed_at: new Date().toISOString(),
+  },
+} as unknown as import("@supabase/supabase-js").Session;
 const choice = {
   id: "credits_10",
   mode: "once",
@@ -120,6 +131,149 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it("attributes direct purchases to a completed draft without persisting the receipt or treating it as login", async () => {
+  const draftReceipt = crypto.randomUUID();
+  request.mockImplementationOnce(async (_: string, init: RequestInit) =>
+    Response.json({
+      sessionId: "cs_live_first",
+      requestId: JSON.parse(String(init.body)).requestId,
+      clientSecret: "cs_live_first_secret_example",
+    }),
+  );
+  await prepareGuestExpress({ ...choice, draftReceipt });
+  expect(body(0)).toMatchObject({
+    action: "start",
+    express: true,
+    draftReceipt,
+  });
+  respond(order(), paid, { claimed: true, checkoutEmail: member.user.email });
+  await startGuestPack({ ...choice, draftReceipt });
+  expect(body(1)).toMatchObject({
+    action: "start",
+    direct: true,
+    draftReceipt,
+  });
+  const settled = await settleGuestPack();
+  if (settled.status !== "paid") throw Error();
+  expect(guestCheckoutEmail(settled.session)).toBe(member.user.email);
+  expect(guestCheckoutEmail(verified)).toBeUndefined();
+  expect(
+    guestCheckoutEmail({
+      ...settled.session,
+      user: { ...settled.session.user, id: "another" },
+    }),
+  ).toBeUndefined();
+  expect(settled.session.user.email).toBeUndefined();
+  expect(JSON.stringify([body(2), body(3), readGuestPack()])).not.toContain(
+    draftReceipt,
+  );
+  expect(
+    sessionStorage.getItem("autolister:guest-pack:pending:v1"),
+  ).not.toContain(draftReceipt);
+  clearGuestReceipt(guest.user.id);
+  expect(guestCheckoutEmail(settled.session)).toBeUndefined();
+});
+
+it("only recovers a matching paid device receipt on a restored session and coalesces repeated restores", async () => {
+  respond(order(), paid, { claimed: true, checkoutEmail: member.user.email });
+  await startGuestPack({ ...choice, draftReceipt: "bad" });
+  expect(body(0)).not.toHaveProperty("draftReceipt");
+  await settleGuestPack();
+  finishGuestPack();
+  const unrelated = {
+    ...verified,
+    user: { ...verified.user, email: "other@example.test" },
+  };
+  sdk.member.mockResolvedValue({ data: { session: unrelated } });
+  expect(await recoverWebPacks(unrelated, true)).toBe(false);
+  expect(request).toHaveBeenCalledTimes(3);
+  sdk.member.mockResolvedValue({ data: { session: verified } });
+  respond({ claimed: true });
+  expect(
+    await Promise.all([
+      recoverWebPacks(verified, true),
+      recoverWebPacks(verified, true),
+    ]),
+  ).toEqual([true, false]);
+  expect(body(3)).toEqual({ action: "claim", sessionId: order().sessionId });
+  expect(request.mock.calls[3][1].headers.Authorization).toBe(
+    "Bearer member-token",
+  );
+  expect(request).toHaveBeenCalledTimes(4);
+});
+
+it("resumes only the exact order when a verified member signs in during Stripe checkout", async () => {
+  const draftReceipt = crypto.randomUUID();
+  respond(order(), paid, paid, { claimed: true });
+  await startGuestPack({
+    id: "pro",
+    mode: "monthly",
+    itemId: choice.itemId,
+    email: member.user.email,
+    draftReceipt,
+  });
+  expect(body(0).draftReceipt).toBe(draftReceipt);
+  const requestId = body(0).requestId;
+  sdk.member.mockResolvedValue({ data: { session: verified } });
+  await expect(
+    settleGuestPack({ requestId: "stale", owner: verified.user.id }),
+  ).rejects.toThrow("account_changed");
+  expect(await settleGuestPack({ requestId, owner: verified.user.id })).toEqual(
+    { status: "paid", itemId: choice.itemId, session: verified },
+  );
+  expect(body(3)).toEqual({ action: "claim", sessionId: order().sessionId });
+  expect(request.mock.calls[3][1].headers.Authorization).toBe(
+    "Bearer member-token",
+  );
+  expect(sdk.create).not.toHaveBeenCalled();
+  expect(sdk.activate).not.toHaveBeenCalled();
+  finishGuestPack("someone-else");
+  expect(readGuestPack()).not.toBeNull();
+  finishGuestPack(verified.user.id);
+  expect(readGuestPack()).toBeNull();
+});
+
+it("ignores a damaged return marker without authorizing any order", () => {
+  sessionStorage.setItem("autolister:guest-pack:pending:v1", "{");
+  expect(() => rememberGuestReturn("stale")).not.toThrow();
+  expect(readGuestPack()).toBeNull();
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("keeps the exact successful checkout return across a delayed webhook and reload", async () => {
+  respond(order(), unpaid, paid, { claimed: true });
+  await startGuestPack(choice);
+  const requestId = body(0).requestId;
+  const target = { requestId, owner: verified.user.id };
+  rememberGuestReturn("stale");
+  expect(readGuestPack()?.returning).toBeUndefined();
+  rememberGuestReturn(requestId);
+  sdk.member.mockResolvedValue({ data: { session: verified } });
+  expect(await settleGuestPack(target)).toEqual({ status: "pending" });
+  expect(readGuestPack()).toMatchObject({ requestId, returning: true });
+  expect(await settleGuestPack(target)).toMatchObject({
+    status: "paid",
+    session: verified,
+  });
+  finishGuestPack(verified.user.id);
+  expect(readGuestPack()).toBeNull();
+});
+
+it("keeps photos isolated and the order retryable when the checkout email differs", async () => {
+  respond(order(), paid);
+  await startGuestPack(choice);
+  sdk.member.mockResolvedValue({ data: { session: verified } });
+  request.mockResolvedValueOnce(
+    Response.json({ code: "email_mismatch" }, { status: 403 }),
+  );
+  await expect(
+    settleGuestPack({ requestId: body(0).requestId, owner: verified.user.id }),
+  ).rejects.toThrow("email_mismatch");
+  expect(sdk.create).not.toHaveBeenCalled();
+  expect(sdk.activate).not.toHaveBeenCalled();
+  expect(readGuestPack()?.itemId).toBe(choice.itemId);
 });
 
 it("preserves the original device and request after a lost response and only reopens the same purchase", async () => {

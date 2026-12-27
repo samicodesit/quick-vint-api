@@ -63,11 +63,16 @@ function stubDatabase(
   attributions: unknown,
   webError: unknown = null,
   guestResult: unknown = { data: [], error: null },
+  profiles: unknown[] = users,
 ) {
   const guestQuery = queryResult(guestResult);
   from.mockImplementation((table: string) => {
     if (table === "profiles")
-      return queryResult({ data: users, count: 4, error: null });
+      return queryResult({
+        data: profiles,
+        count: profiles.length,
+        error: null,
+      });
     if (table === "user_attributions") {
       const query = queryResult(attributions);
       attributionQueries.push(query);
@@ -200,7 +205,13 @@ describe("admin user identity and channel data", () => {
         {
           device_owner: "campaign",
           claimed_by: "referral",
-          checkout_email: "transferred@example.test",
+          checkout_email: "member@example.test",
+        },
+        {
+          device_owner: "missing",
+          claimed_by: "missing",
+          checkout_email: "member@example.test",
+          billing_interval: "monthly",
         },
       ],
       error: null,
@@ -224,7 +235,9 @@ describe("admin user identity and channel data", () => {
       "campaign",
       "missing",
     ]);
-    expect(guestQuery.eq).toHaveBeenCalledWith("billing_interval", "once");
+    expect(guestQuery.in).toHaveBeenCalledWith("claimed_by", ["referral"]);
+    expect(guestQuery.eq).not.toHaveBeenCalledWith("billing_interval", "once");
+    expect(guestQuery.not).toHaveBeenCalledWith("claimed_by", "is", null);
     expect(guestQuery.not).toHaveBeenCalledWith("paid_at", "is", null);
     expect(guestQuery.is).toHaveBeenCalledWith("released_at", null);
     expect(res.body.users).toMatchObject([
@@ -232,15 +245,109 @@ describe("admin user identity and channel data", () => {
         id: "known",
         email: null,
         guest_checkout_email: "guest@example.test",
+        guest_purchase_status: "device",
         email_can_contact: false,
       },
       {
         id: "referral",
         email: "member@example.test",
         guest_checkout_email: null,
+        guest_purchase_status: "linked",
       },
-      { id: "campaign", guest_checkout_email: null },
-      { id: "missing", guest_checkout_email: null },
+      {
+        id: "campaign",
+        guest_checkout_email: null,
+        guest_purchase_status: "transferred",
+      },
+      {
+        id: "missing",
+        guest_checkout_email: "member@example.test",
+        guest_purchase_status: "device",
+        email_can_contact: false,
+      },
+    ]);
+  });
+
+  it("finds the device by checkout address without linking an unrelated signed-in account", async () => {
+    const guestQuery = stubDatabase({ data: [], error: null }, null, {
+      data: [
+        {
+          device_owner: "known",
+          claimed_by: "known",
+          checkout_email: "member@example.test",
+        },
+        {
+          device_owner: "campaign",
+          claimed_by: "outside-page",
+          checkout_email: "member@example.test",
+        },
+      ],
+      error: null,
+    });
+    const res = response();
+    await handler(
+      {
+        method: "GET",
+        headers: { authorization: "Bearer secret" },
+        query: { action: "list-users", search: "Member@example.test" },
+      } as any,
+      res as any,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(guestQuery.eq).toHaveBeenCalledWith(
+      "checkout_email",
+      "member@example.test",
+    );
+    const index = from.mock.calls.findIndex(([table]) => table === "profiles");
+    expect(from.mock.results[index].value.or).toHaveBeenCalledWith(
+      'email.ilike."%Member@example.test%",id.in.(known)',
+    );
+    expect(res.body.users[1]).toMatchObject({
+      id: "referral",
+      email: "member@example.test",
+      guest_purchase_status: null,
+      guest_checkout_email: null,
+    });
+  });
+
+  it("uses the paid seller allowance and keeps older daily caps", async () => {
+    const paid = {
+      ...users[0],
+      subscription_tier: "pro",
+      subscription_status: "active",
+      api_calls_this_month: 10,
+    };
+    stubDatabase({ data: [], error: null }, null, undefined, [
+      { ...paid, seller_interval: "monthly" },
+      { ...paid, id: "annual", seller_interval: "annual" },
+      { ...paid, id: "old", seller_interval: null },
+      { ...users[1], free_trial_limit: 1, free_lifetime_generations_used: 1 },
+    ]);
+    const res = response();
+    await handler(
+      {
+        method: "GET",
+        headers: { authorization: "Bearer secret" },
+        query: { action: "list-users" },
+      } as any,
+      res as any,
+    );
+    expect(res.statusCode).toBe(200);
+    const index = from.mock.calls.findIndex(([table]) => table === "profiles");
+    expect(from.mock.results[index].value.select.mock.calls[0][0]).toContain(
+      "seller_interval",
+    );
+    expect(res.body.users).toMatchObject([
+      {
+        max_limits: { day: null, month: 250 },
+        usage: { day: null, month: 10, month_remaining: 240 },
+      },
+      { max_limits: { day: null, month: 275 } },
+      { max_limits: { day: 25, month: 250 } },
+      {
+        max_limits: { day: null, month: 1 },
+        usage: { month_percent: 100, month_remaining: 0 },
+      },
     ]);
   });
 
@@ -261,7 +368,10 @@ describe("admin user identity and channel data", () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.users).toHaveLength(4);
     expect(
-      res.body.users.every((u: any) => u.guest_checkout_email === null),
+      res.body.users.every(
+        (u: any) =>
+          u.guest_checkout_email === null && u.guest_purchase_status === null,
+      ),
     ).toBe(true);
   });
 

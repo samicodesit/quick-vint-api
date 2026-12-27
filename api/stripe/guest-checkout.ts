@@ -58,6 +58,14 @@ const start = {
   requestId: z.uuid(),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
 };
+// Attribution is optional. Only the digest reaches the order transaction.
+// The receipt never authorizes a payment, a sign-in or a transfer.
+const draftReceipt = z
+  .uuid()
+  .transform((receipt) =>
+    createHash("sha256").update(receipt.toLowerCase()).digest("hex"),
+  )
+  .optional();
 const topup = {
   action: z.literal("topup"),
   requestId: z.uuid(),
@@ -78,10 +86,16 @@ const schema = z.union([
     ...start,
     ...creditPack,
     direct: z.literal(true),
+    draftReceipt,
     email: z.never().optional(),
     express: z.boolean().optional(),
   }),
-  z.strictObject({ ...start, ...subscription, direct: z.literal(true) }),
+  z.strictObject({
+    ...start,
+    ...subscription,
+    direct: z.literal(true),
+    draftReceipt,
+  }),
   z.strictObject({ ...start, ...subscription }),
   z.strictObject({ ...start, ...creditPack }),
   z.strictObject({ ...topup, ...subscription }),
@@ -186,6 +200,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           {
             request: body.requestId,
             deviceDigest: body.deviceKey,
+            ...(body.draftReceipt ? { draftDigest: body.draftReceipt } : {}),
             source: web ? "web_guest" : "extension_guest",
             express,
             email: body.email,
@@ -548,7 +563,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (result.claimed !== true) conflict = result.code || "payment_pending";
     }
     if (conflict) return fail(409, conflict);
-    return res.status(200).json({ claimed: recovered || rows.length > 0 });
+    // Only the authenticated paying device, after the locked claim, may
+    // display its checkout address. Never include it in public status polls
+    // or use it as an Auth identity.
+    const checkoutEmail =
+      anonymous && rows[0]?.direct_source ? rows[0].checkout_email : undefined;
+    return res.status(200).json({
+      claimed: recovered || rows.length > 0,
+      ...(checkoutEmail ? { checkoutEmail } : {}),
+    });
   } catch {
     return fail(503, "service_unavailable");
   }

@@ -78,7 +78,7 @@ export function mountGuestBatchPlans(
       return;
     clearExpress = mountGuestExpress(
       dialog,
-      { ...active, itemId: guest?.id },
+      { ...active, itemId: guest?.id, draftReceipt: guest?.receipt },
       setBusy,
       () => busy,
     );
@@ -184,6 +184,7 @@ export function mountGuestBatchPlans(
           mode: interval,
           email: address,
           itemId: guest?.id,
+          draftReceipt: guest?.receipt,
         });
         if (dialog.open) {
           step("checkout_redirect");

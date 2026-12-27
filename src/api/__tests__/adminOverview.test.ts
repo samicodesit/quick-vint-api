@@ -60,6 +60,11 @@ function mockTables(tables: Record<string, Row[]>, broken = "") {
         data = data.filter((row) => row[key] === value);
         return q;
       },
+      like(key: string, value: string) {
+        expect(value).toBe("cs\\_live\\_%");
+        data = data.filter((row) => String(row[key]).startsWith("cs_live_"));
+        return q;
+      },
       is(key: string, value: null) {
         data = data.filter((row) => (row[key] ?? null) === value);
         return q;
@@ -118,6 +123,15 @@ describe("GET admin overview", () => {
   });
 
   it("counts paged results across UTC boundaries without exposing identifiers", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        completed: 20,
+        paid: 2,
+        since: ago(72),
+        receipt: "private",
+      },
+      error: null,
+    });
     mockTables({
       first_draft_attempts: [
         { started: ago(48), state: "claimed" },
@@ -153,6 +167,7 @@ describe("GET admin overview", () => {
       ],
     });
     const res = await request();
+    expect(rpc).toHaveBeenCalledWith("first_draft_conversion_stats");
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.setHeader).toHaveBeenCalledWith(
       "Cache-Control",
@@ -161,6 +176,8 @@ describe("GET admin overview", () => {
     const hourly = [1, ...Array(22).fill(0), 1];
     expect(res.body).toEqual({
       asOf: now,
+      guestConversion: { completed: 20, paid: 2, since: ago(72) },
+      guestOrders24h: 1,
       feedback: {
         pending: { count: 0, offset: 0, recent: [] },
         reviewed: { count: 0, offset: 0, recent: [] },
@@ -197,6 +214,44 @@ describe("GET admin overview", () => {
         breakdown: [{ kind: "guestPacks", count: 1, totals: { EUR: 299 } }],
       },
       issues: { blocking: 1 },
+    });
+  });
+
+  it("counts new guest subscriptions and packs separately from tracked draft conversions", async () => {
+    mockTables({
+      guest_checkouts: [
+        {
+          paid_at: ago(1),
+          session_id: "cs_live_sub",
+          billing_interval: "monthly",
+        },
+        {
+          paid_at: ago(4),
+          session_id: "cs_live_pack",
+          billing_interval: "once",
+          amount: 299,
+        },
+        {
+          paid_at: ago(24),
+          session_id: "cs_live_annual",
+          billing_interval: "annual",
+        },
+        { paid_at: ago(25), session_id: "cs_live_old" },
+        { paid_at: ago(2), session_id: "cs_test_sub" },
+        { paid_at: null, session_id: "cs_live_unpaid" },
+      ],
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "private" } });
+    const { body } = await request();
+    expect(body.guestOrders24h).toBe(3);
+    expect(body.guestConversion).toBeNull();
+    expect(body.payments.count).toBe(1);
+    rpc.mockResolvedValueOnce({ data: { since: now, completed: 1, paid: 2 } });
+    expect((await request()).body.guestConversion).toBeNull();
+    rpc.mockResolvedValueOnce({ data: { since: null, completed: 0, paid: 0 } });
+    expect((await request()).body.guestConversion).toMatchObject({
+      completed: 0,
+      paid: 0,
     });
   });
 

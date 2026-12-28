@@ -57,6 +57,21 @@ node -e 'const d=require("/tmp/log-detail-LOG_ID.json"); const l=d.log||d; const
 
 ## What Each Log Level Proves
 
+### Web and extension guest drafts
+
+For a failed Overview trial, query production Vercel logs for
+`/api/first-draft` around its UTC start. Match `GUEST_TRIAL.trial` to the web
+`first_draft_step` event's `workspaceItemId` when available. Read the logged
+outcome even for HTTP 200 because the extension can stream headers early.
+
+On unavailable trials, inspect `failure.stage` and `failure.reason`. Provider
+errors can include status, code, type and a request ID. Invalid listings can
+include a field and validation code. An empty listing alone cannot establish
+why the model returned empty fields. If present, `failureRecorded` indicates
+whether the database confirmed the failed state. Verify usage separately.
+Never infer the original cause from a fallback event or a missing field.
+Raw messages, photos, listing text and claim receipts stay out of this log.
+
 ### Daily Vinted DOM canary
 
 For real authenticated Vinted create-page selector/injection proof, search admin

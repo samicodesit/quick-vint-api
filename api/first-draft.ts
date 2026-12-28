@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { waitUntil } from "@vercel/functions";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import {
+  APIConnectionError,
+  APIConnectionTimeoutError,
+  APIError,
+} from "openai/core/error";
 import { z } from "zod";
 import {
+  DraftOutputError,
   firstDraftText,
   firstDraftFormat,
   resultSchema,
@@ -40,6 +46,50 @@ const bodySchema = z
   })
   .strict();
 
+class DraftStepError extends Error {
+  constructor(readonly code?: string) {
+    super("first_draft_unavailable");
+  }
+}
+
+// Never serialize exceptions, provider messages, headers or validation input.
+function trialFailure(stage: string, error: unknown) {
+  if (error instanceof DraftStepError) {
+    const code = error.code;
+    if (code === "commit_rejected") return { stage, reason: code };
+    return {
+      stage,
+      reason: "database_error",
+      code:
+        code && /^(?:[A-Z0-9]{5}|PGRST[0-9]{3})$/.test(code) ? code : undefined,
+    };
+  }
+  if (error instanceof APIConnectionTimeoutError)
+    return { stage, reason: "timeout" };
+  if (error instanceof APIConnectionError)
+    return { stage, reason: "connection_error" };
+  if (error instanceof APIError || error instanceof DraftOutputError) {
+    const id = error instanceof APIError ? error.requestID : error.requestId;
+    const requestId =
+      typeof id === "string" && /^req_[a-zA-Z0-9_-]{1,80}$/.test(id)
+        ? id
+        : undefined;
+    if (error instanceof DraftOutputError)
+      return { stage, reason: error.reason, requestId, ...error.validation };
+    const label = (v: unknown) =>
+      typeof v === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(v) ? v : undefined;
+    return {
+      stage,
+      reason: "provider_error",
+      status: error.status,
+      code: label(error.code),
+      type: label(error.type),
+      requestId,
+    };
+  }
+  return { stage, reason: "unexpected_error" };
+}
+
 async function step(
   action: string,
   receipt: string,
@@ -51,8 +101,7 @@ async function step(
     ...args,
   });
   // A false claim is terminal. A missing result must leave the receipt retryable.
-  if (error || typeof data !== "boolean")
-    throw new Error("first_draft_unavailable");
+  if (error || typeof data !== "boolean") throw new DraftStepError(error?.code);
   return data;
 }
 
@@ -152,6 +201,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let textMs: number | undefined;
   let photoMs: number | undefined;
   let outcome = "unavailable";
+  let stage = "reserve";
+  let failure: ReturnType<typeof trialFailure> | undefined;
+  let failureRecorded: boolean | undefined;
   let reserved = false;
   let committed:
     | (z.infer<typeof resultSchema> & { committedAt: number })
@@ -176,6 +228,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       return fallback(429);
     }
+    stage = "stream";
     const progressive =
       req.headers.accept === "application/x-ndjson" &&
       includeFront &&
@@ -192,13 +245,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.write(" ");
       streaming = true;
     }
+    stage = "text";
     const result = await firstDraftText(apiKey, photos, format);
     const textReady = Date.now();
     textMs = textReady - started - reserveMs;
+    stage = "complete";
     // Only clients that requested two records read them. Commit the
     // free use before exposing the draft, even if the second record is lost.
     if (progressive) {
-      if (!(await step("complete", receipt))) throw new Error("expired");
+      if (!(await step("complete", receipt)))
+        throw new DraftStepError("commit_rejected");
       reserved = false;
       outcome = "complete";
       committed = { ...result, committedAt: Date.now() };
@@ -222,7 +278,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       photoMs = Date.now() - photoStarted;
     }
     if (progressive) return res.end(JSON.stringify({ front }) + "\n");
-    if (!(await step("complete", receipt))) throw new Error("expired");
+    if (!(await step("complete", receipt)))
+      throw new DraftStepError("commit_rejected");
     reserved = false;
     outcome = "complete";
     committed = { ...result, committedAt: Date.now() };
@@ -234,18 +291,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     };
     if (streaming) return res.end(JSON.stringify(output));
     return res.status(200).json(output);
-  } catch {
+  } catch (error) {
     if (outcome === "complete") {
       if (!res.writableEnded && !res.destroyed) res.end();
       return;
     }
-    if (reserved) await step("fail", receipt).catch(() => false);
+    failure = trialFailure(stage, error);
+    if (reserved)
+      failureRecorded = await step("fail", receipt).catch(() => false);
     return fallback(503);
   } finally {
     console.info("GUEST_TRIAL", {
       source,
       trial: trialId,
       outcome,
+      ...(failure && { failure, failureRecorded }),
       reserveMs,
       textMs,
       photoMs,

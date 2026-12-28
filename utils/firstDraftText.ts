@@ -47,6 +47,25 @@ export function firstDraftFormat(
         " with short paragraphs and up to four relevant hashtags.";
 }
 
+// Keep only known failure labels. Parsing exceptions can contain seller text.
+export class DraftOutputError extends Error {
+  constructor(
+    readonly reason:
+      | "missing_choice"
+      | "refusal"
+      | "length"
+      | "content_filter"
+      | "incomplete"
+      | "invalid_json"
+      | "empty_listing"
+      | "invalid_listing",
+    readonly requestId?: string | null,
+    readonly validation?: { field: string; code: string },
+  ) {
+    super(reason);
+  }
+}
+
 export async function firstDraftText(
   apiKey: string,
   photos: string[],
@@ -102,10 +121,37 @@ export async function firstDraftText(
     ],
   });
   const choice = response.choices[0];
-  if (choice?.finish_reason !== "stop" || choice.message.refusal)
-    throw new Error("incomplete");
-  const output = JSON.parse(choice.message.content || "");
-  if (!preferredLength) return resultSchema.parse(output);
+  const requestId = response._request_id;
+  if (!choice) throw new DraftOutputError("missing_choice", requestId);
+  if (choice.finish_reason !== "stop") {
+    const reason = choice.finish_reason;
+    throw new DraftOutputError(
+      reason === "length" || reason === "content_filter"
+        ? reason
+        : "incomplete",
+      requestId,
+    );
+  }
+  if (choice.message.refusal) throw new DraftOutputError("refusal", requestId);
+  let output;
+  try {
+    output = JSON.parse(choice.message.content || "");
+  } catch {
+    throw new DraftOutputError("invalid_json", requestId);
+  }
+  if (!preferredLength) {
+    const parsed = resultSchema.safeParse(output);
+    if (parsed.success) return parsed.data;
+    const empty = output?.title === "" && output?.description === "";
+    const issue = parsed.error.issues[0];
+    const key = issue.path[0];
+    const field = key === "title" || key === "description" ? key : "listing";
+    throw new DraftOutputError(
+      empty ? "empty_listing" : "invalid_listing",
+      requestId,
+      empty ? undefined : { field, code: issue.code },
+    );
+  }
   const variants = readListingTextVariants(output);
   return resultSchema.parse({
     title: output.title,

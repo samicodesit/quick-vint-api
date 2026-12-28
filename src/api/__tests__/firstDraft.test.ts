@@ -1,3 +1,4 @@
+import { APIConnectionTimeoutError, APIError } from "openai/core/error";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
@@ -174,6 +175,168 @@ it("keeps the public trial reference separate from the claim receipt and seller 
     expect(JSON.stringify(mocks.review.mock.calls)).not.toContain(
       (result.body as { receipt: string }).receipt,
     );
+  } finally {
+    log.mockRestore();
+  }
+});
+it("records the provider error on the trial without logging the payload or changing the fallback", async () => {
+  const trial = randomUUID();
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    mocks.create.mockRejectedValueOnce(
+      new APIError(
+        400,
+        {
+          type: "invalid_request_error",
+          code: "invalid_image",
+          message: "private " + body.photos[0],
+        },
+        undefined,
+        new Headers({ "x-request-id": "req_abcdef123456" }),
+      ),
+    );
+    const result = await request(body, { "x-autolister-trial": trial });
+    expect(result.code).toBe(503);
+    expect(result.body).toEqual({ signIn: true });
+    expect(log).toHaveBeenCalledWith(
+      "GUEST_TRIAL",
+      expect.objectContaining({
+        trial,
+        source: "web",
+        outcome: "unavailable",
+        failureRecorded: true,
+        failure: {
+          stage: "text",
+          reason: "provider_error",
+          status: 400,
+          code: "invalid_image",
+          type: "invalid_request_error",
+          requestId: "req_abcdef123456",
+        },
+      }),
+    );
+    const logged = JSON.stringify(log.mock.calls);
+    for (const secret of [
+      "private",
+      body.photos[0],
+      mocks.rpc.mock.calls[0][1].p_receipt,
+      mocks.rpc.mock.calls[0][1].p_ip,
+    ])
+      expect(logged).not.toContain(secret);
+    expect(mocks.rpc.mock.calls.map((c) => c[1].p_action)).toEqual([
+      "reserve",
+      "fail",
+    ]);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it.each([
+  ["refusal", "stop", { refusal: "private" }],
+  ["length", "length", { content: "private" }],
+  ["content_filter", "content_filter", {}],
+  ["invalid_json", "stop", { content: "private" }],
+  [
+    "empty_listing",
+    "stop",
+    { content: JSON.stringify({ title: "", description: "" }) },
+  ],
+  [
+    "invalid_listing",
+    "stop",
+    { content: JSON.stringify({ title: "private", description: "" }) },
+  ],
+] as const)(
+  "distinguishes %s without retaining model text",
+  async (reason, finish_reason, message) => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      mocks.create.mockResolvedValueOnce({
+        _request_id: "req_0123456789",
+        choices: [{ finish_reason, message }],
+      });
+      expect((await request()).code).toBe(503);
+      expect(log).toHaveBeenCalledWith(
+        "GUEST_TRIAL",
+        expect.objectContaining({
+          failure: expect.objectContaining({
+            stage: "text",
+            reason,
+            ...(reason === "invalid_listing" && {
+              field: "description",
+              code: "too_small",
+            }),
+            requestId: "req_0123456789",
+          }),
+        }),
+      );
+      expect(JSON.stringify(log.mock.calls)).not.toContain("private");
+    } finally {
+      log.mockRestore();
+    }
+  },
+);
+
+it("keeps the original cause if marking the trial failed also fails", async () => {
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    mocks.rpc
+      .mockResolvedValueOnce({ data: true })
+      .mockRejectedValueOnce(new Error("private"));
+    mocks.create.mockResolvedValueOnce({ choices: [] });
+    expect((await request()).code).toBe(503);
+    expect(log).toHaveBeenLastCalledWith(
+      "GUEST_TRIAL",
+      expect.objectContaining({
+        failure: expect.objectContaining({
+          stage: "text",
+          reason: "missing_choice",
+        }),
+        failureRecorded: false,
+      }),
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private");
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it("keeps timeout and database failures distinct, including streamed extension requests", async () => {
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    mocks.create.mockRejectedValueOnce(new APIConnectionTimeoutError());
+    const response = await request(body, {
+      origin: "chrome-extension://mommklhpammnlojjobejddmidmdcalcl",
+    });
+    expect(response.body).toEqual({ signIn: true, status: 503 });
+    expect(log).toHaveBeenLastCalledWith(
+      "GUEST_TRIAL",
+      expect.objectContaining({
+        source: "extension",
+        failure: { stage: "text", reason: "timeout" },
+      }),
+    );
+    const error = { code: "57014", message: "private" };
+    mocks.rpc.mockResolvedValueOnce({ error });
+    expect((await request()).code).toBe(503);
+    expect(log).toHaveBeenLastCalledWith(
+      "GUEST_TRIAL",
+      expect.objectContaining({
+        failure: { stage: "reserve", reason: "database_error", code: "57014" },
+      }),
+    );
+    mocks.rpc
+      .mockResolvedValueOnce({ data: true })
+      .mockResolvedValueOnce({ data: false });
+    expect((await request()).code).toBe(503);
+    expect(log).toHaveBeenLastCalledWith(
+      "GUEST_TRIAL",
+      expect.objectContaining({
+        failure: { stage: "complete", reason: "commit_rejected" },
+      }),
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private");
   } finally {
     log.mockRestore();
   }

@@ -1,6 +1,8 @@
 # Mobile store billing
 
-This is a local implementation. No App Store or Google Play purchases, signed notifications or private device builds have been exercised against a store. Sales default to off.
+The home QA deployment has no mobile store access. A separate isolated preview accepted a signed Apple sandbox test notification on 28 December 2026. Google authenticated the billing identity and returned all six inactive products. Device purchases and authenticated Play notifications remain unverified. Keep production billing off.
+
+The checkout guard runs only when store billing is configured. If PostgreSQL reports the missing native_plan_id column, it checks the existing billing fields before allowing a free seller to check out or a Stripe subscriber to manage a plan. Any other lookup failure stops the purchase. Apply and verify the database update before enabling sales. Keep the plan check active during a pause in sales. Concurrent cross-store purchases and purchases without a shared identity still need reconciliation.
 
 ## Configure an isolated test deployment
 

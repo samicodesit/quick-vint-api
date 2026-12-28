@@ -387,6 +387,56 @@ it("distinguishes a pending text operation from a new result and uses only the o
   );
 });
 
+it.each(["short", "long"] as const)(
+  "returns both lengths for a %s free listing in one call and restores them on retry",
+  async (length) => {
+    const variants = {
+      title: "Robe noire à col rond",
+      shortTitle: "Robe noire",
+      shortDescription: "Robe noire.",
+      longDescription: "Robe noire à col rond et manches longues.",
+    };
+    mock.create.mockResolvedValueOnce({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { content: JSON.stringify(variants) },
+        },
+      ],
+    });
+    const input = {
+      ...item,
+      preferences: {
+        titleLanguage: "fr",
+        descriptionLength: length,
+        useBulletPoints: true,
+        useEmojis: false,
+        useHashtags: false,
+      },
+    };
+    const saved = {
+      ...variants,
+      description: variants[`${length}Description`],
+    };
+    const completed = {
+      data: { state: "succeeded", result: { ...saved, receipt } },
+    };
+    mock.rpc
+      .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
+      .mockResolvedValue(completed);
+    expect((await call(first, input)).body).toEqual(completed.data.result);
+    expect(mock.rpc.mock.calls[1][1].p_input.result).toEqual(saved);
+    expect(
+      mock.create.mock.calls[0][0].response_format.json_schema.schema.required,
+    ).toEqual(Object.keys(variants));
+    expect((await call(first, input)).body).toEqual(completed.data.result);
+    expect(
+      (await call(lookup, undefined, { requestId, mode: "guest" })).body.result,
+    ).toEqual(completed.data.result);
+    expect(mock.create).toHaveBeenCalledOnce();
+  },
+);
+
 it("reconciles an ambiguous write without a second AI call", async () => {
   mock.rpc
     .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
@@ -426,6 +476,59 @@ it("exercises actual guest RPCs, signup fencing, deferred photo source checks, r
     await db.exec(
       readFileSync("scripts/native-preview/activate-admission.sql", "utf8"),
     );
+    // Real signup trigger and reservations on one shared network. No provider calls.
+    const windowSql = readFileSync(
+      "scripts/native-preview/shared-network.sql",
+      "utf8",
+    );
+    for (const testing of [true, false]) {
+      await db.exec("BEGIN");
+      await db.exec(
+        testing
+          ? windowSql
+          : windowSql.replace("interval '21 days'", "interval '-1 day'"),
+      );
+      const attempt = async (group: string) => {
+        const network = group.repeat(64);
+        const proof = createHash("sha256").update(randomUUID()).digest("hex");
+        const digest = createHash("sha256").update(proof).digest("hex");
+        const allowed = await db.query("SELECT issue_native_signup($1,$2) ok", [
+          network,
+          digest,
+        ]);
+        if (!allowed.rows[0].ok) return "limited";
+        const owner = randomUUID();
+        await db.query("INSERT INTO auth.users VALUES($1,true,'{}',$2)", [
+          owner,
+          JSON.stringify({ native_proof: proof }),
+        ]);
+        return (
+          await db.query(
+            "SELECT native_guest_step($1,gen_random_uuid(),'reserve',$2)->>'state' state",
+            [
+              owner,
+              JSON.stringify({
+                ip: network,
+                cap: 25,
+                sourceHash: proof,
+                requestHash: digest,
+              }),
+            ],
+          )
+        ).rows[0].state;
+      };
+      for (let i = 0; i < (testing ? 20 : 5); i++)
+        expect(await attempt("a")).toBe("reserved");
+      expect(await attempt("a")).toBe("busy");
+      if (testing) {
+        for (let i = 0; i < 5; i++) expect(await attempt("b")).toBe("reserved");
+        expect(await attempt("c")).toBe("busy");
+      } else {
+        for (let i = 6; i < 12; i++) expect(await attempt("a")).toBe("busy");
+        expect(await attempt("a")).toBe("limited");
+      }
+      await db.exec("ROLLBACK");
+    }
     mock.rpc.mockImplementation(async (name, args) => {
       const signup = name === "issue_native_signup";
       const query = signup

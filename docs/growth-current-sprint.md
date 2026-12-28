@@ -1,5 +1,11 @@
 # AutoLister AI Growth Current Sprint
 
+## 2026-12-28. Mobile trial and store checks
+
+- Apple Sandbox and Google Play test card each delivered 10 credits once in the isolated service. Android recovered the payment after restart. Restored the inactive Play purchase option and original markets. No live orders or public release.
+- The database test admitted 20 reservations on one network and five on another. It rejected the 26th and verified the normal five per network after the 21-day window. These are simulated reservations. The test did not enroll community testers or make paid AI calls.
+- Before review, verify access on the exact release service, review accounts and store receipt routing. A passing test purchase on the isolated service does not verify the public service.
+
 ## 2026-12-22. Guest web batches
 
 - Main Chrome, hosted previews. Single and Batch appeared on fresh entry. The 19 release photos survived grouping into 4/4/4/4/3, reload, sign-in cancellation and regrouping as 19 separate items.

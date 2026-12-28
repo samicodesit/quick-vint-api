@@ -315,11 +315,33 @@ export async function getUsageForBearer(
     );
   }
 
-  const { data, error: profileError } = await supabase
-    .from("profiles")
-    .select(PROFILE_SELECT)
-    .eq("id", user.id)
-    .single();
+  const loadProfile = () =>
+    supabase.from("profiles").select(PROFILE_SELECT).eq("id", user.id).single();
+  let result = await loadProfile();
+  const snapshot = result.data;
+  const mode = process.env.NATIVE_STORE_MODE;
+  // Store expiry can precede its notification. The RPC validates the
+  // exact native receipt under lock. Never infer access from this read.
+  if (
+    !result.error &&
+    (mode === "production" ||
+      (mode === "sandbox" && process.env.VERCEL_ENV !== "production")) &&
+    (snapshot?.subscription_status === "active" ||
+      snapshot?.subscription_status === "canceling") &&
+    snapshot.seller_interval &&
+    snapshot.paid_access_expires_at &&
+    snapshot.current_period_end === snapshot.paid_access_expires_at &&
+    Date.parse(snapshot.paid_access_expires_at) <= Date.now()
+  ) {
+    const { error } = await supabase.rpc("expire_native_plan", {
+      p_owner: user.id,
+      p_mode: mode,
+    });
+    // A racing renewal or another request may have won the lock. Read the
+    // committed profile either way. On RPC failure keep the original hold.
+    if (!error) result = await loadProfile();
+  }
+  const { data, error: profileError } = result;
 
   if (profileError && profileError.code !== "PGRST116") {
     throw new UsageRequestError(

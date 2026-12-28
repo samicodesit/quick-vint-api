@@ -193,6 +193,89 @@ async function resolveCheckoutEmail(email?: string, userId?: string) {
   return String(profile.email).trim().toLowerCase();
 }
 
+// The native plan column is installed only at billing activation. A pause in
+// new sales must still protect existing subscribers, including cancellation
+// through the end of the paid period. Only store settlement clears the link.
+async function checkNativeSubscription(
+  owner: { id: string } | { email: string },
+) {
+  if (
+    !process.env.NATIVE_STORE_MODE?.trim() &&
+    process.env.NATIVE_STORE_SALES_ENABLED !== "true"
+  )
+    return;
+
+  const unavailable = new MobileBillingRequestError(
+    503,
+    "Could not check your subscription. Try again.",
+    "service_unavailable",
+  );
+  try {
+    const lookup = async (columns: string) => {
+      const query = supabase.from("profiles").select(columns);
+      return "id" in owner
+        ? await query.eq("id", owner.id).single<Record<string, unknown>>()
+        : await query
+            .ilike("email", owner.email.replace(/[\\%_]/g, "\\$&"))
+            .maybeSingle<Record<string, unknown>>();
+    };
+    let { data, error } = await lookup("id, email, native_plan_id");
+    // During rollout only a missing column permits a second lookup. A timeout,
+    // access failure or ambiguous account must never authorize a second charge.
+    const legacy =
+      error?.code === "42703" && /\bnative_plan_id\b/.test(error.message);
+    if (legacy) {
+      ({ data, error } = await lookup(
+        "id,email,subscription_status,subscription_tier,stripe_customer_id,stripe_subscription_id,paid_access_expires_at,current_period_end",
+      ));
+    }
+    if (error !== null) throw unavailable;
+    // Public pricing also supports a new email without a profile.
+    if ("email" in owner && data === null) return;
+    if (
+      !data ||
+      ("id" in owner
+        ? data.id !== owner.id
+        : typeof data.email !== "string" ||
+          data.email.trim().toLowerCase() !== owner.email)
+    )
+      throw unavailable;
+    if (legacy) {
+      // Known Stripe subscribers still need their existing billing portal.
+      if (
+        typeof data.subscription_status === "string" &&
+        hasPaidEntitlementStatus(data.subscription_status) &&
+        typeof data.subscription_tier === "string" &&
+        data.subscription_tier &&
+        data.subscription_tier !== "free" &&
+        typeof data.stripe_customer_id === "string" &&
+        data.stripe_customer_id.startsWith("cus_") &&
+        typeof data.stripe_subscription_id === "string" &&
+        data.stripe_subscription_id.startsWith("sub_")
+      )
+        return;
+      if (
+        data.subscription_status === "free" &&
+        data.subscription_tier === "free" &&
+        data.stripe_subscription_id === null &&
+        data.paid_access_expires_at === null &&
+        data.current_period_end === null
+      )
+        return;
+      throw unavailable;
+    }
+    if (data.native_plan_id === null) return;
+    if (!isUuid(data.native_plan_id)) throw unavailable;
+  } catch {
+    throw unavailable;
+  }
+  throw new MobileBillingRequestError(
+    409,
+    "You already have a subscription.",
+    "purchase_exists",
+  );
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!(await handleCheckoutCors(req, res))) return;
 
@@ -247,6 +330,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: "Invalid tier specified." });
       }
 
+      if (!creditPack) await checkNativeSubscription({ id: profile.id });
       const tierKey = tier as keyof typeof TIER_CONFIGS;
       const priceId = seller
         ? await checkedSellerPrice(stripe, tier, interval)
@@ -540,6 +624,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Invalid tier specified." });
     }
 
+    await checkNativeSubscription({ email });
     const tierConfig = PRE_SELLER_TIERS[tier];
     const priceId = seller
       ? await checkedSellerPrice(stripe, tier, interval)

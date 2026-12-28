@@ -8,6 +8,7 @@ vi.mock("../../../utils/apiLogger", () => ({
   ApiLogger: { extractRequestMetadata: () => ({ ipAddress: "1.2.3.4" }) },
 }));
 const getUserMock = vi.fn();
+const rpcMock = vi.fn();
 const fromMock = vi.fn();
 const selectMock = vi.fn();
 const eqMock = vi.fn();
@@ -32,6 +33,7 @@ vi.mock("../../../utils/supabaseClient", () => ({
       getUser: getUserMock,
     },
     from: fromMock,
+    rpc: rpcMock,
   },
 }));
 
@@ -229,6 +231,69 @@ describe("authenticated mobile usage endpoint", () => {
         ipAddress: "1.2.3.4",
       }),
     );
+  });
+
+  it.each([
+    [undefined, "production"],
+    ["sandbox", "production"],
+  ])(
+    "keeps the web payment hold unchanged with store mode %s on %s",
+    async (mode, backend) => {
+      vi.stubEnv("NATIVE_STORE_MODE", mode);
+      vi.stubEnv("VERCEL_ENV", backend);
+      try {
+        const expired = "2020-01-01T00:00:00Z";
+        const response = await invokeHandler({
+          ...freeProfile,
+          subscription_status: "active",
+          subscription_tier: "pro",
+          seller_interval: "monthly",
+          current_period_end: expired,
+          paid_access_expires_at: expired,
+          pack_credits: 5,
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toMatchObject({
+          canGenerate: false,
+          blockedReason: "payment_required",
+        });
+        expect(rpcMock).not.toHaveBeenCalled();
+        expect(singleMock).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
+  it("keeps a payment hold when the optional expiry RPC is unavailable", async () => {
+    vi.stubEnv("NATIVE_STORE_MODE", "production");
+    try {
+      const expired = "2020-01-01T00:00:00Z";
+      rpcMock.mockResolvedValueOnce({
+        data: null,
+        error: { code: "PGRST202" },
+      });
+      const response = await invokeHandler({
+        ...freeProfile,
+        subscription_status: "active",
+        subscription_tier: "pro",
+        seller_interval: "monthly",
+        current_period_end: expired,
+        paid_access_expires_at: expired,
+        pack_credits: 5,
+      });
+      expect(rpcMock).toHaveBeenCalledWith("expire_native_plan", {
+        p_owner: "user-1",
+        p_mode: "production",
+      });
+      expect(response.body).toMatchObject({
+        canGenerate: false,
+        blockedReason: "payment_required",
+      });
+      expect(singleMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it.each([
     { rows: [], expected: false },

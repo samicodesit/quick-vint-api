@@ -345,6 +345,247 @@ describe("bearer-owned mobile Stripe billing", () => {
     vi.clearAllMocks();
   });
 
+  describe("recurring Stripe checkout with native subscriptions", () => {
+    const email = "owner@example.com";
+    const nativePlan = "a8057f96-9f35-45e2-a638-faf0186e71e3";
+    const clients = [
+      {
+        name: "web",
+        request: mobileRequest({ email: "other@example.com", userId: "other" }),
+      },
+      {
+        name: "extension",
+        request: extensionRequest({
+          email: " Owner@EXAMPLE.com ",
+          source: "extension_paywall",
+        }),
+      },
+    ];
+    const checkout = async (
+      request: ReturnType<typeof extensionRequest> & {
+        body: Record<string, unknown>;
+      },
+    ) => {
+      const { default: handler } =
+        await import("../../../api/stripe/create-checkout.js");
+      const response = createResponse();
+      await (handler as any)(request, response);
+      return response;
+    };
+    beforeEach(() => {
+      vi.stubEnv("NATIVE_STORE_MODE", "production");
+      vi.stubEnv("NATIVE_STORE_SALES_ENABLED", "false");
+      profileResponse.data = {
+        ...(profileResponse.data as object),
+        stripe_customer_id: "cus_existing",
+        native_plan_id: nativePlan,
+        subscription_status: "active",
+        subscription_tier: "starter",
+      };
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it.each(clients)(
+      "blocks $name before any Stripe call, even when new store sales are paused",
+      async ({ name, request }) => {
+        const response = await checkout(request);
+        expect(response.statusCode).toBe(409);
+        expect(response.body).toMatchObject({ code: "purchase_exists" });
+        expect(JSON.stringify(response.body)).not.toContain(nativePlan);
+        if (name === "web") {
+          expect(queryBuilders[1].eq).toHaveBeenCalledWith("id", "bearer-user");
+        } else {
+          expect(queryBuilders[0].ilike).toHaveBeenCalledWith("email", email);
+        }
+        expect(customerRetrieveMock).not.toHaveBeenCalled();
+        expect(customerListMock).not.toHaveBeenCalled();
+        expect(customerCreateMock).not.toHaveBeenCalled();
+        expect(portalCreateMock).not.toHaveBeenCalled();
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(clients)(
+      "blocks $name annual plans until cancellation is confirmed",
+      async ({ request }) => {
+        vi.stubEnv("NATIVE_STORE_SALES_ENABLED", "true");
+        vi.stubEnv("NATIVE_STORE_MODE", undefined);
+        profileResponse.data = {
+          ...(profileResponse.data as object),
+          subscription_status: "canceling",
+        };
+        const response = await checkout({
+          ...request,
+          body: { ...request.body, catalog: "seller_v2", interval: "annual" },
+        });
+        expect(response.statusCode).toBe(409);
+        expect(priceRetrieveMock).not.toHaveBeenCalled();
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(clients)(
+      "keeps $name checkout unchanged with mobile enabled but billing disabled",
+      async ({ request }) => {
+        vi.stubEnv("NATIVE_STORE_MODE", undefined);
+        vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
+        const response = await checkout(request);
+        expect(response.statusCode).toBe(200);
+        expect(checkoutCreateMock).toHaveBeenCalledOnce();
+        expect(fromMock).toHaveBeenCalledTimes(1);
+        expect(queryBuilders[0].select).not.toHaveBeenCalledWith(
+          expect.stringContaining("native_plan_id"),
+        );
+      },
+    );
+
+    it.each(clients)(
+      "keeps $name Stripe subscriptions in the existing portal",
+      async ({ request }) => {
+        profileResponse.data = {
+          ...(profileResponse.data as object),
+          native_plan_id: null,
+          stripe_subscription_id: "sub_owner",
+          stripe_customer_id: "cus_owner",
+        };
+        const response = await checkout(request);
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toMatchObject({ mode: "portal" });
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(clients)(
+      "allows $name checkout with no linked native plan",
+      async ({ request }) => {
+        vi.stubEnv("NATIVE_STORE_MODE", "sandbox");
+        profileResponse.data = {
+          ...(profileResponse.data as object),
+          native_plan_id: null,
+          subscription_status: "free",
+          subscription_tier: "free",
+        };
+        const response = await checkout(request);
+        expect(response.statusCode).toBe(200);
+        expect(checkoutCreateMock).toHaveBeenCalledWith(
+          expect.objectContaining({ mode: "subscription" }),
+        );
+      },
+    );
+
+    it("checks the resolved email when a legacy checkout supplies only a user ID", async () => {
+      const userId = "30f29224-b057-47f6-a6e9-8a8d1c0210bd";
+      const response = await checkout(extensionRequest({ userId }));
+      expect(response.statusCode).toBe(409);
+      expect(queryBuilders[0].eq).toHaveBeenCalledWith("id", userId);
+      expect(queryBuilders[1].ilike).toHaveBeenCalledWith("email", email);
+      expect(checkoutCreateMock).not.toHaveBeenCalled();
+    });
+
+    it("allows checkout for a new pricing-page email", async () => {
+      profileResponse.data = null;
+      const response = await checkout(
+        extensionRequest({
+          email: "New_Seller@example.com",
+          source: "pricing_page",
+        }),
+      );
+      expect(response.statusCode).toBe(200);
+      expect(queryBuilders[0].ilike).toHaveBeenCalledWith(
+        "email",
+        "new\\_seller@example.com",
+      );
+      expect(checkoutCreateMock).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the web pack available to a native subscriber without a plan query", async () => {
+      vi.stubEnv("STRIPE_CREDIT_PACK_PRICE_ID", "price_credit_fixture");
+      const response = await checkout(mobileRequest({ tier: "credit_pack" }));
+      expect(response.statusCode).toBe(200);
+      expect(checkoutCreateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: "payment" }),
+      );
+      expect(fromMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(clients)(
+      "fails closed for $name lookup failures",
+      async ({ name, request }) => {
+        if (name === "web")
+          fromMock.mockImplementationOnce(() => createQueryBuilder());
+        fromMock.mockImplementationOnce(() => {
+          const builder = createQueryBuilder();
+          builder.single.mockRejectedValue(new Error("private diagnostic"));
+          builder.maybeSingle.mockResolvedValue({
+            data: null,
+            error: { message: "private diagnostic" },
+          });
+          return builder;
+        });
+        const response = await checkout(request);
+        expect(response.statusCode).toBe(503);
+        expect(response.body).toMatchObject({ code: "service_unavailable" });
+        expect(JSON.stringify(response.body)).not.toContain(
+          "private diagnostic",
+        );
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+        expect(customerCreateMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(clients)(
+      "preserves $name free checkout and Stripe management before billing migration",
+      async ({ name, request }) => {
+        for (const status of ["free", "active", "canceling", "stripe"]) {
+          checkoutCreateMock.mockClear();
+          if (name === "web")
+            fromMock.mockImplementationOnce(() => createQueryBuilder());
+          fromMock.mockImplementationOnce(() => {
+            const builder = createQueryBuilder();
+            const missing = {
+              data: null,
+              error: {
+                code: "42703",
+                message: "column profiles.native_plan_id does not exist",
+              },
+            };
+            builder.single.mockResolvedValue(missing);
+            builder.maybeSingle.mockResolvedValue(missing);
+            return builder;
+          });
+          profileResponse.data = {
+            id: "bearer-user",
+            email,
+            subscription_status: status === "stripe" ? "active" : status,
+            subscription_tier: status === "free" ? "free" : "pro",
+            stripe_subscription_id: status === "stripe" ? "sub_owner" : null,
+            paid_access_expires_at: null,
+            current_period_end: null,
+            stripe_customer_id: "cus_existing",
+          };
+          const response = await checkout(request);
+          expect(response.statusCode).toBe(
+            status === "free" || status === "stripe" ? 200 : 503,
+          );
+          if (status === "stripe")
+            expect(response.body).toMatchObject({ mode: "portal" });
+          expect(checkoutCreateMock).toHaveBeenCalledTimes(
+            status === "free" ? 1 : 0,
+          );
+        }
+      },
+    );
+
+    it("refuses an inconclusive plan lookup", async () => {
+      profileResponse.data = { id: "bearer-user", email };
+      const response = await checkout(mobileRequest());
+      expect(response.statusCode).toBe(503);
+      expect(checkoutCreateMock).not.toHaveBeenCalled();
+    });
+  });
+
   it("uses the verified annual Pro price across both clients and express, and grants the selected pack", async () => {
     vi.stubEnv("STRIPE_SELLER_PRO_ANNUAL_PRICE_ID", "price_sell_annual");
     vi.stubEnv("STRIPE_SELLER_PACK_30_PRICE_ID", "price_sell_pack");

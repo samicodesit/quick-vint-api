@@ -122,7 +122,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!receipt) throw Error("missing_receipt");
     let result;
     try {
-      result = await firstDraftText(apiKey, photos, format);
+      result = await firstDraftText(
+        apiKey,
+        photos,
+        format,
+        prefs?.descriptionLength,
+      );
     } catch {
       await nativeGuestStep(owner, requestId, "fail", { receipt });
       return res.status(503).json({ code: "generation_failed" });

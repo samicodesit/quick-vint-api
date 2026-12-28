@@ -1,6 +1,12 @@
 # Mobile store billing
 
-The home QA deployment has no mobile store access. A separate isolated preview accepted a signed Apple sandbox test notification on 28 December 2026. Google authenticated the billing identity and returned all six inactive products. Device purchases and authenticated Play notifications remain unverified. Keep production billing off.
+On 28 December 2026 both device tests delivered 10 credits in isolation. Signed test notifications reached the Apple preview and the Google release endpoint. Keep live checkout off during closed testing.
+
+## Apple testing before the first manual release
+
+The [review environment](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases) uses Apple sandbox transactions. Keep the release service in production mode. Set `NATIVE_IOS_SANDBOX_BUYER` only to a dedicated confirmed test account UUID with no customer data. While `NATIVE_STORE_SALES_ENABLED=false`, only that signed-in account on iOS can start sandbox purchases. It uses the same products, pricing and delivery code. Apple verifies signatures and current state against the sandbox. The database binds each receipt to the sandbox wallet of this account and refuses transfers. The switch does not grant credits. Android and ordinary customers remain paused.
+
+Use the V2 sandbox notification URL ending in `/api/mobile/store-notifications?platform=ios-sandbox`. Keep the production URL on `?platform=ios`. Verify Apple's signed TEST delivery, a purchase and a same-account restore. Explain the test login in App Review notes. Before public distribution, reconcile outstanding test transactions, retire test access and validate live configuration. Enabling sales blocks new starts on the dedicated test account.
 
 The checkout guard runs only when store billing is configured. If PostgreSQL reports the missing native_plan_id column, it checks the existing billing fields before allowing a free seller to check out or a Stripe subscriber to manage a plan. Any other lookup failure stops the purchase. Apply and verify the database update before enabling sales. Keep the plan check active during a pause in sales. Concurrent cross-store purchases and purchases without a shared identity still need reconciliation.
 

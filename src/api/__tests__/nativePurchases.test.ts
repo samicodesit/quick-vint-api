@@ -3,6 +3,8 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 
 const mock = vi.hoisted(() => ({
+  appleEnvironment: vi.fn(),
+  apiEnvironment: vi.fn(),
   getUser: vi.fn(),
   rpc: vi.fn(),
   request: vi.fn(),
@@ -30,11 +32,17 @@ vi.mock("@apple/app-store-server-library", async (importOriginal) => {
   return {
     ...lib,
     SignedDataVerifier: class {
+      constructor(_roots: unknown, _online: boolean, environment: string) {
+        mock.appleEnvironment(environment);
+      }
       verifyAndDecodeTransaction = mock.verifyAndDecodeTransaction;
       verifyAndDecodeNotification = mock.verifyAndDecodeNotification;
       verifyAndDecodeRenewalInfo = mock.verifyAndDecodeRenewalInfo;
     },
     AppStoreServerAPIClient: class {
+      constructor(...args: unknown[]) {
+        mock.apiEnvironment(args.at(-1));
+      }
       getTransactionInfo = mock.getTransactionInfo;
       getAllSubscriptionStatuses = mock.getAllSubscriptionStatuses;
     },
@@ -189,6 +197,122 @@ it("keeps new sales paused in private production even with the sales flag set", 
     }),
   ).toEqual({ status: 503, body: { code: "sales_paused" } });
   expect(rows("start")).toEqual([]);
+});
+
+function releaseWithTestBuyer() {
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("NATIVE_STORE_MODE", "production");
+  vi.stubEnv("NATIVE_STORE_SALES_ENABLED", "false");
+  vi.stubEnv("NATIVE_IOS_APP_ID", "12345");
+  vi.stubEnv("NATIVE_IOS_SANDBOX_BUYER", member);
+}
+
+it("keeps live checkout closed while an authenticated Apple test buyer can start all six sandbox products", async () => {
+  releaseWithTestBuyer();
+  const start = { action: "start", platform: "ios", productId: "credits_10" };
+  const buyer = "Bearer member";
+  expect((await invoke(start, purchases, "ios")).status).toBe(503);
+  expect(
+    (
+      await invoke(
+        { ...start, platform: "android" },
+        purchases,
+        "android",
+        buyer,
+      )
+    ).status,
+  ).toBe(503);
+  expect(
+    (await invoke({ ...start, mode: "sandbox" }, purchases, "ios", buyer))
+      .status,
+  ).toBe(400);
+  expect(rows("start")).toEqual([]);
+  for (const productId of [
+    "credits_10",
+    "credits_30",
+    "starter_monthly",
+    "pro_monthly",
+    "starter_annual",
+    "pro_annual",
+  ]) {
+    expect(
+      await invoke({ ...start, productId }, purchases, "ios", buyer),
+    ).toEqual({ status: 200, body: { accountToken } });
+  }
+  expect(
+    rows("start").every(
+      (row) => row.mode === "sandbox" && row.owner === member,
+    ),
+  ).toBe(true);
+  expect(mock.apiEnvironment.mock.calls).toEqual(Array(6).fill(["Sandbox"]));
+  vi.stubEnv("NATIVE_STORE_SALES_ENABLED", "true");
+  expect((await invoke(start, purchases, "ios", buyer)).status).toBe(503);
+  expect((await invoke(start, purchases, "ios")).status).toBe(200);
+  expect(rows("start").at(-1)).toMatchObject({ mode: "production", owner });
+  vi.stubEnv("NATIVE_STORE_SALES_ENABLED", "false");
+  vi.stubEnv("NATIVE_IOS_SANDBOX_BUYER", owner);
+  expect((await invoke(start, purchases, "ios")).status).toBe(503);
+});
+
+it("binds signed test transactions and restores to the test wallet, with no transfer or production fallback", async () => {
+  releaseWithTestBuyer();
+  mock.verifyAndDecodeTransaction.mockResolvedValue(apple);
+  mock.getTransactionInfo.mockResolvedValue({
+    signedTransactionInfo: "current",
+  });
+  for (const action of ["verify", "restore"]) {
+    expect(
+      (await invoke({ ...ios, action }, purchases, "ios", "Bearer member"))
+        .status,
+    ).toBe(200);
+    expect(rows("settle").at(-1)).toMatchObject({
+      mode: "sandbox",
+      owner: member,
+      restore: false,
+      accountToken,
+    });
+  }
+  mock.verifyAndDecodeTransaction.mockRejectedValue(
+    new VerificationException(VerificationStatus.INVALID_ENVIRONMENT),
+  );
+  expect((await invoke(ios, purchases, "ios")).body.code).toBe(
+    "invalid_signature",
+  );
+  expect(mock.appleEnvironment.mock.calls).toEqual([
+    ["Sandbox"],
+    ["Sandbox"],
+    ["Production"],
+  ]);
+  expect(mock.apiEnvironment.mock.calls).toEqual(
+    mock.appleEnvironment.mock.calls,
+  );
+  expect(rows("settle")).toHaveLength(2);
+});
+
+it("verifies sandbox alerts separately and enforces the same wallet owner for refunds", async () => {
+  releaseWithTestBuyer();
+  const body = { signedPayload: "notification" };
+  mock.verifyAndDecodeNotification.mockResolvedValue({
+    data: { signedTransactionInfo: "initial" },
+  });
+  mock.verifyAndDecodeTransaction
+    .mockResolvedValue(apple)
+    .mockResolvedValueOnce(apple)
+    .mockResolvedValueOnce({ ...apple, revocationDate: 20 });
+  mock.getTransactionInfo.mockResolvedValue({
+    signedTransactionInfo: "current",
+  });
+  expect((await invoke(body, notifications, "ios-sandbox")).status).toBe(200);
+  expect(rows("settle")[0]).toMatchObject({
+    owner: member,
+    mode: "sandbox",
+    restore: false,
+    state: "revoked",
+  });
+  expect(mock.appleEnvironment.mock.calls).toEqual([["Sandbox"], ["Sandbox"]]);
+  vi.stubEnv("NATIVE_IOS_SANDBOX_BUYER", "");
+  expect((await invoke(body, notifications, "ios-sandbox")).status).toBe(400);
+  expect(rows("settle")).toHaveLength(1);
 });
 
 it("returns a billing account token only to authenticated buyers before purchase", async () => {

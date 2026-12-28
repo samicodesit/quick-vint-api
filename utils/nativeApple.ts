@@ -16,12 +16,13 @@ import {
   productFor,
   pack,
   type StoreCheck,
+  type StoreMode,
 } from "./nativeStore";
 
-export function appleClient() {
+export function appleClient(mode: StoreMode = storeMode()) {
   const bundle = requireStoreValue("NATIVE_IOS_BUNDLE_ID");
   const environment =
-    storeMode() === "production" ? Environment.PRODUCTION : Environment.SANDBOX;
+    mode === "production" ? Environment.PRODUCTION : Environment.SANDBOX;
   const appId =
     environment === Environment.PRODUCTION
       ? Number(requireStoreValue("NATIVE_IOS_APP_ID"))
@@ -48,14 +49,17 @@ export function appleClient() {
   return { verifier, api };
 }
 
-export async function appleNotification(signedPayload: string) {
-  const { verifier } = appleClient();
+export async function appleNotification(
+  signedPayload: string,
+  mode: StoreMode = storeMode(),
+) {
+  const { verifier } = appleClient(mode);
   const notice = await verified(
     verifier.verifyAndDecodeNotification(signedPayload),
   );
   if (notice.notificationType === "TEST" || !notice.data?.signedTransactionInfo)
     return null;
-  return verifyApple(notice.data.signedTransactionInfo);
+  return verifyApple(notice.data.signedTransactionInfo, undefined, mode);
 }
 
 async function verified<T>(promise: Promise<T>) {
@@ -92,8 +96,9 @@ function requireTransaction(row: JWSTransactionDecodedPayload, kind: Type) {
 export async function verifyApple(
   proof: string,
   requested?: string,
+  mode: StoreMode = storeMode(),
 ): Promise<StoreCheck> {
-  const { verifier, api } = appleClient();
+  const { verifier, api } = appleClient(mode);
   const offered = await verified(verifier.verifyAndDecodeTransaction(proof));
   if (requested && requested !== offered.productId)
     throw new StoreError("product_mismatch");

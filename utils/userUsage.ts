@@ -333,9 +333,10 @@ export async function getUsageForBearer(
     snapshot.current_period_end === snapshot.paid_access_expires_at &&
     Date.parse(snapshot.paid_access_expires_at) <= Date.now()
   ) {
+    const { iosSandboxBuyer } = await import("./nativeStore.js");
     const { error } = await supabase.rpc("expire_native_plan", {
       p_owner: user.id,
-      p_mode: mode,
+      p_mode: user.id === iosSandboxBuyer() ? "sandbox" : mode,
     });
     // A racing renewal or another request may have won the lock. Read the
     // committed profile either way. On RPC failure keep the original hold.

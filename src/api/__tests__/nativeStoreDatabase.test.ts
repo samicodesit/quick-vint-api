@@ -688,6 +688,43 @@ it("reconciles at reservation time if the subscription lapses after the usage ch
   ).toEqual({ remaining: 10 });
 });
 
+it("isolates Apple test receipts from ordinary wallets, including replay, restore and plan expiry", async () => {
+  const live = (await step("start", { owner: another, mode: "production" }))
+    .accountToken;
+  const test = (await step("start", { owner: member })).accountToken;
+  const receipt = { owner: member, accountToken: test };
+  expect(await grant({ ...receipt, accountToken: live })).toMatchObject({
+    code: "unknown_owner",
+  });
+  expect(await grant({ ...receipt, mode: "production" })).toMatchObject({
+    code: "unknown_owner",
+  });
+  expect(await grant(receipt)).toMatchObject({ applied: true });
+  expect(await grant(receipt)).toMatchObject({ applied: false });
+  expect(
+    await grant({ ...receipt, owner: another, restore: true }),
+  ).toMatchObject({ code: "account_mismatch" });
+  expect(await profile(another)).toBeUndefined();
+  expect((await profile(member)).pack_credits).toBe(10);
+  await plan(receipt);
+  await lapse(member);
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("NATIVE_STORE_MODE", "production");
+  vi.stubEnv("NATIVE_IOS_SANDBOX_BUYER", member);
+  try {
+    await getUsageForBearer(member);
+    expect(await profile(member)).toMatchObject({
+      subscription_status: "free",
+      pack_credits: 10,
+      native_plan_id: null,
+    });
+  } finally {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("NATIVE_STORE_MODE", "sandbox");
+    vi.stubEnv("NATIVE_IOS_SANDBOX_BUYER", undefined);
+  }
+});
+
 it("cannot expire a renewed plan, a mismatched environment or Stripe protection", async () => {
   const token = (await step("start", { owner: member })).accountToken;
   await plan({ owner: member, accountToken: token });

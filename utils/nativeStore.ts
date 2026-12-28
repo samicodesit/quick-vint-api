@@ -34,6 +34,19 @@ export function storeMode() {
   if (mode === "production" || mode === "sandbox") return mode;
   throw new StoreError("billing_unavailable", 503);
 }
+
+// Only the server designates a dedicated, confirmed sandbox buyer. Never
+// select a wallet from a request field, an email address or an unsigned JWS.
+export function iosSandboxBuyer() {
+  if (
+    process.env.VERCEL_ENV !== "production" ||
+    process.env.NATIVE_STORE_MODE !== "production"
+  )
+    return undefined;
+  return z.uuid().safeParse(process.env.NATIVE_IOS_SANDBOX_BUYER).data;
+}
+
+export type StoreMode = ReturnType<typeof storeMode>;
 export function sku(platform: StorePlatform, product: StoreProduct) {
   return (
     process.env[
@@ -91,10 +104,15 @@ export async function nativeBuyer(token?: string) {
   return user;
 }
 
-export async function billingRpc(action: string, input: object) {
+export async function billingRpc(
+  action: string,
+  input: object,
+  mode?: StoreMode,
+) {
   const { data, error } = await supabase.rpc("native_store_step", {
     p_action: action,
-    p_input: action === "link" ? input : { ...input, mode: storeMode() },
+    p_input:
+      action === "link" ? input : { ...input, mode: mode ?? storeMode() },
   });
   if (error || !data || typeof data !== "object")
     throw new StoreError("billing_unavailable", 503);
@@ -107,6 +125,7 @@ export async function settle(
   check: StoreCheck,
   owner?: string,
   restore = false,
+  mode: StoreMode = storeMode(),
 ) {
   if ("pending" in check) return { status: "pending", applied: false };
   const item = check.entitlement;
@@ -119,7 +138,13 @@ export async function settle(
   ) {
     throw new StoreError("invalid_purchase");
   }
-  const receipt = await billingRpc("settle", { owner, restore, ...item });
+  if (mode === "sandbox" && process.env.VERCEL_ENV === "production") {
+    if (!owner || owner !== iosSandboxBuyer() || item.platform !== "ios")
+      throw new StoreError("account_mismatch", 409);
+    // Same-wallet restore works. Never transfer an anonymous wallet into a test account.
+    restore = false;
+  }
+  const receipt = await billingRpc("settle", { owner, restore, ...item }, mode);
   if (receipt.status === "granted" && check.acknowledge) {
     // Retries re-read the store. A previous grant is never a reason to
     // skip a failed acknowledgement or to grant another pack.

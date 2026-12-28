@@ -481,12 +481,21 @@ it("exercises actual guest RPCs, signup fencing, deferred photo source checks, r
       "scripts/native-preview/shared-network.sql",
       "utf8",
     );
-    for (const testing of [true, false]) {
+    for (const scenario of ["shared", "mixed", "expired"]) {
+      const testing = scenario !== "expired";
       await db.exec("BEGIN");
+      if (scenario === "mixed") {
+        await db.exec(
+          windowSql
+            .replace("2027-03-02 00:00:00+00", "2027-01-18 03:54:16.536239+00")
+            .replace("5, 20, 25", "5, 20, 20"),
+        );
+      }
       await db.exec(
-        testing
-          ? windowSql
-          : windowSql.replace("interval '21 days'", "interval '-1 day'"),
+        windowSql.replace(
+          "'2027-03-02 00:00:00+00'",
+          testing ? "now() + interval '1 day'" : "now() - interval '1 day'",
+        ),
       );
       const attempt = async (group: string) => {
         const network = group.repeat(64);
@@ -517,12 +526,13 @@ it("exercises actual guest RPCs, signup fencing, deferred photo source checks, r
           )
         ).rows[0].state;
       };
-      for (let i = 0; i < (testing ? 20 : 5); i++)
-        expect(await attempt("a")).toBe("reserved");
+      for (let i = 0; i < (testing ? 25 : 5); i++)
+        expect(await attempt(scenario === "mixed" && i >= 15 ? "b" : "a")).toBe(
+          "reserved",
+        );
       expect(await attempt("a")).toBe("busy");
       if (testing) {
-        for (let i = 0; i < 5; i++) expect(await attempt("b")).toBe("reserved");
-        expect(await attempt("c")).toBe("busy");
+        expect(await attempt("b")).toBe("busy");
       } else {
         for (let i = 6; i < 12; i++) expect(await attempt("a")).toBe("busy");
         expect(await attempt("a")).toBe("limited");

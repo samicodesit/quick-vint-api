@@ -3,7 +3,7 @@
 ## 2026-12-28. Mobile trial and store checks
 
 - Apple Sandbox and Google Play test card each delivered 10 credits once in the isolated service. Android recovered the payment after restart. Restored the inactive Play purchase option and original markets. No live orders or public release.
-- The database test admitted 20 reservations on one network and five on another. It rejected the 26th and verified the normal five per network after the 21-day window. These are simulated reservations. The test did not enroll community testers or make paid AI calls.
+- The extended test allows all 25 mobile attempts on one network through March 1 UTC. Simulated reservations check the shared cap across networks and the return to five per network. No community testers enrolled or paid AI calls made in this check.
 - Before review, verify access on the exact release service, review accounts and store receipt routing. A passing test purchase on the isolated service does not verify the public service.
 
 ## 2026-12-22. Guest web batches

@@ -57,7 +57,7 @@ export async function firstDraftText(
     ? ["title", "shortTitle", "shortDescription", "longDescription"]
     : ["title", "description"];
   const versions = preferredLength
-    ? " Return a shorter title retaining the item type and key identifiers. Write both descriptions in the requested language and format. Keep shortDescription brief and expand longDescription only with useful visible details. Apply the requested length to the preferred version. If the item cannot be identified, leave all fields empty."
+    ? " Never infer leather, faux leather or suede from appearance. Unless a readable label confirms the material, omit it from every field and describe the cut, colour and fastenings instead. Return a shorter title retaining the item type and key identifiers. Write both descriptions in the requested language and format. Keep shortDescription brief and expand longDescription only with useful visible details. Apply the requested length to the preferred version. If the item cannot be identified, leave all fields empty."
     : " If the item cannot be identified return two empty strings.";
   const ai = new OpenAI({ apiKey, timeout: 18000, maxRetries: 0 });
   const response = await ai.chat.completions.create({

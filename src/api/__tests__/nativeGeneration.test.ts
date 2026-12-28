@@ -426,6 +426,9 @@ it.each(["short", "long"] as const)(
       .mockResolvedValue(completed);
     expect((await call(first, input)).body).toEqual(completed.data.result);
     expect(mock.rpc.mock.calls[1][1].p_input.result).toEqual(saved);
+    expect(mock.create.mock.calls[0][0].messages[0].content).toContain(
+      "Never infer leather, faux leather or suede from appearance",
+    );
     expect(
       mock.create.mock.calls[0][0].response_format.json_schema.schema.required,
     ).toEqual(Object.keys(variants));

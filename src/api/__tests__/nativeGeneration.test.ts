@@ -492,10 +492,10 @@ it("exercises actual guest RPCs, signup fencing, deferred photo source checks, r
         const network = group.repeat(64);
         const proof = createHash("sha256").update(randomUUID()).digest("hex");
         const digest = createHash("sha256").update(proof).digest("hex");
-        const allowed = await db.query("SELECT issue_native_signup($1,$2) ok", [
-          network,
-          digest,
-        ]);
+        const allowed = await db.query<{ ok: boolean }>(
+          "SELECT issue_native_signup($1,$2) ok",
+          [network, digest],
+        );
         if (!allowed.rows[0].ok) return "limited";
         const owner = randomUUID();
         await db.query("INSERT INTO auth.users VALUES($1,true,'{}',$2)", [
@@ -503,7 +503,7 @@ it("exercises actual guest RPCs, signup fencing, deferred photo source checks, r
           JSON.stringify({ native_proof: proof }),
         ]);
         return (
-          await db.query(
+          await db.query<{ state: string }>(
             "SELECT native_guest_step($1,gen_random_uuid(),'reserve',$2)->>'state' state",
             [
               owner,

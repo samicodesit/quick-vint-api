@@ -146,6 +146,47 @@ it("installs all native migrations on an empty test checkout schema without open
       /guest_checkouts_session_id_check/,
     );
     await stripe("cs_test_fixture");
+    // Rehearse manual erasure against the real mobile foreign keys. Work
+    // only in the disposable in-memory schema, with a second seller as control.
+    await db.exec(`
+      ALTER TABLE auth.users ADD COLUMN phone_confirmed_at timestamptz;
+      UPDATE auth.users SET email_confirmed_at=now() WHERE NOT is_anonymous;
+      INSERT INTO native_guest_drafts(owner_id,request_id,receipt,state,result,front)
+        SELECT id,gen_random_uuid(),gen_random_uuid(),'succeeded','{"title":"jacket"}','photo' FROM auth.users;
+      INSERT INTO native_store_accounts(owner_id,mode) SELECT id,'sandbox' FROM auth.users;
+      INSERT INTO native_store_receipts(account_id,mode,platform,original,purchase,product,state,checked_at,period_end)
+        SELECT id,'sandbox','ios',id::text,id::text,'starter_monthly','active',now(),now()+interval '1 month' FROM native_store_accounts;
+      SELECT submit_native_support('deletion','ios',id,is_anonymous,null,null) FROM auth.users;
+    `);
+    const owners = (
+      await db.query<{ id: string }>(
+        "select id from auth.users order by is_anonymous desc",
+      )
+    ).rows;
+    expect(owners).toHaveLength(2);
+    for (const [index, owner] of owners.entries()) {
+      const queued = await db.query(
+        "SELECT id FROM native_support_requests WHERE owner_id=$1 AND kind='deletion' AND reviewed_at IS NULL",
+        [owner.id],
+      );
+      expect(queued.rows).toHaveLength(1);
+      await db.query("DELETE FROM auth.users WHERE id=$1", [owner.id]);
+      const left = 1 - index;
+      expect(
+        (
+          await db.query(`SELECT
+        (SELECT count(*)::int FROM native_support_requests) tickets,
+        (SELECT count(*)::int FROM native_guest_drafts) drafts,
+        (SELECT count(owner_id)::int FROM native_store_accounts) linked,
+        (SELECT count(*)::int FROM native_store_receipts) receipts`)
+        ).rows[0],
+      ).toEqual({
+        tickets: left,
+        drafts: left,
+        linked: left,
+        receipts: 2,
+      });
+    }
     await db.exec("set role authenticated");
     await expect(
       db.query("select issue_native_signup('a','b')"),

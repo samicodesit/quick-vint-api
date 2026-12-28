@@ -32,6 +32,7 @@ const reason = { reason: "offensive", requestId: randomUUID() };
 beforeEach(() => {
   vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
   vi.stubEnv("ADMIN_SECRET", "staff-only");
+  vi.stubEnv("FREE_TRIAL_IP_HASH_KEY", "local-test-only".repeat(4));
   mocks.getUser.mockResolvedValue({ data: { user: guest } });
 });
 afterEach(() => {
@@ -199,7 +200,40 @@ it("queues guest and verified member work exactly once without an account mutati
         reviewed_at: null,
       }),
     );
+    // A reference can confirm deletion after the guest session is gone.
+    // Unknown references and database errors must never imply completion.
+    const check = (reference: string) => send(deletion, { reference }, "");
+    expect((await check(randomUUID())).code).toBe(400);
+    expect((await check(md.data.requestId + "x")).code).toBe(400);
+    const forged =
+      d.data.requestId.split(".")[0] + "." + md.data.requestId.split(".")[1];
+    expect((await check(forged)).code).toBe(400);
+    expect(mocks.from).not.toHaveBeenCalled();
+    const lookup = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn(async () => {
+        const id = lookup.eq.mock.calls.find(([key]) => key === "id")?.[1];
+        lookup.eq.mockClear();
+        const { rows } = await db.query(
+          "SELECT id FROM native_support_requests WHERE kind='deletion' AND id=$1",
+          [id],
+        );
+        return { data: rows[0] ?? null, error: null };
+      }),
+    };
+    mocks.from.mockReturnValue(lookup);
+    expect((await check(d.data.requestId)).data).toEqual({ status: "pending" });
     await db.exec("reset role");
+    await db.exec("begin");
+    await db.query("delete from auth.users where id=$1", [guest.id]);
+    expect((await check(d.data.requestId)).data).toEqual({ status: "deleted" });
+    expect((await check(md.data.requestId)).data).toEqual({
+      status: "pending",
+    });
+    await db.exec("rollback");
+    lookup.maybeSingle.mockRejectedValueOnce(Error("offline"));
+    expect((await check(d.data.requestId)).code).toBe(503);
     expect((await db.query("select * from auth.users")).rows).toHaveLength(2);
     await db.query(
       "update auth.users set email_confirmed_at=null where id=$1",

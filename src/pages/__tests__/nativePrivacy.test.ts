@@ -65,9 +65,11 @@ describe("public native privacy and account deletion", () => {
       expect(body).toContain("support.apple.com/");
       expect(body).toContain("support.google.com/googleplay/");
       expect(body).toContain('href="/privacy#mobile-apps"');
-      expect(body).not.toMatch(
-        /<form\b|<input\b|\/api\/mobile\/delete-account/,
-      );
+      expect(body).toContain("Check a deletion request");
+      expect(body).toContain('id="reference"');
+      expect(body).toContain('role="status"');
+      // A lookup must never put a private reference in a URL or submit a deletion.
+      expect(body).not.toMatch(/<form\b|name="reference"|confirm:\s*true/);
     }
   });
 });

@@ -117,7 +117,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       <h2 id="mobile-heading">Android and iPhone apps</h2>
       <p>
         Choose item photos with the system picker, share them into AutoLister
-        or allow camera access to take photos or scan a transfer code. You can
+        or allow camera access to take photos. You can
         edit and write a listing on your phone without signing in. Selecting
         a photo alone keeps it on your device.
       </p>
@@ -133,11 +133,11 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       <p>
         For online features such as generation or purchases, Supabase can
         create a guest account with a random identifier. We store session
-        credentials in your device’s secure storage. You can link an account
-        using an email code, Google or Apple. We receive an account identifier,
-        your email address (which may be an Apple relay address) and any basic
-        profile information the sign-in provider supplies. Resend delivers
-        email codes. We use these details for access, linking and recovery.
+        credentials in your device’s secure storage. Sign in with an email
+        code or your existing password to link your account. We use your
+        account identifier and email address for access, linking and recovery.
+        Resend delivers email codes. Earlier versions may also offer Apple
+        or Google sign-in and receive basic profile information from them.
       </p>
       <h3>AI drafts and model photos</h3>
       <p>
@@ -160,10 +160,14 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         expire after 24 hours. See <a href="#model-photos">model photo retention</a>
         for saved models and paid listing images.
       </p>
-      <h3>Sharing and desktop transfer</h3>
+      <h3>Saving and sharing</h3>
       <p>
-        You choose when to copy text, save a photo, share it with another app
-        or open Vinted. For desktop transfer, scanning a code pairs the phone
+        You choose when to copy text, save model photos to your photo library,
+        share with another app or open Vinted. Deleting a saved copy from your
+        photo library leaves the copy in the app on your device.
+      </p>
+      <p>
+        In earlier versions with desktop transfer, scanning a code pairs the phone
         with a browser. After you confirm, our service relays your selected
         photos and edited text through Supabase over encrypted connections.
         The transfer expires 15 minutes after the code is created. The extension
@@ -202,7 +206,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
           them off in Settings.
         </li>
         <li>
-          On Android, Google ML Kit processes QR images and results on the
+          In Android versions with a QR scanner, Google ML Kit processes QR images and results on the
           device. It separately sends app, device and installation identifiers
           and technical usage, performance and error data to Google to
           operate, secure and improve its services. The AutoLister statistics

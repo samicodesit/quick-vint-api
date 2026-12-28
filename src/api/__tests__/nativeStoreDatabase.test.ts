@@ -308,6 +308,26 @@ it("preserves usage on cancel and duplicate events, refills on renewal and ends 
     paid_access_expires_at: null,
   });
 });
+it("restores a subscription without replenishing used credits or charging twice", async () => {
+  expect(await plan()).toEqual({ status: "granted", applied: true });
+  await db.query("UPDATE profiles SET api_calls_this_month=9 WHERE id=$1", [
+    guest,
+  ]);
+  for (const restore of [true, false]) {
+    expect(await plan({ restore })).toEqual({
+      status: "granted",
+      applied: false,
+    });
+    expect(await profile()).toMatchObject({
+      api_calls_this_month: 9,
+      subscription_tier: "starter",
+    });
+  }
+  expect(await plan({ state: "revoked", restore: true })).toMatchObject({
+    status: "revoked",
+  });
+  expect(await profile()).toMatchObject({ subscription_tier: "free" });
+});
 it("does not replace a web plan with a store subscription", async () => {
   await db.query(
     "UPDATE profiles SET stripe_subscription_id='sub_live',subscription_status='active',subscription_tier='pro',api_calls_this_month=12 WHERE id=$1",

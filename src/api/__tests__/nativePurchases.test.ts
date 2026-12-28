@@ -447,6 +447,52 @@ it("requires a real Apple signature check and refreshes the transaction before r
     owner,
   });
 });
+it.each(["starter_monthly", "starter_annual", "pro_monthly", "pro_annual"])(
+  "restores the latest Apple %s renewal only in the designated sandbox wallet",
+  async (productId) => {
+    releaseWithTestBuyer();
+    const sub = {
+      ...apple,
+      type: "Auto-Renewable Subscription",
+      productId,
+      expiresDate: Date.now() + 86400000,
+    };
+    mock.verifyAndDecodeTransaction
+      .mockResolvedValueOnce(sub)
+      .mockResolvedValueOnce({ ...sub, transactionId: "renewal" });
+    mock.getAllSubscriptionStatuses.mockResolvedValue({
+      data: [
+        {
+          lastTransactions: [
+            {
+              originalTransactionId: "tx",
+              status: 1,
+              signedTransactionInfo: "current",
+            },
+          ],
+        },
+      ],
+    });
+    const reply = await invoke(
+      { ...ios, action: "restore", productId },
+      purchases,
+      "ios",
+      "Bearer member",
+    );
+    expect(reply.status).toBe(200);
+    expect(rows("settle")).toMatchObject([
+      {
+        owner: member,
+        accountToken,
+        product: productId,
+        mode: "sandbox",
+        transaction: "renewal",
+        state: "active",
+        restore: false,
+      },
+    ]);
+  },
+);
 it("uses the freshest Apple renewal instead of the original transaction on notification", async () => {
   const sub = {
     ...apple,

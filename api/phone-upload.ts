@@ -4,6 +4,7 @@ import { waitUntil } from "@vercel/functions";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import Busboy from "busboy";
 import Cors from "cors";
+import { NativeSafetyError, reviewNativeSources } from "../utils/nativeSafety";
 import { isAccountPaused } from "../src/utils/accountPause";
 import { isGenerationSuspendedForPayment } from "../src/utils/subscriptionStatus";
 import { CHROME_EXTENSION_ORIGIN } from "../utils/allowedOrigins";
@@ -104,6 +105,7 @@ type V2SessionMarker = {
   v: 2;
   ownerId: string;
   client?: typeof MOBILE_WEB_CLIENT;
+  native?: boolean;
   mode: "single" | "batch";
   source: "phone";
   status: "open" | "uploading" | "complete" | "cancelled" | "expired";
@@ -127,11 +129,11 @@ function signedUrlTtl(marker: V2SessionMarker) {
 }
 
 // Legacy uploads may use a UUID too. Never let a v1 request bypass a
-// guest marker's slot cap or read an expired guest session.
+// guest marker's slot cap or a native session's safety and ownership checks.
 async function guestRequiresV2(sessionId: string) {
-  return (
-    V2_SESSION_ID.test(sessionId) && isGuest(await readV2Session(sessionId))
-  );
+  if (!V2_SESSION_ID.test(sessionId)) return false;
+  const marker = await readV2Session(sessionId);
+  return isGuest(marker) || marker?.native === true;
 }
 
 function getMetadataValue(
@@ -555,6 +557,7 @@ export async function readNativeUpload(sessionId: string, token: string) {
   if (
     !marker ||
     marker.client !== MOBILE_WEB_CLIENT ||
+    !marker.native ||
     marker.ownerId !== user.id ||
     marker.mode !== "single" ||
     marker.status !== "complete" ||
@@ -637,6 +640,7 @@ export async function handlePhoneUpload(
         if (
           !marker ||
           marker.client !== MOBILE_WEB_CLIENT ||
+          !marker.native ||
           marker.mode !== "single"
         )
           return res.status(410).json({ code: "upload_unavailable" });
@@ -662,7 +666,7 @@ export async function handlePhoneUpload(
       const action =
         typeof req.query.action === "string" ? req.query.action : "";
       if (contentType.includes("multipart/form-data")) {
-        return await handleUpload(req, res);
+        return await handleUpload(req, res, native);
       } else if (action === "open" && req.query.v === "2") {
         return await handleOpenV2(req, res, native);
       } else if (action === "prepare") {
@@ -884,6 +888,7 @@ async function handleOpenV2(
     v: 2,
     ownerId: user.id,
     ...(client ? { client } : {}),
+    ...(native ? { native: true } : {}),
     mode,
     source: "phone",
     status: prepareNow ? "uploading" : "open",
@@ -1063,7 +1068,11 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
 }
 
 // --- Handler: Upload Files (POST Multipart) ---
-async function handleUpload(req: VercelRequest, res: VercelResponse) {
+async function handleUpload(
+  req: VercelRequest,
+  res: VercelResponse,
+  native: boolean,
+) {
   const isV2 = req.query.v === "2";
   const requestedSessionId = String(req.query.sessionId || "");
   const requestedExpectedCount = isV2
@@ -1081,6 +1090,8 @@ async function handleUpload(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Invalid expectedCount" });
     }
     const storedMarker = await readV2Session(requestedSessionId);
+    if ((storedMarker?.native === true) !== native)
+      return res.status(403).json({ code: "invalid_client" });
     if (storedMarker && !(await authorizeV2Session(req, res, storedMarker))) {
       return;
     }
@@ -1198,6 +1209,22 @@ async function handleUpload(req: VercelRequest, res: VercelResponse) {
         ) {
           return sendError(400, "Invalid upload order");
         }
+        if (native) {
+          if (file.order >= Math.min(10, v2Marker.expectedCount ?? 10))
+            return sendError(400, "Invalid upload order");
+          if (
+            file.mimeType !== "image/jpeg" ||
+            file.buffer[0] !== 255 ||
+            file.buffer[1] !== 216 ||
+            file.buffer[2] !== 255 ||
+            file.buffer.at(-2) !== 255 ||
+            file.buffer.at(-1) !== 217
+          )
+            return sendError(415, "Invalid JPEG");
+          await reviewNativeSources([
+            "data:image/jpeg;base64," + file.buffer.toString("base64"),
+          ]);
+        }
       }
 
       const uploadPromises = fileUploads.map(async (file, index) => {
@@ -1257,6 +1284,7 @@ async function handleUpload(req: VercelRequest, res: VercelResponse) {
     } catch (error: any) {
       if (!responseSent) {
         responseSent = true;
+        if (error instanceof NativeSafetyError) return error.reply(res);
         sendServiceError(res, error, "upload", sessionId || requestedSessionId);
       }
     }

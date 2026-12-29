@@ -7,6 +7,13 @@ import { guestListingPhoto } from "../../utils/guestListingPhoto";
 import { guestPose, downloadPose } from "../../utils/guestModels";
 import { modelMutate } from "../../utils/userModels";
 import {
+  NativeSafetyError,
+  reviewNativeModel,
+  reviewNativeResult,
+  reviewNativeSources,
+} from "../../utils/nativeSafety";
+import { unsafeNativeText } from "../../utils/nativeUnsafeText";
+import {
   nativePlatform,
   nativeIdentity,
   nativeIp,
@@ -28,6 +35,7 @@ const request = z.union([
     requestId: mobileRequest,
     photos: mobilePhotos,
     language: mobileLanguage,
+    descriptionFooterText: z.string().max(240).optional(),
     preferences: z
       .strictObject({
         titleLanguage: mobileLanguage,
@@ -83,11 +91,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const job = await nativeGuestStep(owner, requestId, "start_front", {
         sourceHash,
       });
-      if (job.state !== "reserved") return deliverNativeGuest(res, job, true);
+      if (job.state !== "reserved") {
+        if (job.front)
+          await reviewNativeModel("data:image/jpeg;base64," + job.front);
+        return deliverNativeGuest(res, job, true);
+      }
       if (!job.receipt) throw Error("missing_receipt");
-      const front = await guestListingPhoto(job.receipt, photos, pose).catch(
-        () => undefined,
-      );
+      let front;
+      try {
+        await Promise.all([
+          reviewNativeSources(
+            photos.map((photo) => "data:image/jpeg;base64," + photo),
+          ),
+          pose && reviewNativeModel(pose),
+        ]);
+        front = await guestListingPhoto(job.receipt, photos, pose, true);
+        if (front) await reviewNativeModel("data:image/jpeg;base64," + front);
+      } catch (error) {
+        await nativeGuestStep(owner, requestId, "finish_front", {
+          sourceHash,
+          receipt: job.receipt,
+        });
+        if (error instanceof NativeSafetyError) throw error;
+        return res.status(422).json({ code: "front_unavailable" });
+      }
       const result = await nativeGuestStep(owner, requestId, "finish_front", {
         sourceHash,
         receipt: job.receipt,
@@ -97,6 +124,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (!identity.user.is_anonymous)
       return res.status(403).json({ code: "use_account_generation" });
+    const note = parsed.data.descriptionFooterText?.trim() || "";
+    if (unsafeNativeText(note)) throw new NativeSafetyError("unsafe_text");
     const ip = nativeIp(req);
     const cap = nativeTrialCap();
     const apiKey = process.env.VERCEL_APP_OPENAI_API_KEY;
@@ -117,19 +146,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       sourceHash,
       requestHash,
     });
-    if (job.state !== "reserved") return deliverNativeGuest(res, job);
+    if (job.state !== "reserved") {
+      if (job.result) {
+        if (note) await reviewNativeSources([], note);
+        await reviewNativeResult(job.result);
+      }
+      return deliverNativeGuest(res, job);
+    }
     const { receipt } = job;
     if (!receipt) throw Error("missing_receipt");
     let result;
     try {
+      await reviewNativeSources(
+        photos.map((photo) => "data:image/jpeg;base64," + photo),
+        note,
+        "listing",
+      );
       result = await firstDraftText(
         apiKey,
         photos,
         format,
         prefs?.descriptionLength,
       );
-    } catch {
+      await reviewNativeResult(result);
+    } catch (error) {
       await nativeGuestStep(owner, requestId, "fail", { receipt });
+      if (error instanceof NativeSafetyError) throw error;
       return res.status(503).json({ code: "generation_failed" });
     }
     // An ambiguous commit must be recovered by operation ID. Never release or
@@ -138,7 +180,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res,
       await nativeGuestStep(owner, requestId, "complete", { receipt, result }),
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof NativeSafetyError) return error.reply(res);
     return res.status(503).json({ code: "generation_unavailable" });
   }
 }

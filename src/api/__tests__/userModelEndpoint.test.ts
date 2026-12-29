@@ -142,7 +142,7 @@ describe("account-owned model endpoint", () => {
     expect(mocks.create).not.toHaveBeenCalled();
     const res = await call();
     expect(res.statusCode).toBe(200);
-    expect(mocks.get).toHaveBeenCalledWith("owner");
+    expect(mocks.get).toHaveBeenCalledWith("owner", false, false);
     expect(res.headers["Cache-Control"]).toContain("no-store");
   });
   it("validates CORS, preferences and mutable fields", async () => {
@@ -175,8 +175,8 @@ describe("account-owned model endpoint", () => {
     expect(
       (await call("POST", { action: "create", preferences: prefs })).statusCode,
     ).toBe(202);
-    expect(mocks.create).toHaveBeenCalledWith("owner", prefs);
-    expect(mocks.process).toHaveBeenCalledWith("owner", "op");
+    expect(mocks.create).toHaveBeenCalledWith("owner", prefs, false);
+    expect(mocks.process).toHaveBeenCalledWith("owner", "op", false);
     expect(mocks.wait).toHaveBeenCalledOnce();
   });
   it("blocks paused creation and keeps toggles separate from image creation", async () => {
@@ -269,8 +269,8 @@ it.each([1, 5])(
     });
     const res = await call("POST", { action: "create", preferences: prefs });
     expect(res.statusCode).toBe(202);
-    expect(mocks.create).toHaveBeenCalledWith("owner", prefs);
-    expect(mocks.process).toHaveBeenCalledWith("owner", "op");
+    expect(mocks.create).toHaveBeenCalledWith("owner", prefs, false);
+    expect(mocks.process).toHaveBeenCalledWith("owner", "op", false);
   },
 );
 
@@ -336,7 +336,7 @@ it("allows model creation when the capacity check includes available paid credit
   mocks.capacity.mockResolvedValue({ allowed: true, available: 20 });
   const res = await call("POST", { action: "create", preferences: prefs });
   expect(res.statusCode).toBe(200);
-  expect(mocks.create).toHaveBeenCalledWith("owner", prefs);
+  expect(mocks.create).toHaveBeenCalledWith("owner", prefs, false);
   expect(mocks.capacity.mock.calls[0][1].pack_credits).toBe(20);
 });
 it("does not start model creation when capacity checking fails", async () => {

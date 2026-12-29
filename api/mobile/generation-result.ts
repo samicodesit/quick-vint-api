@@ -6,6 +6,10 @@ import {
 } from "../../utils/nativeMobile";
 import { nativeGuestStep } from "../../utils/nativeGuestDraft";
 import { recoverGeneration } from "../generation-result";
+import {
+  NativeSafetyError,
+  reviewNativeResult,
+} from "../../utils/nativeSafety";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const platform = nativePlatform(req, res, ["GET"]);
@@ -20,8 +24,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const identity = await nativeIdentity(req);
     if (!identity) return res.status(401).json({ code: "invalid_session" });
     const job = await nativeGuestStep(identity.user.id, parsed.data, "read");
+    if (job.result) await reviewNativeResult(job.result);
+    if (job.front) throw new NativeSafetyError();
     return res.status(200).json(job);
-  } catch {
+  } catch (error) {
+    if (error instanceof NativeSafetyError) return error.reply(res);
     return res
       .status(503)
       .json({ state: "unavailable", code: "generation_recovery_unavailable" });

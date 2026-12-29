@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { listingPhotosEnabled, photoAccess } from "./listingPhotoJobs";
 import { supabase } from "./supabaseClient";
+import { downloadPose } from "./guestModels";
+import { reviewNativeModel } from "./nativeSafety";
 import {
   MODEL_CATALOG_VERSION,
   MODEL_PROMPT_VERSION,
@@ -63,10 +65,14 @@ export async function modelMutate(
   }
   return data;
 }
-export async function createUserModel(user: string, raw: unknown) {
+export async function createUserModel(
+  user: string,
+  raw: unknown,
+  native = false,
+) {
   const preferences = parseModelPreferences(raw);
   const seed = randomUUID();
-  const scene = resolveModelScene(seed);
+  const scene = resolveModelScene(seed, native);
   return modelMutate(user, "create", {
     preferences,
     seed,
@@ -76,13 +82,19 @@ export async function createUserModel(user: string, raw: unknown) {
     catalogVersion: MODEL_CATALOG_VERSION,
   });
 }
-export async function getUserModel(user: string) {
+export async function getUserModel(
+  user: string,
+  native = false,
+  hideImage = false,
+) {
   const result = await modelMutate(user, "get");
   if (!result)
     throw new UserModelError(401, "account_changed", "Sign in again.");
   const row = result.model;
   let imageUrl: string | null = null;
-  if (row?.state === "ready" && row.object_key) {
+  if (!hideImage && row?.state === "ready" && row.object_key) {
+    if (native && row.scene?.nativeSafety !== true)
+      await reviewNativeModel(await downloadPose(row.object_key));
     const { data, error } = await supabase.storage
       .from(MODEL_BUCKET)
       .createSignedUrl(row.object_key, 600);
@@ -116,7 +128,11 @@ export async function getUserModel(user: string) {
       : null,
   };
 }
-export async function processUserModel(user: string, operationId: string) {
+export async function processUserModel(
+  user: string,
+  operationId: string,
+  native = false,
+) {
   await runModelOperation(user, operationId, {
     mutate: async (owner, action, input) => {
       // Check each claim, including retries and cron recovery, before provider work.
@@ -126,6 +142,7 @@ export async function processUserModel(user: string, operationId: string) {
     generate: generateModelImage,
     check: checkModelImage,
     upload: uploadModelImage,
+    native,
   });
 }
 export async function cleanUserModelObjects() {

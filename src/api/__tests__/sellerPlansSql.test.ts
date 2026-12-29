@@ -407,6 +407,45 @@ create schema storage;create table storage.buckets(id text primary key,name text
     "2028-02-29",
   );
 
+  // An unsafe candidate is terminal. Return the original hold on the first attempt.
+  {
+    const before = await used();
+    const photo = (action: string, data: object) =>
+      get(
+        "listing_photo_mutate(" +
+          u +
+          ",'" +
+          action +
+          "','" +
+          JSON.stringify(data) +
+          "')",
+      );
+    const job = await photo("admit", {
+      fingerprint: "native-v1:blocked:single",
+      legacyPair: false,
+      sources: ["item.jpg"],
+      limits: {
+        pricingLimitsMode: "current",
+        effectiveTier: "starter",
+        burstLimit: 20,
+        freeLifetimeLimit: 1,
+      },
+    });
+    const work = await photo("claim", { id: job.id });
+    const input = { id: job.id, lease: work.lease_token };
+    await photo("save", { ...input, payload: { plan: { eligible: true } } });
+    assert.equal(await used(), before + 1);
+    const blocked = await photo("save", {
+      ...input,
+      payload: {},
+      state: "skipped",
+      errorCode: "unsafe_result",
+    });
+    assert.equal(blocked.error_code, "unsafe_result");
+    assert.equal(await used(), before);
+    assert.equal((await photo("retry", { id: job.id })).state, "skipped");
+    assert.equal(await photo("claim", { id: job.id }), null);
+  }
   // Photo-only jobs reserve once, even when the seller retries.
   for (const succeeds of [true, false]) {
     const before = await used();

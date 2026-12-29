@@ -16,6 +16,7 @@ import {
   UserModelError,
 } from "../../utils/userModels";
 import { parseModelPreferences } from "../../utils/userModelCatalog";
+import { NativeSafetyError } from "../../utils/nativeSafety";
 import { guestDigest, guestStep } from "../../utils/guestModels";
 import { isAllowedMobileRedirectOrigin } from "../../utils/mobileWeb";
 import { isDisposableEmail } from "../../utils/disposableDomains";
@@ -34,6 +35,13 @@ import {
 } from "../../src/utils/accountPause";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  return handleUserModel(req, res, false);
+}
+export async function handleUserModel(
+  req: VercelRequest,
+  res: VercelResponse,
+  native: boolean,
+) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vary", "Origin");
   const origin = req.headers.origin;
@@ -177,14 +185,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               });
           job =
             body.action === "create"
-              ? await createUserModel(user.id, body.preferences)
+              ? await createUserModel(user.id, body.preferences, native)
               : await modelMutate(user.id, "retry");
         } else if (body.action === "invite")
           return res.json(await modelMutate(user.id, "invite"));
         else await modelMutate(user.id, "dismiss");
       }
     }
-    const state = await getUserModel(user.id);
+    const state = await getUserModel(user.id, native, native && stopsWork);
     if (guestPending && !state.model)
       return res.status(202).json({
         ...state,
@@ -199,7 +207,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ["queued", "running"].includes(state.model?.state || "")
     ) {
       waitUntil(
-        processUserModel(user.id, operationId).catch(() => {
+        processUserModel(user.id, operationId, native).catch(() => {
           console.error("User model worker deferred to recovery", operationId);
         }),
       );
@@ -208,6 +216,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .status(job && ["queued", "running"].includes(job.state) ? 202 : 200)
       .json(state);
   } catch (error) {
+    if (error instanceof NativeSafetyError) return error.reply(res);
     if (error instanceof UserModelError)
       return res
         .status(error.status)

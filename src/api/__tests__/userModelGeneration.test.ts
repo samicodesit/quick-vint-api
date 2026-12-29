@@ -1,4 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
+import { stubSafety } from "./nativeSafetyFixture";
+import {
+  resolveModelScene,
+  parseModelPreferences,
+} from "../../../utils/userModelCatalog";
 import {
   runModelOperation,
   parseQuality,
@@ -10,7 +15,7 @@ const pass = {
   full_body_and_shoes_visible: true,
   no_major_defects: true,
 };
-function fixture(version = 1) {
+function fixture(version = 1, native = false) {
   const jobs = [1, 2].map(
     (n) =>
       ({
@@ -21,6 +26,14 @@ function fixture(version = 1) {
         attempt_count: n,
         prompt_version: version,
         catalog_version: version,
+        scene: { ...resolveModelScene("example"), nativeSafety: native },
+        preferences: parseModelPreferences({
+          gender: "female",
+          hair: "brown",
+          build: "average",
+          skinTone: "tone_3",
+          heightCm: 170,
+        }),
       }) as ModelJob,
   );
   const mutate = vi.fn(async (_u: string, action: string) =>
@@ -47,6 +60,28 @@ function fixture(version = 1) {
   return deps;
 }
 describe("bounded image worker", () => {
+  it("applies native review on queued and recovered attempts before storage or publication", async () => {
+    vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
+    try {
+      stubSafety(() => "photo1");
+      const d = fixture(2, true);
+      await runModelOperation("owner", "op", d);
+      expect(d.mutate).toHaveBeenCalledWith(
+        "owner",
+        "fail",
+        expect.objectContaining({ errorCode: "unsafe_result" }),
+      );
+      expect(d.upload).not.toHaveBeenCalled();
+      expect(d.mutate).not.toHaveBeenCalledWith(
+        "owner",
+        "finish",
+        expect.anything(),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
   it("records unknown billing after a provider timeout instead of claiming it was free", async () => {
     const d = fixture();
     vi.mocked(d.generate).mockRejectedValue(new Error("timeout"));

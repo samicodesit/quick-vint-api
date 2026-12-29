@@ -84,7 +84,7 @@ it("GET only reads owned status; resume and retry require POST", async () => {
   expect(m.process).not.toHaveBeenCalled();
   await call("POST", { id, action: "retry" });
   expect(m.mutate).toHaveBeenCalledWith("owner", "retry", { id });
-  expect(m.process).toHaveBeenCalledWith("owner", id);
+  expect(m.process).toHaveBeenCalledWith("owner", id, undefined, false);
 });
 it("returns the first validated photo while the other is still generating", async () => {
   const state = {
@@ -101,7 +101,7 @@ it("returns the first validated photo while the other is still generating", asyn
   };
   m.get.mockResolvedValue(state);
   expect((await call()).body).toEqual(state);
-  expect(m.get).toHaveBeenCalledWith("owner", id);
+  expect(m.get).toHaveBeenCalledWith("owner", id, false);
   expect(m.process).not.toHaveBeenCalled();
 });
 it("does not restart work for paused accounts or when feature is disabled", async () => {
@@ -134,6 +134,7 @@ it("admits a photos-only request without accepting a client allowance or owner",
     sources,
     "revision",
     undefined,
+    false,
     false,
   );
   expect(
@@ -172,6 +173,7 @@ it("passes a server-derived IP key for a photo-only draft", async () => {
       sources,
       undefined,
       expect.stringMatching(/^[0-9a-f]{64}$/),
+      false,
       false,
     );
   } finally {

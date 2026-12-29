@@ -11,8 +11,8 @@ import {
   nativeSourceKey,
 } from "../../utils/nativeMobile";
 import { handleGuestModel } from "../guest-model";
-import accountModel from "../user/model";
-import listingPhoto from "../listing-model-photos";
+import { handleUserModel } from "../user/model";
+import { handleListingPhotos } from "../listing-model-photos";
 
 const setup = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("get") }),
@@ -38,7 +38,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ].includes(req.body?.action)
       )
         return res.status(400).json({ code: "invalid_action" });
-      return await listingPhoto(req, res);
+      return await handleListingPhotos(req, res, true);
     }
     if (req.body?.action === "photo") {
       const input = z
@@ -51,7 +51,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         sources: input.data.photos.map((v) => "data:image/jpeg;base64," + v),
         sourceKey: nativeSourceKey(input.data.photos),
       };
-      return await listingPhoto(req, res);
+      return await handleListingPhotos(req, res, true);
     }
     const parsed = setup.safeParse(req.body);
     if (!parsed.success)
@@ -89,7 +89,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       req.method = "PATCH";
       req.body = { enabled: parsed.data.enabled };
     }
-    return await accountModel(req, res);
+    return await handleUserModel(req, res, true);
   } catch {
     return res.status(503).json({ code: "model_service_unavailable" });
   }

@@ -101,7 +101,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
   <main class="privacy-container">
     <h1>Privacy Policy</h1>
-    <p>Last updated December 26, 2026</p>
+    <p>Last updated December 29, 2026</p>
     <p>
       AutoLister AI (“we”, “our”, or “us”) provides the AutoLister Android
       and iPhone apps, Chrome extension, web app and ChatGPT plugin
@@ -139,17 +139,27 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         Resend delivers email codes. Earlier versions may also offer Apple
         or Google sign-in and receive basic profile information from them.
       </p>
-      <h3>AI drafts and model photos</h3>
+      <h3>AI drafts, model photos and safety checks</h3>
       <p>
-        With your permission, AutoLister sends selected item photos and
-        generation instructions to OpenAI to produce and check listing text
-        and images. We process your language, style and saved seller note
-        to prepare the draft. If you create a virtual model, we send the
-        appearance you choose, including gender, build, height, hair colour
-        and skin tone, to OpenAI. These choices describe the model. We can
-        reuse its images for future listings when you enable that feature.
-        You can withdraw AI permission in Settings. Withdrawal stops future
-        requests and leaves existing results in place.
+        When you request AI generation and give permission, the app sends
+        your selected item photos to AutoLister. It includes your seller
+        note only if you enable it. Before generation, our servers use
+        OpenAI to screen the photos and any included note for unsafe
+        content. Keep personal information out of your photos and note.
+      </p>
+      <p>
+        We send OpenAI the photos and instructions needed to create
+        listing text and any requested model photos. We use your language
+        and style choices to prepare the draft. If you create a virtual
+        model, we send OpenAI your choices of gender, build, height, hair
+        colour and skin tone. We can reuse that model’s images for future
+        listings when you enable the feature.
+      </p>
+      <p>
+        Our servers also use OpenAI to screen generated text and images
+        before returning them to the app. These checks can block a request
+        or withhold a result. You can withdraw AI permission in Settings.
+        Withdrawal stops future requests and leaves existing results in place.
       </p>
       <p>
         Supabase stores results so you can recover interrupted work. The free
@@ -214,12 +224,16 @@ import SiteLayout from "../layouts/SiteLayout.astro";
           <a href="https://developers.google.com/ml-kit/terms">Read about ML Kit privacy</a>.
         </li>
         <li>
-          If you report generated content or request account deletion, we keep
-          a private support record with your account reference, platform,
-          time, request type and any report reason or generation reference.
-          Our team uses these records to investigate reports, improve
-          safeguards and process requests. Sections 6 and 7 describe
-          retention and deletion.
+          If you report generated content or request account deletion, we
+          keep a private support record in Supabase. It includes a ticket
+          number, your account reference, guest or member status, platform,
+          request type and time. A report includes the reason you choose
+          and a generation or model reference when available. Submitting a
+          report does not attach your photos, listing text or seller note.
+          Authorised staff use these records to investigate reports,
+          improve safeguards and process requests. You can also
+          <a href="/support/">contact support</a>. Sections 6 and 7
+          describe retention and deletion.
         </li>
       </ul>
       <p>

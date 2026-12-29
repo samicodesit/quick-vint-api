@@ -1,6 +1,7 @@
 import { Blob } from "node:buffer";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubSafety } from "./nativeSafetyFixture";
 
 const listMock = vi.fn();
 const uploadMock = vi.fn();
@@ -144,6 +145,7 @@ it("acknowledges cleanup without waiting for a slow server-side move", async () 
 
 it("keeps a native upload session owner-bound and reads only completed JPEGs in order", async () => {
   vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
+  vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
   try {
     const handler = (
       await vi.importActual<typeof import("../../../api/mobile/uploads")>(
@@ -195,6 +197,41 @@ it("keeps a native upload session owner-bound and reads only completed JPEGs in 
           }),
     }));
     expect(await readNativeUpload(sessionId, "token")).toBeUndefined();
+    const makeUpload = () => {
+      const req = createMultipartUploadRequest({
+        sessionId,
+        uploadOrder: 0,
+        filename: "photo.jpg",
+        body: files[0].toString("latin1"),
+      });
+      req.headers = { ...req.headers, ...request.headers };
+      req.query = { sessionId, v: "2", expectedCount: "2" };
+      return req;
+    };
+    const blocked = createResponse();
+    stubSafety(() => "photo1");
+    const prior = uploadMock.mock.calls.length;
+    await handler(makeUpload(), blocked as never);
+    await blocked.finished;
+    expect(blocked.statusCode).toBe(422);
+    expect(blocked.body).toEqual({ code: "unsafe_photo" });
+    expect(uploadMock).toHaveBeenCalledTimes(prior);
+    const denied = createResponse();
+    const web = (
+      await vi.importActual<typeof import("../../../api/phone-upload")>(
+        "../../../api/phone-upload",
+      )
+    ).default;
+    await web(makeUpload(), denied as never);
+    await denied.finished;
+    expect(denied.statusCode).toBe(403);
+    expect(uploadMock).toHaveBeenCalledTimes(prior);
+    stubSafety();
+    const allowed = createResponse();
+    await handler(makeUpload(), allowed as never);
+    await allowed.finished;
+    expect(allowed.statusCode).toBe(200);
+    expect(uploadMock.mock.calls.at(-1)?.[1]).toEqual(files[0]);
     marker.status = "complete";
     getUserMock.mockResolvedValueOnce({ data: { user: { id: "other" } } });
     expect(await readNativeUpload(sessionId, "token")).toBeUndefined();
@@ -203,6 +240,7 @@ it("keeps a native upload session owner-bound and reads only completed JPEGs in 
     );
   } finally {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   }
 });
 function createMultipartUploadRequest({
@@ -237,6 +275,7 @@ function createMultipartUploadRequest({
       `--${boundary}--`,
       "",
     ].join("\r\n"),
+    "latin1",
   );
   const req = Readable.from(payload) as any;
   req.method = "POST";

@@ -1,6 +1,12 @@
 import { listingImageInput } from "./listingImageInput";
 import {
+  NativeSafetyError,
+  reviewNativeModel,
+  reviewNativeSources,
+} from "./nativeSafety";
+import {
   photoPrompt,
+  sourceFingerprint,
   photoCorrection,
   photoCorrectionPrompt,
   photoReferenceIndices,
@@ -48,6 +54,7 @@ export function recoverablePhotoFailure(job: PhotoJob) {
   );
 }
 export function photoFailureCode(error: unknown): string {
+  if (error instanceof NativeSafetyError) return error.code;
   if (error instanceof Error && error.name === "TimeoutError")
     return "photo_provider_timeout";
   const message = error instanceof Error ? error.message : "";
@@ -59,6 +66,7 @@ export function photoFailureCode(error: unknown): string {
 }
 export interface PhotoJob {
   id: string;
+  fingerprint?: string;
   user_id: string;
   model_id: string;
   kind: "listing" | "rear";
@@ -97,10 +105,23 @@ export async function runPhotoJob(
   user: string,
   id: string,
   deps: PhotoWorkerDependencies,
+  fromNative = false,
 ) {
   const job: PhotoJob | null = await deps.mutate(user, "claim", { id });
   if (!job) return;
   const jobKind = job.kind;
+  const protectedJob = job.fingerprint?.startsWith("native-v1:");
+  const native = fromNative || protectedJob;
+  const approval = native ? { nativeSafety: true } : {};
+  const readSources = async () => {
+    const photos = await deps.sources(job);
+    if (protectedJob) {
+      // Confirm the immutable snapshot still matches the reviewed source set.
+      if (job.fingerprint?.split(":")[1] !== sourceFingerprint(photos))
+        throw new NativeSafetyError("unsafe_photo");
+    } else if (native) await reviewNativeSources(photos);
+    return photos;
+  };
   const input = { id, lease: job.lease_token };
   const save = (payload: any, state?: string, errorCode?: string) =>
     deps.mutate(user, "save", {
@@ -168,6 +189,7 @@ export async function runPhotoJob(
   try {
     if (job.kind === "rear") {
       const front = await deps.front(job);
+      if (native) await reviewNativeModel(front);
       const key = `${user}/${id}/${job.retry_count}/rear.jpg`;
       const generated = await stage(
         "rear",
@@ -175,6 +197,10 @@ export async function runPhotoJob(
         () => deps.edit(user, [front], rearPosePrompt, true),
         key,
       );
+      if (native)
+        await reviewNativeModel(
+          "data:image/jpeg;base64," + generated.bytes.toString("base64"),
+        );
       const [checked, uploaded] = await Promise.allSettled([
         stage("rear_check", "check", () =>
           deps.check(
@@ -196,22 +222,27 @@ export async function runPhotoJob(
       if (uploaded.status === "rejected") throw uploaded.reason;
       if (checked.status === "rejected") throw checked.reason;
       if (!checked.value.accepted) throw new Error("photo_quality_failed");
-      await save({ primary: { state: "ready", key } }, "ready");
+      await save({ primary: { state: "ready", key, ...approval } }, "ready");
       return;
     }
     let sources: string[] | undefined;
     let plan: PhotoPlan = job.payload.plan;
     if (!plan) {
-      sources = await deps.sources(job);
+      sources = await readSources();
       const result = await stage("classify", "check", () =>
         deps.classify(sources!),
       );
       plan = result.plan;
+      if (native) plan = { ...plan, sourceEvidence: undefined };
       await save({ plan });
     }
     if (!plan.eligible) {
       await save({ plan }, "skipped");
       return;
+    }
+    if (native) {
+      sources ||= await readSources();
+      plan = { ...plan, sourceEvidence: undefined };
     }
     await save({ phase: "preparing" });
     const legacy = job.payload.includeBack === undefined;
@@ -240,8 +271,15 @@ export async function runPhotoJob(
       }
     }
     const front = await deps.front(job);
-    sources ||= await deps.sources(job);
+    if (native) {
+      await Promise.all([
+        reviewNativeModel(front),
+        rear && reviewNativeModel(rear),
+      ]);
+    }
+    sources ||= await readSources();
     await save({ phase: "generating" });
+    let safetyFailure: NativeSafetyError | undefined;
     await Promise.all(
       slots.map(async (slot) => {
         if (job.payload[slot]?.state === "ready") return;
@@ -255,6 +293,7 @@ export async function runPhotoJob(
           retryableCheckFailure(previous.errorCode) &&
           previous.candidateKey === `${user}/${id}/0/${slot}.jpg`;
         const defects =
+          !native &&
           job.retry_count === 1 &&
           previous?.state === "failed" &&
           previous.errorCode === "photo_quality_failed" &&
@@ -305,6 +344,10 @@ export async function runPhotoJob(
                   ),
                 key,
               );
+          if (native)
+            await reviewNativeModel(
+              "data:image/jpeg;base64," + generated.bytes.toString("base64"),
+            );
           const [checked, uploaded] = await Promise.allSettled([
             stage(slot + "_check", "check", () =>
               deps.check(
@@ -326,12 +369,17 @@ export async function runPhotoJob(
           }
           if (!checked.value.accepted) {
             const defects = photoCorrection(checked.value.quality);
-            if (job.retry_count === 0 && defects)
+            if (!native && job.retry_count === 0 && defects)
               correction = { candidateKey: key, defects };
             throw new Error("photo_quality_failed");
           }
-          await save({ [slot]: { state: "ready", key } });
+          await save({ [slot]: { state: "ready", key, ...approval } });
         } catch (error) {
+          if (
+            error instanceof NativeSafetyError &&
+            (slot === "primary" || legacy)
+          )
+            safetyFailure = error;
           await save({
             [slot]: {
               state: "failed",
@@ -343,6 +391,7 @@ export async function runPhotoJob(
         }
       }),
     );
+    if (safetyFailure) throw safetyFailure;
     const latest = await deps.mutate(user, "get", { id });
     if (!latest) return;
     const ready = (legacy ? slots : ["primary"]).every(
@@ -354,6 +403,11 @@ export async function runPhotoJob(
       ready ? undefined : "photo_generation_failed",
     );
   } catch (error) {
-    await save({}, "failed", photoFailureCode(error));
+    // The existing skipped state atomically releases photo-only and Back holds.
+    await save(
+      {},
+      error instanceof NativeSafetyError ? "skipped" : "failed",
+      photoFailureCode(error),
+    );
   }
 }

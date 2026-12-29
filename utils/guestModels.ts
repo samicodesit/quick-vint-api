@@ -20,10 +20,10 @@ export function guestDigest(token: unknown) {
     ? createHash("sha256").update(token).digest("hex")
     : undefined;
 }
-export function guestRecipe(raw: unknown) {
+export function guestRecipe(raw: unknown, native = false) {
   const preferences = parseModelPreferences(raw);
   const seed = randomUUID(),
-    scene = resolveModelScene(seed);
+    scene = resolveModelScene(seed, native);
   return {
     preferences,
     seed,
@@ -46,12 +46,17 @@ export async function guestStep(
   if (error) throw new Error("guest_model_unavailable");
   return data;
 }
-export function runGuestModel(digest: string, operationId: string) {
+export function runGuestModel(
+  digest: string,
+  operationId: string,
+  native = false,
+) {
   return runModelOperation(digest, operationId, {
     mutate: guestStep,
     generate: generateModelImage,
     check: checkModelImage,
     upload: uploadModelImage,
+    native,
   });
 }
 

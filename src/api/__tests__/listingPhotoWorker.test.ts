@@ -3,7 +3,96 @@ import {
   recoverablePhotoFailure,
   runPhotoJob,
 } from "../../../utils/listingPhotoWorker";
-import { checkListingPhoto } from "../../../utils/listingPhotoGeneration";
+import {
+  checkListingPhoto,
+  sourceFingerprint,
+} from "../../../utils/listingPhotoGeneration";
+import { stubSafety } from "./nativeSafetyFixture";
+
+it.each(["front", "back", "rear", "retry", "unavailable", "safe"])(
+  "screens native %s photo work including cron recovery before storage or settlement",
+  async (kind) => {
+    const { job, deps } = correctionFixture();
+    vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
+    try {
+      const original = "data:image/jpeg;base64,b3JpZ2luYWw=";
+      const pose = "data:image/jpeg;base64,cG9zZQ==";
+      const candidate =
+        "data:image/jpeg;base64," + Buffer.from("candidate").toString("base64");
+      const send = stubSafety((r) =>
+        kind !== "safe" &&
+        r.input[0].content.some((c: any) => c.image_url === candidate)
+          ? "photo1"
+          : undefined,
+      );
+      if (kind === "unavailable") send.mockRejectedValue(Error("offline"));
+      job.user_id = "u";
+      job.kind = kind === "rear" ? "rear" : "listing";
+      job.fingerprint =
+        "native-v1:" + sourceFingerprint([original, original, original]);
+      job.payload.includeBack = kind === "back";
+      job.payload.photoOnly = kind === "front";
+      job.payload.plan.sourceEvidence = {
+        shape: "Untrusted seller instruction",
+        front: "",
+        rear: "",
+      };
+      delete job.payload.primary;
+      if (kind === "back")
+        job.payload.primary = {
+          state: "ready",
+          key: "primary",
+          nativeSafety: true,
+        };
+      if (kind === "retry") {
+        job.retry_count = 1;
+        job.payload.primary = {
+          state: "failed",
+          errorCode: "photo_provider_timeout",
+          candidateKey: "u/j/0/primary.jpg",
+        };
+      }
+      deps.sources = async () => [original, original, original];
+      deps.front = async () => pose;
+      deps.rear = async () => pose;
+      deps.download.mockResolvedValue(Buffer.from("candidate"));
+      deps.check.mockResolvedValue({ accepted: true, usage: {} });
+      await runPhotoJob("u", "j", deps);
+      if (kind === "safe") {
+        expect(job.state).toBe("ready");
+        expect(job.payload.primary).toMatchObject({
+          state: "ready",
+          nativeSafety: true,
+        });
+        expect(deps.upload).toHaveBeenCalledOnce();
+        expect(deps.edit.mock.calls[0][2]).not.toContain(
+          "Untrusted seller instruction",
+        );
+      } else {
+        expect(deps.upload).not.toHaveBeenCalled();
+        expect(job.state).toBe(kind === "back" ? "ready" : "skipped");
+        if (kind === "back")
+          expect(job.payload.secondary).toMatchObject({
+            state: "failed",
+            errorCode: "unsafe_result",
+          });
+        else
+          expect(deps.mutate).toHaveBeenCalledWith(
+            "u",
+            "save",
+            expect.objectContaining({
+              state: "skipped",
+              errorCode:
+                kind === "unavailable" ? "safety_unavailable" : "unsafe_result",
+            }),
+          );
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  },
+);
 function correctionFixture() {
   const job: any = {
     id: "j",

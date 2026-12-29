@@ -15,7 +15,9 @@ import {
   guestStep,
   guestRecipe,
   runGuestModel,
+  downloadPose,
 } from "../utils/guestModels";
+import { NativeSafetyError, reviewNativeModel } from "../utils/nativeSafety";
 import { MODEL_BUCKET } from "../utils/userModelGeneration";
 import { supabase } from "../utils/supabaseClient";
 
@@ -83,7 +85,7 @@ export async function handleGuestModel(
               .digest("hex")
           : ip,
         cap,
-        recipe: guestRecipe(payload.preferences),
+        recipe: guestRecipe(payload.preferences, !!nativeToken),
       };
     } catch {
       return reject(400);
@@ -96,13 +98,17 @@ export async function handleGuestModel(
     if (!row) return reject(payload.action === "create" ? 429 : 404);
     if (row.state === "queued") {
       waitUntil(
-        runGuestModel(digest, row.operationId).catch(() =>
+        runGuestModel(digest, row.operationId, !!nativeToken).catch(() =>
           console.warn("Guest model creation delayed"),
         ),
       );
     }
     let imageUrl: string | null = null;
-    if (row.state === "ready") {
+    if (
+      row.state === "ready" &&
+      !(nativeToken && payload.action === "enable" && !payload.enabled)
+    ) {
+      if (nativeToken) await reviewNativeModel(await downloadPose(row.key));
       const { data, error } = await supabase.storage
         .from(MODEL_BUCKET)
         .createSignedUrl(row.key, 600);
@@ -121,7 +127,8 @@ export async function handleGuestModel(
           canRetry: false,
         },
       });
-  } catch {
+  } catch (error) {
+    if (error instanceof NativeSafetyError) return error.reply(res);
     return reject(503);
   }
 }

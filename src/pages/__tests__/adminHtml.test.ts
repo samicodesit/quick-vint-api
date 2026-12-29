@@ -53,7 +53,7 @@ class StubElement {
   }
 }
 
-function buildAdminHarness() {
+function buildAdminHarness(mobileReports: unknown[] = []) {
   const html = readFileSync(
     join(process.cwd(), "src/pages/admin.html"),
     "utf8",
@@ -471,6 +471,12 @@ function buildAdminHarness() {
           nextCursor: null,
           health: { groups: 0, flows: 0, receipts: 0, budgets: [] },
         };
+      if (url.startsWith("/api/mobile/report?")) {
+        const offset = Number(
+          new URL(url, "https://admin.test").searchParams.get("offset"),
+        );
+        body = { requests: mobileReports.slice(offset, offset + 50) };
+      }
       if (url.includes("action=customer-reports"))
         body = {
           reports: [
@@ -612,6 +618,7 @@ function buildAdminHarness() {
         options: Record<string, unknown>;
       }>;
       state: {
+        secret: string;
         currentView: string;
         logsType: string;
         logsStatus: string;
@@ -961,6 +968,89 @@ describe("admin HTML", () => {
     expect(
       context.fetchCalls.some((url) => url.includes("action=customer-reports")),
     ).toBe(true);
+  });
+
+  it("opens pending mobile reports with only staff references and pages by 50", async () => {
+    const report = {
+      id: "5bfb3dcb-bcc3-466c-80b5-366dab48e26f",
+      owner_id: "8a86ab52-6ed0-4b54-b096-55fc234be43b",
+      generation_id: "3898556d-9908-462c-8229-9ee90487dc29",
+      platform: "ios",
+      identity_kind: "guest",
+      reason: "offensive",
+      created_at: "2026-12-29T09:15:00Z",
+      message: "private seller text",
+      photo: "data:image/jpeg;base64,private",
+    };
+    const { context, content } = buildAdminHarness([
+      ...Array(50).fill(report),
+      {
+        ...report,
+        generation_id: null,
+        identity_kind: "member",
+        platform: "android",
+        reason: "incorrect",
+      },
+      { ...report, reason: "other", owner_id: "<script>unsafe()</script>" },
+    ]);
+    context.state.currentView = "reports";
+    await context.loadView("reports");
+    expect(content.innerHTML).toContain('href="/admin/reports?source=mobile"');
+    context.state.secret = "fixture";
+    context.location.href = "https://admin.test/admin/reports?source=mobile";
+    await context.loadView("reports");
+    expect(context.fetchRequests.at(-1)).toMatchObject({
+      url: "/api/mobile/report?offset=0",
+      options: { method: "GET", headers: { Authorization: "Bearer fixture" } },
+    });
+    for (const value of [
+      "Mobile reports",
+      "Offensive content",
+      "Guest",
+      "iOS",
+      new Date(report.created_at).toLocaleString(),
+      report.id,
+      report.owner_id,
+      report.generation_id,
+      "Next 50",
+      'href="/admin/reports?source=mobile&amp;offset=50"',
+    ])
+      expect(content.innerHTML).toContain(value);
+    expect(content.innerHTML).not.toMatch(
+      /Previous|private|data:image|Last 24 hours/,
+    );
+    context.location.href += "&offset=50";
+    await context.loadView("reports");
+    expect(context.fetchCalls.at(-1)).toBe("/api/mobile/report?offset=50");
+    expect(content.innerHTML).toContain("Incorrect details");
+    expect(content.innerHTML).toContain("Other");
+    expect(content.innerHTML).toContain("Member");
+    expect(content.innerHTML).toContain("Android");
+    expect(content.innerHTML).toContain("Previous 50");
+    expect(content.innerHTML).toContain(
+      'href="/admin/reports?source=mobile&amp;offset=0"',
+    );
+    expect(content.innerHTML).toContain(
+      "Generation or model <code>Not provided",
+    );
+    expect(content.innerHTML).not.toMatch(/Next 50|<script>|private/);
+    await context.showUserJourney(report.owner_id, "");
+    expect(context.fetchCalls.at(-1)).toContain("action=issues");
+  });
+
+  it("keeps empty mobile pages navigable and ignores invalid offsets", async () => {
+    const { context, content } = buildAdminHarness();
+    context.state.currentView = "reports";
+    const base = "https://admin.test/admin/reports?source=mobile&offset=";
+    context.location.href = base + "50";
+    await context.loadView("reports");
+    expect(content.innerHTML).toContain("Previous 50");
+    expect(content.innerHTML).not.toContain("Next 50");
+    context.location.href = base + "-50";
+    await context.loadView("reports");
+    expect(context.fetchCalls.at(-1)).toBe("/api/mobile/report?offset=0");
+    expect(content.innerHTML).toContain("No pending mobile reports");
+    expect(content.innerHTML).toContain('href="/admin/reports"');
   });
 
   it("defaults to Overview while preserving explicit admin deep links", () => {

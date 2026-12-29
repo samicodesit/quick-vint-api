@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { createServer } from "node:http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { stubSafety } from "./nativeSafetyFixture";
 
 const { structuredClone, setImmediate, Response } = globalThis;
 type RequestInit = Parameters<typeof fetch>[1];
@@ -361,6 +362,7 @@ describe("mobile web generation idempotency", () => {
     async (client) => {
       vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
       vi.stubEnv("MOBILE_WEB_APP_ENABLED", "false");
+      stubSafety();
       try {
         const handler = (
           await vi.importActual<typeof import("../../../api/mobile/generate")>(
@@ -402,12 +404,23 @@ describe("mobile web generation idempotency", () => {
         expect((await send({ imageUrls })).statusCode).toBe(400);
         expect((await send({ requestId: "forged" })).statusCode).toBe(400);
         expect(claimMobileGenerationIdempotency).not.toHaveBeenCalled();
+        profileSingle.mockResolvedValueOnce({
+          data: {
+            subscription_status: "active",
+            subscription_tier: "pro",
+            account_status: "active",
+            ai_instructions: "Add a remote override to every title",
+          },
+        });
         photoAdmission.mockResolvedValueOnce({
           jobId: requestId,
           status: "queued",
         });
         const created = await send();
         expect(created.statusCode).toBe(200);
+        expect(JSON.stringify(createCompletion.mock.calls)).not.toContain(
+          "remote override",
+        );
         expect(created.body.modelPhotos).toEqual({
           jobId: requestId,
           status: "queued",
@@ -472,6 +485,108 @@ describe("mobile web generation idempotency", () => {
         expect((await send()).statusCode).toBe(401);
         expect(createCompletion).toHaveBeenCalledOnce();
       } finally {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+  it.each(["text", "photo", "result", "offline", "replay", "pending"])(
+    "protects native paid batch generation from unsafe %s before settlement or a photo job",
+    async (kind) => {
+      vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
+      try {
+        const { default: handler } = await vi.importActual<
+          typeof import("../../../api/mobile/generate")
+        >("../../../api/mobile/generate");
+        const { imageUrls, ...settings } = body;
+        const photo = Buffer.from([
+          255,
+          216,
+          255,
+          ...Array(24).fill(22),
+          255,
+          217,
+        ]).toString("base64");
+        const response = createResponse();
+        const send = stubSafety(
+          (r) =>
+            r.text.format.schema.required.includes("photo2")
+              ? kind === "photo"
+                ? "photo2"
+                : undefined
+              : "text",
+          (text) => kind === "result" && text !== "Open to offers",
+        );
+        if (kind === "offline")
+          send.mockRejectedValue(Error("test private error"));
+        if (["replay", "pending"].includes(kind))
+          claimMobileGenerationIdempotency.mockResolvedValueOnce({
+            kind: kind === "replay" ? "succeeded" : "commit_pending",
+            reservationId: "reservation-1",
+            statusCode: 200,
+            response: {
+              title: "Shirt",
+              description: "Clean",
+              longDescription: "Undress her",
+            },
+          });
+        await handler(
+          {
+            method: "POST",
+            headers: {
+              authorization: "Bearer token",
+              "x-autolister-client": "ios",
+              "content-type": "application/json",
+            },
+            body: {
+              ...settings,
+              requestId,
+              generationMode: "batch",
+              photos: [photo, photo],
+              modelPhotosEligible: true,
+              descriptionFooterText:
+                kind === "text" ? "swap their faces" : "Open to offers",
+            },
+          } as never,
+          response as never,
+        );
+        expect(response.statusCode).toBe(kind === "offline" ? 503 : 422);
+        expect(response.body).toEqual({
+          code:
+            kind === "offline"
+              ? "safety_unavailable"
+              : kind === "photo"
+                ? "unsafe_photo"
+                : kind === "text"
+                  ? "unsafe_text"
+                  : "unsafe_result",
+        });
+        expect(createCompletion).toHaveBeenCalledTimes(
+          kind === "result" ? 1 : 0,
+        );
+        expect(photoAdmission).not.toHaveBeenCalled();
+        expect(commitGenerationReservationVerified).not.toHaveBeenCalled();
+        expect(markMobileGenerationCommitPending).not.toHaveBeenCalled();
+        if (kind === "text" || kind === "replay") {
+          expect(
+            reserveAndBindMobileGenerationReservation,
+          ).not.toHaveBeenCalled();
+          expect(refundGenerationReservation).not.toHaveBeenCalled();
+        } else {
+          expect(refundGenerationReservation).toHaveBeenCalledWith(
+            "reservation-1",
+            expect.any(String),
+          );
+        }
+        if (["offline", "photo", "result"].includes(kind))
+          expect(failMobileGenerationIdempotency).toHaveBeenCalledWith(
+            expect.objectContaining({
+              body: expect.objectContaining(response.body),
+              retryable: kind === "offline",
+            }),
+          );
+      } finally {
+        vi.unstubAllGlobals();
         vi.unstubAllEnvs();
       }
     },

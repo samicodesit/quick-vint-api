@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { getSupabaseServerKey } from "./supabaseServerKey";
+import { NativeSafetyError, reviewNativeModel } from "./nativeSafety";
 import {
   compileModelPrompt,
+  parseModelPreferences,
   type ModelPreferences,
   type ModelScene,
 } from "./userModelCatalog";
@@ -43,6 +45,7 @@ export interface ModelJob {
 }
 export type Metrics = Record<string, unknown>;
 export interface GenerationDependencies {
+  native?: boolean;
   mutate(
     user: string,
     action: string,
@@ -92,9 +95,23 @@ export async function runModelOperation(
         job.catalog_version !== job.prompt_version
       )
         throw new Error("unsupported_recipe");
+      // The server-created scene survives a cron claim without the originating request.
+      const native = deps.native || job.scene?.nativeSafety === true;
+      if (native) {
+        parseModelPreferences(job.preferences);
+        if (
+          job.prompt_version === 2 &&
+          ![26, 30, 35, 40].includes(job.scene.age)
+        )
+          throw new NativeSafetyError("unsafe_result");
+      }
       const generated = await deps.generate(job);
       metrics.generationMs = generated.durationMs;
       metrics.imageUsage = generated.usage;
+      if (native)
+        await reviewNativeModel(
+          "data:image/jpeg;base64," + generated.bytes.toString("base64"),
+        );
       const key = `${job.id}/${operationId}/${job.attempt_count}.jpg`;
       // Upload stays private. Publication is fenced and only follows successful QA.
       code = "storage_or_check_failed";
@@ -130,7 +147,8 @@ export async function runModelOperation(
         metrics,
       });
       return;
-    } catch {
+    } catch (error) {
+      if (error instanceof NativeSafetyError) code = error.code;
       metrics.durationMs = Date.now() - started;
       metrics.usageComplete = Boolean(metrics.imageUsage && metrics.checkUsage);
       metrics.estimatedCostUsd = metrics.usageComplete

@@ -30,7 +30,10 @@ vi.mock("../../../utils/apiLogger", () => ({
   ApiLogger: { extractRequestMetadata: () => ({}) },
 }));
 import handler from "../../../api/listing-model-photos";
-import { startListingPhotos } from "../../../utils/listingPhotoJobs";
+import {
+  startListingPhotos,
+  admitPhotoOnly,
+} from "../../../utils/listingPhotoJobs";
 
 const one = ["data:image/jpeg;base64,YQ=="];
 const four = ["Yg==", "Yw==", "ZA==", "ZQ=="].map(
@@ -152,6 +155,26 @@ it("passes the original pair fingerprint and no Back admission for old clients",
   expect(input.limits).toBeUndefined();
   expect((await linked(one, "[]"))?.jobId).toBe(before?.jobId);
   expect(m.rpc.mock.calls[1][1].p_input.legacyPair).toBeUndefined();
+});
+
+it("preserves native safety on a worker claim without changing web or extension admission keys", async () => {
+  const key = '["item"]';
+  const web = await linked(one, key);
+  const app = await startListingPhotos(
+    "owner",
+    "generation",
+    one,
+    key,
+    undefined,
+    undefined,
+    true,
+  );
+  const photo = await admitPhotoOnly("owner", one, key, undefined, false, true);
+  expect(app?.jobId).not.toBe(web?.jobId);
+  expect(photo.jobId).toBe(app?.jobId);
+  expect(m.rpc.mock.calls.at(-1)?.[1].p_input.fingerprint).toMatch(
+    /^native-v1:/,
+  );
 });
 
 it("bundles a single front, and requests one additional reservation only for explicit backs", async () => {

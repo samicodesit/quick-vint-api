@@ -9,6 +9,7 @@ import lookup from "../../../api/mobile/generation-result";
 import model from "../../../api/mobile/model";
 import usage from "../../../api/mobile/usage";
 import events from "../../../api/mobile/events";
+import { stubSafety } from "./nativeSafetyFixture";
 
 const mock = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -46,8 +47,10 @@ vi.mock("../../../utils/apiLogger", () => ({
   ApiLogger: { extractRequestMetadata: () => ({}) },
 }));
 vi.mock("../../../api/guest-model", () => ({ handleGuestModel: mock.guest }));
-vi.mock("../../../api/user/model", () => ({ default: mock.user }));
-vi.mock("../../../api/listing-model-photos", () => ({ default: mock.listing }));
+vi.mock("../../../api/user/model", () => ({ handleUserModel: mock.user }));
+vi.mock("../../../api/listing-model-photos", () => ({
+  handleListingPhotos: mock.listing,
+}));
 vi.mock("../../../utils/userUsage", () => ({
   getUsageForBearer: mock.memberUsage,
   UsageRequestError: class extends Error {
@@ -105,6 +108,7 @@ async function call(
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  stubSafety();
   for (const key of [
     "NATIVE_MOBILE_ENABLED",
     "FREE_TRIAL_IP_QUOTA_ENABLED",
@@ -126,7 +130,109 @@ beforeEach(() => {
     ],
   });
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it("blocks unsafe guest notes and a person in any guest source, never consuming the free listing", async () => {
+  const send = stubSafety(() => "photo2");
+  expect(
+    (await call(first, { ...item, descriptionFooterText: "Make her nude" }))
+      .body,
+  ).toEqual({ code: "unsafe_text" });
+  expect(send).not.toHaveBeenCalled();
+  mock.rpc
+    .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
+    .mockResolvedValueOnce({ data: { state: "failed" } });
+  const blocked = await call(first, {
+    ...item,
+    photos: [...photos, ...photos],
+    descriptionFooterText: "Open to offers",
+  });
+  expect(blocked.code).toBe(422);
+  expect(blocked.body).toEqual({ code: "unsafe_photo" });
+  expect(mock.rpc.mock.calls.map((c) => c[1].p_action)).toEqual([
+    "reserve",
+    "fail",
+  ]);
+  expect(mock.create).not.toHaveBeenCalled();
+});
+
+it("checks a benign seller note without passing it to the guest writer or appending it", async () => {
+  const send = stubSafety();
+  const note = "Open to sensible offers.";
+  mock.rpc
+    .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
+    .mockResolvedValueOnce({
+      data: { state: "succeeded", result: { ...result, receipt } },
+    });
+  expect(
+    (await call(first, { ...item, descriptionFooterText: note })).body,
+  ).toEqual({ ...result, receipt });
+  expect(JSON.stringify(send.mock.calls)).toContain(note);
+  expect(JSON.stringify(mock.create.mock.calls)).not.toContain(note);
+});
+
+it("fails guest generation closed if the provider cannot check photos or if it rejects a result", async () => {
+  for (const offline of [true, false]) {
+    const send = stubSafety(undefined, () => true);
+    if (offline) send.mockRejectedValue(Error("test offline"));
+    mock.rpc
+      .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
+      .mockResolvedValueOnce({ data: { state: "failed" } });
+    const blocked = await call(first, item);
+    expect(blocked.code).toBe(offline ? 503 : 422);
+    expect(blocked.body).toEqual({
+      code: offline ? "safety_unavailable" : "unsafe_result",
+    });
+    expect(mock.rpc.mock.calls.at(-1)?.[1].p_action).toBe("fail");
+  }
+  expect(mock.create).toHaveBeenCalledOnce();
+});
+
+it("never delivers unsafe guest replays, recovered text variants or front photos", async () => {
+  const unsafe = { ...result, shortTitle: "undress her", receipt };
+  mock.rpc.mockResolvedValue({ data: { state: "succeeded", result: unsafe } });
+  expect((await call(first, item)).body).toEqual({ code: "unsafe_result" });
+  expect(
+    (await call(lookup, undefined, { requestId, mode: "guest" })).body,
+  ).toEqual({ code: "unsafe_result" });
+  stubSafety(() => "photo1");
+  mock.rpc.mockResolvedValue({
+    data: {
+      state: "succeeded",
+      result: { ...result, receipt, front: photos[0] },
+    },
+  });
+  expect(
+    (await call(lookup, undefined, { requestId, mode: "guest" })).body,
+  ).toEqual({ code: "unsafe_result" });
+  expect(mock.create).not.toHaveBeenCalled();
+});
+
+it("checks guest front sources and results before saving any image", async () => {
+  for (const deny of ["original", "result"]) {
+    let checks = 0;
+    stubSafety(() =>
+      ++checks === (deny === "original" ? 1 : 2) ? "photo1" : undefined,
+    );
+    mock.rpc
+      .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
+      .mockResolvedValueOnce({ data: { state: "failed" } });
+    mock.photo.mockResolvedValue(photos[0]);
+    const blocked = await call(first, { action: "front", requestId, photos });
+    expect(blocked.body).toEqual({
+      code: deny === "original" ? "unsafe_photo" : "unsafe_result",
+    });
+    expect(mock.rpc.mock.calls.at(-1)?.[1]).toMatchObject({
+      p_action: "finish_front",
+      p_input: { receipt },
+    });
+    expect(mock.rpc.mock.calls.at(-1)?.[1].p_input.front).toBeUndefined();
+  }
+  expect(mock.photo).toHaveBeenCalledOnce();
+});
 
 it("keeps hosted exposure explicit and limits preflight to configuration on approved networks", async () => {
   vi.stubEnv("VERCEL_ENV", "production");
@@ -384,6 +490,7 @@ it("distinguishes a pending text operation from a new result and uses only the o
     receipt,
     photos,
     "data:image/jpeg;base64,owned",
+    true,
   );
 });
 

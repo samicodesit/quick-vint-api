@@ -9,8 +9,9 @@ import {
   MOBILE_WEB_DISABLED_RESPONSE,
 } from "../utils/mobileWeb";
 import { validateStoredResponse } from "../utils/mobileGenerationIdempotency";
+import { NativeSafetyError, reviewNativeResult } from "../utils/nativeSafety";
 
-/** Read-only recovery. Never claims an operation, reserves usage, or calls AI. */
+/** Read-only recovery. Native results are reviewed again without regenerating or reserving usage. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   return recoverGeneration(req, res);
 }
@@ -81,6 +82,7 @@ export async function recoverGeneration(
     if (committed) {
       const result = validateStoredResponse(row.response_json);
       if (!result.ok) return res.status(200).json({ state: "unavailable" });
+      if (platform) await reviewNativeResult(result.response);
       await ApiLogger.logRequest({
         ...ApiLogger.extractRequestMetadata(req),
         endpoint: "/api/generation-result",
@@ -109,7 +111,8 @@ export async function recoverGeneration(
             ? "expired"
             : "pending",
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof NativeSafetyError) return error.reply(res);
     return res.status(503).json({
       code: "generation_recovery_unavailable",
       error: "Your result could not be checked. Try again shortly.",

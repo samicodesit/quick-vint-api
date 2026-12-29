@@ -1,6 +1,7 @@
 import { waitUntil } from "@vercel/functions";
 import type { BatchPhotoReader } from "./openaiImageUrls";
 import { supabase } from "./supabaseClient";
+import { NativeSafetyError, reviewNativeModel } from "./nativeSafety";
 import { withFreeTrialIpKey } from "./freeTrialIpQuota";
 import { isAccountPaused } from "../src/utils/accountPause";
 import { isGenerationSuspendedForPayment } from "../src/utils/subscriptionStatus";
@@ -227,13 +228,15 @@ async function sources(job: PhotoJob, readBatchPhotos?: BatchPhotoReader) {
 export async function prepareRearModel(
   user: string,
   allowRetry = false,
+  native = false,
 ): Promise<string | null> {
   if (!listingPhotosEnabled() || !(await photoAccess(user))) return null;
   let job = await photoMutate(user, "create", {
     kind: "rear",
-    fingerprint: "rear-v1",
+    fingerprint: native ? "native-v1:rear" : "rear-v1",
   });
   if (!job) return null;
+  if (job.state === "skipped") throw new NativeSafetyError("unsafe_result");
   if (
     ["failed", "cancelled"].includes(job.state) &&
     allowRetry &&
@@ -246,6 +249,7 @@ export async function prepareRearModel(
     await processListingPhotoJob(user, job.id);
     job = await photoMutate(user, "get", { id: job.id });
   }
+  if (job?.state === "skipped") throw new NativeSafetyError("unsafe_result");
   if (job?.state === "failed") throw new Error("rear_model_failed");
   return job?.state === "ready"
     ? imageData(await signed(PHOTO_BUCKET, job.payload.primary.key))
@@ -258,64 +262,82 @@ export async function processListingPhotoJob(
   user: string,
   id: string,
   readBatchPhotos?: BatchPhotoReader,
+  native = false,
 ) {
   if (!listingPhotosEnabled() || !(await photoAccess(user))) return;
-  await runPhotoJob(user, id, {
-    mutate: photoMutate,
-    sources: (job) => sources(job, readBatchPhotos),
-    front: async (job) => {
-      const { data, error } = await supabase
-        .from("user_models")
-        .select("object_key")
-        .eq("id", job.model_id)
-        .eq("user_id", user)
-        .eq("state", "ready")
-        .single();
-      if (error || !data?.object_key) throw new Error("model_not_ready");
-      return imageData(await signed("user-models", data.object_key));
-    },
-    rear: async (_, cachedOnly) => {
-      const job = await photoMutate(user, "get", { id });
-      if (cachedOnly) {
-        // A missing rear pose must never hold up both photos for a front-only item.
-        if (!job?.model_id) throw new Error("model_not_ready");
-        const { data } = await supabase
-          .from("listing_photo_jobs")
-          .select("payload")
+  await runPhotoJob(
+    user,
+    id,
+    {
+      mutate: photoMutate,
+      sources: (job) => sources(job, readBatchPhotos),
+      front: async (job) => {
+        const { data, error } = await supabase
+          .from("user_models")
+          .select("object_key")
+          .eq("id", job.model_id)
           .eq("user_id", user)
-          .eq("model_id", job.model_id)
-          .eq("kind", "rear")
-          .eq("fingerprint", "rear-v1")
           .eq("state", "ready")
-          .maybeSingle();
-        const key = data?.payload?.primary?.key;
-        return key
-          ? signed(PHOTO_BUCKET, key)
-              .then(imageData)
-              .catch(() => null)
-          : null;
-      }
-      return prepareRearModel(user, job?.retry_count === 1);
+          .single();
+        if (error || !data?.object_key) throw new Error("model_not_ready");
+        return imageData(await signed("user-models", data.object_key));
+      },
+      rear: async (_, cachedOnly) => {
+        const job = await photoMutate(user, "get", { id });
+        const protectedJob =
+          native || job?.fingerprint?.startsWith("native-v1:");
+        if (cachedOnly) {
+          // A missing rear pose must never hold up both photos for a front-only item.
+          if (!job?.model_id) throw new Error("model_not_ready");
+          const { data } = await supabase
+            .from("listing_photo_jobs")
+            .select("payload")
+            .eq("user_id", user)
+            .eq("model_id", job.model_id)
+            .eq("kind", "rear")
+            .eq("fingerprint", protectedJob ? "native-v1:rear" : "rear-v1")
+            .eq("state", "ready")
+            .maybeSingle();
+          const key = data?.payload?.primary?.key;
+          return key
+            ? signed(PHOTO_BUCKET, key)
+                .then(imageData)
+                .catch(() => null)
+            : null;
+        }
+        return prepareRearModel(user, job?.retry_count === 1, protectedJob);
+      },
+      classify: classifyListingPhotos,
+      edit: editListingPhoto,
+      check: checkListingPhoto,
+      download: async (key) => {
+        const image = await imageData(await signed(PHOTO_BUCKET, key));
+        const bytes = Buffer.from(
+          image.slice(image.indexOf(",") + 1),
+          "base64",
+        );
+        if (bytes.length < 1000 || bytes[0] !== 255 || bytes[1] !== 216)
+          throw new Error("invalid_photo_image");
+        return bytes;
+      },
+      upload: async (key, bytes) => {
+        const result = await supabase.storage
+          .from(PHOTO_BUCKET)
+          .upload(key, bytes, { contentType: "image/jpeg", upsert: false });
+        if (result.error) throw result.error;
+      },
     },
-    classify: classifyListingPhotos,
-    edit: editListingPhoto,
-    check: checkListingPhoto,
-    download: async (key) => {
-      const image = await imageData(await signed(PHOTO_BUCKET, key));
-      const bytes = Buffer.from(image.slice(image.indexOf(",") + 1), "base64");
-      if (bytes.length < 1000 || bytes[0] !== 255 || bytes[1] !== 216)
-        throw new Error("invalid_photo_image");
-      return bytes;
-    },
-    upload: async (key, bytes) => {
-      const result = await supabase.storage
-        .from(PHOTO_BUCKET)
-        .upload(key, bytes, { contentType: "image/jpeg", upsert: false });
-      if (result.error) throw result.error;
-    },
-  });
+    native,
+  );
 }
-function listingPhotoFingerprint(sources: string[], sourceKey?: string) {
+function listingPhotoFingerprint(
+  sources: string[],
+  sourceKey?: string,
+  native = false,
+) {
+  // Only the native entry points reviewed the exact bytes before admission.
+  // Keep the proof on the job so a cron worker can verify snapshots on retry.
+  if (native) return "native-v1:" + sourceFingerprint(sources);
   // Released clients can capture an empty grid before host previews load.
   // An unusable client identity must never merge different submitted photo sets.
   if (typeof sourceKey === "string" && sourceKey.length <= 8192) {
@@ -345,6 +367,7 @@ export async function startListingPhotos(
         limits: ReturnType<typeof getGenerationReservationParams>;
       },
   readBatchPhotos?: BatchPhotoReader,
+  native = false,
 ) {
   if (!listingPhotosEnabled() || !generationId) return undefined;
   try {
@@ -355,7 +378,7 @@ export async function startListingPhotos(
     )
       return undefined;
     if (!(await photoAccess(user))) return undefined;
-    const fingerprint = listingPhotoFingerprint(sources, sourceKey);
+    const fingerprint = listingPhotoFingerprint(sources, sourceKey, native);
     const back = mode === "legacy-pair" ? undefined : mode;
     const job = await photoMutate(
       user,
@@ -386,6 +409,7 @@ export async function admitPhotoOnly(
   sourceKey?: string,
   freeTrialIpKey?: string,
   legacyPair = false,
+  native = false,
 ) {
   if (
     !listingPhotosEnabled() ||
@@ -401,7 +425,7 @@ export async function admitPhotoOnly(
     .eq("id", user)
     .single();
   if (error || !profile) throw new Error("account_unavailable");
-  const fingerprint = listingPhotoFingerprint(sources, sourceKey);
+  const fingerprint = listingPhotoFingerprint(sources, sourceKey, native);
   const job = await photoMutate(
     user,
     "admit",
@@ -417,9 +441,24 @@ export async function admitPhotoOnly(
   if (job.state === "queued") background(processListingPhotoJob(user, job.id));
   return { jobId: job.id, status: job.state };
 }
-export async function getListingPhotoJob(user: string, id: string) {
+export async function getListingPhotoJob(
+  user: string,
+  id: string,
+  native = false,
+) {
   const job = await photoMutate(user, "get", { id });
   if (!job || job.kind !== "listing") return null;
+  if (
+    ["unsafe_photo", "unsafe_result", "safety_unavailable"].includes(
+      job.error_code,
+    )
+  )
+    return {
+      jobId: id,
+      status: "failed",
+      canRetry: false,
+      code: job.error_code,
+    };
   if (Date.parse(job.expires_at) < Date.now())
     return { jobId: id, status: "failed", canRetry: false };
   const payload = job.payload;
@@ -466,11 +505,23 @@ export async function getListingPhotoJob(user: string, id: string) {
                   typeof payload[slot]?.key === "string" &&
                   payload[slot].key.length > 0,
               )
-              .map(async (slot) => ({
-                id: `${id}-${slot}`,
-                slot,
-                url: await signed(PHOTO_BUCKET, payload[slot].key),
-              })),
+              .map(async (slot) => {
+                if (native && payload[slot].nativeSafety !== true) {
+                  const { data, error } = await supabase.storage
+                    .from(PHOTO_BUCKET)
+                    .download(payload[slot].key);
+                  if (error || !data) throw new NativeSafetyError();
+                  await reviewNativeModel(
+                    "data:image/jpeg;base64," +
+                      Buffer.from(await data.arrayBuffer()).toString("base64"),
+                  );
+                }
+                return {
+                  id: `${id}-${slot}`,
+                  slot,
+                  url: await signed(PHOTO_BUCKET, payload[slot].key),
+                };
+              }),
           ),
         }
       : {}),

@@ -687,6 +687,7 @@ describe("/api/generate remote image handling", () => {
           "revision",
           expect.objectContaining({ limits: { tier: "pro" } }),
           expect.any(Function),
+          false,
         );
         expect(admitPhotos.mock.invocationCallOrder[0]).toBeGreaterThan(
           createResponseApi.mock.invocationCallOrder[0],

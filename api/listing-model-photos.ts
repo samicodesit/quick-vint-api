@@ -8,6 +8,7 @@ import {
 import { ApiLogger } from "../utils/apiLogger";
 import { buildAccountPausedResponse } from "../src/utils/accountPause";
 import { getDirectUser } from "../utils/directUser";
+import { NativeSafetyError, reviewNativeSources } from "../utils/nativeSafety";
 import { needsLegacyPhotoPair } from "../utils/listingPhotoCompatibility";
 import {
   isAllowedAppOrigin,
@@ -24,6 +25,13 @@ import {
   validPhotoSource,
 } from "../utils/listingPhotoJobs";
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  return handleListingPhotos(req, res, false);
+}
+export async function handleListingPhotos(
+  req: VercelRequest,
+  res: VercelResponse,
+  native: boolean,
+) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vary", "Origin");
   const origin = req.headers.origin;
@@ -93,6 +101,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     )
       return res.status(400).json({ code: "invalid_photo_sources" });
     try {
+      if (native) await reviewNativeSources(req.body.sources);
       const result = await admitPhotoOnly(
         data.user.id,
         req.body.sources,
@@ -103,9 +112,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           data.user.is_anonymous === true,
           "photo-only",
         ),
+        native,
       );
       return res.status(result.denied ? 409 : 200).json(result);
-    } catch {
+    } catch (error) {
+      if (error instanceof NativeSafetyError) return error.reply(res);
       return res.status(503).json({ code: "photo_job_unavailable" });
     }
   }
@@ -130,16 +141,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     if (!(await photoAccess(data.user.id)))
       return res.status(403).json({ code: "account_unavailable" });
-    const state = await getListingPhotoJob(data.user.id, id);
+    const state = await getListingPhotoJob(data.user.id, id, native);
     if (!state) return res.status(404).json({ code: "photo_job_unavailable" });
-    if (req.method === "GET") return res.json(state);
+    if (req.method === "GET" || state.code) return res.json(state);
     if (req.method === "POST") {
       if (req.body.action !== "resume")
         await photoMutate(data.user.id, req.body.action, { id });
       if (["resume", "retry"].includes(req.body.action)) {
-        const pending = processListingPhotoJob(data.user.id, id).catch(() =>
-          console.warn("Photo job could not resume"),
-        );
+        const pending = processListingPhotoJob(
+          data.user.id,
+          id,
+          undefined,
+          native,
+        ).catch(() => console.warn("Photo job could not resume"));
         try {
           waitUntil(pending);
         } catch {
@@ -147,8 +161,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
     }
-    return res.json(await getListingPhotoJob(data.user.id, id));
+    return res.json(await getListingPhotoJob(data.user.id, id, native));
   } catch (error: any) {
+    if (error instanceof NativeSafetyError) return error.reply(res);
     return res
       .status(error?.message?.includes("retry_limit") ? 409 : 503)
       .json({ code: "photo_job_unavailable" });

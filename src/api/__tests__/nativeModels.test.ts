@@ -2,6 +2,7 @@ import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import handler from "../../../api/mobile/model";
 import { guestDigest } from "../../../utils/guestModels";
 import { nativeModelToken, nativeSourceKey } from "../../../utils/nativeMobile";
+import { stubSafety } from "./nativeSafetyFixture";
 
 const m = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -15,11 +16,16 @@ const m = vi.hoisted(() => ({
   state: vi.fn(),
   mutate: vi.fn(),
   resume: vi.fn(),
+  download: vi.fn(),
+  sign: vi.fn(),
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: {
     auth: { getUser: m.auth },
     rpc: m.rpc,
+    storage: {
+      from: () => ({ download: m.download, createSignedUrl: m.sign }),
+    },
     from: () => ({
       select: () => ({
         eq: () => ({
@@ -78,6 +84,7 @@ let paid: boolean;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  stubSafety();
   paid = true;
   for (const key of [
     "USER_MODELS_ENABLED",
@@ -123,7 +130,10 @@ beforeEach(() => {
   });
   m.resume.mockResolvedValue(undefined);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe.each(["ios", "android"])(
   "native model requests without Origin (%s)",
@@ -215,12 +225,39 @@ describe.each(["ios", "android"])(
       ]) {
         expect((await call(body)).statusCode).toBe(200);
       }
-      expect(m.create).toHaveBeenCalledWith("owner", preferences);
+      expect(m.create).toHaveBeenCalledWith("owner", preferences, true);
       expect(m.edit).toHaveBeenCalledWith("owner", "retry");
       expect(m.edit).toHaveBeenCalledWith("owner", "enable", {
         enabled: false,
       });
       expect(m.capacity).toHaveBeenCalledTimes(2);
+    });
+    it("blocks an unsafe second photo before a separate paid photo reservation", async () => {
+      stubSafety(() => "photo2");
+      const blocked = await call({
+        action: "photo",
+        photos: [...photos, ...photos],
+      });
+      expect(blocked.statusCode).toBe(422);
+      expect(blocked.body).toEqual({ code: "unsafe_photo" });
+      expect(m.admit).not.toHaveBeenCalled();
+    });
+    it("screens a recovered guest model before creating any signed URL", async () => {
+      paid = false;
+      m.rpc.mockImplementation(async (name: string) =>
+        name === "native_store_step"
+          ? { data: { paid } }
+          : { data: { enabled: true, state: "ready", key: "old.jpg" } },
+      );
+      m.download.mockResolvedValue({ data: new Blob(["synthetic"]) });
+      m.sign.mockResolvedValue({
+        data: { signedUrl: "https://private/image.jpg" },
+      });
+      stubSafety(() => "photo1");
+      expect((await call({ action: "get" })).body).toEqual({
+        code: "unsafe_result",
+      });
+      expect(m.sign).not.toHaveBeenCalled();
     });
     it("creates, polls and controls only owned photo jobs using the existing handlers", async () => {
       expect((await call({ action: "photo", photos })).body).toEqual({
@@ -233,12 +270,13 @@ describe.each(["ios", "android"])(
         nativeSourceKey(photos),
         expect.any(String),
         false,
+        true,
       );
       expect((await call()).body).toMatchObject({
         status: "ready",
         photos: [{ slot: "primary", url: expect.any(String) }],
       });
-      expect(m.state).toHaveBeenLastCalledWith("owner", id);
+      expect(m.state).toHaveBeenLastCalledWith("owner", id, true);
       for (const action of [
         "resume",
         "retry",

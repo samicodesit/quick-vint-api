@@ -86,12 +86,14 @@
       Cleanup: ${escape(date(today.cleanup_at))}${cleanupLate ? " (overdue)" : ""} · Backlog: ${Number(today.cleanup_backlog || 0)}</p></details>`;
   }
   async function render(container, filter = {}) {
-    if (
-      !filter.userId &&
-      !filter.clientId &&
-      new URL(root.location.href).searchParams.get("source") === "customers"
-    )
-      return renderCustomerReports(container, filter.cursor);
+    const scoped = filter.userId || filter.clientId;
+    if (!scoped) {
+      const query = new URL(root.location.href).searchParams;
+      if (query.get("source") === "customers")
+        return renderCustomerReports(container, filter.cursor);
+      if (query.get("source") === "mobile")
+        return renderMobileReports(container, query.get("offset"));
+    }
     const params = new URLSearchParams({
       action: "issues",
       status: filter.status || "open",
@@ -101,14 +103,13 @@
     if (filter.cursor) params.set("cursor", filter.cursor);
     const data = await root.fetchAPI(`/api/admin?${params}`);
     if (container.dataset?.view && container.dataset.view !== "reports") return;
-    const scoped = filter.userId || filter.clientId;
     container.innerHTML = `<div class="report">
       ${data.processingPaused ? '<p role="alert">Incident collection and alerts are paused.</p>' : ""}
       ${filter.clientId ? "<p>Browser correlation is unverified.</p>" : ""}
       <div class="report-head">
       <select aria-label="Issue status" class="filter-input" data-issue-status><option value="open">Open and acknowledged</option><option value="resolved">Resolved</option><option value="all">All statuses</option></select>
       <small>Last 24 hours</small>
-      ${scoped ? '<button class="btn-secondary" data-issue-refresh>Refresh</button>' : '<a class="btn-secondary" href="/admin/reports?source=customers">Customer reports</a>'}
+      ${scoped ? '<button class="btn-secondary" data-issue-refresh>Refresh</button>' : '<div class="account-actions"><a class="btn-secondary" href="/admin/reports?source=customers">Customer reports</a><a class="btn-secondary" href="/admin/reports?source=mobile">Mobile reports</a></div>'}
       </div>${scoped ? "" : healthView(data.health)}</div>
       <div data-issue-list>${(data.issues || []).map((issue) => summary(issue)).join("") || '<p class="empty-state">No issues match this view.</p>'}</div>
       ${data.nextCursor ? '<button class="btn-secondary" data-issue-next>Next 50</button>' : ""}`;
@@ -135,6 +136,46 @@
       const incident = new URL(root.location.href).searchParams.get("incident");
       if (incident && uuid.test(incident)) await detail(incident);
     }
+  }
+  async function renderMobileReports(container, rawOffset) {
+    const offset =
+      /^\d{1,6}$/.test(rawOffset) && rawOffset % 50 === 0
+        ? Number(rawOffset)
+        : 0;
+    const { requests } = await root.fetchAPI(
+      `/api/mobile/report?offset=${offset}`,
+    );
+    if (container.dataset?.view && container.dataset.view !== "reports") return;
+    const reasons = {
+      offensive: "Offensive content",
+      incorrect: "Incorrect details",
+      other: "Other",
+    };
+    const reference = (id) => (uuid.test(id) ? id : "Not provided");
+    const page = (start, label) =>
+      `<a class="btn-secondary" href="/admin/reports?source=mobile&amp;offset=${start}">${label}</a>`;
+    container.innerHTML = `<div class="report">
+      <div class="report-head"><h3>Mobile reports</h3>
+        <a class="btn-secondary" href="/admin/reports">Back to issues</a></div>
+      ${requests.length ? `<small>Pending · Oldest first · ${offset + 1} to ${offset + requests.length}</small>` : ""}
+      ${
+        requests
+          .map(
+            (report) => `<article class="issue-line">
+        <div><strong>${escape(reasons[report.reason] || "Unknown reason")}</strong>
+          <small>${escape(date(report.created_at))} · ${report.platform === "ios" ? "iOS" : "Android"} · ${report.identity_kind === "guest" ? "Guest" : "Member"}</small></div>
+        <div>Ticket <code>${reference(report.id)}</code><br>
+          Account <code>${reference(report.owner_id)}</code><br>
+          Generation or model <code>${reference(report.generation_id)}</code></div>
+      </article>`,
+          )
+          .join("") ||
+        `<p class="empty-state">${offset ? "No more mobile reports." : "No pending mobile reports."}</p>`
+      }
+      <nav class="account-actions" aria-label="Mobile report pages">
+        ${offset ? page(offset - 50, "Previous 50") : ""}
+        ${requests.length === 50 && offset < 999950 ? page(offset + 50, "Next 50") : ""}
+      </nav></div>`;
   }
   async function renderCustomerReports(container, cursor) {
     const params = new URLSearchParams({ action: "customer-reports" });

@@ -1,9 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ rpc: vi.fn(), sign: vi.fn() }));
+import { stubSafety } from "./nativeSafetyFixture";
+const m = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  sign: vi.fn(),
+  download: vi.fn(),
+}));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: {
     rpc: m.rpc,
-    storage: { from: () => ({ createSignedUrl: m.sign }) },
+    storage: {
+      from: () => ({ createSignedUrl: m.sign, download: m.download }),
+    },
   },
 }));
 vi.mock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
@@ -29,6 +36,31 @@ beforeEach(() => {
   m.sign.mockImplementation(async (key) => ({
     data: { signedUrl: `https://photos.example/${key}` },
   }));
+});
+it("blocks an unreviewed older model photo before signing and reports terminal safety failures", async () => {
+  vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
+  try {
+    stubSafety(() => "photo1");
+    m.download.mockResolvedValue({ data: new Blob(["synthetic"]) });
+    m.rpc.mockResolvedValueOnce({ data: job("ready") });
+    await expect(
+      getListingPhotoJob("owner", "job", true),
+    ).rejects.toMatchObject({ code: "unsafe_result" });
+    expect(m.sign).not.toHaveBeenCalled();
+    m.rpc.mockResolvedValueOnce({
+      data: { ...job("skipped"), error_code: "unsafe_result" },
+    });
+    expect(await getListingPhotoJob("owner", "job", true)).toEqual({
+      jobId: "job",
+      status: "failed",
+      canRetry: false,
+      code: "unsafe_result",
+    });
+    expect(m.sign).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
 });
 it.each(["running", "queued", "failed", "ready"])(
   "exposes only validated slots while %s",

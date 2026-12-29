@@ -14,6 +14,7 @@ export async function guestListingPhoto(
   receipt: string,
   photos: string[],
   personal?: string,
+  native = false,
 ) {
   if (
     process.env.LISTING_MODEL_PHOTOS_ENABLED !== "true" ||
@@ -38,7 +39,10 @@ export async function guestListingPhoto(
   const { bytes } = await editListingPhoto(
     receipt,
     [pose, ...refs],
-    photoPrompt(plan, "primary"),
+    photoPrompt(
+      native ? { ...plan, sourceEvidence: undefined } : plan,
+      "primary",
+    ),
   );
   if (bytes.length > 2000000) return;
   const check = await checkListingPhoto(

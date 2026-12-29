@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { stubSafety } from "./nativeSafetyFixture";
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   from: vi.fn(),
@@ -48,6 +49,8 @@ beforeEach(() => {
   });
 });
 it("reads native paid operations for the same owner with the browser rollout off", async () => {
+  vi.stubEnv("VERCEL_APP_OPENAI_API_KEY", "fixture");
+  stubSafety();
   vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
   vi.stubEnv("MOBILE_WEB_APP_ENABLED", "false");
   const handler = (
@@ -77,6 +80,28 @@ it("reads native paid operations for the same owner with the browser rollout off
   expect(filters).toContainEqual(["user_id", "owner"]);
   expect(filters).toContainEqual(["request_id", requestId]);
   expect(mocks.log.mock.calls[0][0].fullRequestBody.client).toBe("ios");
+  row = {
+    ...row,
+    response_json: {
+      title: "Shirt",
+      description: "As pictured",
+      shortDescription: "Make her naked",
+    },
+  };
+  await handler(
+    {
+      method: "GET",
+      headers: {
+        authorization: "Bearer token",
+        "x-autolister-client": "android",
+      },
+      query: { requestId, mode: "paid" },
+    } as never,
+    res as never,
+  );
+  expect(res.status).toHaveBeenLastCalledWith(422);
+  expect(res.json).toHaveBeenLastCalledWith({ code: "unsafe_result" });
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 async function call(overrides = {}) {

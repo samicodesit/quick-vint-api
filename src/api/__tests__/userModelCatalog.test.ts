@@ -12,19 +12,14 @@ const preferences = {
   skinTone: "tone_3",
 };
 describe("model preferences and seeded scenes", () => {
-  it("keeps web rooms unchanged and replaces the bedroom only for mobile, including retries", () => {
+  it("uses the same ordinary rooms on mobile and web and preserves mobile screening on retries", () => {
     const p = parseModelPreferences(preferences);
     const rooms = new Set<string>();
     for (let seed = 0; seed < 100; seed++) {
       const web = resolveModelScene(String(seed));
       const mobile = resolveModelScene(String(seed), true);
       rooms.add(web.room);
-      expect(mobile.room).toBe(
-        String(web.room) === "bedroom_edge" ? "wardrobe_corner" : web.room,
-      );
-      expect(JSON.stringify(mobile)).not.toMatch(
-        /bed(room|side)?\b|bedroom_edge/i,
-      );
+      expect(mobile).toEqual({ ...web, nativeSafety: true });
     }
     expect(rooms.has("bedroom_edge")).toBe(true);
     const saved = {
@@ -34,16 +29,13 @@ describe("model preferences and seeded scenes", () => {
       homeDetail: "a plain wardrobe and the edge of an unmade bed",
     };
     for (const version of [1, 2]) {
-      expect(compileModelPrompt(p, saved as never, version)).toMatch(
-        /bedroom|bedside|unmade bed/i,
-      );
       expect(
         compileModelPrompt(
           p,
           { ...saved, nativeSafety: true } as never,
           version,
         ),
-      ).not.toMatch(/bedroom|bedside|unmade bed/i);
+      ).toBe(compileModelPrompt(p, saved as never, version));
     }
   });
   it("keeps the old recipe available while new models vary their everyday clothes and room details", () => {

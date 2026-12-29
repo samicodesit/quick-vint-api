@@ -105,11 +105,7 @@ export async function runModelOperation(
         )
           throw new NativeSafetyError("unsafe_result");
       }
-      const generated = await deps.generate(
-        native && !job.scene?.nativeSafety
-          ? { ...job, scene: { ...job.scene, nativeSafety: true } }
-          : job,
-      );
+      const generated = await deps.generate(job);
       metrics.generationMs = generated.durationMs;
       metrics.imageUsage = generated.usage;
       if (native)

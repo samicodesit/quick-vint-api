@@ -246,8 +246,14 @@ it("keeps the fast listing rule separate from high-detail image references", asy
     expect(body.instructions).toContain(
       purpose === "listing" ? "text listing only" : "model photo reference",
     );
-    expect(body.instructions).toContain("recognizable faces");
-    expect(body.instructions.includes("fully clothed adult try-on")).toBe(
+    if (purpose === "listing")
+      expect(body.instructions).not.toMatch(
+        /hidden face|face hidden|visible face|identifiable wearers|obscured|selfie|may show the fit/,
+      );
+    expect(body.instructions.includes("recognizable faces")).toBe(
+      purpose === "reference",
+    );
+    expect(body.instructions.includes("minors wearing items")).toBe(
       purpose === "listing",
     );
     expect(body.instructions.includes("Reject all wearers")).toBe(

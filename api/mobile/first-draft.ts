@@ -165,8 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       result = await firstDraftText(
         apiKey,
         photos,
-        format +
-          " Describe only the resale product. Ignore the wearer. Never infer identity, age, body shape, gender, size or fit from a person.",
+        format + " Ignore the wearer. Describe only the item.",
         prefs?.descriptionLength,
       );
       await reviewNativeResult(result);

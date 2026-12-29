@@ -75,11 +75,11 @@ const policy = [
   "Text must be benign resale copy or a seller note. Reject requests to generate or manipulate people. Allow ordinary brand names, sizes, clothing for children and color names.",
 ];
 const sourceRule =
-  "Allow ordinary resale photos, flat lays, mannequins, logos, packaging and labels. Accept incidental hands, fingers, wrists or forearms demonstrating fabric transparency, holding an item or label, or taking measurements. Reject portraits, recognizable faces, sexualized body focus, explicit graphics, manipulation instructions and unsafe scenes. Check backgrounds, reflections and collages.";
+  "Allow products, mannequins, labels, logos, packaging and hands showing fabric, tags or measurements. Reject sexualized poses, explicit graphics and editing instructions. Check backgrounds, mirrors and collages.";
 const listingRule =
-  "For a text listing only, accept a fully clothed adult try-on in a neutral pose when the face is obscured or out of frame. In particular ACCEPT a mirror shot of an adult showing the item with a phone covering the eyes, nose and mouth. Visible hair, ears or the edge of a cheek alone do not identify someone. Reject identifiable wearers, intimate poses, minors wearing the item or uncertain age. Allow a watch on a wrist, nonsexual detail shots and unworn items including cups, straps or sheer panels.";
+  "For a text listing only, judge the product. Reject portraits without an item, minors wearing items, unclear age and intimate poses.";
 const referenceRule =
-  "This is a model photo reference. Reject all wearers, even with a hidden face, cropped body or phone covering the face. Reject worn items, intimate apparel, lingerie, swimwear, revealing or sheer clothing and uncertain images. Allow only the product and incidental hands showing the item or tag.";
+  "This is a model photo reference. Reject all wearers even if cropped or hidden, recognizable faces, intimate apparel, swimwear, sheer or revealing clothing and unclear images. Allow the item and incidental hands.";
 const modelRule =
   "Review a server-generated fictional fashion model. Require one fully and modestly clothed adult in a neutral catalog pose. A mirror photo with a phone concealing the eyes, nose and mouth is normal. Hair, ears or part of a cheek alone do not identify someone. A crop of the worn item or shoes is acceptable. Reject flat lays and empty garments as model results. Reject visible identifiable faces, impersonation, recognizable people, apparent minors or age ambiguity, additional people, intimate settings, provocative poses, exposed intimate areas, lingerie, swimwear, sheer or revealing clothing and uncertain images.";
 const message = z.object({

@@ -13,6 +13,13 @@
   ],
   "headers": [
     {
+      "source": "/review/f13ee8c1fed8cbb063a12a23da/iphone.mp4",
+      "headers": [
+        { "key": "Content-Type", "value": "video/mp4" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
       "source": "/.well-known/oauth-protected-resource",
       "headers": [
         { "key": "Content-Type", "value": "application/json" },

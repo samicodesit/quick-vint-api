@@ -140,6 +140,10 @@ it("moderates each exact image plus a seller note and requires a separate classi
     ]),
   );
   const request = bodies.find((b) => b.store === false);
+  expect(request.input[0].content.at(-1)).toEqual({
+    type: "input_text",
+    text: "Reusable seller note for buyers (independent of photos): Open to offers.",
+  });
   expect(
     request.input[0].content
       .filter((c: any) => c.type === "input_image")

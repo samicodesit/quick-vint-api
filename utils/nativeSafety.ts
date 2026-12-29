@@ -163,7 +163,17 @@ async function review(images: string[], text: string, purpose: Purpose) {
                 image_url,
                 detail: "high",
               })),
-              ...(text ? [{ type: "input_text", text }] : []),
+              ...(text
+                ? [
+                    {
+                      type: "input_text",
+                      text: result
+                        ? text
+                        : "Reusable seller note for buyers (independent of photos): " +
+                          text,
+                    },
+                  ]
+                : []),
             ],
           },
         ],

@@ -97,6 +97,7 @@ export interface PhotoWorkerDependencies {
     slot: PhotoSlot,
     rear?: boolean,
     originals?: string[],
+    native?: boolean,
   ): Promise<any>;
   upload(key: string, bytes: Buffer): Promise<void>;
   download(key: string): Promise<Buffer>;
@@ -340,7 +341,7 @@ export async function runPhotoJob(
                     editImages,
                     defects
                       ? photoCorrectionPrompt(defects, plan, slot)
-                      : photoPrompt(plan, slot),
+                      : photoPrompt(plan, slot, native),
                   ),
                 key,
               );
@@ -357,6 +358,7 @@ export async function runPhotoJob(
                 slot,
                 false,
                 indices.map((i) => sources![i]),
+                ...(native ? [true] : []),
               ),
             ),
             reuse ? Promise.resolve() : deps.upload(key, generated.bytes),

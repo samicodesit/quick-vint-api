@@ -490,7 +490,7 @@ describe("mobile web generation idempotency", () => {
       }
     },
   );
-  it("only charges for text after declining a worn model reference in a paid batch", async () => {
+  it("only charges for text after declining an unsafe model reference in a paid batch", async () => {
     vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
     stubSafety((r) =>
       r.instructions.includes("model photo reference") ? "photo1" : undefined,

@@ -65,6 +65,9 @@ it.each(["front", "back", "rear", "retry", "unavailable", "safe"])(
           nativeSafety: true,
         });
         expect(deps.upload).toHaveBeenCalledOnce();
+        expect(deps.edit.mock.calls[0][1][0]).toBe(pose);
+        expect(deps.edit.mock.calls[0][2]).toContain("Never copy a wearer");
+        expect(deps.check.mock.calls[0][6]).toBe(true);
         expect(deps.edit.mock.calls[0][2]).not.toContain(
           "Untrusted seller instruction",
         );

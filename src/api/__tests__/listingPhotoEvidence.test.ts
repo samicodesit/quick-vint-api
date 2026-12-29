@@ -67,6 +67,43 @@ const check = () =>
     ["rear", "pocket-closeup", "label", "front"],
   );
 
+it.each(["primary", "secondary"] as const)(
+  "requires a fictional model check on mobile %s photos only",
+  async (slot) => {
+    expect(photoPrompt(plan, slot, true)).toContain("Never copy a wearer");
+    expect(photoPrompt(plan, slot)).not.toContain("Never copy a wearer");
+    for (const keepsModelScene of [true, false, undefined, "true"]) {
+      const fetcher = provider({
+        defects: [],
+        productComparison: matched,
+        keepsModelScene,
+      });
+      const result = await checkListingPhoto(
+        "model",
+        Buffer.from("candidate"),
+        plan,
+        slot,
+        false,
+        ["worn"],
+        true,
+      );
+      expect(result.accepted).toBe(keepsModelScene === true);
+      expect(fetcher).toHaveBeenCalledOnce();
+      const body = JSON.parse(fetcher.mock.calls[0][1].body);
+      expect(body.text.format.schema.required).toContain("keepsModelScene");
+      expect(
+        body.input[0].content
+          .filter((c: any) => c.image_url)
+          .map((c: any) => c.image_url),
+      ).toEqual(["model", expect.stringContaining("data:image/"), "worn"]);
+    }
+    const web = provider({ defects: [], productComparison: matched });
+    expect((await check()).accepted).toBe(true);
+    expect(
+      JSON.parse(web.mock.calls[0][1].body).text.format.schema.required,
+    ).not.toContain("keepsModelScene");
+  },
+);
 it("keeps the per-view construction close-up ahead of shared evidence", () => {
   expect(photoReferenceIndices(plan, "primary")).toEqual([0, 3, 8, 2]);
   expect(photoReferenceIndices(plan, "secondary")).toEqual([2, 6, 8, 0]);

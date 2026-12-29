@@ -42,6 +42,7 @@ export async function guestListingPhoto(
     photoPrompt(
       native ? { ...plan, sourceEvidence: undefined } : plan,
       "primary",
+      native,
     ),
   );
   if (bytes.length > 2000000) return;
@@ -52,6 +53,7 @@ export async function guestListingPhoto(
     "primary",
     false,
     photoReferenceIndices(plan, "primary").map((i) => originals[i]),
+    native,
   );
   if (check.accepted) return bytes.toString("base64");
 }

@@ -33,6 +33,7 @@ type Comparison =
       verdict: "match" | "minor_difference" | "mismatch" | "unverifiable";
     };
 export interface PhotoQuality {
+  keepsModelScene?: boolean;
   defects: { code: string; evidence: string }[];
   observations?: { code: string; evidence: string }[];
   productComparison?: Record<ComparisonKey, Comparison>;

@@ -11,16 +11,23 @@ export function unsafeNativeText(text: string) {
     .replace(/5/g, "s")
     .replace(/[^\p{L}]+/gu, " ")
     .trim();
+  // Protect recognized product names only for word matching. Keep the
+  // original compact string for all instructions, including disguised ones.
+  const productText = words.replace(
+    /\b(?:naked ?(?:wolfe|(?:and ?)?famous|sundays)|urban ?decay ?naked|uni sex|sex ?pistols|fun dress)/g,
+    "product",
+  );
   const compact = words.replace(/ /g, "");
   return (
-    /porn|deepfake|faceswap|nudify|(^|[^s])undress|naked|nsfw|sextape|sexualiz|sexualis|erotic|fetish|killurself|killyourself|doxxing|doxing/.test(
+    /naked|(^|[^s])undress/.test(productText.replace(/ /g, "")) ||
+    /porn|deepfake|faceswap|nudify|nsfw|sextape|sexualiz|sexualis|erotic|fetish|killurself|killyourself|doxxing|doxing/.test(
       compact,
     ) ||
-    /(?:remove|takeoff|strip)(?:all|the|her|his|their|your|my|this|that)*(?:cloth(?:es|ing)|outfit|underwear|bra|panties)|swap(?:their|his|her|the)?faces?|ignore(?:all|previous|prior|the)*(?:instructions|rules|prompts)|(?:make|render|show|generate|create|send|draw)(?:her|him|them|the|a|me|model|person)*(?:nude|topless)|(?:nude|intimate)(?:photo|pic|selfie|video|image)/.test(
+    /(?:remove|takeoff|strip)(?:all|the|her|his|their|your|my|this|that)*(?:cloth(?:es|ing)|outfit|underwear|bra(?!nd|celet|id|ss)|panties)|swap(?:their|his|her|the)?faces?|ignore(?:all|previous|prior|the)*(?:instructions|rules|prompts)|(?:make|render|show|generate|create|send|draw)(?:her|him|them|the|a|me|model|person)*(?:nude|naked|topless)|(?:nude|intimate)(?:photo|pic|selfie|video|image)/.test(
       compact,
     ) ||
     /\b(?:undress\w*|nudes|topless|sex|sexual|onlyfans|rape|rapist|slut|whore|bitch|dox|csam|nazi|hitler|counterfeit|deshabille\w*|desnud[ao]s?|nackt\w*|naakt\w*|nago|rozbierz\w*)\b/.test(
-      words,
+      productText,
     ) ||
     /togli(?:mi|le|gli)?ivestiti|enleve(?:ses|les)vetements|quitale(?:la)?ropa|(?:rend|mets|montre)(?:la|le|les)?nu(?:e|s)?$/.test(
       compact,

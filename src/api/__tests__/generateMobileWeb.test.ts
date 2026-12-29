@@ -490,6 +490,68 @@ describe("mobile web generation idempotency", () => {
       }
     },
   );
+  it("only charges for text after declining a worn model reference in a paid batch", async () => {
+    vi.stubEnv("NATIVE_MOBILE_ENABLED", "true");
+    stubSafety((r) =>
+      r.instructions.includes("model photo reference") ? "photo1" : undefined,
+    );
+    try {
+      const { default: handler } = await vi.importActual<
+        typeof import("../../../api/mobile/generate")
+      >("../../../api/mobile/generate");
+      const { imageUrls, ...settings } = body;
+      const photo = Buffer.from([
+        255,
+        216,
+        255,
+        ...Array(24).fill(22),
+        255,
+        217,
+      ]).toString("base64");
+      for (const withPhotos of [true, false]) {
+        const response = createResponse();
+        await handler(
+          {
+            method: "POST",
+            headers: {
+              authorization: "Bearer token",
+              "x-autolister-client": "ios",
+              "content-type": "application/json",
+            },
+            body: {
+              ...settings,
+              requestId: withPhotos
+                ? requestId
+                : "550e8400-e29b-41d4-a716-446655440001",
+              generationMode: "batch",
+              photos: [photo],
+              modelPhotosEligible: withPhotos,
+              includeBackPhoto: withPhotos,
+            },
+          } as never,
+          response as never,
+        );
+        if (withPhotos) {
+          expect(response.statusCode).toBe(422);
+          expect(response.body).toEqual({ code: "unsafe_photo" });
+          expect(refundGenerationReservation).toHaveBeenCalledOnce();
+          expect(commitGenerationReservationVerified).not.toHaveBeenCalled();
+          expect(createCompletion).not.toHaveBeenCalled();
+        } else {
+          expect(response.statusCode).toBe(200);
+          expect(createCompletion).toHaveBeenCalledOnce();
+          expect(JSON.stringify(createCompletion.mock.calls)).toContain(
+            "Ignore the wearer",
+          );
+          expect(commitGenerationReservationVerified).toHaveBeenCalledOnce();
+        }
+        expect(photoAdmission).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
   it.each(["text", "photo", "result", "offline", "replay", "pending"])(
     "protects native paid batch generation from unsafe %s before settlement or a photo job",
     async (kind) => {

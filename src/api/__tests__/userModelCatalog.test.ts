@@ -12,22 +12,39 @@ const preferences = {
   skinTone: "tone_3",
 };
 describe("model preferences and seeded scenes", () => {
-  it("uses neutral settings for new scenes and replaces the old bedroom on retries", () => {
+  it("keeps web rooms unchanged and replaces the bedroom only for mobile, including retries", () => {
     const p = parseModelPreferences(preferences);
-    for (let seed = 0; seed < 100; seed++)
-      expect(JSON.stringify(resolveModelScene(String(seed)))).not.toMatch(
+    const rooms = new Set<string>();
+    for (let seed = 0; seed < 100; seed++) {
+      const web = resolveModelScene(String(seed));
+      const mobile = resolveModelScene(String(seed), true);
+      rooms.add(web.room);
+      expect(mobile.room).toBe(
+        String(web.room) === "bedroom_edge" ? "wardrobe_corner" : web.room,
+      );
+      expect(JSON.stringify(mobile)).not.toMatch(
         /bed(room|side)?\b|bedroom_edge/i,
       );
+    }
+    expect(rooms.has("bedroom_edge")).toBe(true);
     const saved = {
       ...resolveModelScene("past"),
       room: "bedroom_edge",
       furniture: "bedside_table",
       homeDetail: "a plain wardrobe and the edge of an unmade bed",
     };
-    for (const version of [1, 2])
-      expect(compileModelPrompt(p, saved as never, version)).not.toMatch(
+    for (const version of [1, 2]) {
+      expect(compileModelPrompt(p, saved as never, version)).toMatch(
         /bedroom|bedside|unmade bed/i,
       );
+      expect(
+        compileModelPrompt(
+          p,
+          { ...saved, nativeSafety: true } as never,
+          version,
+        ),
+      ).not.toMatch(/bedroom|bedside|unmade bed/i);
+    }
   });
   it("keeps the old recipe available while new models vary their everyday clothes and room details", () => {
     const p = parseModelPreferences(preferences);
@@ -77,11 +94,14 @@ describe("model preferences and seeded scenes", () => {
       if (scene.floor === "light_stone_tile")
         expect(["entryway", "dressing_corner"]).toContain(scene.room);
       if (scene.accent === "table_lamp")
-        expect(["low_chest", "side_table", "console"]).toContain(
-          scene.furniture,
-        );
+        expect([
+          "low_chest",
+          "bedside_table",
+          "side_table",
+          "console",
+        ]).toContain(scene.furniture);
       if (scene.accent === "floor_lamp")
-        expect(["wardrobe_corner", "living_corner"]).toContain(scene.room);
+        expect(["bedroom_edge", "living_corner"]).toContain(scene.room);
       if (scene.accent !== "plant") expect(scene.plant).toBeNull();
       fingerprints.add(JSON.stringify(scene));
     }

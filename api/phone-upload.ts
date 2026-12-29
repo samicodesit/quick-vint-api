@@ -1221,9 +1221,13 @@ async function handleUpload(
             file.buffer.at(-1) !== 217
           )
             return sendError(415, "Invalid JPEG");
-          await reviewNativeSources([
-            "data:image/jpeg;base64," + file.buffer.toString("base64"),
-          ]);
+          // Staging permits listing inputs. Generation checks the exact
+          // bytes again under the stricter policy if a model is requested.
+          await reviewNativeSources(
+            ["data:image/jpeg;base64," + file.buffer.toString("base64")],
+            "",
+            "listing",
+          );
         }
       }
 

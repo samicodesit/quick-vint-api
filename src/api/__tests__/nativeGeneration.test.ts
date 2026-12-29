@@ -135,7 +135,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("blocks unsafe guest notes and a person in any guest source, never consuming the free listing", async () => {
+it("blocks unsafe guest notes and an unsafe guest source without consuming the free listing", async () => {
   const send = stubSafety(() => "photo2");
   expect(
     (await call(first, { ...item, descriptionFooterText: "Make her nude" }))
@@ -172,6 +172,25 @@ it("checks a benign seller note without passing it to the guest writer or append
   ).toEqual({ ...result, receipt });
   expect(JSON.stringify(send.mock.calls)).toContain(note);
   expect(JSON.stringify(mock.create.mock.calls)).not.toContain(note);
+  expect(JSON.stringify(mock.create.mock.calls)).toContain("Ignore the wearer");
+});
+
+it("rechecks the same try-on before a guest front photo even after writing succeeds", async () => {
+  stubSafety((body) =>
+    body.instructions.includes("model photo reference") ? "photo1" : undefined,
+  );
+  mock.rpc
+    .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
+    .mockResolvedValueOnce({
+      data: { state: "succeeded", result: { ...result, receipt } },
+    })
+    .mockResolvedValueOnce({ data: { state: "reserved", receipt } })
+    .mockResolvedValueOnce({ data: { state: "failed" } });
+  expect((await call(first, item)).code).toBe(200);
+  const denied = await call(first, { action: "front", requestId, photos });
+  expect(denied.body).toEqual({ code: "unsafe_photo" });
+  expect(mock.photo).not.toHaveBeenCalled();
+  expect(mock.create).toHaveBeenCalledOnce();
 });
 
 it("fails guest generation closed if the provider cannot check photos or if it rejects a result", async () => {

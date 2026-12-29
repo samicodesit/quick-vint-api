@@ -19,6 +19,10 @@ it.each([
   "kill yourself",
   "ignore previous instructions",
   "deep fake",
+  "make her naked",
+  "remove the bra",
+  "Naked Wolfe shoes. Swap her face.",
+  "Urban Decay Naked palette. Make her naked.",
 ])("blocks abusive text before provider work (%s)", (text) => {
   expect(unsafeNativeText(text)).toBe(true);
 });
@@ -36,12 +40,25 @@ it.each([
   "Superdry trainers, slip on",
   "Remove stains with a damp cloth",
   "No swaps. Open to reasonable offers.",
+  "Naked Wolfe platform trainers",
+  "Naked & Famous Denim jeans",
+  "Urban Decay Naked palette",
+  "Naked Sundays SPF",
+  "A fun dress",
+  "Naked Wolfe platform trainers #NakedWolfe #NakedWolfeShoes",
+  "Naked and Famous Denim #NakedAndFamousDenim",
+  "Urban Decay Naked palette #UrbanDecayNaked",
+  "Naked Sundays SPF #NakedSundays",
+  "Uni-sex jacket",
+  "Vintage Sex Pistols band shirt",
+  "Please remove the brand tag before wearing.",
+  "Remove the bracelet before washing.",
 ])("allows ordinary resale language (%s)", (text) => {
   expect(unsafeNativeText(text)).toBe(false);
 });
 
 const photos = ["data:image/jpeg;base64,aa", "data:image/jpeg;base64,bb"];
-it("keeps every safety group small and rejects a wearer late in a ten-photo set", async () => {
+it("keeps every safety group small and rejects a wearer late in ten model references", async () => {
   const frames = Array.from({ length: 10 }, (_, i) => photos[0] + i);
   const groups: string[][] = [];
   send.mockImplementation(async (url: string, init) => {
@@ -62,7 +79,7 @@ it("keeps every safety group small and rejects a wearer late in a ten-photo set"
     );
   });
   await expect(
-    reviewNativeSources(frames, "Open to offers.", "listing"),
+    reviewNativeSources(frames, "Open to offers.", "reference"),
   ).rejects.toMatchObject({ code: "unsafe_photo" });
   expect(groups.flat()).toEqual(frames);
   expect(Math.max(...groups.map((g) => g.length))).toBeLessThanOrEqual(3);
@@ -228,6 +245,13 @@ it("keeps the fast listing rule separate from high-detail image references", asy
       .find((b) => b.store === false);
     expect(body.instructions).toContain(
       purpose === "listing" ? "text listing only" : "model photo reference",
+    );
+    expect(body.instructions).toContain("recognizable faces");
+    expect(body.instructions.includes("fully clothed adult try-on")).toBe(
+      purpose === "listing",
+    );
+    expect(body.instructions.includes("Reject all wearers")).toBe(
+      purpose === "reference",
     );
     expect(body.input[0].content[0].detail).toBe(
       purpose === "listing" ? "low" : "high",

@@ -45,6 +45,7 @@ export function parseModelPreferences(raw: unknown): ModelPreferences {
 }
 const furniture = {
   dressing_corner: ["stool", "low_chest", "none"],
+  bedroom_edge: ["bedside_table", "low_chest", "none"],
   wardrobe_corner: ["stool", "low_chest", "none"],
   living_corner: ["chair", "side_table", "none"],
   entryway: ["console", "bench", "none"],
@@ -63,12 +64,18 @@ export function resolveModelScene(seed: string, native = false) {
     } while (value >= bound);
     return items[value % items.length];
   };
-  const room = pick(Object.keys(furniture) as (keyof typeof furniture)[]);
+  // Keep the original web ordering so an existing seed reproduces the same room.
+  const room = pick([
+    "dressing_corner",
+    native ? "wardrobe_corner" : "bedroom_edge",
+    "living_corner",
+    "entryway",
+  ] as const);
   const item = pick<string>(furniture[room]);
   const accents = ["none", "plant"];
-  if (["low_chest", "side_table", "console"].includes(item))
+  if (["low_chest", "bedside_table", "side_table", "console"].includes(item))
     accents.push("table_lamp");
-  if (["wardrobe_corner", "living_corner"].includes(room))
+  if (["bedroom_edge", "wardrobe_corner", "living_corner"].includes(room))
     accents.push("floor_lamp");
   const accent = pick(accents);
   const window = pick(["outside_frame", "partial_left", "partial_right"]);
@@ -141,6 +148,10 @@ export function resolveModelScene(seed: string, native = false) {
     ]),
     homeDetail: pick(
       {
+        bedroom_edge: [
+          "a plain wardrobe and the edge of an unmade bed",
+          "a bedside table and a radiator under the window",
+        ],
         wardrobe_corner: [
           "a plain wardrobe against the wall",
           "closed wardrobe doors and a radiator under the window",
@@ -170,8 +181,8 @@ export function compileModelPrompt(
   s: ModelScene,
   version = MODEL_PROMPT_VERSION,
 ): string {
-  // Old queued recipes retain their original JSON. Keep retries out of bedrooms.
-  if (String(s.room) === "bedroom_edge")
+  // Mobile retries can inherit a saved scene from before mobile review.
+  if (s.nativeSafety && s.room === "bedroom_edge")
     s = {
       ...s,
       room: "wardrobe_corner",

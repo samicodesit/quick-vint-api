@@ -226,7 +226,11 @@ it("keeps a native upload session owner-bound and reads only completed JPEGs in 
     await denied.finished;
     expect(denied.statusCode).toBe(403);
     expect(uploadMock).toHaveBeenCalledTimes(prior);
-    stubSafety();
+    // A staged file can be used just for writing. Any model request must
+    // independently recheck the original bytes at admission.
+    stubSafety((body) =>
+      body.instructions.includes("text listing only") ? undefined : "photo1",
+    );
     const allowed = createResponse();
     await handler(makeUpload(), allowed as never);
     await allowed.finished;

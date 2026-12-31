@@ -1,5 +1,13 @@
 # AutoLister AI Growth Current Sprint
 
+## 2026-12-31. Search release and follow-up checks
+
+- Website release `c2578cb8` was marked ready at 07:45:31 UTC. Production checks confirmed the new search descriptions, canonical URLs, icon and manifest contents, initial theme and pricing tables. All nine pricing locales rendered monthly, annual and one-time choices with scripts off and switched between those options with scripts on at 390 pixels. The first gate passed 2,599 tests with 30 opt-in skips.
+- Mobile WebKit, simulated Google referrals and blocked API writes. The homepage hero and Polish pricing opened photo selection. The homepage batch link opened sign-in. All three kept a landing ID. No credentials, uploads, generation, checkout, or Vinted interaction. Chrome distribution has its own release process.
+- Independent simulated mobile seller review caught a scoped violet quote on the English description guide. Replaced the hardcoded colours on article examples, links, price status messages and website fallbacks. Added a regression test. The 320 and 390 pixel rechecks passed both editorial reviews. These checks cover current website surfaces, without purging outside caches or altering archived media.
+- A separate local copy test covers the English description, multiple item and batch guides. Both reviewers found the mobile instructions actionable. The first screen defaults to Single. Choosing Batch reveals the first draft and extra credit terms. All three calls to action reached photo selection in Chromium and mobile WebKit. Desktop Chrome retained extension instructions. The test does not establish a conversion gain.
+- Report first payments separately from renewals. Compare complete seven-day cohorts and keep missing landing attribution visible. Recheck search performance after recrawl. Use the private aggregate queries under `reports/search-buyers-20261231` in the parent workspace.
+
 ## 2026-12-31. Corrected pricing preview and website branding
 
 The earlier pricing comparison used JavaScript-disabled output for search checks. It showed the old purple theme. The live interactive pricing page uses black and green, but its header and footer still show the old wordmark. Use `C:/Users/Sami/Downloads/AutoLister-Search-20261231/pricing-brand-review.png` for the live and local desktop and phone comparison. Keep static markup checks separate from UI previews.

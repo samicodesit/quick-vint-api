@@ -254,7 +254,7 @@ function showStatusMessage(message, type = "info") {
       ? { background: "#fef2f2", border: "#fecaca", color: "#991b1b" }
       : type === "success"
         ? { background: "#ecfdf5", border: "#a7f3d0", color: "#065f46" }
-        : { background: "#eef2ff", border: "#c7d2fe", color: "#3730a3" };
+        : { background: "#ebf3ee", border: "#d3ded7", color: "#1b4d3e" };
 
   messageBox.textContent = message;
   messageBox.style.background = palette.background;

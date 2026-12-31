@@ -108,7 +108,7 @@ a {
 
 .hero {
   /* Targets the hero section in index.html */
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111315 0%, #26292e 100%);
   padding: 4rem 0 6rem 0;
   text-align: center;
   color: white;
@@ -497,9 +497,9 @@ a {
 }
 
 .message.info {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: #ebf3ee;
+  color: #1b4d3e;
+  border: 1px solid #d3ded7;
 }
 
 .hidden {

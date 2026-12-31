@@ -21,6 +21,30 @@ it("keeps the previous install and logo URLs on the current artwork", () => {
   expect(css).not.toMatch(/#(?:4f46e5|4338ca|6366f1)/i);
 });
 
+it("keeps article examples, pricing notices and the mobile palette on the current brand", () => {
+  // Astro's scoped blockquote styles can win over the shared blog theme.
+  const article = readFileSync("src/layouts/BlogPostLayout.astro", "utf8");
+  const quote = article.split(":global(blockquote) {")[1]?.split("}")[0];
+  expect(quote).toContain("var(--autolister-arch-focus, #527761)");
+  expect(quote).toContain("var(--autolister-arch-tint, #ebf3ee)");
+  const previous =
+    /#(?:4f46e5|4338ca|6366f1|eef2ff|c7d2fe|3730a3|3458df|2639c8|667eea|764ba2|5b50c6)(?:[\da-f]{2})?\b|rgb\(\s*(?:79 70 229|67 56 202|99 102 241|238 242 255)\s*\)/i;
+  for (const file of [
+    "src/layouts/BlogPostLayout.astro",
+    "src/components/blog/ListingBeforeAfter.astro",
+    "src/scripts/pricing.js",
+    "src/styles/mobile-web-app.css",
+    "src/styles/listing-drafts.css",
+    "src/styles/style-onboarding.css",
+    "src/styles/auth-entry.css",
+    "src/app/mobile-web/photoEditor.ts",
+    "public/styles.css",
+    "public/user-model.css",
+  ]) {
+    expect(readFileSync(file, "utf8"), file).not.toMatch(previous);
+  }
+});
+
 // Inspect the HTML before browser scripts run. A normal page load can hide
 // a missing theme in the static pricing page and other public previews.
 it.skipIf(!existsSync("dist/home-default/index.html"))(

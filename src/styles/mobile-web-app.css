@@ -9,9 +9,9 @@
   --mobile-subtle: #686b65;
   --mobile-border: #e1e2db;
   --mobile-border-strong: #b9bdb3;
-  --mobile-brand: var(--autolister-arch-action, #3458df);
-  --mobile-brand-strong: var(--autolister-arch-action, #2639c8);
-  --mobile-brand-soft: var(--autolister-arch-tint, #eef2ff);
+  --mobile-brand: var(--autolister-arch-action, #111315);
+  --mobile-brand-strong: var(--autolister-arch-action, #111315);
+  --mobile-brand-soft: var(--autolister-arch-tint, #ebf3ee);
   --mobile-danger: #b33d41;
   --mobile-success: #237052;
   --mobile-shadow: 0 12px 32px
@@ -147,7 +147,7 @@ textarea:focus-visible {
   height: 46px;
   border-radius: 50%;
   background: var(--autolister-arch-tint, #eff0fb);
-  color: var(--autolister-arch-action, #686aa0);
+  color: var(--autolister-arch-action, #111315);
 }
 
 .mobile-profile-avatar svg {
@@ -158,7 +158,7 @@ textarea:focus-visible {
 .mobile-profile-chevron {
   width: 20px;
   height: 20px;
-  color: #65668f;
+  color: #5c5f66;
 }
 
 .mobile-profile-menu {
@@ -172,7 +172,7 @@ textarea:focus-visible {
   border-radius: 14px;
   background: var(--mobile-surface);
   box-shadow: 0 16px 36px
-    rgba(var(--autolister-arch-action-rgb, 23, 26, 82), 0.15);
+    rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.15);
 }
 
 .mobile-profile-menu-item {
@@ -683,7 +683,7 @@ textarea:focus-visible {
   height: 100%;
   border-radius: inherit;
   min-width: 6px;
-  background: var(--autolister-arch-line, #bdc5ff);
+  background: var(--autolister-arch-line, #e5e4df);
   transition: width 180ms ease;
 }
 
@@ -771,7 +771,7 @@ textarea:focus-visible {
 .mobile-secondary-button:hover,
 .mobile-language-trigger:hover,
 .mobile-format-summary:hover {
-  border-color: var(--autolister-arch-focus, #aaa5dc);
+  border-color: var(--autolister-arch-focus, #527761);
   background: var(--mobile-surface-soft);
 }
 
@@ -813,7 +813,7 @@ textarea:focus-visible {
 
 .photo-tile {
   background: var(--autolister-arch-tint, #f1f0fa);
-  box-shadow: 0 1px 0 rgba(var(--autolister-arch-action-rgb, 35, 28, 91), 0.04);
+  box-shadow: 0 1px 0 rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.04);
 }
 
 .photo-tile img {
@@ -833,12 +833,12 @@ textarea:focus-visible {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--autolister-arch-tint, #e8e6f4);
+  border: 1px solid var(--autolister-arch-tint, #ebf3ee);
   border-radius: 999px;
   background: #fff;
-  color: var(--autolister-arch-action, #2c275f);
+  color: var(--autolister-arch-action, #111315);
   box-shadow: 0 4px 14px
-    rgba(var(--autolister-arch-action-rgb, 28, 22, 74), 0.13);
+    rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.13);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -944,8 +944,8 @@ textarea:focus-visible {
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: var(--autolister-arch-canvas, #f1f2ff);
-  color: var(--autolister-arch-action, #676a9f);
+  background: var(--autolister-arch-canvas, #fbfbf9);
+  color: var(--autolister-arch-action, #111315);
 }
 
 .mobile-language-globe svg {
@@ -960,14 +960,14 @@ textarea:focus-visible {
   border-radius: 2px;
   object-fit: cover;
   box-shadow: 0 0 0 1px
-    rgba(var(--autolister-arch-action-rgb, 34, 31, 82), 0.08);
+    rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.08);
 }
 
 .mobile-language-chevron {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  color: #64668f;
+  color: #5c5f66;
 }
 
 .mobile-language-menu {
@@ -983,7 +983,7 @@ textarea:focus-visible {
   border-radius: 14px;
   background: var(--mobile-surface);
   box-shadow: 0 18px 38px
-    rgba(var(--autolister-arch-action-rgb, 34, 28, 95), 0.16);
+    rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.16);
 }
 
 .mobile-language-option {
@@ -1027,8 +1027,8 @@ textarea:focus-visible {
   height: 38px;
   padding: 9px;
   border-radius: 11px;
-  background: var(--autolister-arch-canvas, #f1f2ff);
-  color: var(--autolister-arch-action, #4a50a2);
+  background: var(--autolister-arch-canvas, #fbfbf9);
+  color: var(--autolister-arch-action, #111315);
 }
 
 .mobile-format-summary-icon > .format-icon-para {
@@ -1070,8 +1070,8 @@ textarea:focus-visible {
   border-radius: 22px 22px 0 0;
   background: var(--mobile-surface);
   box-shadow:
-    0 -20px 50px rgba(var(--autolister-arch-action-rgb, 34, 28, 95), 0.16),
-    0 0 0 100vmax rgba(var(--autolister-arch-action-rgb, 22, 19, 62), 0.32);
+    0 -20px 50px rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.16),
+    0 0 0 100vmax rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.32);
 }
 
 .mobile-format-sheet-handle {
@@ -1125,7 +1125,7 @@ textarea:focus-visible {
   background: var(--mobile-surface);
   color: var(--mobile-brand-strong);
   box-shadow: 0 2px 8px
-    rgba(var(--autolister-arch-action-rgb, 46, 38, 125), 0.1);
+    rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.1);
 }
 
 .format-icon {
@@ -1199,8 +1199,8 @@ textarea:focus-visible {
 }
 
 .mobile-generate-button:disabled {
-  background: var(--autolister-arch-line, #d9daed);
-  color: var(--autolister-arch-action, #7e81ab);
+  background: var(--autolister-arch-line, #e5e4df);
+  color: var(--autolister-arch-action, #111315);
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -1211,7 +1211,7 @@ textarea:focus-visible {
   gap: 11px;
   min-height: 56px;
   padding: 10px 12px;
-  border: 1px solid var(--autolister-arch-line, #dedbfb);
+  border: 1px solid var(--autolister-arch-line, #e5e4df);
   border-radius: 16px;
   background: var(--mobile-brand-soft);
 }
@@ -1239,7 +1239,7 @@ textarea:focus-visible {
   flex: 0 0 28px;
   width: 28px;
   height: 28px;
-  border: 2px solid var(--autolister-arch-line, #c6c1fa);
+  border: 2px solid var(--autolister-arch-line, #e5e4df);
   border-top-color: var(--mobile-brand);
   border-radius: 50%;
   animation: mobile-spin 800ms linear infinite;
@@ -1640,7 +1640,7 @@ textarea:focus-visible {
   padding: 20px;
   border: 1px solid #11131524;
   border-radius: 18px;
-  color: var(--autolister-arch-ink, #111827);
+  color: var(--autolister-arch-ink, #111315);
   background: linear-gradient(
     180deg,
     #fff,

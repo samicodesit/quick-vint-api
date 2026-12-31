@@ -302,7 +302,7 @@ const faqSchema = post.data.faqItems?.length
   .blog-content :global(> ul a),
   .blog-content :global(> ol a),
   .blog-content :global(> blockquote a) {
-    color: rgb(79 70 229);
+    color: var(--autolister-arch-positive, #1b4d3e);
     font-weight: 800;
     text-decoration: none;
   }
@@ -311,7 +311,7 @@ const faqSchema = post.data.faqItems?.length
   .blog-content :global(> ul a:hover),
   .blog-content :global(> ol a:hover),
   .blog-content :global(> blockquote a:hover) {
-    color: rgb(67 56 202);
+    color: var(--autolister-arch-action, #111315);
     text-decoration: underline;
   }
 
@@ -380,9 +380,9 @@ const faqSchema = post.data.faqItems?.length
 
   .blog-content :global(blockquote) {
     margin: 2rem 0;
-    border-left: 4px solid rgb(99 102 241);
+    border-left: 4px solid var(--autolister-arch-focus, #527761);
     border-radius: 1rem;
-    background: rgb(238 242 255);
+    background: var(--autolister-arch-tint, #ebf3ee);
     padding: 1rem 1.25rem;
   }
 

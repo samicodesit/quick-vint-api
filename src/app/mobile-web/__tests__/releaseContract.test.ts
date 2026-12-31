@@ -142,7 +142,7 @@ describe("mobile web launch contract", () => {
     expect(photoRail).toContain("fill: #ffffff");
     expect(stylesheet).toContain(".mobile-format-summary-icon");
     expect(stylesheet).toContain(
-      "color: var(--autolister-arch-action, #4a50a2)",
+      "color: var(--autolister-arch-action, #111315)",
     );
   });
 

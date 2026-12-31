@@ -12,6 +12,14 @@ interface Props {
 
 const { locale, intent, context } = Astro.props;
 const batch = intent === "batch";
+// Explain the action a phone visitor will actually see. Preserve the desktop
+// extension instructions and the original referral keys for comparison.
+const browserSteps = locale !== "en" ? null
+  : batch
+    ? "Choose Batch, then add your photos and group them by item. Your first draft is free. Extra items need credits."
+    : context === "blog_en_vinted-descriptions-that-sell_intro"
+      ? "Add a photo of your item and a close-up of its label. Review the title and description before copying them to Vinted."
+      : null;
 const copy = {
   en: {
     single: "Turn your photos into a listing",
@@ -60,7 +68,9 @@ const webContext = context + "_web";
     </div>
     <div class="message">
       <strong>{copy[intent]}</strong>
-      <p>{batch ? copy.grouped : copy.body}</p>
+      <p>{browserSteps ? (
+        <><span class="install">{batch ? copy.grouped : copy.body}</span><span class="browser">{browserSteps}</span></>
+      ) : (batch ? copy.grouped : copy.body)}</p>
     </div>
     <div class="actions">
       <a class="extension" href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener noreferrer"

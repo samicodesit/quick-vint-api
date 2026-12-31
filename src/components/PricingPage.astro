@@ -1,5 +1,8 @@
 ---
 import type { PricingDisplayLabels } from "../utils/pricingDisplay.js";
+import { localizedAppPath } from "../i18n/routing";
+import type { SiteLocale } from "../i18n/site";
+import { extensionStoreUrl } from "../utils/siteExtension";
 import { getBillingCopy, formatPrice } from "../utils/billingDisplay";
 import { uiText } from "../app/mobile-web/ui";
 import catalog from "../data/sellerPlans.json";
@@ -92,7 +95,7 @@ type Plan = {
 };
 
 export interface Props {
-  locale?: string;
+  locale?: SiteLocale;
   copy: PricingCopy;
   extra: ExtraPricingCopy;
   limits: PricingLimits;
@@ -123,7 +126,11 @@ const billing=getBillingCopy(locale);
     ))}
    </section>
   </div>
-  <a data-pricing-free href={"/app?lang="+locale}>{extra.freePlanCta}</a>
+  <a data-pricing-free class="home-route-extension" href={extensionStoreUrl}
+    target="_blank" rel="noopener noreferrer"
+    data-track-event="chrome_store_click" data-track-context="pricing_free_extension">{extra.freePlanCta}</a>
+  <a data-pricing-free class="home-route-web" href={localizedAppPath(locale, "/app?ref=pricing_free_web")}
+    data-track-event="web_app_click" data-track-context="pricing_free_web">{extra.freePlanCta}</a>
  </article>
 </section>
 <style>

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, it } from "vitest";
 import { SITE_EXTRA_COPY, SUPPORTED_SITE_LOCALES } from "../../i18n/site";
 import { getBillingCopy } from "../../utils/billingDisplay";
+import { extensionStoreUrl } from "../../utils/siteExtension";
 
 // Run against a local build with mobile web, drafts, first draft and user models enabled,
 // PUBLIC_SUPABASE_URL=https://drafts-test.supabase.co and a fixture anon key.
@@ -243,9 +244,19 @@ it.skipIf(!enabled)(
         await expect(section).not.toContainText(
           "5 " + pricing.lifetimeListings,
         );
-        await expect(
-          section.getByRole("link", { name: pricing.freePlanCta, exact: true }),
-        ).toHaveAttribute("href", "/app?lang=" + locale);
+        const free = section.getByRole("link", {
+          name: pricing.freePlanCta,
+          exact: true,
+        });
+        await expect(free).toHaveAttribute(
+          "href",
+          "/app?ref=pricing_free_web&lang=" + locale,
+        );
+        await expect(free).toHaveAttribute("data-track-event", "web_app_click");
+        await expect(free).toHaveAttribute(
+          "data-track-context",
+          "pricing_free_web",
+        );
         for (const [tier, credits] of [
           ["starter", "25"],
           ["pro", "250"],
@@ -281,6 +292,43 @@ it.skipIf(!enabled)(
         ).toHaveCount(0);
         await primary.tap();
         await page.waitForURL(/\/app\/?\?ref=nav_mobile_/);
+      }
+    } finally {
+      await context.close();
+    }
+  },
+  90000,
+);
+
+it.skipIf(!enabled)(
+  "routes the free pricing link to the tracked Chrome listing in every desktop locale",
+  async () => {
+    const { context, page } = await fixture(1366, "dismissed", false);
+    try {
+      for (const locale of SUPPORTED_SITE_LOCALES) {
+        const path = (locale === "en" ? "" : "/" + locale) + "/pricing";
+        await page.goto(base + path + "?utm_source=google&utm_campaign=seller");
+        const free = page.locator(".seller-pricing").getByRole("link", {
+          name: SITE_EXTRA_COPY[locale].pricing.freePlanCta,
+          exact: true,
+        });
+        await expect(free).toHaveAttribute("data-track-bound", "true");
+        await expect(free).toHaveAttribute("target", "_blank");
+        await expect(free).toHaveAttribute(
+          "data-track-event",
+          "chrome_store_click",
+        );
+        await expect(free).toHaveAttribute(
+          "data-track-context",
+          "pricing_free_extension",
+        );
+        const url = new URL(await free.getAttribute("href"));
+        expect(url.origin + url.pathname).toBe(extensionStoreUrl);
+        expect(url.searchParams.get("utm_source")).toBe("google");
+        expect(url.searchParams.get("utm_campaign")).toBe("seller");
+        expect(url.searchParams.get("utm_content")).toBe(
+          "pricing_free_extension",
+        );
       }
     } finally {
       await context.close();

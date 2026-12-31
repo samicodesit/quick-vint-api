@@ -92,7 +92,7 @@ const chromeHref =
 ---
 
 <!doctype html>
-<html lang={htmlLang} class="scroll-smooth" data-home-redesign={isHomepage ? "b" : undefined} data-blog-redesign={isBlog ? "b" : undefined}>
+<html lang={htmlLang} class="scroll-smooth" data-autolister-appearance="b" data-home-redesign={isHomepage ? "b" : undefined} data-blog-redesign={isBlog ? "b" : undefined}>
   <head>
     {!isHomepage && <link rel="preload" href="/fonts/geist-latin-wght-normal-19f9c925.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
     <style is:global>
@@ -107,14 +107,8 @@ const chromeHref =
     {isHomepage && <link rel="preload" as="image" type="image/avif" imagesrcset={homeItemMedia("knitwear").main.avifSrcset} imagesizes={heroImageSizes} fetchpriority="high" />}
     <SiteAppearance homepage={isHomepage} />
 
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    {endingEnabled && <script is:inline>
-      if (document.documentElement.dataset.homeRedesign === "b" || document.documentElement.dataset.blogRedesign === "b") {
-        document.querySelector('link[rel="icon"]').href = "/home-listings/arch-icon.svg";
-        document.querySelector('link[rel="apple-touch-icon"]').href = "/home-listings/arch-180.png";
-      }
-    </script>}
+    <link rel="icon" href="/home-listings/arch-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/home-listings/arch-180.png" />
 
     {canonical && <link rel="canonical" href={canonical} />}
 
@@ -199,10 +193,8 @@ const chromeHref =
             href={homeHref}
             class="arch-wordmark flex-shrink-0 flex items-center gap-2 cursor-pointer no-underline"
           >
-            {endingEnabled && <img class="arch-only" src="/home-listings/arch.svg" width="26" height="26" alt="" />}
-            <span class="font-bold text-xl tracking-tight text-slate-900"
-              >AutoLister <span class="text-brand-600">AI</span></span
-            >
+            <img src="/home-listings/arch.svg" width="26" height="26" alt="" />
+            <span>AutoLister</span>
           </a>
 
           {isHomepage && (
@@ -384,10 +376,8 @@ const chromeHref =
         >
           <!-- Logo -->
           <div class="ending-brand flex items-center gap-2">
-            {endingEnabled && <img class="ending-variant" src="/home-listings/arch.svg" width="32" height="32" loading="lazy" alt="" />}
-            <span class="font-bold text-lg text-slate-900"
-              >AutoLister <span class="ending-control text-brand-600">AI</span></span
-            >
+            <img src="/home-listings/arch.svg" width="32" height="32" loading="lazy" alt="" />
+            <span>AutoLister</span>
           </div>
 
           {endingEnabled && <p class="ending-variant ending-independence">{endingCopy.assistant}<br />{endingCopy.independence}</p>}
@@ -491,7 +481,7 @@ const chromeHref =
   html[data-client-device="phone"] .site-nav-main[href^="https://chromewebstore.google.com/"] { display: none; }
   html[data-client-device="phone"] .site-nav-tablet-web { display: inline-flex; }
   .home-public-stats { flex-direction: column; justify-content: center; align-items: center; width: 108px; min-width: 0; height: 38px; flex-shrink: 0; color: #64748b; font-size: 10px; line-height: 1.15; text-align: center; }
-  .home-public-stats .public-stat-number { color: #4338ca; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .home-public-stats .public-stat-number { color: #26292e; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
   @media (max-width: 420px) {
     .home-public-stats { width: auto; flex: 0 1 108px; }
   }

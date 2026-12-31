@@ -21,7 +21,7 @@ if (typeof document.dispatchEvent === "function") {
 }
 
 // Chrome does not inject the attribution bridge into a tab that was already
-// open at install. On return from the store, send only the same source fields.
+// open at install. Include the validated numeric page ID, never the URL.
 async function handOffFirstTouch() {
   if (!window.chrome?.runtime?.sendMessage) return;
   const { source, medium, campaign, content, capturedAt, referrerHost } =
@@ -38,6 +38,9 @@ async function handOffFirstTouch() {
           content,
           capturedAt,
           referrerHost,
+          ...(firstTouch.landingPageId !== undefined
+            ? { landingPageId: firstTouch.landingPageId }
+            : {}),
         },
       },
     );

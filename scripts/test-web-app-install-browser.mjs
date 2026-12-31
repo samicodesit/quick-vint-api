@@ -22,7 +22,7 @@ try {
   const manifestHref = await page
     .locator('link[rel="manifest"]')
     .getAttribute("href");
-  assert.equal(manifestHref, "/app/manifest.webmanifest");
+  assert.equal(manifestHref, "/app/arch.webmanifest");
   const cdp = await context.newCDPSession(page);
   const result = await cdp.send("Page.getAppManifest");
   assert.deepEqual(
@@ -76,7 +76,7 @@ try {
   });
   assert.equal(
     await page.locator('link[rel="apple-touch-icon"]').getAttribute("href"),
-    "/apple-touch-icon.png",
+    "/home-listings/arch-180.png",
   );
   assert.equal(
     await page

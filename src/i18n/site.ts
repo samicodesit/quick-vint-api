@@ -86,9 +86,10 @@ export const SITE_COPY: Record<SiteLocale, SiteCopy> = {
       heroAction: "Try free",
     },
     pricing: {
-      seoTitle: "Pricing - AutoLister AI",
+      seoTitle:
+        "AutoLister Pricing for Vinted Sellers | Plans and Credit Packs",
       seoDescription:
-        "Discover simple and transparent pricing plans for AutoLister AI.",
+        "Try your first Vinted draft free. Compare monthly and annual plans or buy a one-time credit pack.",
       heading: "Simple, Transparent",
       headingAccent: "Pricing",
       subtitle: "Choose the perfect plan for your selling journey.",

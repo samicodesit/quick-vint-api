@@ -853,7 +853,7 @@ textarea:focus-visible {
 }
 
 .photo-remove:focus-visible {
-  outline: 3px solid rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.28);
+  outline: 3px solid var(--autolister-arch-focus, #527761);
   outline-offset: 2px;
 }
 

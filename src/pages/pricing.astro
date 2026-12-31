@@ -1,6 +1,6 @@
 ---
 import { localizedPath } from "../i18n/routing.js";
-import { SUPPORTED_SITE_LOCALES } from "../i18n/site.js";
+import { SITE_COPY, SUPPORTED_SITE_LOCALES } from "../i18n/site.js";
 import PricingPage from "../components/PricingPage.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { getPricingDisplay } from "../utils/pricingDisplay.js";
@@ -63,8 +63,8 @@ const extra = {
 ---
 
 <SiteLayout
-  title="Pricing - AutoLister AI"
-  description="Discover simple and transparent pricing plans for AutoLister AI, compatible with Vinted and eBay*. Choose the right plan for your selling journey."
+  title={SITE_COPY.en.pricing.seoTitle}
+  description={SITE_COPY.en.pricing.seoDescription}
   canonical="https://autolister.app/pricing"
   ogUrl="https://autolister.app/pricing"
   htmlLang="en"

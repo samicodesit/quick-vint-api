@@ -108,10 +108,20 @@ const billing=getBillingCopy(locale);
   <h1>{billing.sellerTitle}</h1>
   <p>{billing.sellers.replace("{count}",new Intl.NumberFormat(locale).format(2300))}</p>
   <div data-seller-plans data-locale={locale} data-update={uiText("Update payment",locale)} data-manage={uiText("Manage plan",locale)}>
-   <p>{billing.monthly}</p>
-   {catalog.monthly.map(([id, count, cents]) => (
-    <p>{id === "starter" ? "Starter" : "Pro"} · {formatPrice(Number(cents) / 100, locale)} · {billing.creditCount.replace("{credits}", String(count))}{billing.perMonth}</p>
+   {(["monthly", "annual"] as const).map(period => (
+    <section>
+     <p><strong>{billing[period]}</strong></p>
+     {catalog[period].map(([id, count, cents]) => (
+      <p>{id === "starter" ? "Starter" : "Pro"} · {formatPrice(Number(cents) / 100, locale)}{period === "annual" ? billing.perYear : ""} · {billing.creditCount.replace("{credits}", String(count))}{billing.perMonth}</p>
+     ))}
+    </section>
    ))}
+   <section>
+    <p><strong>{billing.oneTime}</strong></p>
+    {catalog.once.map(([, count, cents]) => (
+     <p>{billing.creditCount.replace("{credits}", String(count))} · {formatPrice(Number(cents) / 100, locale)}</p>
+    ))}
+   </section>
   </div>
   <a data-pricing-free href={"/app?lang="+locale}>{extra.freePlanCta}</a>
  </article>
@@ -120,6 +130,7 @@ const billing=getBillingCopy(locale);
 .seller-pricing{display:grid;justify-items:center;background:var(--autolister-arch-canvas,#fbfbf9);padding:104px 12px 48px;color:#111315}
 .seller-pricing article{padding:24px;width:min(450px,100%);min-width:0;background:#fff;border:1px solid #deded7;box-shadow:0 12px 48px #1113150c;border-radius:22px}
 .seller-pricing h1{font-size:24px;font-weight:700;letter-spacing:-.6px}
+.seller-pricing [data-seller-plans]>section+section{margin-top:12px}
 .seller-pricing article>p{font-size:14px;color:#5c5f66;margin:3px 0 20px}
 .seller-pricing a{display:block;color:var(--autolister-arch-positive,#1b4d3e);text-align:center;margin-top:16px;font-size:14px}
 .seller-pricing a[hidden]{display:none}

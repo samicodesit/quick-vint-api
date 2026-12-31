@@ -1,5 +1,30 @@
 # AutoLister AI Growth Current Sprint
 
+## 2026-12-31. Corrected pricing preview and website branding
+
+The earlier pricing comparison used JavaScript-disabled output for search checks. It showed the old purple theme. The live interactive pricing page uses black and green, but its header and footer still show the old wordmark. Use `C:/Users/Sami/Downloads/AutoLister-Search-20261231/pricing-brand-review.png` for the live and local desktop and phone comparison. Keep static markup checks separate from UI previews.
+
+The local shared website layout now sends the current theme, star wordmark and icons in the initial HTML. The homepage desktop rendering matched the live screenshot byte for byte. The 168-page build and 60 targeted tests passed, including a new initial HTML check. Chromium checked all nine pricing locales at desktop size with scripts and at 320 pixels without scripts. Mobile WebKit checked all nine with scripts. The interactive checks switched from monthly to one-time and back. Independent review confirmed the shared layout branding. The separate link preview image remains unchanged. No deployment.
+
+## 2026-12-31. Google search and paying sellers
+
+[Private report](https://app.openseo.so/p/c04cdb2c-7bc4-4fb5-84c8-cdfb8c09cff4/reports/389315be-fffb-4f49-be28-aa8b99bb74ef). The read-only query is in the parent workspace at `reports/search-buyers-20261231/google-receipts.sql`. The October 1 to December 31 06:55 UTC registration cohort contains 1,165 eligible accounts. A qualifying Google search referral required a matching host by signup, no recorded campaign or content tag and a claim within 24 hours. Two other Google records appeared after payment. No shared receipt references appeared.
+
+- Google contributed 743 registrations and 630 completed or claimed drafts at the account level. Of 37 registered accounts with verified payments, 25 arrived from Google. Gross live receipts were €247.19 out of €385.02 including renewals. Eight Google accounts renewed. Six accounts across all channels had renewal proof without complete starting invoices.
+- For initial purchases only, Google accounted for 22 of 31 buyers and €151.78 of €225.69. Among Google signups with a full week of observation, 17 of 719 paid within seven days. Totals exclude anonymous guests and incomplete payment records. No fee or refund adjustments.
+- Since page tracking began, two Google homepage buyers paid €14.98 combined and one Polish pricing buyer paid €2.99. One further Google buyer had no page. The homepage subscriber's pre-payment sign-in log detail carried `home_batch`. That account completed 46 drafts by the cutoff. The stored app reference supports a route, without establishing the search term or cause.
+- Search Console showed 395 then 212 English homepage clicks from November 30 to December 13 and December 14 to 27, Pacific time. Among visible queries with Vinted, AI and list, clicks fell from 76 to 30. Google selected the declared canonical for the homepage, English and Polish pricing and the English description guide. Christmas overlaps the second period.
+
+### Local changes and quality checks
+
+- The English search description explains one free draft and grouping photos by item. The English pricing title and description name the options. Initial pricing HTML uses the existing monthly, annual and one-time catalog in all nine languages. The interactive picker, prices and checkout stay unchanged.
+- Simulated UK seller editorial review prompted showing credit packs before the picker loads. The reviewer approved the updated pricing and revised batch description. Independent release review found no website or extension blocker and prompted a report cutoff guard and receipt collision check. The revised query returned the same totals.
+- The Chrome store return test failed for both homepage and Polish pricing before the fix. Targeted website attribution tests passed after the change. The companion extension checks both message routes. Only an eligible page ID crosses the bridge. A local isolated Chrome check verified both paths through the claim sanitizer.
+- The website production verification command passed again after final wording, with a 168-page build, 2,597 tests and 30 opt-in skips. Local Chromium checked prices, credit counts, free links and overflow at 320, 390 and 1366 pixels. Mobile WebKit selected the one-time tab in all nine languages. Local screenshots are under `C:/Users/Sami/Downloads/AutoLister-Search-20261231`.
+- Chrome offline checks passed 280 unit tests and 589 browser cases. Of 11 skipped browser cases, the admin check passed separately with the correct local checkout layout. Ten require an opt-in model test URL. No package was submitted.
+- Isolated phone checks against the live pages with simulated Google referrals and blocked API writes reached photo selection from the homepage and Polish pricing and sign-in from the homepage batch link. All three kept a page ID. No credential entry, upload, draft generation, checkout, or live Vinted action. No evidence yet of a change in conversion.
+- Local only. No spending. After approval and release, compare equal two-week periods around the first recrawl. Measure landing coverage, completed drafts, first purchases and gross receipts with seven full days of follow-up. Keep changes in signups separate from changes in conversion.
+
 ## 2026-12-28. Mobile trial and store checks
 
 - Apple Sandbox and Google Play test card each delivered 10 credits once in the isolated service. Android recovered the payment after restart. Restored the inactive Play purchase option and original markets. No live orders or public release.

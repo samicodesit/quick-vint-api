@@ -62,11 +62,11 @@
 .faq-item p a {
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: #c7d2fe;
+  text-decoration-color: #d3ded7;
 }
 
 .faq-item p a:hover {
-  text-decoration-color: #4f46e5;
+  text-decoration-color: #111315;
 }
 
 /* Styling for the final contact card */
@@ -99,18 +99,18 @@
 
 .btn-contact {
   display: inline-block;
-  background: #4f46e5;
+  background: #111315;
   color: white;
   padding: 0.9rem 2.2rem;
   border-radius: 10px;
   text-decoration: none;
   font-weight: 600;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 4px 15px rgba(17, 19, 21, 0.3);
 }
 
 .btn-contact:hover {
-  background: #4338ca;
+  background: #26292e;
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
+  box-shadow: 0 8px 25px rgba(17, 19, 21, 0.4);
 }

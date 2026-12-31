@@ -3,16 +3,16 @@
 
 @theme {
   --font-sans: var(--autolister-font-ui);
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-250: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-900: #1e1b4b;
+  --color-brand-50: #f3f2ee;
+  --color-brand-100: #ebf3ee;
+  --color-brand-200: #d3ded7;
+  --color-brand-250: #c6d6cb;
+  --color-brand-300: #a4b9aa;
+  --color-brand-400: #638373;
+  --color-brand-500: #385e4d;
+  --color-brand-600: #111315;
+  --color-brand-700: #26292e;
+  --color-brand-900: #182b21;
   --animate-blob: blob 7s infinite;
   --animate-fade-in-up: fadeInUp 0.8s ease-out forwards;
 }
@@ -90,7 +90,7 @@
 
 /* Gradient text effects */
 .gradient-text {
-  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  background: linear-gradient(#111315, #111315);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

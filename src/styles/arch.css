@@ -58,29 +58,18 @@ html:is([data-home-redesign="b"], [data-blog-redesign="b"]) {
   --arch-fill: #ebf3ee;
   --arch-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-html:is([data-home-redesign="b"], [data-blog-redesign="b"]) .arch-wordmark {
+.arch-wordmark,
+.ending-brand {
   gap: 10px;
 }
-html:is([data-home-redesign="b"], [data-blog-redesign="b"])
-  .arch-wordmark
-  > span,
-html:is([data-home-redesign="b"], [data-blog-redesign="b"])
-  .ending-brand
-  > span {
+.arch-wordmark > span,
+.ending-brand > span {
+  color: var(--autolister-arch-ink);
   font:
     600 17px/24px ListingJakarta,
     Arial,
     sans-serif;
   letter-spacing: -0.02em;
-}
-html:is([data-home-redesign="b"], [data-blog-redesign="b"]) .arch-wordmark img {
-  display: block;
-}
-html:is([data-home-redesign="b"], [data-blog-redesign="b"])
-  .arch-wordmark
-  span
-  span {
-  display: none;
 }
 html[data-home-redesign="b"] {
   --autolister-font-ui: ListingInter, system-ui, sans-serif;
@@ -413,11 +402,6 @@ html[data-home-redesign="b"] .secondary a:hover > span {
   }
 }
 
-html:is([data-home-redesign="b"], [data-blog-redesign="b"])
-  .arch-wordmark
-  > span {
-  color: var(--arch-ink);
-}
 html[data-home-redesign="b"] #navbar .site-desktop-nav a {
   font:
     500 14px/20px ListingInter,

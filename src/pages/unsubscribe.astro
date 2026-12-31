@@ -2,7 +2,7 @@
 import SiteAppearance from "../components/SiteAppearance.astro";
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-autolister-appearance="b">
   <head>
     <link rel="stylesheet" href="/typography.css" />
     <meta charset="UTF-8" />
@@ -18,7 +18,7 @@ import SiteAppearance from "../components/SiteAppearance.astro";
 
       body {
         font-family: var(--autolister-font-ui, system-ui, sans-serif);
-        background: linear-gradient(135deg, var(--autolister-arch-action, #667eea) 0%, var(--autolister-arch-hover, #764ba2) 100%);
+        background: linear-gradient(135deg, var(--autolister-arch-action, #111315) 0%, var(--autolister-arch-hover, #26292e) 100%);
         min-height: 100vh;
         display: flex;
         align-items: center;
@@ -69,7 +69,7 @@ import SiteAppearance from "../components/SiteAppearance.astro";
         display: inline-block;
         margin-top: 24px;
         padding: 12px 32px;
-        background: var(--autolister-arch-action, #667eea);
+        background: var(--autolister-arch-action, #111315);
         color: white;
         text-decoration: none;
         border-radius: 8px;
@@ -78,7 +78,7 @@ import SiteAppearance from "../components/SiteAppearance.astro";
       }
 
       .btn:hover {
-        background: var(--autolister-arch-action, #5568d3);
+        background: var(--autolister-arch-action, #26292e);
       }
     </style>
       <SiteAppearance />

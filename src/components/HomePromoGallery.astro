@@ -101,11 +101,11 @@ const modelImageSizes = "(min-width: 1280px) 264px, (min-width: 1024px) 19.2vw, 
   .promo-controls[hidden] { display: flex; visibility: hidden; }
   .promo-position { min-width: 36px; margin-right: 4px; color: #64748b; font-size: 12px; font-variant-numeric: tabular-nums; }
   .promo-controls button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #cbd5e1; border-radius: 50%; background: white; color: #334155; cursor: pointer; }
-  .promo-controls button:hover:not(:disabled) { border-color: #4f46e5; color: #4f46e5; }
+  .promo-controls button:hover:not(:disabled) { border-color: #111315; color: #111315; }
   .promo-controls button:disabled { opacity: .35; cursor: default; }
-  .promo-track { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #c7c2f8 transparent; padding: 3px 3px 12px; scroll-padding-inline: 3px; }
-  .promo-card { position: relative; flex: 0 0 92%; min-width: 0; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #4f46e5; cursor: zoom-in; scroll-snap-align: start; }
-  .promo-card-model { aspect-ratio: 8 / 5; container-type: inline-size; background: radial-gradient(ellipse at 0 65%, #3123a7, transparent 65%), linear-gradient(105deg, #4931f5, #5c49ff 42%, #c7c2ff); }
+  .promo-track { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #c6d6cb transparent; padding: 3px 3px 12px; scroll-padding-inline: 3px; }
+  .promo-card { position: relative; flex: 0 0 92%; min-width: 0; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #111315; cursor: zoom-in; scroll-snap-align: start; }
+  .promo-card-model { aspect-ratio: 8 / 5; container-type: inline-size; background: radial-gradient(ellipse at 0 65%, #14342a, transparent 65%), linear-gradient(105deg, #1b4d3e, #32614e 42%, #c6d6cb); }
   .promo-model-copy { position: absolute; left: 3.625%; top: 0; bottom: 0; width: 32%; color: white; text-align: left; }
   .promo-model-brand { position: absolute; top: 15%; white-space: nowrap; font-size: 3cqw; line-height: 1; font-weight: 750; letter-spacing: -.025em; }
   .promo-model-text { position: absolute; top: 29%; left: 0; right: 0; }
@@ -116,7 +116,7 @@ const modelImageSizes = "(min-width: 1280px) 264px, (min-width: 1024px) 19.2vw, 
   .promo-card:last-child { scroll-snap-align: end; }
   .promo-card img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: contain; }
   .promo-card-model img { aspect-ratio: auto; border-radius: 1.5cqw; }
-  .promo-card:focus-visible, .promo-controls button:focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; }
+  .promo-card:focus-visible, .promo-controls button:focus-visible { outline: 3px solid #111315; outline-offset: 2px; }
   @media (min-width: 640px) { .promo-card { flex-basis: 72%; max-width: 440px; } }
   @media (min-width: 1024px) { .promo-card { flex-basis: 60%; } }
   @media (prefers-reduced-motion: no-preference) { .promo-track { scroll-behavior: smooth; } }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-autolister-appearance="b">
   <head>
     <link rel="stylesheet" href="/typography.css" />
     <meta charset="utf-8" />
@@ -48,7 +48,7 @@
       .status {
         margin: 0;
         font-weight: 700;
-        color: var(--autolister-arch-action, #4f46e5);
+        color: var(--autolister-arch-action, #111315);
       }
       .status-row {
         display: flex;
@@ -63,7 +63,7 @@
         border-radius: 999px;
         display: grid;
         place-items: center;
-        background: var(--autolister-arch-tint, #eef2ff);
+        background: var(--autolister-arch-tint, #f3f2ee);
         transition:
           background 200ms ease,
           transform 200ms ease;
@@ -72,7 +72,7 @@
         content: "";
         width: 10px;
         height: 18px;
-        border: solid var(--autolister-arch-action, #4f46e5);
+        border: solid var(--autolister-arch-action, #111315);
         border-width: 0 3px 3px 0;
         transform: rotate(45deg) translateY(-1px);
       }
@@ -83,7 +83,7 @@
       main[data-state="pending"] .mark::before {
         width: 10px;
         height: 10px;
-        border: 3px solid var(--autolister-arch-action, #4f46e5);
+        border: 3px solid var(--autolister-arch-action, #111315);
         border-radius: 50%;
         transform: none;
       }

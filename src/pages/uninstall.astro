@@ -27,7 +27,7 @@ const copy = {
     htmlLang: "en",
     title: "Come back with 20% off - AutoLister AI",
     preview: "Preview mode",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Before you go",
     headline: "Come back with 20% off",
     bodyLead:
@@ -101,7 +101,7 @@ const copy = {
     htmlLang: "fr",
     title: "Revenez avec -20 % - AutoLister AI",
     preview: "Mode aperçu",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Avant de partir",
     headline: "Revenez avec -20 %",
     bodyLead:
@@ -175,7 +175,7 @@ const copy = {
     htmlLang: "de",
     title: "Komm mit 20 % Rabatt zurück - AutoLister AI",
     preview: "Vorschaumodus",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Bevor du gehst",
     headline: "Komm mit 20 % Rabatt zurück",
     bodyLead:
@@ -249,7 +249,7 @@ const copy = {
     htmlLang: "nl",
     title: "Kom terug met 20% korting - AutoLister AI",
     preview: "Voorbeeldmodus",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Voordat je gaat",
     headline: "Kom terug met 20% korting",
     bodyLead:
@@ -323,7 +323,7 @@ const copy = {
     htmlLang: "pl",
     title: "Wróć z 20% zniżki - AutoLister AI",
     preview: "Tryb podglądu",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Zanim odejdziesz",
     headline: "Wróć z 20% zniżki",
     bodyLead:
@@ -398,7 +398,7 @@ const copy = {
     htmlLang: "es",
     title: "Vuelve con un 20% de descuento - AutoLister AI",
     preview: "Modo vista previa",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Antes de irte",
     headline: "Vuelve con un 20% de descuento",
     bodyLead:
@@ -472,7 +472,7 @@ const copy = {
     htmlLang: "it",
     title: "Torna con il 20% di sconto - AutoLister AI",
     preview: "Modalità anteprima",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Prima di andare",
     headline: "Torna con il 20% di sconto",
     bodyLead:
@@ -547,7 +547,7 @@ const copy = {
     htmlLang: "pt",
     title: "Volte com 20% de desconto - AutoLister AI",
     preview: "Modo de pré-visualização",
-    brand: "AutoLister AI",
+    brand: "AutoLister",
     eyebrow: "Antes de sair",
     headline: "Volte com 20% de desconto",
     bodyLead:
@@ -621,7 +621,7 @@ const copy = {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-autolister-appearance="b">
   <head>
     <link rel="stylesheet" href="/typography.css" />
     <meta charset="UTF-8" />
@@ -637,8 +637,8 @@ const copy = {
         --muted: #667085;
         --border: var(--autolister-arch-line, #e5e7eb);
         --soft-border: var(--autolister-arch-tint, #eef1f6);
-        --brand: var(--autolister-arch-action, #4f46e5);
-        --brand-dark: var(--autolister-arch-hover, #4338ca);
+        --brand: var(--autolister-arch-action, #111315);
+        --brand-dark: var(--autolister-arch-hover, #26292e);
         --success: var(--autolister-arch-positive, #047857);
         --success-bg: var(--autolister-arch-tint, #ecfdf5);
         --warning: #b45309;
@@ -653,7 +653,7 @@ const copy = {
         margin: 0;
         background:
           linear-gradient(135deg, rgba(var(--autolister-arch-positive-rgb, 16, 185, 129), 0.12), transparent 28%),
-          linear-gradient(315deg, rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.14), transparent 30%),
+          linear-gradient(315deg, rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.14), transparent 30%),
           linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
         color: var(--text);
         font-family: var(--autolister-font-ui, system-ui, sans-serif);
@@ -707,10 +707,10 @@ const copy = {
         inset: auto -22% 8% 50%;
         z-index: -1;
         height: 34%;
-        border: 1px solid rgba(var(--autolister-arch-action-rgb, 99, 102, 241), 0.1);
+        border: 1px solid rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.1);
         border-radius: 44px;
         background:
-          linear-gradient(135deg, rgba(var(--autolister-arch-tint-rgb, 238, 242, 255), 0.62), rgba(255, 255, 255, 0)),
+          linear-gradient(135deg, rgba(var(--autolister-arch-tint-rgb, 235, 243, 238), 0.62), rgba(255, 255, 255, 0)),
           linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(var(--autolister-arch-canvas-rgb, 248, 250, 252), 0.42));
         transform: rotate(-6deg);
       }
@@ -734,11 +734,11 @@ const copy = {
         height: 24px;
         border-radius: 8px;
         object-fit: cover;
-        box-shadow: 0 8px 18px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.16);
+        box-shadow: 0 8px 18px rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.16);
       }
 
       .brand-text {
-        background: linear-gradient(90deg, var(--autolister-arch-action, #4f46e5), #0891b2);
+        background: linear-gradient(90deg, var(--autolister-arch-action, #111315), #0891b2);
         background-clip: text;
         color: transparent;
         font-size: 18px;
@@ -816,8 +816,8 @@ const copy = {
         height: 1px;
         background-image: repeating-linear-gradient(
           90deg,
-          rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.42) 0,
-          rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.42) 8px,
+          rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.42) 0,
+          rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.42) 8px,
           transparent 8px,
           transparent 14px
         );
@@ -827,7 +827,7 @@ const copy = {
       }
 
       .body-offer {
-        color: var(--autolister-arch-action, #4f46e5);
+        color: var(--autolister-arch-action, #111315);
         font-weight: 760;
       }
 
@@ -868,12 +868,12 @@ const copy = {
         width: fit-content;
         max-width: 100%;
         padding: 10px;
-        border: 1px solid rgba(var(--autolister-arch-line-rgb, 165, 180, 252), 0.9);
+        border: 1px solid rgba(var(--autolister-arch-line-rgb, 229, 228, 223), 0.9);
         border-radius: 18px;
         background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(var(--autolister-arch-tint-rgb, 238, 242, 255), 0.95)),
-          var(--autolister-arch-tint, #eef2ff);
-        box-shadow: 0 18px 36px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.14);
+          linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(var(--autolister-arch-tint-rgb, 235, 243, 238), 0.95)),
+          var(--autolister-arch-tint, #f3f2ee);
+        box-shadow: 0 18px 36px rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.14);
       }
 
       .coupon-card::before,
@@ -906,7 +906,7 @@ const copy = {
       .coupon-label {
         min-width: 0;
         padding: 0 6px;
-        color: var(--autolister-arch-hover, #4338ca);
+        color: var(--autolister-arch-hover, #26292e);
         font-size: 12px;
         font-weight: 850;
         text-transform: uppercase;
@@ -1124,7 +1124,7 @@ const copy = {
         font-size: 15px;
         font-weight: 900;
         text-decoration: none;
-        box-shadow: 0 14px 30px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.28);
+        box-shadow: 0 14px 30px rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.28);
         opacity: 0;
         transform: translateY(-34px);
         animation: tierChooseReveal 1180ms cubic-bezier(0.2, 0.9, 0.18, 1) 2s forwards;
@@ -1137,7 +1137,7 @@ const copy = {
       .tier-choose:hover,
       .tier-choose:focus-visible {
         background: var(--brand-dark);
-        box-shadow: 0 18px 36px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.34);
+        box-shadow: 0 18px 36px rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.34);
         outline: none;
         transform: translateY(1px);
       }
@@ -1263,7 +1263,7 @@ const copy = {
         position: absolute;
         inset: 0 0 auto;
         height: 4px;
-        background: linear-gradient(90deg, var(--autolister-arch-ink, #111827), var(--autolister-arch-action, #4f46e5));
+        background: linear-gradient(90deg, var(--autolister-arch-ink, #111827), var(--autolister-arch-action, #111315));
       }
 
       .feedback h2 {
@@ -1309,8 +1309,8 @@ const copy = {
 
       .reason-button:hover:not(:disabled),
       .reason-button:focus-visible:not(:disabled) {
-        border-color: rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.58);
-        background: var(--autolister-arch-canvas, #f7f7ff);
+        border-color: rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.58);
+        background: var(--autolister-arch-canvas, #fbfbf9);
         outline: none;
         transform: translateY(-1px);
       }
@@ -1360,7 +1360,7 @@ const copy = {
         z-index: 0;
         border-radius: inherit;
         pointer-events: none;
-        background: linear-gradient(90deg, #06b6d4, var(--autolister-arch-action, #4f46e5)) top / 100% 4px no-repeat;
+        background: linear-gradient(90deg, #06b6d4, var(--autolister-arch-action, #111315)) top / 100% 4px no-repeat;
       }
 
       .fidget-top {
@@ -1389,8 +1389,8 @@ const copy = {
 
       .fidget-atropos {
         --fidget-border: rgba(var(--autolister-arch-line-rgb, 226, 232, 240), 0.9);
-        --fidget-spark: rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.78);
-        --fidget-spark-soft: rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.18);
+        --fidget-spark: rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.78);
+        --fidget-spark-soft: rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.18);
         position: relative;
         width: 100%;
         cursor: grab;
@@ -1454,7 +1454,7 @@ const copy = {
         transform-style: preserve-3d;
         background:
           radial-gradient(circle at 22% 18%, rgba(var(--autolister-arch-positive-rgb, 16, 185, 129), 0.2), transparent 26%),
-          radial-gradient(circle at 78% 78%, rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0.18), transparent 30%),
+          radial-gradient(circle at 78% 78%, rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0.18), transparent 30%),
           linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(var(--autolister-arch-canvas-rgb, 248, 250, 252), 0.86));
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.92),
@@ -1548,8 +1548,8 @@ const copy = {
         100% {
           opacity: 0;
           box-shadow:
-            0 0 0 42px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0),
-            0 0 118px 58px rgba(var(--autolister-arch-action-rgb, 79, 70, 229), 0);
+            0 0 0 42px rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0),
+            0 0 118px 58px rgba(var(--autolister-arch-action-rgb, 17, 19, 21), 0);
           transform: scale(1.16);
         }
       }
@@ -1867,7 +1867,7 @@ const copy = {
         <div class="brand-row">
           <div class="brand">
             <img class="brand-logo" src="/logo.svg" alt="" width="24" height="24" />
-            <span class="brand-text" data-i18n="brand">AutoLister AI</span>
+            <span class="brand-text" data-i18n="brand">AutoLister</span>
           </div>
           <div class="preview-pill" data-i18n="preview">Preview mode</div>
         </div>

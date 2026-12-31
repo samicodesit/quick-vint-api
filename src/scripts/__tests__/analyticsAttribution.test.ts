@@ -45,16 +45,14 @@ it("notifies the installed extension bridge after first-touch capture without a 
   );
 });
 
-it("hands source fields to a newly installed extension on return from the store", async () => {
+async function returnFromStore(page: string, referrer = "") {
   const { outputFiles } = await build({
     entryPoints: ["src/scripts/analytics.js"],
     bundle: true,
     format: "iife",
     write: false,
   });
-  const location = new URL(
-    "https://autolister.app/?utm_source=google&utm_campaign=seller&gclid=private",
-  );
+  const location = new URL(page);
   const handlers: Record<string, () => Promise<void>> = {};
   const link = {
     dataset: { trackEvent: "chrome_store_click" },
@@ -82,6 +80,7 @@ it("hands source fields to a newly installed extension on return from the store"
       setItem() {},
     },
     document: {
+      referrer,
       querySelectorAll: (selector: string) =>
         selector === "[data-track-event]" ? [link] : [],
       addEventListener() {},
@@ -92,6 +91,14 @@ it("hands source fields to a newly installed extension on return from the store"
   const sendMessage = vi.fn(async () => ({ ok: true }));
   browser.chrome = { runtime: { sendMessage } };
   await handlers.focus();
+  expect(handlers.focus).toBeUndefined();
+  return sendMessage;
+}
+
+it("hands source fields to a newly installed extension on return from the store", async () => {
+  const sendMessage = await returnFromStore(
+    "https://autolister.app/?utm_source=google&utm_campaign=seller&gclid=private",
+  );
   expect(sendMessage).toHaveBeenCalledWith("mommklhpammnlojjobejddmidmdcalcl", {
     type: "CAPTURE_ATTRIBUTION",
     attribution: {
@@ -103,8 +110,35 @@ it("hands source fields to a newly installed extension on return from the store"
       capturedAt: expect.any(String),
     },
   });
-  expect(handlers.focus).toBeUndefined();
 });
+
+it.each([
+  ["/", 1],
+  ["/pl/pricing", 89],
+] as const)(
+  "hands off only the Google page ID for %s on store return",
+  async (path, landingPageId) => {
+    const sendMessage = await returnFromStore(
+      `https://autolister.app${path}?q=private#token`,
+      "https://www.google.com/search?q=private",
+    );
+    expect(sendMessage).toHaveBeenCalledWith(
+      "mommklhpammnlojjobejddmidmdcalcl",
+      {
+        type: "CAPTURE_ATTRIBUTION",
+        attribution: {
+          source: "google",
+          medium: "search",
+          campaign: null,
+          content: null,
+          capturedAt: expect.any(String),
+          referrerHost: "www.google.com",
+          landingPageId,
+        },
+      },
+    );
+  },
+);
 
 it("preserves paid acquisition tags when opening the store from a campaign landing page", async () => {
   const result = await storeDestination(

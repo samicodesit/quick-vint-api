@@ -74,9 +74,9 @@ const { photos = [], editable = true, compact = false } = Astro.props;
     width: 100%;
     min-height: 152px;
     padding: 14px 12px;
-    border: 1.5px dashed #b8b9ec;
+    border: 1.5px dashed #a4b9aa;
     border-radius: 14px;
-    background: #fbfbff;
+    background: #fbfbf9;
     color: var(--mobile-ink);
     cursor: pointer;
     text-align: center;
@@ -84,7 +84,7 @@ const { photos = [], editable = true, compact = false } = Astro.props;
 
   .photo-empty-state:hover {
     border-color: var(--mobile-brand);
-    background: #f7f7ff;
+    background: #f3f2ee;
   }
 
   .photo-empty-state strong {
@@ -106,7 +106,7 @@ const { photos = [], editable = true, compact = false } = Astro.props;
     width: 66px;
     height: 66px;
     border-radius: 50%;
-    background: #f0f1ff;
+    background: #ebf3ee;
     color: var(--mobile-brand);
   }
 
@@ -145,8 +145,8 @@ const { photos = [], editable = true, compact = false } = Astro.props;
   }
 
   .photo-tile {
-    background: #f1f0fa;
-    box-shadow: 0 1px 0 rgba(35, 28, 91, 0.04);
+    background: #f3f2ee;
+    box-shadow: 0 1px 0 rgba(17, 19, 21, 0.04);
   }
 
   .photo-tile img,
@@ -161,7 +161,7 @@ const { photos = [], editable = true, compact = false } = Astro.props;
   .photo-placeholder {
     display: grid;
     place-items: center;
-    color: #6d68a9;
+    color: #5c5f66;
     font-size: 18px;
     font-weight: 750;
   }
@@ -175,11 +175,11 @@ const { photos = [], editable = true, compact = false } = Astro.props;
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 1px solid #e8e6f4;
+    border: 1px solid #e5e4df;
     border-radius: 999px;
     background: #fff;
-    color: #2c275f;
-    box-shadow: 0 4px 14px rgba(28, 22, 74, 0.13);
+    color: #111315;
+    box-shadow: 0 4px 14px rgba(17, 19, 21, 0.13);
     cursor: pointer;
     touch-action: manipulation;
   }
@@ -199,9 +199,9 @@ const { photos = [], editable = true, compact = false } = Astro.props;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    border: 1px dashed #b8b3e8;
-    background: #faf9ff;
-    color: #4d46b8;
+    border: 1px dashed #749482;
+    background: #fbfbf9;
+    color: #1b4d3e;
     font-size: 11px;
     font-weight: 750;
     cursor: pointer;
@@ -217,8 +217,8 @@ const { photos = [], editable = true, compact = false } = Astro.props;
     height: 9px;
     border: 2px solid #fff;
     border-radius: 999px;
-    background: #7b73e8;
-    box-shadow: 0 0 0 3px rgba(123, 115, 232, 0.2);
+    background: #1b4d3e;
+    box-shadow: 0 0 0 3px rgba(27, 77, 62, 0.2);
   }
 
   .photo-error {
@@ -238,7 +238,7 @@ const { photos = [], editable = true, compact = false } = Astro.props;
 
   .photo-remove:focus-visible,
   .photo-add:focus-visible {
-    outline: 3px solid rgba(79, 70, 229, 0.28);
+    outline: 3px solid var(--autolister-arch-focus, #527761);
     outline-offset: 2px;
   }
 

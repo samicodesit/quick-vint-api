@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import Cors from "cors";
 import { Resend } from "resend";
+import emailLayout from "../utils/emailLayout.cjs";
 import { getDirectUser } from "../utils/directUser";
 import { assertResendAccepted } from "../utils/resendAcceptance";
 import { ApiLogger } from "../utils/apiLogger";
@@ -160,7 +161,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         from: "AutoLister AI Alerts <alerts@autolister.app>",
         to: alertEmail,
         subject: "Vinted DOM canary failed",
-        html: `
+        html: emailLayout.renderEmail(
+          `
         <h2>Vinted field injection canary failed</h2>
         <p><strong>Check:</strong> ${escapeHtml(check)}</p>
         <p><strong>Occurred:</strong> ${escapeHtml(occurredAt)}</p>
@@ -173,6 +175,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         <h3>Selectors</h3>
         <pre>${escapeHtml(JSON.stringify(selectors, null, 2))}</pre>
       `,
+          "Vinted field injection canary failed",
+        ),
         text: [
           "Vinted field injection canary failed",
           `Check: ${check}`,

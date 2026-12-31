@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { wrapDirectReplyLayout } from "../emailTemplates";
+import { BRAND, wrapDirectReplyLayout } from "../emailTemplates";
 import { supabase } from "../supabaseClient";
 import { redact, sanitizeContext } from "./contract";
 import {
@@ -43,7 +43,7 @@ export function renderIncidentEmail(
   let body = `<div style="overflow-wrap:anywhere;word-break:break-word"><p><strong>${escape(payload.event)}</strong></p>
     <p>Stage: ${escape(payload.stage)}<br>Severity: ${escape(payload.severity)}<br>Version: ${escape(payload.release)}<br>Market: ${escape(payload.market)}</p>
     <p>${escape(context.message || context.error || context.errorCode || "Open the issue for available evidence.")}</p>
-    <p><a href="${escape(link)}" style="color:#007782;text-decoration:underline">Open this issue in AutoLister</a></p></div>`;
+    <p><a href="${escape(link)}" style="color:${BRAND.link};text-decoration:underline">Open this issue in AutoLister</a></p></div>`;
   if (isBackgroundAuthFailure(payload)) {
     const status = evidence?.status || "unavailable";
     const silent = status === "silent_renewed";
@@ -70,7 +70,7 @@ export function renderIncidentEmail(
       <p>Original error: ${escape(context.message || context.error || context.errorCode || payload.event)}</p>
       <p>Other failures in this grouped issue remain visible for review.</p>
       <p style="font-size:12px;color:#666">Status checked: ${escape(emailTime(evidence?.checkedAt || new Date().toISOString()))}</p>
-      <p><a href="${escape(link)}" style="color:#007782;text-decoration:underline">Open this issue in AutoLister</a></p></div>`;
+      <p><a href="${escape(link)}" style="color:${BRAND.link};text-decoration:underline">Open this issue in AutoLister</a></p></div>`;
   }
   const policy = payload.authPolicy;
   if (
@@ -110,13 +110,13 @@ export function renderIncidentEmail(
       <p>${detail}</p>
       <p>Extension: ${escape(payload.release)}<br>Original error: ${escape(context.message || context.error || context.errorCode || payload.event)}</p>
       <p style="font-size:12px;color:#666">Evidence checked: ${escape(emailTime(policy.checkedAt))}</p>
-      <p><a href="${escape(link)}" style="color:#007782;text-decoration:underline">Open this issue in AutoLister</a></p></div>`;
+      <p><a href="${escape(link)}" style="color:${BRAND.link};text-decoration:underline">Open this issue in AutoLister</a></p></div>`;
   }
   return {
     from: "AutoLister AI Alerts <alerts@autolister.app>",
     to: "samicodesit@gmail.com",
     subject,
-    html: wrapDirectReplyLayout(body, escape(subject)),
+    html: wrapDirectReplyLayout(body, subject),
   };
 }
 

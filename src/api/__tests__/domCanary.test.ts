@@ -127,6 +127,9 @@ describe("DOM canary endpoint", () => {
     await handler(req, res as any);
 
     expect(res.statusCode).toBe(202);
+    expect(sendMock.mock.calls[0][0].html).toContain(
+      'src="https://autolister.app/home-listings/arch-128.png"',
+    );
     expect(logRequestMock).toHaveBeenCalledWith(
       expect.objectContaining({
         endpoint: "/api/dom-canary",

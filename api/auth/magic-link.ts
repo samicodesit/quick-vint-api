@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import Cors from "cors";
 import { Resend } from "resend";
+import { buildAuthEmailHtml } from "../../utils/authEmail";
 import { isFirefoxExtensionOrigin } from "../../utils/allowedOrigins";
 import { ApiLogger } from "../../utils/apiLogger";
 import { supabase } from "../../utils/supabaseClient";
@@ -156,63 +157,6 @@ function getRequestOrigin(req: VercelRequest): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => {
-    switch (char) {
-      case "&":
-        return "&amp;";
-      case "<":
-        return "&lt;";
-      case ">":
-        return "&gt;";
-      case '"':
-        return "&quot;";
-      default:
-        return "&#39;";
-    }
-  });
-}
-
-function buildAuthEmailHtml({
-  actionLink,
-  otp,
-}: {
-  actionLink: string;
-  otp: string;
-}) {
-  const safeActionLink = escapeHtml(actionLink);
-  const safeOtp = escapeHtml(otp);
-  return `<!DOCTYPE html>
-<html lang="en">
-<body style="margin:0;background:#f9fafb;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
-  <div style="max-width:520px;margin:32px auto;padding:32px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
-    <h2 style="margin:0 0 16px;font-size:20px;color:#111827;">Sign in to AutoLister&nbsp;AI</h2>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#374151;">
-      Click the button below to securely sign in to your account.
-    </p>
-    <p style="text-align:center;margin:0 0 28px;">
-      <a href="${safeActionLink}" style="display:inline-block;padding:12px 24px;font-size:15px;color:#ffffff;background:#4f46e5;text-decoration:none;border-radius:6px;">
-        Sign in
-      </a>
-    </p>
-    <p style="margin:0 0 10px;font-size:13px;line-height:1.5;color:#6b7280;">
-      If the button opens in the wrong browser, enter this code in the AutoLister AI extension:
-    </p>
-    <p style="margin:0 0 24px;text-align:center;font-size:28px;letter-spacing:6px;font-weight:700;color:#111827;">
-      ${safeOtp}
-    </p>
-    <p style="margin:0 0 24px;font-size:13px;line-height:1.5;color:#6b7280;">
-      Didn’t request this email? Just ignore it.
-    </p>
-    <hr style="border:none;border-top:1px solid #e5e7eb;margin:32px 0;">
-    <p style="margin:0;text-align:center;font-size:12px;color:#9ca3af;">
-      © 2026 AutoLister AI · autolister.app
-    </p>
-  </div>
-</body>
-</html>`;
-}
-
 async function sendAuthEmail({
   email,
   actionLink,
@@ -229,7 +173,7 @@ async function sendAuthEmail({
   const result = await resend.emails.send({
     from: AUTH_EMAIL_FROM,
     to: [email],
-    subject: "Sign in to AutoLister AI",
+    subject: "Sign in to AutoLister",
     html: buildAuthEmailHtml({ actionLink, otp }),
   });
 

@@ -343,10 +343,18 @@ describe("magic link endpoint", () => {
     expect(resendSendMock).toHaveBeenCalledWith(
       expect.objectContaining({
         to: ["seller@example.com"],
-        subject: "Sign in to AutoLister AI",
+        subject: "Sign in to AutoLister",
         html: expect.stringContaining("123456"),
       }),
     );
+    const html = resendSendMock.mock.calls[0][0].html;
+    expect(html).toContain(
+      'src="https://autolister.app/home-listings/arch-128.png"',
+    );
+    expect(html).toContain(
+      'href="https://autolister.app/auth/callback#access_token=a"',
+    );
+    expect(html).not.toMatch(/Unsubscribe|#4f46e5/i);
     expect(logRequestMock).toHaveBeenCalledWith(
       expect.objectContaining({
         endpoint: "/api/auth/magic-link",

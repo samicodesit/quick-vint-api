@@ -5,9 +5,50 @@ import {
   getPaidWelcomeTemplate,
   getTemplateIndex,
   wrapDirectReplyLayout,
+  wrapTemplateLayout,
+  el,
 } from "../../../utils/emailTemplates";
 
 describe("email templates", () => {
+  it.each(Object.keys(TEMPLATES))(
+    "brands %s and preserves its footer policy",
+    (key) => {
+      const template = TEMPLATES[key];
+      const html = wrapTemplateLayout(
+        template,
+        template.body,
+        "https://autolister.app/api/unsubscribe?token=test&source=mail",
+      );
+      expect(
+        html.match(
+          /src="https:\/\/autolister\.app\/home-listings\/arch-128\.png"/g,
+        ),
+      ).toHaveLength(1);
+      expect(html).toContain(">AutoLister</td>");
+      expect(html).toContain("#111315");
+      expect(html).not.toMatch(/#(?:764ba2|4f46e5|c58af9|6d42c7|e9d5ff)/i);
+      if (template.layout === "direct") {
+        expect(html).not.toContain("Unsubscribe");
+      } else {
+        expect(html).toContain(
+          'href="https://autolister.app/api/unsubscribe?token=test&amp;source=mail"',
+        );
+        expect(html).toContain(">Unsubscribe</a>");
+      }
+    },
+  );
+
+  it("keeps dynamic link and preview values as text", () => {
+    const button = el.button(
+      "Get <started>",
+      "https://autolister.app/?x=1&y=2",
+    );
+    const html = wrapDirectReplyLayout(button, "Check <this> & that");
+    expect(html).toContain(">Check &lt;this&gt; &amp; that</div>");
+    expect(html).toContain('href="https://autolister.app/?x=1&amp;y=2"');
+    expect(html).toContain(">Get &lt;started&gt;</a>");
+  });
+
   it("omits an unknown statement name and shows an explicitly supplied one", () => {
     const billing = { policyVersion: "2026-10-28" };
     expect(getPaidWelcomeTemplate("pro", { billing }).body).not.toContain(
@@ -94,7 +135,7 @@ describe("email templates", () => {
         statementDescriptor: "AUTOLISTER AI",
       },
     });
-    expect(starter.subject).toBe("Your AutoLister AI Starter plan is active");
+    expect(starter.subject).toBe("Your AutoLister Starter plan is active");
     expect(starter.body).toContain("10 listings per day and 75 per month");
     expect(starter.body).toContain("€3.99/month");
     expect(starter.body).toContain("Next renewal: 13 Oct 2026");
@@ -108,7 +149,7 @@ describe("email templates", () => {
     expect(starter.body).toContain("upgrade options");
 
     const pro = getPaidWelcomeTemplate("pro");
-    expect(pro.subject).toBe("Your AutoLister AI Pro plan is active");
+    expect(pro.subject).toBe("Your AutoLister Pro plan is active");
     expect(pro.body).toContain("25 listings per day and 250 per month");
     expect(pro.body).toContain("Manage your subscription");
     expect(pro.body).toContain("upgrade options");
@@ -124,7 +165,7 @@ describe("email templates", () => {
         statementDescriptor: "AUTOLISTER AI",
       },
     });
-    expect(business.subject).toBe("Your AutoLister AI Business plan is active");
+    expect(business.subject).toBe("Your AutoLister Business plan is active");
     expect(business.body).toContain("Your Business plan is active.");
     expect(business.body).toContain("60 listings per day and 600 per month");
     expect(business.body).toContain("Want listings to sound like your shop?");
@@ -134,7 +175,7 @@ describe("email templates", () => {
     expect(business.body).toContain(
       "Need higher limits? Tell me about how many listings you make.",
     );
-    expect(business.body).toContain("Founder, AutoLister AI");
+    expect(business.body).toContain("Founder, AutoLister");
     expect(business.body).toContain("€19.99/month");
     expect(business.body).toContain("Next renewal: 13 Oct 2026");
     expect(business.body).toContain("Manage your subscription");
@@ -180,7 +221,7 @@ describe("email templates", () => {
     expect(html).toContain("@media (prefers-color-scheme: dark)");
     expect(html).toContain(".autolister-direct-brand");
     expect(html).toContain(".autolister-direct-link");
-    expect(html).toContain("color: #c58af9 !important");
+    expect(html).toContain("color: #a9d8bd !important");
   });
 
   it("labels isolated admin preview billing as sample data", () => {

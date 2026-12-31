@@ -1,3 +1,4 @@
+import { textToSupportHtml, textToPrivacyHtml } from "./supportMessage.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -56,6 +57,7 @@ function usage() {
       "  --from <sender>        Defaults to privacy@autolister.app.",
       "  --subject <subject>    Override subject.",
       "  --text <body>          Override text body.",
+      "  --dry-run              Print the payload without sending.",
     ].join("\n"),
   );
 }
@@ -102,7 +104,7 @@ const templates = {
       "We are now processing the deletion request and will remove the associated account records and contact information from our systems. We will send you a confirmation as soon as the process is complete.",
       "",
       "Best regards,",
-      "AutoLister AI Privacy Team",
+      "AutoLister Privacy Team",
     ].join("\n"),
   },
   complete: {
@@ -115,7 +117,7 @@ const templates = {
       "Your deletion request has now been completed.",
       "",
       "Best regards,",
-      "AutoLister AI Privacy Team",
+      "AutoLister Privacy Team",
     ].join("\n"),
   },
 };
@@ -125,18 +127,27 @@ if (!templates[mode]) {
   process.exit(1);
 }
 
+const customText = getArg("--text");
+const text = customText || templates[mode].text;
+const subject = getArg("--subject") || templates[mode].subject;
 const payload = {
   from:
     getArg("--from") || "AutoLister AI Privacy Team <privacy@autolister.app>",
   to: [recipient],
-  subject: getArg("--subject") || templates[mode].subject,
-  text: getArg("--text") || templates[mode].text,
+  subject,
+  text,
+  html: customText ? textToSupportHtml(text) : textToPrivacyHtml(text, subject),
 };
 
 if (messageId || references) {
   payload.headers = {};
   if (messageId) payload.headers["In-Reply-To"] = messageId;
   if (references) payload.headers.References = references;
+}
+
+if (process.argv.includes("--dry-run")) {
+  console.log(JSON.stringify({ dryRun: true, payload }, null, 2));
+  process.exit(0);
 }
 
 const response = await fetch("https://api.resend.com/emails", {

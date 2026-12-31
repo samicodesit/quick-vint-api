@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Resend } from "resend";
+import emailLayout from "../../utils/emailLayout.cjs";
 import { assertResendAccepted } from "../../utils/resendAcceptance";
 import { supabase } from "../../utils/supabaseClient";
 
@@ -101,11 +102,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         from: "AutoLister AI Alerts <alerts@autolister.app>",
         to: alertEmail,
         subject: "Vinted DOM canary heartbeat missing",
-        html: `
+        html: emailLayout.renderEmail(
+          `
       <h2>Vinted DOM canary heartbeat missing</h2>
       <p>No successful Vinted DOM injection proof was logged in the last ${staleHours} hours.</p>
       <p>This means neither the daily canary nor real Vinted.nl user telemetry proved that AutoLister injected into the current listing page.</p>
     `,
+          "Vinted DOM canary heartbeat missing",
+        ),
         text: [
           "Vinted DOM canary heartbeat missing",
           `No successful Vinted DOM injection proof was logged in the last ${staleHours} hours.`,

@@ -245,6 +245,9 @@ describe("DOM canary heartbeat cron", () => {
       );
       expect(res.body).toMatchObject({ ok: true, stale: true });
       expect(sendMock).toHaveBeenCalledOnce();
+      expect(sendMock.mock.calls[0][0].html).toContain(
+        'src="https://autolister.app/home-listings/arch-128.png"',
+      );
       expect(queryCalls).toContainEqual(["or", "", realInjectionFilter]);
     },
   );

@@ -55,7 +55,7 @@ describe("send-support-reply script", () => {
       "Your report:\n\n> Please cancel my subscription.",
     ]);
 
-    expect(result.payload.html).toContain("border:1px dashed #c9c2dc");
+    expect(result.payload.html).toContain("border:1px dashed #a4b9aa");
     expect(result.payload.html).toContain("Please cancel my subscription.");
     expect(result.payload.html).not.toContain("<strong>Your report:</strong>");
   });

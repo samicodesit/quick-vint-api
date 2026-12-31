@@ -120,7 +120,7 @@ describe("subscription welcome email sender", () => {
       expect.objectContaining({
         from: "AutoLister AI <updates@autolister.app>",
         to: ["seller@example.com"],
-        subject: "Your AutoLister AI Starter plan is active",
+        subject: "Your AutoLister Starter plan is active",
         html: expect.stringContaining("€3.99/month"),
       }),
       {

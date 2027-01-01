@@ -8,6 +8,7 @@ const storage = vi.hoisted(() => ({
   remove: vi.fn(),
   createSignedUrl: vi.fn(),
   upload: vi.fn(),
+  download: vi.fn(),
   log: vi.fn(),
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
@@ -140,6 +141,65 @@ it("records the exact model input hash, strips tokens, and refuses external or i
     ],
   });
   expect(JSON.stringify(result)).not.toMatch(/secret|base64|other/);
+});
+
+it("archives failed guest JPEGs byte for byte and rejects expired or mismatched objects", async () => {
+  const { recordFailedGuestDraftReview } =
+    await import("../../../utils/guestDraftReview.js");
+  const { readFailedGuestReviewImages, cleanupReviewFolder } =
+    await import("../../../utils/inputPhotoReview.js");
+  const photo = await sharp({
+    create: { width: 1400, height: 1000, channels: 3, background: "#395d50" },
+  })
+    .jpeg()
+    .toBuffer();
+  const encoded = photo.toString("base64");
+  await recordFailedGuestDraftReview({
+    reviewId: session,
+    trialId: session,
+    source: "extension",
+    startedAt: now,
+    photos: [encoded],
+    failure: { stage: "text", reason: "empty_listing", requestId: "req_blank" },
+    transportStatus: 200,
+  });
+  const [[storedPath, storedBytes, options]] = storage.upload.mock.calls;
+  expect(storedPath).toMatch(/-0\.jpeg$/);
+  expect(storedBytes).toEqual(photo);
+  expect(options).toMatchObject({ contentType: "image/jpeg", upsert: false });
+  const [logged] = storage.log.mock.calls[0];
+  expect(logged.responseStatus).toBe(503);
+  expect(logged.fullRequestBody.transportStatus).toBe(200);
+  expect(JSON.stringify(logged)).not.toContain(encoded);
+
+  const log = {
+    endpoint: logged.endpoint,
+    response_status: logged.responseStatus,
+    created_at: new Date(now + 1000).toISOString(),
+    full_request_body: logged.fullRequestBody,
+  };
+  storage.download.mockResolvedValue({ data: new Blob([photo]), error: null });
+  const expires = now + 86400000;
+  expect(await readFailedGuestReviewImages(log, expires - 1)).toEqual([
+    { index: 0, dataUrl: "data:image/jpeg;base64," + encoded },
+  ]);
+  expect(storage.download).toHaveBeenCalledWith(storedPath);
+  expect(storage.createSignedUrl).not.toHaveBeenCalled();
+
+  storage.download.mockResolvedValue({
+    data: new Blob(["different"]),
+    error: null,
+  });
+  expect(await readFailedGuestReviewImages(log, expires - 1)).toEqual([]);
+  storage.download.mockClear();
+  expect(await readFailedGuestReviewImages(log, expires)).toEqual([]);
+  expect(storage.download).not.toHaveBeenCalled();
+
+  const [folder, filename] = storedPath.split("/");
+  storage.list.mockResolvedValue({ data: [{ name: filename }], error: null });
+  expect(await cleanupReviewFolder(folder, expires - 1)).toBe(0);
+  expect(await cleanupReviewFolder(folder, expires)).toBe(1);
+  expect(storage.remove).toHaveBeenCalledWith([storedPath]);
 });
 
 it("moves existing objects without copying bytes and keeps the original upload deadline", async () => {

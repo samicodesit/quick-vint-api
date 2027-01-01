@@ -10,10 +10,21 @@ const PHOTO = /^\d{6}-upload\.(?:jpg|jpeg|png|webp|avif|heic|heif)$/i;
 type File = { name: string; created_at?: string | null };
 type ReviewImage = { index: number; path: string; sha256: string };
 const GUEST_REVIEW_MAX_IMAGES = 11;
+const GUEST_FAILURE_MAX_IMAGES = 10;
+const GUEST_FAILURE_MAX_BYTES = 2_400_000;
 
 function guestReviewFolder(expires: number) {
   const hour = Math.floor((expires - INPUT_REVIEW_MS) / 3_600_000);
   return `${REVIEW_PREFIX}guest-${hour}`;
+}
+
+function guestReviewPath(
+  reviewId: string,
+  expires: number,
+  index: number,
+  format: "webp" | "jpeg",
+) {
+  return `${guestReviewFolder(expires)}/${expires}-${reviewId}-${index}.${format}`;
 }
 
 export async function saveGuestReviewImage(
@@ -21,10 +32,12 @@ export async function saveGuestReviewImage(
   expires: number,
   index: number,
   bytes: Buffer,
+  format: "webp" | "jpeg" = "webp",
 ): Promise<ReviewImage> {
-  const path = `${guestReviewFolder(expires)}/${expires}-${reviewId}-${index}.webp`;
+  const path = guestReviewPath(reviewId, expires, index, format);
   const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, {
-    contentType: "image/webp",
+    contentType: `image/${format}`,
+    ...(format === "jpeg" && { cacheControl: "0" }),
     upsert: false,
   });
   if (error) throw new Error("Guest review image upload failed");
@@ -33,6 +46,57 @@ export async function saveGuestReviewImage(
     path,
     sha256: createHash("sha256").update(bytes).digest("hex"),
   };
+}
+
+// Failed input JPEGs are only returned through authenticated log-detail.
+export async function readFailedGuestReviewImages(
+  log: { endpoint?: string; response_status?: number; full_request_body?: any },
+  now = Date.now(),
+) {
+  const review = log.full_request_body?.inputPhotoReview;
+  const expires = Date.parse(review?.expiresAt);
+  if (
+    log.endpoint !== "/api/first-draft" ||
+    log.response_status !== 503 ||
+    review?.v !== 1 ||
+    review.kind !== "guest-failure" ||
+    !SESSION.test(review.reviewId) ||
+    !Array.isArray(review.images) ||
+    !Number.isFinite(expires) ||
+    expires <= now ||
+    expires > now + INPUT_REVIEW_MS
+  )
+    return [];
+
+  const bucket = supabase.storage.from(BUCKET);
+  const photos: Array<{ index: number; dataUrl: string }> = [];
+  let remaining = GUEST_FAILURE_MAX_BYTES;
+  for (const image of review.images.slice(0, GUEST_FAILURE_MAX_IMAGES)) {
+    const index = image?.index;
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= GUEST_FAILURE_MAX_IMAGES
+    )
+      continue;
+    const path = guestReviewPath(review.reviewId, expires, index, "jpeg");
+    if (image.path !== path || !/^[a-f0-9]{64}$/.test(image.sha256)) continue;
+    try {
+      const { data, error } = await bucket.download(path);
+      if (error || !data || data.size > remaining) continue;
+      const bytes = Buffer.from(await data.arrayBuffer());
+      if (createHash("sha256").update(bytes).digest("hex") !== image.sha256)
+        continue;
+      remaining -= bytes.length;
+      photos.push({
+        index,
+        dataUrl: "data:image/jpeg;base64," + bytes.toString("base64"),
+      });
+    } catch {
+      // Other retained images can still be reviewed.
+    }
+  }
+  return photos;
 }
 
 export function publicUploadSessionAllowed(value: unknown) {
@@ -177,6 +241,7 @@ export async function signInputPhotoReview(
   );
   if (
     review?.v !== 1 ||
+    review.kind === "guest-failure" ||
     !Array.isArray(review.images) ||
     !Number.isFinite(limit) ||
     limit <= now

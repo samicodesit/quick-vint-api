@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   single: vi.fn(),
   list: vi.fn(),
   createSignedUrl: vi.fn(),
+  download: vi.fn(),
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: {
@@ -11,6 +13,7 @@ vi.mock("../../../utils/supabaseClient", () => ({
       from: () => ({
         list: mocks.list,
         createSignedUrl: mocks.createSignedUrl,
+        download: mocks.download,
       }),
     },
   },
@@ -111,5 +114,62 @@ it("preserves the log detail when photo storage is unavailable", async () => {
   );
   expect(res.code).toBe(200);
   expect(res.body.log.inputPhotoReviewStatus).toBe("storage_unavailable");
+  expect(mocks.createSignedUrl).not.toHaveBeenCalled();
+});
+
+it("returns exact failed guest photos only in authenticated no-store details", async () => {
+  const started = Date.now() - 3000;
+  const expires = started + 86400000;
+  const jpeg = Buffer.from([255, 216, 255, 224, 255, 217]);
+  const archive = `_review-guest-${Math.floor(started / 3_600_000)}/${expires}-${session}-0.jpeg`;
+  mocks.single.mockResolvedValue({
+    error: null,
+    data: {
+      id: "log",
+      endpoint: "/api/first-draft",
+      response_status: 503,
+      full_request_body: {
+        inputPhotoReview: {
+          v: 1,
+          kind: "guest-failure",
+          reviewId: session,
+          expiresAt: new Date(expires).toISOString(),
+          images: [
+            {
+              index: 0,
+              path: archive,
+              sha256: createHash("sha256").update(jpeg).digest("hex"),
+            },
+          ],
+        },
+      },
+    },
+  });
+  mocks.download.mockResolvedValue({
+    error: null,
+    data: new Blob([new Uint8Array(jpeg)]),
+  });
+  const query = { action: "log-detail", id: "log" };
+  const denied = response();
+  await handler({ method: "GET", headers: {}, query } as any, denied as any);
+  expect(denied.code).toBe(401);
+  expect(mocks.download).not.toHaveBeenCalled();
+  const allowed = response();
+  await handler(
+    {
+      method: "GET",
+      headers: { authorization: "Bearer admin-secret" },
+      query,
+    } as any,
+    allowed as any,
+  );
+  expect(allowed.code).toBe(200);
+  expect(allowed.body.log.guestFailurePhotos).toEqual([
+    { index: 0, dataUrl: "data:image/jpeg;base64," + jpeg.toString("base64") },
+  ]);
+  expect(allowed.setHeader).toHaveBeenCalledWith(
+    "Cache-Control",
+    "private, no-store",
+  );
   expect(mocks.createSignedUrl).not.toHaveBeenCalled();
 });

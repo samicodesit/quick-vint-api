@@ -15,11 +15,13 @@ const mocks = vi.hoisted(() => ({
   eq: vi.fn(),
   gt: vi.fn(),
   review: vi.fn(),
+  failedReview: vi.fn(),
   waitUntil: vi.fn(),
 }));
 vi.mock("@vercel/functions", () => ({ waitUntil: mocks.waitUntil }));
 vi.mock("../../../utils/guestDraftReview", () => ({
   recordGuestDraftReview: mocks.review,
+  recordFailedGuestDraftReview: mocks.failedReview,
 }));
 vi.mock("../../../utils/supabaseClient", () => ({
   supabase: {
@@ -232,6 +234,43 @@ it("records the provider error on the trial without logging the payload or chang
   }
 });
 
+it("queues the exact failed request images for private review after the response", async () => {
+  const trialId = randomUUID();
+  mocks.create.mockResolvedValueOnce({
+    _request_id: "req_blank",
+    choices: [
+      {
+        finish_reason: "stop",
+        message: { content: '{"title":"","description":""}' },
+      },
+    ],
+  });
+  const result = await request(body, { "x-autolister-trial": trialId });
+
+  expect(result.code).toBe(503);
+  expect(result.body).toEqual({ signIn: true });
+  expect(mocks.waitUntil).toHaveBeenCalledTimes(1);
+  await mocks.waitUntil.mock.calls[0][0];
+  const [{ photos, ...evidence }] = mocks.failedReview.mock.calls[0];
+  expect(
+    photos.map((photo: string) => "data:image/jpeg;base64," + photo),
+  ).toEqual(
+    mocks.create.mock.calls[0][0].messages[1].content.map(
+      (image: { image_url: { url: string } }) => image.image_url.url,
+    ),
+  );
+  expect(evidence).toMatchObject({
+    trialId,
+    source: "web",
+    startedAt: expect.any(Number),
+    failure: { stage: "text", reason: "empty_listing", requestId: "req_blank" },
+  });
+  expect(JSON.stringify(evidence)).not.toContain(
+    mocks.rpc.mock.calls[0][1].p_receipt,
+  );
+  expect(mocks.review).not.toHaveBeenCalled();
+});
+
 it.each([
   ["refusal", "stop", { refusal: "private" }],
   ["length", "length", { content: "private" }],
@@ -431,7 +470,15 @@ it("commits once and sends usable web text before attempting the optional photo"
     .mockResolvedValueOnce({ data: false });
   expect((await request(withPhoto, headers)).chunks).toBe("");
   expect(mocks.front).toHaveBeenCalledTimes(2);
-  expect(mocks.waitUntil).toHaveBeenCalledTimes(2);
+  expect(mocks.waitUntil).toHaveBeenCalledTimes(3);
+  await Promise.all(mocks.waitUntil.mock.calls.map(([work]) => work));
+  expect(mocks.review).toHaveBeenCalledTimes(2);
+  expect(mocks.failedReview).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      photos: body.photos,
+      failure: { stage: "complete", reason: "commit_rejected" },
+    }),
+  );
 });
 
 it("uses the chosen guest model and never substitutes the example if it expires", async () => {
@@ -535,6 +582,7 @@ it("does not generate when over budget and never charges failed drafts", async (
   mocks.rpc.mockResolvedValueOnce({ data: false });
   expect((await request()).code).toBe(429);
   expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.waitUntil).not.toHaveBeenCalled();
   mocks.create.mockResolvedValueOnce({ choices: [] });
   expect((await request()).code).toBe(503);
   expect(mocks.rpc.mock.calls.map((c) => c[1].p_action)).toEqual([

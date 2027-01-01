@@ -48,7 +48,7 @@ files. Review new corrections immediately rather than waiting for daily reports.
 
 ## Guest first drafts
 
-Find completed guest drafts with `action=view-logs&log_type=all&search=/api/first-draft`.
+Find guest drafts with `action=view-logs&log_type=all&search=/api/first-draft`.
 Fetch `log-detail` for the relevant row. The body contains the trial ID,
 requested languages, redacted generated title and description, input count,
 and whether a model photo was requested and produced. The admin response
@@ -62,6 +62,22 @@ draft. A failed preview leaves its position missing. Review hashes identify
 the WebP evidence bytes. If small label details are illegible, leave those
 claims unverified. The existing private bucket, short admin URLs, hourly
 cleanup and log compaction enforce the 24-hour review window.
+
+For failed web and extension guest drafts, select the failed count in
+**Overview → Guest trials**, then open the relevant log. **Submitted photos**
+shows the submitted JPEGs in their original order. The server saves the bytes
+as submitted, with no resizing or re-encoding. This records the model input
+even when the outcome does not prove that the provider processed the photos.
+Rejected or rate-limited requests before model submission create no archive.
+
+Failed inputs use the same private bucket and expiry cleanup. Access ends
+24 hours after the draft attempt starts. Authenticated log details check each
+JPEG against its SHA-256 and return it without a public or signed storage URL.
+The list view and stored log contain only metadata and private object paths.
+The original request limits of ten photos and 2.4 MB of decoded input also bound
+the review. A failed storage write can leave a gap in the input positions.
+The failure row records the logical status 503 and its actual transport status
+separately because an extension response can already have streamed HTTP 200.
 
 Match `trialId` to `context.workspaceItemId` in `first_draft_step` events.
 The extension records native form exposure, review-only display and bounded

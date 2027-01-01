@@ -554,7 +554,27 @@ function buildAdminHarness(mobileReports: unknown[] = []) {
       if (url.includes("view-logs")) body = logs;
       if (url.includes("log-detail")) {
         const id = new URL(url, "https://admin.test").searchParams.get("id");
-        body = { log: logs.logs.find((log) => log.id === id) || logs.logs[0] };
+        body = {
+          log:
+            id === "guest-failure"
+              ? {
+                  id,
+                  created_at: now,
+                  endpoint: "/api/first-draft",
+                  response_status: 503,
+                  full_request_body: {
+                    failure: { stage: "text", reason: "empty_listing" },
+                    imageCount: 3,
+                    inputPhotoReview: { kind: "guest-failure" },
+                  },
+                  guestFailurePhotos: [
+                    { index: 0, dataUrl: "data:image/jpeg;base64,/9j/2Q==" },
+                    { index: 1, dataUrl: "data:text/html;base64,YQ==" },
+                    { index: 2, dataUrl: "data:image/jpeg;base64,/9j/4P/Z" },
+                  ],
+                }
+              : logs.logs.find((log) => log.id === id) || logs.logs[0],
+        };
       }
       if (url.includes("user-journey")) body = journey;
       if (url.includes("set-ai-instructions")) {
@@ -591,9 +611,14 @@ function buildAdminHarness(mobileReports: unknown[] = []) {
       loadView: (view: string) => Promise<void>;
       showLogDetails: (id: string) => Promise<void>;
       showLogImagePreview: (logId: string, index: number) => void;
+      closeModal: () => void;
       showUserJourney: (userId: string, encodedEmail: string) => Promise<void>;
       showClientJourney: (analyticsClientId: string) => Promise<void>;
-      openLogsForSearch: (search: string, type?: string) => void;
+      openLogsForSearch: (
+        search: string,
+        type?: string,
+        status?: string,
+      ) => void;
       openLogsForUser: (
         userId: string,
         encodedEmail?: string,
@@ -1265,6 +1290,33 @@ describe("admin HTML", () => {
     expect(
       context.document.getElementById("user-recent-issues").innerHTML,
     ).toContain("No issues match this view.");
+  });
+
+  it("opens guest failures from Overview and shows the submitted bytes in their original positions", async () => {
+    const { context, content, modalBody } = buildAdminHarness();
+    context.state.currentView = "overview";
+    await context.loadView("overview");
+    expect(content.innerHTML).toContain(
+      "openLogsForSearch('/api/first-draft', 'system', 'error')",
+    );
+    context.openLogsForSearch("/api/first-draft", "system", "error");
+    expect(context.state.logsSearch).toBe("/api/first-draft");
+    expect(context.state.logsStatus).toBe("error");
+
+    await context.showLogDetails("guest-failure");
+    expect(modalBody.innerHTML).toContain("Submitted photos");
+    expect(modalBody.innerHTML).toContain("Blank title and description");
+    expect(modalBody.innerHTML).toContain("Inspect AI prompt image 3");
+    expect(modalBody.innerHTML).not.toContain("data:text/html");
+    context.showLogImagePreview("guest-failure", 1);
+    expect(
+      context.document.getElementById("imagePreviewTitle").textContent,
+    ).toBe("AI prompt image 3 of 3");
+    expect(context.document.getElementById("imagePreviewImg").src).toBe(
+      "data:image/jpeg;base64,/9j/4P/Z",
+    );
+    context.closeModal();
+    expect(modalBody.innerHTML).toBe("");
   });
 
   it("links anonymous analytics clients to journeys and related logs", async () => {

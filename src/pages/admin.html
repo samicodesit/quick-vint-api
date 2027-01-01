@@ -1853,12 +1853,13 @@
         .ov-change { color:#bed1cb; font-size:12px; }
         .ov-legend { display:grid; gap:6px; color:#e7f2ef; font-size:13px; }
         .ov-outcomes { justify-content:flex-start; gap:4px 14px; margin-top:10px; }
-        .ov-legend span,.ov-outcomes span { display:inline-flex; align-items:center; gap:6px; }
-        .ov-legend span:before,.ov-outcomes span:before { content:""; display:block; width:8px; height:8px; border-radius:50%; background:#89e1af; }
+        .ov-legend span,.ov-outcomes > * { display:inline-flex; align-items:center; gap:6px; }
+        .ov-legend span:before,.ov-outcomes > *:before { content:""; display:block; width:8px; height:8px; border-radius:50%; background:#89e1af; }
         .ov-legend span+span:before { background:#8baba7; }
         .ov-outcomes span:first-child:before { background:#278064; }
         .ov-outcomes span:nth-child(2):before { background:#d99625; }
-        .ov-outcomes span:nth-child(3):before { background:#dc5038; }
+        .ov-outcomes > :nth-child(3):before { background:#dc5038; }
+        .ov-outcomes button { font:inherit; color:inherit; background:none; border:0; padding:0; min-height:32px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
         .ov-conversion { margin:14px 0 0; padding:12px 0; border-top:1px solid var(--border-color); }
         .ov-conversion b { color:var(--fir); font:600 24px/1.2 var(--heading); letter-spacing:-.03em; }
         .ov-conversion .ov-keys { margin-top:4px; }
@@ -1995,6 +1996,7 @@
             .ov-range button { min-height:40px; min-width:42px; padding:7px; }
             .ov dd { font-size:28px; }
             .ov dt,.ov-keys,.ov-outcomes,.ov-legend { font-size:12px; }
+            .ov-outcomes button { min-height:44px; }
             .ov-compact,.ov-reddit { gap:6px 12px; font-size:12px; }
             .ov-compact b { font-size:15px; }
             .ov-scale { margin-top:10px; font-size:11px; }
@@ -2198,10 +2200,10 @@
     <div id="toast" class="toast"></div>
 
     <!-- Modal -->
-    <div id="modalBackdrop" class="modal-backdrop">
+    <div id="modalBackdrop" class="modal-backdrop" inert onkeydown="handleAdminDialogKeys(event, closeModal)">
         <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
             <div class="modal-header">
-                <h3 id="modalTitle" class="card-title">Details</h3>
+                <h3 id="modalTitle" class="card-title" tabindex="-1">Details</h3>
                 <button onclick="closeModal()" aria-label="Close details"
                     style="background: none; border: none; cursor: pointer; font-size: 1.5rem;">&times;</button>
             </div>
@@ -2209,11 +2211,11 @@
         </div>
     </div>
 
-    <div id="imagePreviewBackdrop" class="image-preview-backdrop" onclick="handleImagePreviewBackdropClick(event)">
+    <div id="imagePreviewBackdrop" class="image-preview-backdrop" inert onclick="handleImagePreviewBackdropClick(event)" onkeydown="handleAdminDialogKeys(event, closeImagePreview)">
         <div class="image-preview-panel" role="dialog" aria-modal="true" aria-labelledby="imagePreviewTitle">
             <div class="image-preview-top">
                 <div style="min-width:0;">
-                    <div id="imagePreviewTitle" class="image-preview-title">AI prompt image</div>
+                    <div id="imagePreviewTitle" class="image-preview-title" tabindex="-1">AI prompt image</div>
                     <div id="imagePreviewMeta" class="image-preview-meta">Exact image payload sent to the AI request</div>
                 </div>
                 <button class="btn-secondary" onclick="closeImagePreview()">Close</button>
@@ -2853,7 +2855,7 @@
                     <section class="ov-panel ov-feedback">${sellerFeedbackMarkup(feedback,now)}</section>
                     <section class="ov-panel ov-guests">
                         <div class="ov-head"><h3>Guest trials</h3><span>${count(guest?.started)} in 24h</span></div>
-                        ${guest?`<div class="ov-outcomes"><span>${count(guest.completed)} completed</span><span>${count(guest.pending)} pending</span><span>${count(guest.failed)} failed</span></div>`:''}
+                        ${guest?`<div class="ov-outcomes"><span>${count(guest.completed)} completed</span><span>${count(guest.pending)} pending</span>${guest.failed ? `<button type="button" onclick="openLogsForSearch('/api/first-draft', 'system', 'error')">${count(guest.failed)} failed</button>` : '<span>0 failed</span>'}</div>`:''}
                         <div class="ov-keys">Guest purchases in 24h <b>${count(data.guestOrders24h)}</b></div>
                         ${guestConversionMarkup(data.guestConversion)}
                         ${overviewGuestList(guest,now)}
@@ -3899,7 +3901,7 @@
                         <td style="max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${preview}</td>
                         <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                             ${renderLogJourneyAction(log)}
-                            <button class="btn-secondary" onclick="event.stopPropagation(); showLogDetails('${log.id}')">View</button>
+                            <button class="btn-secondary" onclick="event.stopPropagation(); showLogDetails('${log.id}', this)">View</button>
                         </td>
                     </tr>
                 `;
@@ -3941,7 +3943,7 @@
                         <div style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${getLogPreview(log)}</div>
                         <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.75rem;">
                             ${renderLogJourneyAction(log)}
-                            <button class="btn-secondary" onclick="event.stopPropagation(); showLogDetails('${log.id}')">View</button>
+                            <button class="btn-secondary" onclick="event.stopPropagation(); showLogDetails('${log.id}', this)">View</button>
                         </div>
                     </div>
                 `;
@@ -4032,10 +4034,10 @@
             return Array.from(new Set(urls));
         }
 
-        function renderLogImageButton(log, url, index) {
+        function renderLogImageButton(log, url, index, inputIndex = index) {
             return `
-                <button type="button" class="image-gallery-button" onclick="showLogImagePreview('${escapeAttribute(log.id)}', ${index})" title="Inspect AI prompt image ${index + 1}">
-                    <img src="${escapeAttribute(url)}" class="gallery-img" loading="lazy" alt="AI prompt image ${index + 1}" onerror="this.closest('.image-gallery-button')?.remove()">
+                <button type="button" class="image-gallery-button" onclick="showLogImagePreview('${escapeAttribute(log.id)}', ${index}, this)" title="Inspect AI prompt image ${inputIndex + 1}">
+                    <img src="${escapeAttribute(url)}" class="gallery-img" loading="lazy" alt="AI prompt image ${inputIndex + 1}" onerror="this.closest('.image-gallery-button')?.remove()">
                 </button>
             `;
         }
@@ -4423,10 +4425,10 @@
             renderLogs(document.getElementById('contentArea'));
         }
 
-        function openLogsForSearch(search, type = 'all') {
+        function openLogsForSearch(search, type = 'all', status = 'all') {
             state.logsType = type;
             state.logsSearch = search || '';
-            state.logsStatus = 'all';
+            state.logsStatus = status;
             state.logsRelatedUserId = '';
             state.logsRelatedEmail = '';
             state.logsPage = 1;
@@ -5179,23 +5181,34 @@
             await globalThis.AutoListerIssues.openUser(userId);
         }
 
-        async function showLogDetails(id) {
+        let logDetailRequest = 0;
+
+        async function showLogDetails(id, trigger) {
+            const request = ++logDetailRequest;
+            const view = state.currentView;
             let log = (state.currentLogs || []).find(l => l.id === id);
+            let failedPhotos = [];
             try {
                 const data = await fetchAPI(`/api/admin?action=log-detail&id=${encodeURIComponent(id)}`);
                 if (data.log) {
-                    log = data.log;
+                    const { guestFailurePhotos, ...detail } = data.log;
+                    log = detail;
+                    if (Array.isArray(guestFailurePhotos)) {
+                        failedPhotos = guestFailurePhotos.filter(photo => Number.isInteger(photo?.index)
+                            && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo.dataUrl || ''));
+                    }
                     const index = (state.currentLogs || []).findIndex(item => item.id === id);
-                    if (index >= 0) state.currentLogs[index] = data.log;
-                    else state.currentLogs = [...(state.currentLogs || []), data.log];
+                    if (index >= 0) state.currentLogs[index] = detail;
+                    else state.currentLogs = [...(state.currentLogs || []), detail];
                 }
             } catch (e) {
                 if (!log) {
-                    showToast(e.message || 'Could not load log details', 'error');
+                    if (request === logDetailRequest && view === state.currentView)
+                        showToast(e.message || 'Could not load log details', 'error');
                     return;
                 }
             }
-            if (!log) return;
+            if (!log || request !== logDetailRequest || view !== state.currentView) return;
             const logKind = getLogKind(log);
             const analyticsClientId = getLogAnalyticsClientId(log);
             const journeyAction = renderLogJourneyAction(log, log.user_id ? 'View user issues' : 'View correlated issues');
@@ -5255,37 +5268,44 @@
                     </div>
                 `;
 
-                openModal('Event Details', content);
+                openModal('Event Details', content, trigger);
                 return;
             }
 
-            const images = getSafeLogImageUrls(log);
+            const failedGuestDraft = log.endpoint === '/api/first-draft' && metadata.inputPhotoReview?.kind === 'guest-failure';
+            const images = failedGuestDraft ? failedPhotos.map(photo => photo.dataUrl) : getSafeLogImageUrls(log);
 
             const imagesHtml = images.length > 0 ?
                 `<div class="image-gallery">
-                    ${images.map((url, index) => renderLogImageButton(log, url, index)).join('')}
+                    ${images.map((url, index) => renderLogImageButton(log, url, index, failedPhotos[index]?.index)).join('')}
                  </div>` :
-                `<div style="padding: 1rem; background: #f9fafb; border-radius: 0.5rem; color: var(--text-muted);">${getLogImageCount(log) === null ? 'Photo count unavailable.' : `${getLogImageCount(log)} photos sent.`} Preview not retained for this log.</div>`;
+                `<div style="padding: 1rem; background: #f9fafb; border-radius: 0.5rem; color: var(--text-muted);">${failedGuestDraft ? 'Input photos unavailable.' : (getLogImageCount(log) === null ? 'Photo count unavailable.' : `${getLogImageCount(log)} photos sent.`) + ' Preview not retained for this log.'}</div>`;
+            const failureReason = metadata.failure?.reason === 'empty_listing'
+                ? 'Blank title and description'
+                : String(metadata.failure?.reason || 'Unknown').replace(/_/g, ' ');
 
             const content = `
                 <div>
-                    <h4 style="margin-bottom: 1rem; font-weight: 600;">Item Images</h4>
+                    <h4 style="margin-bottom: 1rem; font-weight: 600;">${failedGuestDraft ? 'Submitted photos' : 'Item Images'}</h4>
                     ${imagesHtml}
                     
-                    <div style="margin-top: 1.5rem;">
+                    ${failedGuestDraft ? '' : `<div style="margin-top: 1.5rem;">
                         <label class="text-sm font-bold text-muted">Prompt</label>
                         <div class="p-2 bg-gray-100 rounded mt-1" style="max-height: 200px; overflow-y: auto; white-space: pre-wrap; font-size: 0.875rem;">${getLogPreview(log)}</div>
-                    </div>
+                    </div>`}
                 </div>
                 
                 <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-                    <div>
+                    ${failedGuestDraft ? `<div>
+                        <label class="text-sm font-bold text-muted">Failure</label>
+                        <div class="p-2 bg-gray-100 rounded mt-1">${escapeHtml(failureReason)}</div>
+                    </div>` : `<div>
                         <label class="text-sm font-bold text-muted">Generated Listing</label>
                         <div class="p-2 bg-gray-100 rounded mt-1" style="border: 1px solid var(--border-color);">
                             <div style="font-weight: 600; margin-bottom: 0.5rem;">${escapeHtml(log.generated_title || (logKind === 'Generation' ? 'No Title' : 'Not a generation log'))}</div>
                             <div style="white-space: pre-wrap; font-size: 0.875rem;">${escapeHtml(log.generated_description || (logKind === 'Generation' ? 'No Description' : 'This row records admin/extension telemetry, not AI output.'))}</div>
                         </div>
-                    </div>
+                    </div>`}
                     
                     <div>
                         <label class="text-sm font-bold text-muted">Metadata</label>
@@ -5315,27 +5335,66 @@
                 </div>
             `;
 
-            openModal(`Log Details`, content);
+            openModal(`Log Details`, content, trigger);
+            if (failedGuestDraft && failedPhotos.length) {
+                guestFailurePreview = { logId: log.id, photos: failedPhotos, count: getLogImageCount(log) };
+            }
         }
 
         async function showClientJourney(analyticsClientId) {
             await globalThis.AutoListerIssues.openClient(analyticsClientId);
         }
 
-        function openModal(title, contentHtml) {
-            document.getElementById('modalTitle').textContent = title;
+        let modalOpener;
+        let imagePreviewOpener;
+        let guestFailurePreview;
+
+        function handleAdminDialogKeys(event, close) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const controls = [...event.currentTarget.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])')]
+                .filter(control => control.getClientRects().length);
+            const active = controls.indexOf(document.activeElement);
+            if (!controls.length) {
+                event.preventDefault();
+            } else if (active < 0 || (event.shiftKey ? active === 0 : active === controls.length - 1)) {
+                event.preventDefault();
+                controls[event.shiftKey ? controls.length - 1 : 0].focus({ preventScroll: true });
+            }
+        }
+
+        function openModal(title, contentHtml, trigger) {
+            const backdrop = document.getElementById('modalBackdrop');
+            const heading = document.getElementById('modalTitle');
+            if (!backdrop.classList.contains('open')) modalOpener = trigger || document.activeElement;
+            guestFailurePreview = undefined;
+            heading.textContent = title;
             document.getElementById('modalBody').innerHTML = contentHtml;
-            document.getElementById('modalBackdrop').classList.add('open');
+            backdrop.classList.add('open');
+            backdrop.inert = false;
+            heading.focus?.({ preventScroll: true });
         }
 
         function closeModal() {
-            document.getElementById('modalBackdrop').classList.remove('open');
+            logDetailRequest++;
+            const backdrop = document.getElementById('modalBackdrop');
+            backdrop.classList.remove('open');
+            backdrop.inert = true;
+            if (guestFailurePreview) document.getElementById('modalBody').innerHTML = '';
+            guestFailurePreview = undefined;
+            if (modalOpener?.isConnected) modalOpener.focus({ preventScroll: true });
+            modalOpener = undefined;
         }
 
-        function showLogImagePreview(logId, index) {
+        function showLogImagePreview(logId, index, trigger) {
             const log = (state.currentLogs || []).find(item => item.id === logId);
-            const images = getSafeLogImageUrls(log || {});
-            const url = images[Number(index)];
+            const review = guestFailurePreview?.logId === logId ? guestFailurePreview : null;
+            const images = review ? review.photos.map(photo => photo.dataUrl) : getSafeLogImageUrls(log || {});
+            const url = images[index];
             if (!url) {
                 showToast('Could not load image preview', 'error');
                 return;
@@ -5345,29 +5404,38 @@
             const image = document.getElementById('imagePreviewImg');
             const title = document.getElementById('imagePreviewTitle');
             const meta = document.getElementById('imagePreviewMeta');
-            title.textContent = `AI prompt image ${Number(index) + 1} of ${images.length}`;
+            imagePreviewOpener = trigger || document.activeElement;
+            title.textContent = `AI prompt image ${(review?.photos[index]?.index ?? Number(index)) + 1} of ${review?.count ?? images.length}`;
             image.removeAttribute('src');
             image.onload = () => {
                 const dimensions = image.naturalWidth && image.naturalHeight
                     ? `${image.naturalWidth} x ${image.naturalHeight}px`
                     : 'Dimensions unavailable';
-                meta.textContent = `${dimensions} · URL metadata`;
+                meta.textContent = review ? dimensions : `${dimensions} · URL metadata`;
             };
             image.onerror = () => {
                 meta.textContent = 'Could not render this AI prompt image';
             };
-            meta.textContent = 'Short-lived debug image or source URL recorded for this AI request';
+            meta.textContent = review ? '' : 'Short-lived debug image or source URL recorded for this AI request';
             image.src = url;
             backdrop.classList.add('open');
+            backdrop.inert = false;
+            document.getElementById('modalBackdrop').inert = true;
+            title.focus?.({ preventScroll: true });
         }
 
         function closeImagePreview() {
             const backdrop = document.getElementById('imagePreviewBackdrop');
             const image = document.getElementById('imagePreviewImg');
             backdrop.classList.remove('open');
+            backdrop.inert = true;
             image.onload = null;
             image.onerror = null;
             image.removeAttribute('src');
+            const details = document.getElementById('modalBackdrop');
+            details.inert = !details.classList.contains('open');
+            if (imagePreviewOpener?.isConnected) imagePreviewOpener.focus({ preventScroll: true });
+            imagePreviewOpener = undefined;
         }
 
         function handleImagePreviewBackdropClick(event) {

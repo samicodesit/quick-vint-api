@@ -330,6 +330,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           )
           .catch(() => console.warn("GUEST_DRAFT_REVIEW_UNAVAILABLE")),
       );
+    } else if (failure && (stage === "text" || stage === "complete")) {
+      const evidence = {
+        reviewId,
+        trialId,
+        source,
+        startedAt: started,
+        photos,
+        failure,
+        transportStatus: streaming ? 200 : 503,
+      } as const;
+      waitUntil(
+        import("../utils/guestDraftReview.js")
+          .then(({ recordFailedGuestDraftReview }) =>
+            recordFailedGuestDraftReview(evidence),
+          )
+          .catch(() => console.warn("GUEST_DRAFT_FAILURE_REVIEW_UNAVAILABLE")),
+      );
     }
   }
 }

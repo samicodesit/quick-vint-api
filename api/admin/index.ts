@@ -2133,10 +2133,12 @@ async function handleLogDetail(req: VercelRequest, res: VercelResponse) {
 
     const log = await attachSignedDebugImages(data);
     if (data.full_request_body?.inputPhotoReview) {
-      const { signInputPhotoReview } =
+      const { readFailedGuestReviewImages, signInputPhotoReview } =
         await import("../../utils/inputPhotoReview.js");
       try {
-        log.inputPhotoReviewImages = await signInputPhotoReview(data);
+        if (data.full_request_body.inputPhotoReview.kind === "guest-failure")
+          log.guestFailurePhotos = await readFailedGuestReviewImages(data);
+        else log.inputPhotoReviewImages = await signInputPhotoReview(data);
       } catch {
         log.inputPhotoReviewImages = [];
         log.inputPhotoReviewStatus = "storage_unavailable";

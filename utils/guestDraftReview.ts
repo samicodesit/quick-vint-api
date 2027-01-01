@@ -87,3 +87,51 @@ export async function recordGuestDraftReview(input: {
     },
   });
 }
+
+export async function recordFailedGuestDraftReview(input: {
+  reviewId: string;
+  trialId: string;
+  source: "web" | "extension";
+  startedAt: number;
+  photos: string[];
+  failure: { stage: string; reason: string; requestId?: string };
+  transportStatus: 200 | 503;
+}) {
+  const deadline = input.startedAt + INPUT_REVIEW_MS;
+  const saved = await Promise.allSettled(
+    input.photos.map((photo, index) =>
+      saveGuestReviewImage(
+        input.reviewId,
+        deadline,
+        index,
+        Buffer.from(photo, "base64"),
+        "jpeg",
+      ),
+    ),
+  );
+  const images = saved.flatMap((result) =>
+    result.status === "fulfilled" ? [result.value] : [],
+  );
+  const { stage, reason, requestId } = input.failure;
+  await ApiLogger.logRequest({
+    endpoint: "/api/first-draft",
+    requestMethod: "POST",
+    responseStatus: 503,
+    fullRequestBody: {
+      analyticsOnly: true,
+      source: input.source,
+      trialId: input.trialId,
+      startedAt: new Date(input.startedAt).toISOString(),
+      transportStatus: input.transportStatus,
+      failure: { stage, reason, requestId },
+      imageCount: input.photos.length,
+      inputPhotoReview: {
+        v: 1,
+        kind: "guest-failure",
+        reviewId: input.reviewId,
+        expiresAt: new Date(deadline).toISOString(),
+        images,
+      },
+    },
+  });
+}

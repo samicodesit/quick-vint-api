@@ -118,7 +118,10 @@ describe("private billing preview of the renewal stopped notice", () => {
     );
     expect(result.body.renewal_stop_preview).toEqual(rendered?.payload);
     expect(result.body.renewal_stop_preview.html).toContain(
-      "06:33 (Helsinki time)",
+      "Your subscription will not renew. You’ll retain access until 1 February 2027 at 06:33 (Helsinki time).",
+    );
+    expect(result.body.renewal_stop_preview.html).not.toMatch(
+      /refund|statutory rights/i,
     );
     expect(customer).toHaveBeenCalledWith("cus_owner", {
       expand: ["invoice_settings.default_payment_method"],

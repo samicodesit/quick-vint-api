@@ -75,7 +75,7 @@ export function cancellationPayload(
   return billingNoticePayload(
     email,
     "Your AutoLister renewal has been stopped",
-    `<h2>Renewal has been stopped.</h2><p>Your paid access ends on ${escapeBillingHtml(endText)}.</p><p>This confirmation does not itself confirm a refund. Your statutory rights remain unaffected.</p><p><a href="${BRAND.billingPortalUrl}">Manage subscription</a> · <a href="mailto:${BRAND.supportEmail}">Contact support</a></p>`,
+    `<h2>Renewal has been stopped.</h2><p>Your subscription will not renew. You’ll retain access until ${escapeBillingHtml(endText)}.</p><p><a href="${BRAND.billingPortalUrl}">Manage subscription</a> · <a href="mailto:${BRAND.supportEmail}">Contact support</a></p>`,
   );
 }
 

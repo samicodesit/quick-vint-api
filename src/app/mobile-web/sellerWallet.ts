@@ -1,4 +1,5 @@
 import { loadStripe } from "@stripe/stripe-js/pure";
+import { checkoutTimeZone } from "../../utils/checkoutTimeZone";
 import { uiText } from "./ui";
 import { fetchMobileJson } from "./api";
 import { rememberMobileBillingReturn } from "./billing";
@@ -83,7 +84,9 @@ export function sellerWallet(
               catalog: "seller_v2",
               source: "mobile_web",
               utm: getMobileUtmParameters(),
-              ...(once ? { packId: id } : { tier: id, interval: mode }),
+              ...(once
+                ? { packId: id }
+                : { tier: id, interval: mode, timeZone: checkoutTimeZone() }),
             }),
           },
           { expectedUserId: owner, retryOn401: true },

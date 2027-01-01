@@ -247,6 +247,7 @@ describe("welcome paid install checkout", () => {
         body: {
           email: "seller@example.com",
           source: "install_welcome",
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           tier: "business",
           utm: {
             utm_campaign: "business",

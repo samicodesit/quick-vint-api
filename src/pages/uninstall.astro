@@ -2183,6 +2183,11 @@ const copy = {
         event.preventDefault();
         tierChoose.setAttribute("aria-busy", "true");
 
+        let timeZone;
+        try {
+          timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        } catch { /* Billing address fallback. */ }
+
         try {
           const response = await fetch("/api/stripe/create-checkout", {
             method: "POST",
@@ -2191,6 +2196,7 @@ const copy = {
               userId,
               tier,
               source: "uninstall_page",
+              timeZone,
               couponCode,
               utm: getUninstallUtmParams(tier),
             }),

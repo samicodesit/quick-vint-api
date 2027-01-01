@@ -1,3 +1,4 @@
+import { checkoutTimeZone } from "../../utils/checkoutTimeZone";
 import { fetchMobileJson } from "./api.js";
 import { loadUsage, type MobileUsage } from "./generationClient.js";
 import { getMobileUtmParameters, trackMobileEvent } from "./analytics.js";
@@ -192,6 +193,7 @@ export async function startMobileCheckout(
           body: JSON.stringify({
             tier,
             interval,
+            timeZone: checkoutTimeZone(),
             catalog: "seller_v2",
             source: MOBILE_BILLING_CLIENT,
             utm: getMobileUtmParameters(),

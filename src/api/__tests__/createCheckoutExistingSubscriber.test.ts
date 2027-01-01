@@ -137,6 +137,7 @@ describe("create checkout", () => {
         email: "customer@example.com",
         tier: "starter",
         source: "pricing_page",
+        timeZone: "America/Chicago",
       },
     };
     const res = createResponse();
@@ -144,6 +145,9 @@ describe("create checkout", () => {
     await handler(req as any, res as any);
 
     expect(res.statusCode).toBe(200);
+    expect(
+      checkoutCreateMock.mock.calls[0][0].subscription_data.metadata,
+    ).toEqual({ checkout_time_zone: "America/Chicago" });
     expect(promotionCodeListMock).not.toHaveBeenCalled();
     expect(checkoutCreateMock).toHaveBeenCalledWith(
       expect.objectContaining({

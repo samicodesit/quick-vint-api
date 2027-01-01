@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { Resend } from "resend";
+import { formatAccessEnd } from "./billingTime";
 import { billingEvidenceHash } from "./billingEvidenceHash";
 import { supabase } from "./supabaseClient";
 import { BRAND, wrapDirectReplyLayout } from "./emailTemplates";
@@ -37,6 +38,8 @@ export function billingNoticePayload(
 export function cancellationNotice(
   event: Stripe.Event,
   email: string,
+  customer?: Stripe.Customer,
+  subscription?: Stripe.Subscription,
 ): BillingNotice | null {
   const sub = event.data.object as any;
   const previous = event.data.previous_attributes as any;
@@ -52,24 +55,28 @@ export function cancellationNotice(
     sub.current_period_end;
   if (typeof end !== "number" || !Number.isFinite(end))
     throw new Error("Cancellation has no effective end date");
-  const endText =
-    new Date(end * 1000).toLocaleString("en-GB", {
-      timeZone: "UTC",
-      dateStyle: "long",
-      timeStyle: "short",
-    }) + " UTC";
   return {
     key: `cancel-renewal/${sub.id}/${sub.canceled_at || event.id}/${end}`,
     context: { canceled_at: sub.canceled_at || null, effective_end: end },
     kind: "cancel_renewal/2026-10-28",
     email,
     stripe_subscription_id: sub.id,
-    payload: billingNoticePayload(
-      email,
-      "Your AutoLister renewal has been stopped",
-      `<h2>Renewal has been stopped.</h2><p>Your paid access ends on ${escapeBillingHtml(endText)}.</p><p>This confirmation does not itself confirm a refund. Your statutory rights remain unaffected.</p><p><a href="${BRAND.billingPortalUrl}">Manage subscription</a> · <a href="mailto:${BRAND.supportEmail}">Contact support</a></p>`,
-    ),
+    payload: cancellationPayload(end, email, customer, subscription ?? sub),
   };
+}
+
+export function cancellationPayload(
+  end: number,
+  email: string,
+  customer?: Stripe.Customer,
+  subscription?: Stripe.Subscription,
+) {
+  const endText = formatAccessEnd(end, customer, subscription);
+  return billingNoticePayload(
+    email,
+    "Your AutoLister renewal has been stopped",
+    `<h2>Renewal has been stopped.</h2><p>Your paid access ends on ${escapeBillingHtml(endText)}.</p><p>This confirmation does not itself confirm a refund. Your statutory rights remain unaffected.</p><p><a href="${BRAND.billingPortalUrl}">Manage subscription</a> · <a href="mailto:${BRAND.supportEmail}">Contact support</a></p>`,
+  );
 }
 
 export async function queueBillingNotice(notice: BillingNotice) {

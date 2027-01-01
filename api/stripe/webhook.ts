@@ -560,7 +560,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       cancellation.cancel_at_period_end &&
       previous?.cancel_at_period_end === false
     ) {
-      const current = await stripe.subscriptions.retrieve(cancellation.id);
+      const current = await stripe.subscriptions.retrieve(cancellation.id, {
+        expand: ["default_payment_method"],
+      });
       // Do not send an obsolete cancellation after a later reactivation.
       if (
         current.cancel_at_period_end &&
@@ -568,9 +570,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ) {
         const customer = await stripe.customers.retrieve(
           getStripeObjectId(current.customer)!,
+          { expand: ["invoice_settings.default_payment_method"] },
         );
         if (!("deleted" in customer && customer.deleted) && customer.email) {
-          const notice = cancellationNotice(event, customer.email);
+          const notice = cancellationNotice(
+            event,
+            customer.email,
+            customer,
+            current,
+          );
           if (notice) {
             await queueBillingNotice(notice);
             await deliverBillingNotice(notice.key);

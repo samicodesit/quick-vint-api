@@ -43,6 +43,7 @@ import {
   getAllLimitFollowupExclusions,
   normalizeEmailForCampaign,
 } from "../../utils/limitFollowupEligibility";
+import { cancellationPayload } from "../../utils/billingNotices";
 import { logAdminBillingAction } from "../../utils/billingEvents";
 import { validateAiInstructions } from "../../utils/aiInstructions";
 import { hasPaidEntitlementStatus } from "../../src/utils/subscriptionStatus";
@@ -3081,6 +3082,57 @@ async function handleBillingInspect(req: VercelRequest, res: VercelResponse) {
       before: null,
       after: summary.stripe,
     });
+
+    // Admin-only, read-only preview. Never include a customer's address or
+    // rendered message in the inspection audit or the normal billing summary.
+    const preview = getQueryString(req.query.preview_renewal_stop);
+    if (preview) {
+      res.setHeader("Cache-Control", "private, no-store");
+      const unavailable = () =>
+        res.status(409).json({ error: "Renewal preview unavailable" });
+      if (
+        !profile?.stripe_customer_id ||
+        preview !== profile.stripe_subscription_id ||
+        normalizeBillingEmail(profile.email) !== email
+      )
+        return unavailable();
+      const sub = await stripe.subscriptions.retrieve(preview, {
+        expand: ["default_payment_method"],
+      });
+      const end =
+        sub.items?.data?.[0]?.current_period_end ??
+        serializeSubscription(sub).current_period_end;
+      if (
+        sub.id !== preview ||
+        getStripeId(sub.customer) !== profile.stripe_customer_id ||
+        sub.status !== "active" ||
+        sub.cancel_at_period_end ||
+        sub.cancel_at ||
+        sub.metadata?.guest_checkout_request ||
+        !Number.isFinite(end) ||
+        end <= 0
+      )
+        return unavailable();
+      const customer = await stripe.customers.retrieve(
+        profile.stripe_customer_id,
+        { expand: ["invoice_settings.default_payment_method"] },
+      );
+      if (
+        customer.deleted ||
+        !customer.email ||
+        normalizeBillingEmail(customer.email) !== email
+      )
+        return unavailable();
+      return res.status(200).json({
+        ...summary,
+        renewal_stop_preview: cancellationPayload(
+          end,
+          customer.email,
+          customer,
+          sub,
+        ),
+      });
+    }
 
     return res.status(200).json(summary);
   } catch (error: any) {

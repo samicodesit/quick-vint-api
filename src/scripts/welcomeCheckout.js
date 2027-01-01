@@ -2,6 +2,7 @@ import {
   clearInstallPlanIntent,
   readInstallPlanIntent,
 } from "../utils/installPlanIntent.ts";
+import { checkoutTimeZone } from "../utils/checkoutTimeZone.ts";
 
 const EXTENSION_ID = "mommklhpammnlojjobejddmidmdcalcl";
 const PROFILE_POLL_ATTEMPTS = 200;
@@ -201,6 +202,7 @@ function initializeWelcomeCheckout() {
           email: userData.user.email,
           tier: plan,
           source: "install_welcome",
+          timeZone: checkoutTimeZone(),
           utm: { ...getUtmParams(), ...intent.utm },
         }),
       });

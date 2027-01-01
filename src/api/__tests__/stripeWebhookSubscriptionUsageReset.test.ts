@@ -10,6 +10,7 @@ const rpcMock = vi.fn();
 const reportCriticalEndpointFailureMock = vi.fn();
 const sendSubscriptionWelcomeEmailOnceMock = vi.fn();
 const insertBillingEvent = vi.fn();
+const insertNotice = vi.fn();
 const updateCalls: Array<{ table: string; values: Record<string, unknown> }> =
   [];
 const updateFilterCalls: Array<{
@@ -55,6 +56,7 @@ function createQueryBuilder(table: string) {
     select: vi.fn(() => builder),
     insert: vi.fn(async (rows: unknown[]) => {
       if (table === "billing_events") insertBillingEvent(rows);
+      if (table === "billing_notices") insertNotice(rows);
       return { data: null, error: null };
     }),
     update: vi.fn((values: Record<string, unknown>) => {
@@ -464,6 +466,75 @@ describe("Stripe webhook subscription usage reset", () => {
       }
     },
   );
+
+  it("queues the local cancellation time from the payer's expanded billing address without changing the cutoff", async () => {
+    const end = 1801456429;
+    const sub = {
+      id: "sub_local",
+      customer: "cus_local",
+      status: "active",
+      cancel_at_period_end: true,
+      cancel_at: end,
+      canceled_at: 1798800000,
+      items: {
+        data: [
+          {
+            current_period_end: end,
+            price: { id: "price_1S96n6P5rNq9hGDSjEHrJV5g" },
+          },
+        ],
+      },
+    };
+    constructEventMock.mockReturnValue({
+      id: "evt_local",
+      type: "customer.subscription.updated",
+      data: {
+        object: sub,
+        previous_attributes: { cancel_at_period_end: false },
+      },
+    });
+    retrieveSubscriptionMock.mockResolvedValue({
+      ...sub,
+      default_payment_method: {
+        billing_details: { address: { country: "FI" } },
+      },
+    });
+    retrieveCustomerMock.mockResolvedValue({
+      id: "cus_local",
+      email: "test@example.com",
+    });
+    queueSelect("profiles", {
+      data: { id: "profile_local", email: "test@example.com" },
+    });
+    queueSelect("profiles", {
+      data: {
+        stripe_subscription_id: sub.id,
+        subscription_status: "active",
+        subscription_tier: "starter",
+      },
+    });
+    const { default: handler } = await import("../../../api/stripe/webhook.js");
+    const res = createResponse();
+    await (handler as any)(createRequest(), res);
+    expect(res.statusCode).toBe(200);
+    expect(insertNotice).toHaveBeenCalledTimes(1);
+    expect(insertNotice.mock.calls[0][0]).toMatchObject({
+      key: "cancel-renewal/sub_local/1798800000/1801456429",
+      context: { effective_end: end },
+      payload: {
+        to: ["test@example.com"],
+        html: expect.stringContaining(
+          "1 February 2027 at 06:33 (Helsinki time)",
+        ),
+      },
+    });
+    expect(retrieveSubscriptionMock).toHaveBeenCalledWith(sub.id, {
+      expand: ["default_payment_method"],
+    });
+    expect(retrieveCustomerMock).toHaveBeenCalledWith(sub.customer, {
+      expand: ["invoice_settings.default_payment_method"],
+    });
+  });
 
   it("does not overwrite a same-tier renewal that settles while the upgrade invoice is being read", async () => {
     const end = Math.floor(Date.now() / 1000) + 86400;

@@ -398,6 +398,7 @@ describe("mobile result, billing, and analytics", () => {
     expect(body).toEqual({
       catalog: "seller_v2",
       interval: "monthly",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       tier: "starter",
       source: "mobile_web",
       utm: {

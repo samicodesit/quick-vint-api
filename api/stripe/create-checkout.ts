@@ -5,6 +5,7 @@ import {
   AUTOLISTER_CHECKOUT_BRANDING,
   AUTOLISTER_CREDIT_PAYMENT_DATA,
 } from "../../utils/stripeCheckoutBranding";
+import { subscriptionTimeZone } from "../../utils/billingTime";
 import { getSubscriptionCheckoutDisclosure } from "../../utils/subscriptionDisclosure";
 import { supabase } from "../../utils/supabaseClient";
 import {
@@ -527,6 +528,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               }
             : {}),
           ...(creditPack ? {} : getSubscriptionCheckoutDisclosure(interval)),
+          ...(creditPack ? {} : subscriptionTimeZone(req.body.timeZone)),
           mode: creditPack ? "payment" : "subscription",
           line_items: [{ price: priceId, quantity: 1 }],
           customer: customerId,
@@ -741,6 +743,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const session = await stripe.checkout.sessions.create({
       ...AUTOLISTER_CHECKOUT_BRANDING,
       ...getSubscriptionCheckoutDisclosure(interval),
+      ...subscriptionTimeZone(req.body.timeZone),
       mode: "subscription",
       line_items: [
         {

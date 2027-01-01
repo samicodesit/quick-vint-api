@@ -208,6 +208,7 @@ it.each(["focus", "poll"] as const)(
     );
     expect(JSON.parse(f.fetch.mock.calls[0][1].body)).toMatchObject({
       tier: "pro",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       email: "fixture@example.com",
     });
     expect(f.context.window.location.href).toBe(

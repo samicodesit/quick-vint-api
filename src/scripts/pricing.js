@@ -1,3 +1,4 @@
+import { checkoutTimeZone } from "../utils/checkoutTimeZone.ts";
 import { localizedAppPath } from "../i18n/routing";
 import { mountSellerPlans } from "../data/sellerPlans.js";
 import { getBillingCopy } from "../utils/billingDisplay.ts";
@@ -837,6 +838,7 @@ async function handlePaidPlanSelection(planName, options = {}) {
       body: JSON.stringify({
         email: currentUser.email,
         tier: planName,
+        timeZone: checkoutTimeZone(),
         ...(!legacyOffer
           ? { interval: options.interval || "monthly", catalog: "seller_v2" }
           : {}),

@@ -276,6 +276,65 @@ describe("Stripe webhook subscription usage reset", () => {
     });
   });
 
+  it.each([
+    ["customer.subscription.updated", "price_1S96mcP5rNq9hGDSGMayEHQ1", 200],
+    ["customer.subscription.updated", "price_unknown", 500],
+    ["invoice.payment_succeeded", "price_1S96mcP5rNq9hGDSGMayEHQ1", 200],
+  ])("handles %s for %s with HTTP %i", async (eventType, priceId, status) => {
+    const subscription = {
+      id: "sub_legacy_free",
+      object: "subscription",
+      customer: "cus_123",
+      status: "active",
+      items: {
+        has_more: false,
+        data: [{ price: { id: priceId, unit_amount: 0 } }],
+      },
+    };
+    const invoice = {
+      id: "in_legacy_free",
+      object: "invoice",
+      status: "paid",
+      customer: "cus_123",
+      subscription: subscription.id,
+      amount_paid: 0,
+      amount_due: 0,
+      billing_reason: "subscription_cycle",
+      lines: {
+        data: [
+          {
+            type: "subscription",
+            period: { start: 1798877724, end: 1801556124 },
+          },
+        ],
+      },
+    };
+    constructEventMock.mockReturnValue({
+      id: "evt_legacy_free",
+      type: eventType,
+      data: {
+        object:
+          eventType === "invoice.payment_succeeded" ? invoice : subscription,
+      },
+    });
+    retrieveSubscriptionMock.mockResolvedValue(subscription);
+
+    const webhookModule = await import("../../../api/stripe/webhook.js");
+    const handler = webhookModule.default as unknown as WebhookHandler;
+    const res = createResponse();
+    await handler(createRequest() as any, res as any);
+
+    expect(res.statusCode).toBe(status);
+    expect(insertBillingEvent).toHaveBeenCalledOnce();
+    expect(updateCalls).toEqual([]);
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(insertNotice).not.toHaveBeenCalled();
+    expect(sendSubscriptionWelcomeEmailOnceMock).not.toHaveBeenCalled();
+    expect(reportCriticalEndpointFailureMock).toHaveBeenCalledTimes(
+      status === 500 ? 1 : 0,
+    );
+  });
+
   it("retains guest consent for delayed subscription payments without matching the email or granting early", async () => {
     vi.stubEnv("LOCAL_GUEST_CHECKOUT_ENABLED", "true");
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fixture");

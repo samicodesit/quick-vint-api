@@ -14,6 +14,7 @@ import {
   getCreditPackConfig,
   getCustomBusinessEntitlementForStripePriceId,
   getTierByStripePriceId,
+  PRE_SELLER_TIERS,
 } from "../../utils/tierConfig";
 import { buildSubscriptionProfileUpdate } from "../../src/utils/subscriptionUsageReset";
 import {
@@ -59,6 +60,15 @@ const AUDITED_STRIPE_EVENT_TYPES = new Set([
   "invoice.voided",
   "invoice.marked_uncollectible",
 ]);
+
+function isLegacyFreeSubscription(subscription: Stripe.Subscription) {
+  const items = subscription.items;
+  return (
+    items?.data.length === 1 &&
+    !items.has_more &&
+    items.data[0].price.id === PRE_SELLER_TIERS.free.stripe.priceId
+  );
+}
 
 // Retry an unmapped paid price instead of silently removing paid access.
 function subscriptionTier(priceId: string) {
@@ -198,6 +208,12 @@ async function handlePaidSubscriptionInvoice(invoice: any) {
     subscriptionId,
   )) as any;
   if (await pendingGuestSubscription(subscription)) return;
+  if (
+    invoice.amount_paid === 0 &&
+    invoice.amount_due === 0 &&
+    isLegacyFreeSubscription(subscription)
+  )
+    return;
   const guest = Boolean(subscription.metadata?.guest_checkout_request);
   const customerId =
     getStripeObjectId(invoice.customer) ||
@@ -837,6 +853,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const subscription = (await stripe.subscriptions.retrieve(
           eventSubscription.id,
         )) as Stripe.Subscription;
+        // The signed event is audited above. Legacy Free has no paid access to sync.
+        if (isLegacyFreeSubscription(subscription)) break;
         const subAny = subscription as any;
 
         const guest = Boolean(
